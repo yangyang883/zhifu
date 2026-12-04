@@ -1,6 +1,6 @@
 from typing import Optional, Sequence, Union
 
-from .contracts.v3 import CurriculumKey, CurriculumSelector, ErrorCode
+from .contracts.v3 import CurriculumKey, CurriculumSelector, ErrorCode, NO_PROGRAM_TRACK
 
 
 def resolve_curriculum(
@@ -15,7 +15,14 @@ def resolve_curriculum(
         if all(getattr(item, field) == value for field, value in criteria.items())
     ]
     if len(candidates) == 1:
-        return candidates[0], None
+        candidate = candidates[0]
+        if (
+            candidate.program_track != NO_PROGRAM_TRACK
+            and "program_track" not in criteria
+            and ("major_code" in criteria or "program_track" in selector.model_fields_set)
+        ):
+            return None, "PROGRAM_TRACK_REQUIRED"
+        return candidate, None
     if candidates:
         return None, "CURRICULUM_AMBIGUOUS"
     if "curriculum_id" in criteria and any(

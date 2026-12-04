@@ -45,7 +45,7 @@ async function send() {
     <label>培养方案
       <select v-model="selected" :disabled="pending">
         <option :value="null">请选择</option>
-        <option v-for="item in curricula" :key="item.curriculum_id" :value="item">
+        <option v-for="item in curricula" :key="JSON.stringify([item.cohort, item.major_code, item.program_track, item.curriculum_id, item.curriculum_version])" :value="item">
           {{ item.cohort }} · {{ item.major_code }} · {{ item.program_track }} · {{ item.curriculum_version }}
         </option>
       </select>

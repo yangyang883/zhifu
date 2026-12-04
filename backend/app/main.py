@@ -48,6 +48,7 @@ def chat_turn(turn: ChatTurnRequest):
             "CURRICULUM_AMBIGUOUS": "有多个候选方案，请补充年级、专业、方向或版本。",
             "CURRICULUM_NOT_FOUND": "没有符合条件的培养方案，请核对输入。",
             "CURRICULUM_MISMATCH": "方案编号与其他字段冲突，请核对输入。",
+            "PROGRAM_TRACK_REQUIRED": "请选择培养方向后再继续。",
         }[problem]
         return ChatTurnResponse(
             request_id=request_id, session_id=turn.session_id,
