@@ -16,9 +16,9 @@
 
 | 交接项 | 字段和类型 | 生产者 → 消费者 | Schema 和状态 |
 | --- | --- | --- | --- |
-| ChatContext | request_id 字符串，session_id? 字符串，profile? StudentProfile，curriculum? CurriculumKey | 后端 → AI | 领域 ChatContext，VALIDATED，人工 PENDING |
-| IntentResult | intent_type 枚举，source 为 mock 或 qwen，prompt_version 字符串。entities、constraints、state_delta 默认空，needs_clarification 默认 false，clarification_question? 和 error_code? 为字符串 | AI → 后端 | 领域 IntentResult，VALIDATED，人工 PENDING |
-| 意图和错误分类 | 八类枚举见领域 Schema。error_code 可空，AI 错误字典及到 HTTP 错误的映射待确认 | AI → 后端 | 意图枚举 IMPLEMENTED，错误字典 PROPOSED，人工 PENDING |
+| ChatContext | request_id 字符串，session_id? 字符串，profile? StudentProfile，curriculum? CurriculumKey | 后端 → AI | 领域 ChatContext，VALIDATED，人工 CHANGE_REQUIRED |
+| IntentResult | intent_type 枚举，source 为 mock 或 qwen，prompt_version 字符串。entities、constraints、state_delta 默认空，needs_clarification 默认 false，clarification_question? 和 error_code? 为字符串 | AI → 后端 | 领域 IntentResult，VALIDATED，人工 CHANGE_REQUIRED |
+| 意图和错误分类 | 八类枚举见领域 Schema。error_code 可空，AI 错误字典及到 HTTP 错误的映射待确认 | AI → 后端 | 意图枚举 IMPLEMENTED，错误字典 PROPOSED，人工 CHANGE_REQUIRED |
 
 ```json
 {
@@ -37,7 +37,7 @@
 负责人反馈位置。组员1在本节下方填写所核对的提交 SHA、确认或异议、测试证据链接。
 
 **组员1 反馈（2026-12-04，审核 SHA `f36376e`）：CHANGE_REQUIRED。**
-`ChatContext`、`IntentResult`、`StateDelta` 三个模型共 10 项异议，C1–C7 阻断本人 D2 起开发。要点：意图枚举缺 `CONFIRM_MEMORY`/`DELETE_MEMORY`/`CONFIRM_PLAN`/`ROLLBACK_PLAN`/`SWITCH_CURRICULUM`；`entities` 只收字符串、`constraints` 无结构；`IntentResult` 缺 `request_id`/`model`/`confidence`/`status`；`ChatContext` 无多轮上下文与待澄清字段；`StateDelta` 路径不含 `identity`/`goal`/`memory`，操作无 `CONFIRM`/`DELETE`；`coverage`/`source`/`status` 锁死在 mock 态，D7 真实 Qwen 无法标注。测试：本机 `pytest` 54 passed / 1 failed（OpenAPI 快照跨环境不一致，见 C10）。可 ACK 部分（方案键、澄清错误码、变更禁令、记忆待确认）已确认。详见 [AI 契约 ACK 节](../handoff/d01/member1-ai-contract.md#ack) 与 [探测证据](../../artifacts/member1-d01/contract-probe.txt)。
+`ChatContext`、`IntentResult`、`StateDelta` 三个模型共 10 项异议，C1–C7 阻断本人 D2 起开发。要点：意图枚举缺 `CONFIRM_MEMORY`/`DELETE_MEMORY`/`CONFIRM_PLAN`/`ROLLBACK_PLAN`/`SWITCH_CURRICULUM`；`entities` 只收字符串、`constraints` 无结构；`IntentResult` 缺 `request_id`/`model`/`confidence`/`status`；`ChatContext` 无多轮上下文与待澄清字段；`StateDelta` 路径不含 `identity`/`goal`/`memory`，操作无 `CONFIRM`/`DELETE`；`coverage`/`source`/`status` 锁死在 mock 态，D7 真实 Qwen 无法标注。测试：本机 `pytest` 54 passed / 1 failed（OpenAPI 快照跨环境不一致，见 C10）。可 ACK 部分（方案键、澄清错误码、变更禁令、记忆待确认）已确认。详见 [AI 契约确认记录](../handoff/d01/member1-ai-contract.md#确认记录结论change_required) 与 [探测证据](../../artifacts/member1-d01/contract-probe.txt)。
 
 ## 组员2
 

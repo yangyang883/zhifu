@@ -24,7 +24,9 @@
 
 保留上下文字段、意图枚举、来源、Prompt 版本及 StateDelta 路径约定，修改须由组员1和组员3确认。实现见 [模型和验证器](../../../backend/app/contracts/v3.py)、[领域 Schema](../../../artifacts/d01-review/contracts-schema.json)。
 
-## ACK
+## 确认记录（结论：CHANGE_REQUIRED）
+
+> 本节即组员3 原定的 `ACK` 反馈位置。**本节结论不是 ACK**：契约未通过，需协商后重新提交确认。
 
 **确认结论：CHANGE_REQUIRED**（部分可接受，意图层需协商后冻结）
 
@@ -36,7 +38,7 @@
 | 审核范围 | `backend/app/contracts/v3.py`、`docs/contracts-v3.md`、本交接页、[D01 确认单](../../member3/D01-contract-confirmation.md) 组员1 节 |
 | 证据 | [契约边界探测输出](../../../artifacts/member1-d01/contract-probe.txt)（24 项）、本机 `pytest -q` 结果 |
 
-### 可接受（ACK，无需修改）
+### 逐项可接受（局部 ACK，整体结论仍为 CHANGE_REQUIRED）
 
 `CurriculumKey` 五字段与匹配语义（多义必须追问、不得默认选择、已知冲突返回 MISMATCH）；六个澄清/错误码；澄清与错误态禁止携带可执行变更；`CLARIFY` 不得锁方案键；`ADD`/`UPDATE` 值非 null、`REMOVE` 无值、`expected_version` 严格非负；`Memory` 的 fact 必须绑方案、mock/simulation 不得 confirmed、候选必须 pending；响应内 profile/plan/memory 必须与学生与方案同域。
 
