@@ -1,15 +1,17 @@
-"""智辅（PathPilot）硬约束检查第一版（D3）。
+"""智辅（PathPilot）硬约束检查（D3 并在 D4 扩展多教学班选择与硬性学分上下限）。
 
-实现四项核心硬约束检查，每项返回一条统一结构的 RuleIssue（状态仅限 PASS / FAIL / UNKNOWN）：
+核心硬约束检查项（状态仅限 PASS / FAIL / UNKNOWN）：
 1. COURSE_EXISTS（课程存在）
 2. ALREADY_COMPLETED（已修排除）
 3. PREREQUISITE_MET（先修已满足）
-4. TIME_CONFLICT（时间不冲突）
+4. TIME_CONFLICT（时间不冲突，支持多教学班选择参数 selected_offerings）
+5. CREDIT_BOUNDS（仅当请求明确把学分上下限标为硬性限制时触发，证据等级 USER_DECLARED）
+6. REQUIRED_COURSES / EXCLUDED_COURSES（仅当学生显式声明必选/排除课程时触发）
 
 重要原则：
-- 仅将 VERIFIED 状态的数据作为硬约束依据；PARTIAL / PENDING 或数据缺失时必须返回 UNKNOWN；
+- 仅将 VERIFIED 状态的数据作为校方硬约束依据；PARTIAL / PENDING 或数据缺失时必须返回 UNKNOWN；
 - 跨方案课程或跨方案先修规则一律判为 FAIL，并在中文说明中标明其所属方案；
-- 纯函数实现，绝不修改传入的 candidate_courses、request 与 context，为 D6 情景模拟保留安全调用。
+- 纯函数实现，绝不修改传入的 candidate_courses、request 与 context。
 """
 
 from __future__ import annotations
@@ -33,9 +35,71 @@ def _slots_overlap(slot_a: TimeSlot, slot_b: TimeSlot) -> bool:
     return slot_a.start_period <= slot_b.end_period and slot_b.start_period <= slot_a.end_period
 
 
+def _offerings_overlap(off_a: Offering, off_b: Offering) -> bool:
+    """判断两个教学班是否存在任意重叠的上课时间段。"""
+    for slot_a in off_a.time_slots:
+        for slot_b in off_b.time_slots:
+            if _slots_overlap(slot_a, slot_b):
+                return True
+    return False
+
+
 def _format_slot(slot: TimeSlot) -> str:
     """将时间段格式化为可读中文说明，用于冲突提示。"""
     return f"周{slot.day_of_week}第{slot.start_period}-{slot.end_period}节"
+
+
+def select_non_conflicting_offerings(
+    candidate_courses: list[str],
+    target_cid: str,
+    context: CurriculumContext,
+) -> tuple[dict[str, str], bool]:
+    """为候选课程按 offering_id 升序尝试选择互不冲突的已核实教学班。
+
+    返回 (selected_offerings, has_conflict_free_choice)：
+    - 若存在互不冲突的已核实教学班组合，返回按 offering_id 字典序命中的首个无冲突组合及 True；
+    - 若所有教学班组合均存在冲突，返回每门课首个已核实教学班及 False（供后续检查产出明确冲突说明）；
+    - 对于缺少已核实教学班的课程，不写入 selected_offerings，由时间冲突检查如实标为 UNKNOWN。
+    """
+    verified_by_course: dict[str, list[Offering]] = {}
+    for offering in context.offerings:
+        if (
+            offering.curriculum_id == target_cid
+            and offering.evidence_state == "VERIFIED"
+            and len(offering.time_slots) > 0
+        ):
+            verified_by_course.setdefault(offering.course_code, []).append(offering)
+
+    # 按 offering_id 升序排列，保证同一输入多次选择结果完全确定
+    courses_with_verified: list[str] = []
+    for code in candidate_courses:
+        if code in verified_by_course:
+            verified_by_course[code].sort(key=lambda item: item.offering_id)
+            courses_with_verified.append(code)
+
+    if not courses_with_verified:
+        return {}, True
+
+    chosen: list[tuple[str, Offering]] = []
+
+    def _backtrack(idx: int) -> bool:
+        if idx == len(courses_with_verified):
+            return True
+        code = courses_with_verified[idx]
+        for off in verified_by_course[code]:
+            if all(not _offerings_overlap(off, prev_off) for _, prev_off in chosen):
+                chosen.append((code, off))
+                if _backtrack(idx + 1):
+                    return True
+                chosen.pop()
+        return False
+
+    if _backtrack(0):
+        return {code: off.offering_id for code, off in chosen}, True
+
+    # 所有教学班组合均冲突时，回退返回首个教学班便于后续生成可读冲突原因
+    fallback = {code: verified_by_course[code][0].offering_id for code in courses_with_verified}
+    return fallback, False
 
 
 def _check_course_exists(
@@ -44,7 +108,6 @@ def _check_course_exists(
     context: CurriculumContext,
 ) -> RuleIssue:
     """检查项 1：COURSE_EXISTS（课程存在与跨方案隔离）。"""
-    # 先排查候选课程是否命中了上下文中归属其他方案的课程
     cross_hits: list[str] = []
     cross_courses: list[str] = []
     current_catalog: dict[str, Course] = {}
@@ -71,7 +134,6 @@ def _check_course_exists(
             curriculum_id=target_cid,
         )
 
-    # 若课程目录本身处于 PENDING 状态，无法核实课程是否存在，返回 UNKNOWN
     if context.catalog_evidence_state == "PENDING":
         return RuleIssue(
             rule_id="hard-course-exists",
@@ -230,13 +292,11 @@ def _check_prerequisite_met(
     for code in candidate_courses:
         rules = rules_by_course.get(code, [])
         if not rules:
-            # 缺少该课程的先修规则数据时，严禁默认通过，必须返回 UNKNOWN
             unknown_codes.append(code)
             unknown_msgs.append(f"{code} 缺少先修规则数据")
             continue
 
         for rule in rules:
-            # 跨方案先修规则直接判为 FAIL，并在说明中写明所属方案
             if rule.curriculum_id != target_cid:
                 cross_fail_codes.append(code)
                 cross_fail_msgs.append(
@@ -244,7 +304,6 @@ def _check_prerequisite_met(
                 )
                 continue
 
-            # PARTIAL 或 PENDING 状态的先修规则不得当作硬约束，返回 UNKNOWN
             if rule.evidence_state != "VERIFIED":
                 unknown_codes.append(code)
                 unknown_msgs.append(
@@ -330,8 +389,9 @@ def _check_time_conflict(
     candidate_courses: list[str],
     target_cid: str,
     context: CurriculumContext,
+    selected_offerings: dict[str, str] | None = None,
 ) -> RuleIssue:
-    """检查项 4：TIME_CONFLICT（上课时间不冲突）。"""
+    """检查项 4：TIME_CONFLICT（上课时间不冲突，支持指定教学班选择）。"""
     offerings_by_course: dict[str, list[Offering]] = {}
     for offering in context.offerings:
         offerings_by_course.setdefault(offering.course_code, []).append(offering)
@@ -354,14 +414,22 @@ def _check_time_conflict(
             )
             continue
 
-        # 仅取 VERIFIED 且包含明确时间段的教学班作为硬约束依据
         valid_verified = [
             o for o in same_curriculum if o.evidence_state == "VERIFIED" and len(o.time_slots) > 0
         ]
-        if valid_verified:
-            verified_offerings[code] = valid_verified[0]
-        else:
+        if not valid_verified:
             missing_time_codes.append(code)
+            continue
+
+        # 若调用方传入了教学班选择，优先采用指定的已核实教学班；否则保持原逻辑取第一个
+        chosen_offering: Offering | None = None
+        if selected_offerings and code in selected_offerings:
+            target_off_id = selected_offerings[code]
+            for off in valid_verified:
+                if off.offering_id == target_off_id:
+                    chosen_offering = off
+                    break
+        verified_offerings[code] = chosen_offering or valid_verified[0]
 
     if cross_msgs:
         return RuleIssue(
@@ -378,7 +446,6 @@ def _check_time_conflict(
             curriculum_id=target_cid,
         )
 
-    # 先对已核实上课时间的课程两两检测重叠；只要发现已核实冲突即返回 FAIL
     verified_codes = [c for c in candidate_courses if c in verified_offerings]
     conflict_details: list[str] = []
     conflict_codes: list[str] = []
@@ -416,7 +483,6 @@ def _check_time_conflict(
             curriculum_id=target_cid,
         )
 
-    # 任一课程缺少已核实的上课时间时，必须返回 UNKNOWN，绝不声称无冲突或补默认时间
     if missing_time_codes:
         return RuleIssue(
             rule_id="hard-time-conflict",
@@ -451,19 +517,80 @@ def _check_time_conflict(
     )
 
 
+def _check_hard_credit_bounds(
+    candidate_courses: list[str],
+    target_cid: str,
+    request: PlanRequest,
+    context: CurriculumContext,
+) -> RuleIssue | None:
+    """检查学生明确标为硬性限制的学分上下限（证据等级 USER_DECLARED）。"""
+    hc = request.hard_constraints
+    if not hc.credit_bounds_is_hard or (hc.min_credits is None and hc.max_credits is None):
+        return None
+
+    credits_by_code = {
+        c.course_code: c.credits
+        for c in context.courses
+        if c.curriculum_id == target_cid
+    }
+    total_credits = round(
+        sum(credits_by_code[c] for c in candidate_courses if c in credits_by_code),
+        2,
+    )
+
+    if hc.min_credits is not None and total_credits < hc.min_credits:
+        return RuleIssue(
+            rule_id="hard-credit-bounds",
+            code="CREDIT_BOUNDS",
+            status="FAIL",
+            message=(
+                f"候选组合总学分 {total_credits} 低于学生声明的硬性下限 {hc.min_credits} 学分。"
+            ),
+            course_codes=list(candidate_courses),
+            evidence_level="USER_DECLARED",
+            source_ref=f"request:{request.request_id}#hard_constraints",
+            curriculum_id=target_cid,
+        )
+
+    if hc.max_credits is not None and total_credits > hc.max_credits:
+        return RuleIssue(
+            rule_id="hard-credit-bounds",
+            code="CREDIT_BOUNDS",
+            status="FAIL",
+            message=(
+                f"候选组合总学分 {total_credits} 超过学生声明的硬性上限 {hc.max_credits} 学分。"
+            ),
+            course_codes=list(candidate_courses),
+            evidence_level="USER_DECLARED",
+            source_ref=f"request:{request.request_id}#hard_constraints",
+            curriculum_id=target_cid,
+        )
+
+    return RuleIssue(
+        rule_id="hard-credit-bounds",
+        code="CREDIT_BOUNDS",
+        status="PASS",
+        message=f"候选组合总学分 {total_credits} 满足学生声明的硬性学分上下限。",
+        course_codes=list(candidate_courses),
+        evidence_level="USER_DECLARED",
+        source_ref=f"request:{request.request_id}#hard_constraints",
+        curriculum_id=target_cid,
+    )
+
+
 def check_hard_constraints(
     candidate_courses: list[str],
     request: PlanRequest,
     context: CurriculumContext,
+    selected_offerings: dict[str, str] | None = None,
 ) -> list[RuleIssue]:
-    """对一组候选课程执行第一版四项硬约束检查。
+    """对一组候选课程执行硬约束检查。
 
-    不会修改传入的 candidate_courses、request 或 context。
+    不传 selected_offerings 时与 D3 行为完全一致；不会修改传入的任何参数。
     """
     target_cid = request.curriculum.curriculum_id
     issues: list[RuleIssue] = []
 
-    # 若请求与上下文方案键本身不一致，先记录跨方案失败项
     if request.curriculum != context.curriculum:
         issues.append(
             RuleIssue(
@@ -486,19 +613,57 @@ def check_hard_constraints(
             _check_course_exists(candidate_courses, target_cid, context),
             _check_already_completed(candidate_courses, target_cid, request),
             _check_prerequisite_met(candidate_courses, target_cid, request, context),
-            _check_time_conflict(candidate_courses, target_cid, context),
+            _check_time_conflict(
+                candidate_courses,
+                target_cid,
+                context,
+                selected_offerings=selected_offerings,
+            ),
         ]
     )
+
+    credit_issue = _check_hard_credit_bounds(candidate_courses, target_cid, request, context)
+    if credit_issue is not None:
+        issues.append(credit_issue)
+
+    # 若学生显式声明了必选课或排除课，同样按 USER_DECLARED 硬约束检查
+    hc = request.hard_constraints
+    if hc.required_courses:
+        missing_required = [c for c in hc.required_courses if c not in candidate_courses]
+        if missing_required:
+            issues.append(
+                RuleIssue(
+                    rule_id="hard-required-courses",
+                    code="REQUIRED_COURSES",
+                    status="FAIL",
+                    message=f"候选组合缺少学生声明的必选课程：{', '.join(missing_required)}。",
+                    course_codes=missing_required,
+                    evidence_level="USER_DECLARED",
+                    source_ref=f"request:{request.request_id}#hard_constraints",
+                    curriculum_id=target_cid,
+                )
+            )
+    if hc.excluded_courses:
+        hit_excluded = [c for c in hc.excluded_courses if c in candidate_courses]
+        if hit_excluded:
+            issues.append(
+                RuleIssue(
+                    rule_id="hard-excluded-courses",
+                    code="EXCLUDED_COURSES",
+                    status="FAIL",
+                    message=f"候选组合包含学生声明排除的课程：{', '.join(hit_excluded)}。",
+                    course_codes=hit_excluded,
+                    evidence_level="USER_DECLARED",
+                    source_ref=f"request:{request.request_id}#hard_constraints",
+                    curriculum_id=target_cid,
+                )
+            )
+
     return issues
 
 
 def summarize_hard_issues(issues: list[RuleIssue]) -> tuple[bool, bool, int]:
-    """汇总硬约束检查结果。
-
-    返回 (valid, has_unknown, unknown_count)：
-    - 只要有任意一项 FAIL，valid 为 False；
-    - 没有 FAIL 但存在 UNKNOWN 时，valid 为 True 且 has_unknown 为 True。
-    """
+    """汇总硬约束检查结果，返回 (valid, has_unknown, unknown_count)。"""
     has_fail = any(issue.status == "FAIL" for issue in issues)
     unknown_count = sum(1 for issue in issues if issue.status == "UNKNOWN")
     return (not has_fail, unknown_count > 0, unknown_count)

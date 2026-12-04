@@ -1,10 +1,11 @@
-"""智辅（PathPilot）规划模块数据契约（D1）。
+"""智辅（PathPilot）规划模块数据契约（D1–D6）。
 
 沿用仓库已有的 Pydantic v2 风格：
 - CurriculumKey 直接复用 backend/app/contracts/v3.py 的定义，保证五字段方案键与组员 3 完全一致；
 - RuleIssue 在 v3 公共字段（rule_id、status、message）基础上扩展规划模块所需字段，
   并提供 to_v3_rule_issue() 便于向组员 3 的 ChatTurnResponse 最小兼容转换；
-- 为 D4（候选枚举）、D5（软约束评分）和 D6（无解解释与情景模拟）预留结构字段。
+- 在 D1–D3 基础上补充 D4（枚举求解与教学班选择）、D5（软约束评分）与 D6（无解解释、放宽建议、情景模拟）模型，
+  所有新增字段均提供向后兼容默认值，不破坏已有调用方。
 """
 
 from __future__ import annotations
@@ -50,10 +51,12 @@ class CompletedCourse(PlanningModel):
 
 
 class HardConstraints(PlanningModel):
-    """规划硬约束输入参数（如目标学分上下限）。"""
+    """规划硬约束输入参数（如学生明确声明的硬性学分上下限）。"""
 
     min_credits: float | None = Field(default=None, ge=0)
     max_credits: float | None = Field(default=None, ge=0)
+    # 只有当请求把学分上下限明确标成硬性限制时，才作为 CREDIT_BOUNDS 硬约束淘汰候选
+    credit_bounds_is_hard: bool = False
     required_courses: list[NonEmptyStr] = Field(default_factory=list)
     excluded_courses: list[NonEmptyStr] = Field(default_factory=list)
 
@@ -70,7 +73,7 @@ class HardConstraints(PlanningModel):
 
 
 class SoftPreferences(PlanningModel):
-    """软偏好输入参数（为 D5 软约束评分预留字段，本阶段不参与打分）。"""
+    """软偏好输入参数（用于 D5 软约束评分排序，不用于淘汰候选）。"""
 
     target_credits: float | None = Field(default=None, ge=0)
     avoid_early_morning: bool = False
@@ -89,7 +92,6 @@ class PlanRequest(PlanningModel):
     hard_constraints: HardConstraints = Field(default_factory=HardConstraints)
     soft_preferences: SoftPreferences = Field(default_factory=SoftPreferences)
     is_simulated: bool = True
-    # 为 D6 情景模拟预留说明字段，本阶段不做模拟逻辑
     scenario_note: str | None = None
 
 
@@ -158,7 +160,7 @@ class CurriculumContext(PlanningModel):
 
 
 class RuleIssue(PlanningModel):
-    """统一规则检查结果，供 D1-D3 硬约束与后续 D5/D6 复用。"""
+    """统一规则检查结果，供 D1–D6 硬约束与无解解释复用。"""
 
     rule_id: NonEmptyStr
     code: NonEmptyStr
@@ -178,6 +180,18 @@ class RuleIssue(PlanningModel):
         )
 
 
+class SoftScoreResult(PlanningModel):
+    """D5 软约束评分明细，区分已计分项与无法判断项。"""
+
+    total_score: float = Field(ge=0)
+    item_scores: dict[str, float] = Field(default_factory=dict)
+    weights: dict[str, float] = Field(default_factory=dict)
+    unknown_items: list[str] = Field(default_factory=list)
+    unmet_preferences: list[str] = Field(default_factory=list)
+    summary: str
+    based_on_simulated_schedule: bool = False
+
+
 class PlanCandidate(PlanningModel):
     """单个候选选课方案。total_credits 仅表示候选课程学分求和，不替代毕业学分核查。"""
 
@@ -190,25 +204,112 @@ class PlanCandidate(PlanningModel):
     has_unknown: bool
     unknown_count: int = Field(default=0, ge=0)
     hard_issues: list[RuleIssue] = Field(default_factory=list)
-    # 为 D5 软约束评分预留，本次固定为 None
+    # 兼容字典形式得分（D1 Mock 保持为 None，D4/D5 填入总分与各项得分）
     soft_score: dict[str, float] | None = None
+    soft_score_detail: SoftScoreResult | None = None
+    # 多教学班选择结果：course_code -> offering_id
+    selected_offerings: dict[str, str] = Field(default_factory=dict)
+    # A/B 方案差异说明（写明 B 相比 A 多了哪些课、少了哪些课）
+    diff_summary: str | None = None
+    # 未满足的偏好说明，供组员 1 生成解释时引用
+    unmet_preferences: list[str] = Field(default_factory=list)
     evidence_refs: list[str] = Field(default_factory=list)
-    # 本次 D1 Mock 求解器固定为 "MOCK"
     label: NonEmptyStr = "MOCK"
     is_simulated: bool = True
 
 
+class InfeasibilityExplanation(PlanningModel):
+    """D6 无解判定与原因汇总结果。"""
+
+    status: Literal["UNSAT", "UNKNOWN"]
+    truncated: bool = False
+    enumerated_count: int = Field(default=0, ge=0)
+    summary: str
+    failed_check_counts: dict[str, int] = Field(default_factory=dict)
+    top_conflict_pairs: list[str] = Field(default_factory=list)
+    most_involved_courses: list[str] = Field(default_factory=list)
+    is_simulated: bool = True
+
+
+class RelaxationSuggestion(PlanningModel):
+    """D6 经重新求解验证的最小放宽建议。"""
+
+    suggestion_id: NonEmptyStr
+    action_type: Literal[
+        "REMOVE_CANDIDATE_COURSE",
+        "RELAX_CREDIT_MIN",
+        "RELAX_CREDIT_MAX",
+        "REMOVE_REQUIRED_COURSE",
+    ]
+    description: NonEmptyStr
+    removed_courses_count: int = Field(default=0, ge=0)
+    relaxation_magnitude: float = Field(default=0.0, ge=0)
+    # 必须重新求解验证且至少产出 1 个有效候选才能输出
+    verified_valid_candidate_count: int = Field(ge=1)
+    target_courses: list[str] = Field(default_factory=list)
+    new_min_credits: float | None = None
+    new_max_credits: float | None = None
+
+
+class ScenarioChange(PlanningModel):
+    """D6 只读情景模拟的假设改动描述。"""
+
+    change_type: Literal[
+        "REMOVE_CANDIDATE",
+        "ADD_CANDIDATE",
+        "UPDATE_TARGET_CREDITS",
+        "TOGGLE_PREFERENCE",
+    ]
+    course_code: str | None = None
+    target_credits: float | None = Field(default=None, ge=0)
+    preference_name: Literal["avoid_early_morning", "prefer_free_friday"] | None = None
+    preference_value: bool | None = None
+    note: str | None = None
+
+
+class ScenarioDiff(PlanningModel):
+    """情景模拟结果与基准方案的变化对比。"""
+
+    added_courses: list[str] = Field(default_factory=list)
+    removed_courses: list[str] = Field(default_factory=list)
+    credit_delta: float = 0.0
+    hard_constraint_changes: list[str] = Field(default_factory=list)
+    score_delta: float | None = None
+    summary: str
+
+
 class PlanResult(PlanningModel):
-    """规划求解总输出，包含方案键、候选方案列表及请求级错误。"""
+    """规划求解总输出，包含方案键、候选方案列表、截断与无解信息。"""
 
     request_id: NonEmptyStr
     student_id: NonEmptyStr
     curriculum: CurriculumKey
+    solver_mode: Literal["MOCK", "ENUMERATE", "SCENARIO"] = "MOCK"
+    status: Literal["OK", "INSUFFICIENT_CANDIDATES", "UNSAT", "UNKNOWN", "INVALID"] = "OK"
     candidates: list[PlanCandidate] = Field(default_factory=list)
     errors: list[RuleIssue] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
-    # 为 D6 无解解释预留，本阶段不做无解归因
+    truncated: bool = False
+    enumerated_count: int = Field(default=0, ge=0)
+    valid_candidate_count: int = Field(default=0, ge=0)
+    insufficiency_reason: str | None = None
     infeasibility_reason: str | None = None
+    infeasibility_detail: InfeasibilityExplanation | None = None
+    is_simulated: bool = True
+
+
+class ScenarioResult(PlanningModel):
+    """D6 情景模拟总输出，显式标记为非持久化只读模拟。"""
+
+    label: Literal["SCENARIO"] = "SCENARIO"
+    persisted: bool = False
+    persistence_notice: str = (
+        "本次情景模拟仅在内存副本上执行，未写入任何方案版本，不是当前生效的方案。"
+    )
+    change: ScenarioChange
+    baseline_result: PlanResult
+    simulated_result: PlanResult
+    diff: ScenarioDiff
     is_simulated: bool = True
 
 
@@ -234,6 +335,7 @@ __all__ = [
     "EvidenceLevel",
     "EvidenceState",
     "HardConstraints",
+    "InfeasibilityExplanation",
     "NonEmptyStr",
     "Offering",
     "PlanCandidate",
@@ -241,8 +343,13 @@ __all__ = [
     "PlanResult",
     "PlanningModel",
     "PrerequisiteRule",
+    "RelaxationSuggestion",
     "RuleIssue",
+    "ScenarioChange",
+    "ScenarioDiff",
+    "ScenarioResult",
     "SoftPreferences",
+    "SoftScoreResult",
     "TimeSlot",
     "V3RuleIssue",
     "ValidationResult",
