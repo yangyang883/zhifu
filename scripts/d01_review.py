@@ -16,7 +16,7 @@ ORIGIN = "http://127.0.0.1:8765"
 MODELS = (
     v3.StudentProfile, v3.CurriculumKey, v3.IntentResult, v3.StateDelta,
     v3.Memory, v3.PlanVersion, v3.ChatTurnResponse, v3.ChatTurnRequest,
-    v3.ChatContext, v3.RuleIssue, v3.ErrorDetail,
+    v3.ChatContext, v3.RuleIssue, v3.ErrorDetail, v3.CreditAuditResult,
 )
 
 

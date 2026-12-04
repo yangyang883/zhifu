@@ -257,6 +257,70 @@
       "title": "ChatTurnResponse",
       "type": "object"
     },
+    "CreditAuditResult": {
+      "additionalProperties": false,
+      "properties": {
+        "curriculum": {
+          "$ref": "#/$defs/CurriculumKey"
+        },
+        "rule_issues": {
+          "items": {
+            "$ref": "#/$defs/RuleIssue"
+          },
+          "title": "Rule Issues",
+          "type": "array"
+        },
+        "coverage": {
+          "enum": [
+            "VERIFIED",
+            "PARTIAL",
+            "PENDING"
+          ],
+          "title": "Coverage",
+          "type": "string"
+        },
+        "unknown_reason": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unknown Reason"
+        },
+        "evidence_refs": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "audited_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Audited At"
+        }
+      },
+      "required": [
+        "curriculum",
+        "coverage"
+      ],
+      "title": "CreditAuditResult",
+      "type": "object"
+    },
     "CurriculumKey": {
       "additionalProperties": false,
       "properties": {

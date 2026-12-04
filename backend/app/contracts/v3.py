@@ -7,6 +7,7 @@ Identifier = Annotated[str, StringConstraints(strip_whitespace=True, min_length=
 Cohort = Literal[2024, 2025]
 Source = Literal["mock", "qwen", "user", "system"]
 NO_PROGRAM_TRACK = "none"
+CoverageStatus = Literal["VERIFIED", "PARTIAL", "PENDING"]
 StateTarget = Annotated[str, StringConstraints(
     pattern=r"^(constraints|preferences)\.[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$",
 )]
@@ -64,6 +65,30 @@ class RuleIssue(ContractModel):
     rule_id: str
     status: Literal["PASS", "FAIL", "UNKNOWN"]
     message: str
+
+
+class CreditAuditResult(ContractModel):
+    curriculum: CurriculumKey
+    rule_issues: list[RuleIssue] = Field(default_factory=list)
+    coverage: CoverageStatus
+    unknown_reason: Optional[Identifier] = None
+    evidence_refs: list[Identifier] = Field(default_factory=list)
+    audited_at: Optional[datetime] = None
+
+    @model_validator(mode="after")
+    def validate_coverage_consistency(self):
+        if self.coverage == "VERIFIED":
+            if self.unknown_reason is not None:
+                raise ValueError("VERIFIED coverage cannot carry an unknown_reason")
+            if not self.rule_issues:
+                raise ValueError("VERIFIED audit requires at least one rule issue")
+        elif self.unknown_reason is None and not any(
+            issue.status == "UNKNOWN" for issue in self.rule_issues
+        ):
+            raise ValueError(
+                "Non-VERIFIED audit requires unknown_reason or an UNKNOWN rule issue"
+            )
+        return self
 
 
 class StateDelta(ContractModel):
