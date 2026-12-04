@@ -1,0 +1,504 @@
+"""智辅（PathPilot）硬约束检查第一版（D3）。
+
+实现四项核心硬约束检查，每项返回一条统一结构的 RuleIssue（状态仅限 PASS / FAIL / UNKNOWN）：
+1. COURSE_EXISTS（课程存在）
+2. ALREADY_COMPLETED（已修排除）
+3. PREREQUISITE_MET（先修已满足）
+4. TIME_CONFLICT（时间不冲突）
+
+重要原则：
+- 仅将 VERIFIED 状态的数据作为硬约束依据；PARTIAL / PENDING 或数据缺失时必须返回 UNKNOWN；
+- 跨方案课程或跨方案先修规则一律判为 FAIL，并在中文说明中标明其所属方案；
+- 纯函数实现，绝不修改传入的 candidate_courses、request 与 context，为 D6 情景模拟保留安全调用。
+"""
+
+from __future__ import annotations
+
+from planning.contracts import (
+    CompletedCourse,
+    Course,
+    CurriculumContext,
+    Offering,
+    PlanRequest,
+    PrerequisiteRule,
+    RuleIssue,
+    TimeSlot,
+)
+
+
+def _slots_overlap(slot_a: TimeSlot, slot_b: TimeSlot) -> bool:
+    """判断两个上课时间段是否存在同一天节次重叠。"""
+    if slot_a.day_of_week != slot_b.day_of_week:
+        return False
+    return slot_a.start_period <= slot_b.end_period and slot_b.start_period <= slot_a.end_period
+
+
+def _format_slot(slot: TimeSlot) -> str:
+    """将时间段格式化为可读中文说明，用于冲突提示。"""
+    return f"周{slot.day_of_week}第{slot.start_period}-{slot.end_period}节"
+
+
+def _check_course_exists(
+    candidate_courses: list[str],
+    target_cid: str,
+    context: CurriculumContext,
+) -> RuleIssue:
+    """检查项 1：COURSE_EXISTS（课程存在与跨方案隔离）。"""
+    # 先排查候选课程是否命中了上下文中归属其他方案的课程
+    cross_hits: list[str] = []
+    cross_courses: list[str] = []
+    current_catalog: dict[str, Course] = {}
+
+    for course in context.courses:
+        if course.curriculum_id == target_cid:
+            current_catalog[course.course_code] = course
+        elif course.course_code in candidate_courses:
+            cross_courses.append(course.course_code)
+            cross_hits.append(f"{course.course_code}（所属方案 {course.curriculum_id}）")
+
+    if cross_hits:
+        return RuleIssue(
+            rule_id="hard-course-exists",
+            code="COURSE_EXISTS",
+            status="FAIL",
+            message=(
+                f"检测到跨方案课程引用：{', '.join(cross_hits)}，"
+                f"不属于当前培养方案 {target_cid}，已判定不通过。"
+            ),
+            course_codes=cross_courses,
+            evidence_level="COMPUTED",
+            source_ref=f"curriculum:{target_cid}",
+            curriculum_id=target_cid,
+        )
+
+    # 若课程目录本身处于 PENDING 状态，无法核实课程是否存在，返回 UNKNOWN
+    if context.catalog_evidence_state == "PENDING":
+        return RuleIssue(
+            rule_id="hard-course-exists",
+            code="COURSE_EXISTS",
+            status="UNKNOWN",
+            message=(
+                f"培养方案 {target_cid} 的课程目录当前状态为 PENDING（未核实），"
+                "缺少已核实目录来源，无法确认候选课程是否存在。"
+            ),
+            course_codes=list(candidate_courses),
+            evidence_level="UNKNOWN",
+            source_ref=f"catalog:{target_cid}:PENDING",
+            curriculum_id=target_cid,
+        )
+
+    missing = [code for code in candidate_courses if code not in current_catalog]
+    if missing:
+        return RuleIssue(
+            rule_id="hard-course-exists",
+            code="COURSE_EXISTS",
+            status="FAIL",
+            message=(
+                f"以下候选课程不在当前培养方案 {target_cid} 的课程目录中："
+                f"{', '.join(missing)}。"
+            ),
+            course_codes=missing,
+            evidence_level="SOURCE_BACKED",
+            source_ref=f"catalog:{target_cid}",
+            curriculum_id=target_cid,
+        )
+
+    source_refs = sorted(
+        {
+            current_catalog[code].source_ref
+            for code in candidate_courses
+            if current_catalog[code].source_ref
+        }
+    )
+    return RuleIssue(
+        rule_id="hard-course-exists",
+        code="COURSE_EXISTS",
+        status="PASS",
+        message=f"全部 {len(candidate_courses)} 门候选课程均存在于当前培养方案 {target_cid} 目录中。",
+        course_codes=list(candidate_courses),
+        evidence_level="SOURCE_BACKED" if source_refs else "COMPUTED",
+        source_ref="; ".join(source_refs) if source_refs else f"catalog:{target_cid}",
+        curriculum_id=target_cid,
+    )
+
+
+def _check_already_completed(
+    candidate_courses: list[str],
+    target_cid: str,
+    request: PlanRequest,
+) -> RuleIssue:
+    """检查项 2：ALREADY_COMPLETED（已修课程排除）。"""
+    completed_map: dict[str, CompletedCourse] = {
+        comp.course_code: comp for comp in request.completed_courses
+    }
+
+    cross_completed: list[str] = []
+    confirmed_duplicates: list[str] = []
+    unconfirmed_declared: list[str] = []
+
+    for code in candidate_courses:
+        comp = completed_map.get(code)
+        if comp is None:
+            continue
+        if comp.curriculum_id is not None and comp.curriculum_id != target_cid:
+            cross_completed.append(f"{code}（已修记录所属方案 {comp.curriculum_id}）")
+        elif comp.source_type == "USER_DECLARED" and not comp.confirmed:
+            unconfirmed_declared.append(code)
+        else:
+            confirmed_duplicates.append(code)
+
+    if cross_completed:
+        return RuleIssue(
+            rule_id="hard-already-completed",
+            code="ALREADY_COMPLETED",
+            status="FAIL",
+            message=(
+                f"已修课程记录存在跨方案引用：{', '.join(cross_completed)}，"
+                f"与当前培养方案 {target_cid} 不一致。"
+            ),
+            course_codes=[c for c in candidate_courses if c in completed_map],
+            evidence_level="COMPUTED",
+            source_ref=f"student:{request.student_id}",
+            curriculum_id=target_cid,
+        )
+
+    if confirmed_duplicates:
+        return RuleIssue(
+            rule_id="hard-already-completed",
+            code="ALREADY_COMPLETED",
+            status="FAIL",
+            message=(
+                f"候选课程中包含已修课程：{', '.join(confirmed_duplicates)}，"
+                "不可重复选修（依据学生已修记录）。"
+            ),
+            course_codes=confirmed_duplicates,
+            evidence_level="SOURCE_BACKED",
+            source_ref=f"completed_courses:{request.student_id}",
+            curriculum_id=target_cid,
+        )
+
+    if unconfirmed_declared:
+        return RuleIssue(
+            rule_id="hard-already-completed",
+            code="ALREADY_COMPLETED",
+            status="UNKNOWN",
+            message=(
+                f"候选课程 {', '.join(unconfirmed_declared)} 命中用户声明但未经确认的已修记录，"
+                "需先核实成绩单或教务记录后才能判定是否重复修读。"
+            ),
+            course_codes=unconfirmed_declared,
+            evidence_level="USER_DECLARED",
+            source_ref=f"user_declared:{request.student_id}",
+            curriculum_id=target_cid,
+        )
+
+    return RuleIssue(
+        rule_id="hard-already-completed",
+        code="ALREADY_COMPLETED",
+        status="PASS",
+        message="候选课程中未包含已修课程。",
+        course_codes=list(candidate_courses),
+        evidence_level="COMPUTED",
+        source_ref=f"completed_courses:{request.student_id}",
+        curriculum_id=target_cid,
+    )
+
+
+def _check_prerequisite_met(
+    candidate_courses: list[str],
+    target_cid: str,
+    request: PlanRequest,
+    context: CurriculumContext,
+) -> RuleIssue:
+    """检查项 3：PREREQUISITE_MET（先修课程已满足）。"""
+    completed_map: dict[str, CompletedCourse] = {
+        comp.course_code: comp for comp in request.completed_courses
+    }
+
+    rules_by_course: dict[str, list[PrerequisiteRule]] = {}
+    for rule in context.prerequisites:
+        rules_by_course.setdefault(rule.course_code, []).append(rule)
+
+    cross_fail_msgs: list[str] = []
+    cross_fail_codes: list[str] = []
+    unmet_fail_msgs: list[str] = []
+    unmet_fail_codes: list[str] = []
+    unknown_msgs: list[str] = []
+    unknown_codes: list[str] = []
+    verified_refs: list[str] = []
+
+    for code in candidate_courses:
+        rules = rules_by_course.get(code, [])
+        if not rules:
+            # 缺少该课程的先修规则数据时，严禁默认通过，必须返回 UNKNOWN
+            unknown_codes.append(code)
+            unknown_msgs.append(f"{code} 缺少先修规则数据")
+            continue
+
+        for rule in rules:
+            # 跨方案先修规则直接判为 FAIL，并在说明中写明所属方案
+            if rule.curriculum_id != target_cid:
+                cross_fail_codes.append(code)
+                cross_fail_msgs.append(
+                    f"课程 {code} 引用的先修规则 {rule.rule_id} 属于方案 {rule.curriculum_id}"
+                )
+                continue
+
+            # PARTIAL 或 PENDING 状态的先修规则不得当作硬约束，返回 UNKNOWN
+            if rule.evidence_state != "VERIFIED":
+                unknown_codes.append(code)
+                unknown_msgs.append(
+                    f"{code} 的先修规则 {rule.rule_id} 处于 {rule.evidence_state} 状态（未核实）"
+                )
+                continue
+
+            if rule.source_ref and rule.source_ref not in verified_refs:
+                verified_refs.append(rule.source_ref)
+
+            missing_reqs: list[str] = []
+            unconfirmed_reqs: list[str] = []
+            for req_code in rule.required_courses:
+                comp = completed_map.get(req_code)
+                if comp is None:
+                    missing_reqs.append(req_code)
+                elif comp.source_type == "USER_DECLARED" and not comp.confirmed:
+                    unconfirmed_reqs.append(req_code)
+
+            if missing_reqs:
+                unmet_fail_codes.append(code)
+                unmet_fail_msgs.append(
+                    f"{code} 缺少已核实先修课：{', '.join(missing_reqs)}（规则 {rule.rule_id}）"
+                )
+            elif unconfirmed_reqs:
+                unknown_codes.append(code)
+                unknown_msgs.append(
+                    f"{code} 的先修课 {', '.join(unconfirmed_reqs)} 仅为用户声明且未经确认"
+                )
+
+    if cross_fail_msgs:
+        return RuleIssue(
+            rule_id="hard-prerequisite-met",
+            code="PREREQUISITE_MET",
+            status="FAIL",
+            message=(
+                f"检测到跨方案先修规则：{'; '.join(cross_fail_msgs)}，"
+                f"与当前方案 {target_cid} 不一致。"
+            ),
+            course_codes=sorted(set(cross_fail_codes)),
+            evidence_level="COMPUTED",
+            source_ref=f"curriculum:{target_cid}",
+            curriculum_id=target_cid,
+        )
+
+    if unmet_fail_msgs:
+        return RuleIssue(
+            rule_id="hard-prerequisite-met",
+            code="PREREQUISITE_MET",
+            status="FAIL",
+            message=f"已核实先修约束未满足：{'; '.join(unmet_fail_msgs)}。",
+            course_codes=sorted(set(unmet_fail_codes)),
+            evidence_level="SOURCE_BACKED",
+            source_ref="; ".join(verified_refs) if verified_refs else f"prereq:{target_cid}",
+            curriculum_id=target_cid,
+        )
+
+    if unknown_msgs:
+        return RuleIssue(
+            rule_id="hard-prerequisite-met",
+            code="PREREQUISITE_MET",
+            status="UNKNOWN",
+            message=f"部分先修条件无法判定（不可视为已通过）：{'; '.join(unknown_msgs)}。",
+            course_codes=sorted(set(unknown_codes)),
+            evidence_level="UNKNOWN",
+            source_ref="; ".join(verified_refs) if verified_refs else None,
+            curriculum_id=target_cid,
+        )
+
+    return RuleIssue(
+        rule_id="hard-prerequisite-met",
+        code="PREREQUISITE_MET",
+        status="PASS",
+        message="候选课程对应的已核实先修规则均已满足。",
+        course_codes=list(candidate_courses),
+        evidence_level="SOURCE_BACKED" if verified_refs else "COMPUTED",
+        source_ref="; ".join(verified_refs) if verified_refs else f"prereq:{target_cid}",
+        curriculum_id=target_cid,
+    )
+
+
+def _check_time_conflict(
+    candidate_courses: list[str],
+    target_cid: str,
+    context: CurriculumContext,
+) -> RuleIssue:
+    """检查项 4：TIME_CONFLICT（上课时间不冲突）。"""
+    offerings_by_course: dict[str, list[Offering]] = {}
+    for offering in context.offerings:
+        offerings_by_course.setdefault(offering.course_code, []).append(offering)
+
+    cross_msgs: list[str] = []
+    cross_codes: list[str] = []
+    verified_offerings: dict[str, Offering] = {}
+    missing_time_codes: list[str] = []
+
+    for code in candidate_courses:
+        course_offerings = offerings_by_course.get(code, [])
+        same_curriculum = [o for o in course_offerings if o.curriculum_id == target_cid]
+        other_curriculum = [o for o in course_offerings if o.curriculum_id != target_cid]
+
+        if other_curriculum and not same_curriculum:
+            cross_codes.append(code)
+            cross_msgs.append(
+                f"{code} 的教学班 {other_curriculum[0].offering_id} 属于方案 "
+                f"{other_curriculum[0].curriculum_id}"
+            )
+            continue
+
+        # 仅取 VERIFIED 且包含明确时间段的教学班作为硬约束依据
+        valid_verified = [
+            o for o in same_curriculum if o.evidence_state == "VERIFIED" and len(o.time_slots) > 0
+        ]
+        if valid_verified:
+            verified_offerings[code] = valid_verified[0]
+        else:
+            missing_time_codes.append(code)
+
+    if cross_msgs:
+        return RuleIssue(
+            rule_id="hard-time-conflict",
+            code="TIME_CONFLICT",
+            status="FAIL",
+            message=(
+                f"检测到跨方案教学班时间数据：{'; '.join(cross_msgs)}，"
+                f"与当前方案 {target_cid} 不一致。"
+            ),
+            course_codes=cross_codes,
+            evidence_level="COMPUTED",
+            source_ref=f"curriculum:{target_cid}",
+            curriculum_id=target_cid,
+        )
+
+    # 先对已核实上课时间的课程两两检测重叠；只要发现已核实冲突即返回 FAIL
+    verified_codes = [c for c in candidate_courses if c in verified_offerings]
+    conflict_details: list[str] = []
+    conflict_codes: list[str] = []
+    conflict_refs: list[str] = []
+
+    for idx in range(len(verified_codes)):
+        code_a = verified_codes[idx]
+        off_a = verified_offerings[code_a]
+        for jdx in range(idx + 1, len(verified_codes)):
+            code_b = verified_codes[jdx]
+            off_b = verified_offerings[code_b]
+            for slot_a in off_a.time_slots:
+                for slot_b in off_b.time_slots:
+                    if _slots_overlap(slot_a, slot_b):
+                        conflict_details.append(
+                            f"{code_a}（{_format_slot(slot_a)}）与 "
+                            f"{code_b}（{_format_slot(slot_b)}）时间重叠"
+                        )
+                        for cc in (code_a, code_b):
+                            if cc not in conflict_codes:
+                                conflict_codes.append(cc)
+                        for ref in (off_a.source_ref, off_b.source_ref):
+                            if ref and ref not in conflict_refs:
+                                conflict_refs.append(ref)
+
+    if conflict_details:
+        return RuleIssue(
+            rule_id="hard-time-conflict",
+            code="TIME_CONFLICT",
+            status="FAIL",
+            message=f"已核实的上课时间存在冲突：{'; '.join(conflict_details)}。",
+            course_codes=conflict_codes,
+            evidence_level="SOURCE_BACKED",
+            source_ref="; ".join(conflict_refs) if conflict_refs else f"offerings:{target_cid}",
+            curriculum_id=target_cid,
+        )
+
+    # 任一课程缺少已核实的上课时间时，必须返回 UNKNOWN，绝不声称无冲突或补默认时间
+    if missing_time_codes:
+        return RuleIssue(
+            rule_id="hard-time-conflict",
+            code="TIME_CONFLICT",
+            status="UNKNOWN",
+            message=(
+                f"课程 {', '.join(missing_time_codes)} 缺少已核实的教学班上课时间，"
+                "当前无法判定是否存在排课重叠（未补全任何默认时间）。"
+            ),
+            course_codes=missing_time_codes,
+            evidence_level="UNKNOWN",
+            source_ref=None,
+            curriculum_id=target_cid,
+        )
+
+    all_refs = sorted(
+        {
+            verified_offerings[c].source_ref
+            for c in verified_codes
+            if verified_offerings[c].source_ref
+        }
+    )
+    return RuleIssue(
+        rule_id="hard-time-conflict",
+        code="TIME_CONFLICT",
+        status="PASS",
+        message="全部候选课程均具备已核实的上课时间，且各时间段互不重叠。",
+        course_codes=list(candidate_courses),
+        evidence_level="SOURCE_BACKED" if all_refs else "COMPUTED",
+        source_ref="; ".join(all_refs) if all_refs else f"offerings:{target_cid}",
+        curriculum_id=target_cid,
+    )
+
+
+def check_hard_constraints(
+    candidate_courses: list[str],
+    request: PlanRequest,
+    context: CurriculumContext,
+) -> list[RuleIssue]:
+    """对一组候选课程执行第一版四项硬约束检查。
+
+    不会修改传入的 candidate_courses、request 或 context。
+    """
+    target_cid = request.curriculum.curriculum_id
+    issues: list[RuleIssue] = []
+
+    # 若请求与上下文方案键本身不一致，先记录跨方案失败项
+    if request.curriculum != context.curriculum:
+        issues.append(
+            RuleIssue(
+                rule_id="hard-curriculum-isolation",
+                code="CURRICULUM_MISMATCH",
+                status="FAIL",
+                message=(
+                    f"请求方案键（{request.curriculum.curriculum_id}）与上下文方案键"
+                    f"（{context.curriculum.curriculum_id}）不一致，违反方案隔离规则。"
+                ),
+                course_codes=list(candidate_courses),
+                evidence_level="COMPUTED",
+                source_ref=None,
+                curriculum_id=target_cid,
+            )
+        )
+
+    issues.extend(
+        [
+            _check_course_exists(candidate_courses, target_cid, context),
+            _check_already_completed(candidate_courses, target_cid, request),
+            _check_prerequisite_met(candidate_courses, target_cid, request, context),
+            _check_time_conflict(candidate_courses, target_cid, context),
+        ]
+    )
+    return issues
+
+
+def summarize_hard_issues(issues: list[RuleIssue]) -> tuple[bool, bool, int]:
+    """汇总硬约束检查结果。
+
+    返回 (valid, has_unknown, unknown_count)：
+    - 只要有任意一项 FAIL，valid 为 False；
+    - 没有 FAIL 但存在 UNKNOWN 时，valid 为 True 且 has_unknown 为 True。
+    """
+    has_fail = any(issue.status == "FAIL" for issue in issues)
+    unknown_count = sum(1 for issue in issues if issue.status == "UNKNOWN")
+    return (not has_fail, unknown_count > 0, unknown_count)

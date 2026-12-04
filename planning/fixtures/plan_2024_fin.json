@@ -1,0 +1,94 @@
+{
+  "is_simulated": true,
+  "description": "2024 级模拟金融科技方案：故意缺少全部上课时间且先修规则为 PARTIAL/PENDING，用于验证 UNKNOWN 标注",
+  "context": {
+    "curriculum": {
+      "cohort": 2024,
+      "major_code": "SIM-FIN",
+      "program_track": "quant",
+      "curriculum_id": "sim-fin-2024",
+      "curriculum_version": "sim-v1"
+    },
+    "catalog_evidence_state": "PARTIAL",
+    "is_simulated": true,
+    "courses": [
+      {
+        "course_code": "SIM-FIN101",
+        "course_name": "模拟课程：金融计量基础",
+        "credits": 3.0,
+        "course_group": "专业基础",
+        "curriculum_id": "sim-fin-2024",
+        "evidence_state": "VERIFIED",
+        "source_ref": "sim-doc:fin-2024#catalog",
+        "is_simulated": true
+      },
+      {
+        "course_code": "SIM-FIN201",
+        "course_name": "模拟课程：量化投资导论",
+        "credits": 3.0,
+        "course_group": "核心必修",
+        "curriculum_id": "sim-fin-2024",
+        "evidence_state": "PARTIAL",
+        "source_ref": "sim-doc:fin-2024#catalog-draft",
+        "is_simulated": true
+      },
+      {
+        "course_code": "SIM-FIN202",
+        "course_name": "模拟课程：金融风险建模",
+        "credits": 3.0,
+        "course_group": "专业选修",
+        "curriculum_id": "sim-fin-2024",
+        "evidence_state": "PARTIAL",
+        "source_ref": "sim-doc:fin-2024#catalog-draft",
+        "is_simulated": true
+      }
+    ],
+    "prerequisites": [
+      {
+        "rule_id": "sim-prereq-fin201",
+        "course_code": "SIM-FIN201",
+        "required_courses": ["SIM-FIN101"],
+        "curriculum_id": "sim-fin-2024",
+        "evidence_state": "PARTIAL",
+        "source_ref": "sim-doc:fin-2024#prereq-draft"
+      },
+      {
+        "rule_id": "sim-prereq-fin202",
+        "course_code": "SIM-FIN202",
+        "required_courses": ["SIM-FIN101"],
+        "curriculum_id": "sim-fin-2024",
+        "evidence_state": "PENDING",
+        "source_ref": null
+      }
+    ],
+    "offerings": []
+  },
+  "sample_request": {
+    "request_id": "req-sim-2024-fin-001",
+    "student_id": "sim-student-2024-02",
+    "curriculum": {
+      "cohort": 2024,
+      "major_code": "SIM-FIN",
+      "program_track": "quant",
+      "curriculum_id": "sim-fin-2024",
+      "curriculum_version": "sim-v1"
+    },
+    "completed_courses": [
+      {
+        "course_code": "SIM-FIN101",
+        "source_type": "USER_DECLARED",
+        "confirmed": false
+      }
+    ],
+    "candidate_courses": ["SIM-FIN201", "SIM-FIN202"],
+    "hard_constraints": {
+      "min_credits": 3.0,
+      "max_credits": 9.0
+    },
+    "soft_preferences": {
+      "avoid_early_morning": true,
+      "prefer_free_friday": true
+    },
+    "is_simulated": true
+  }
+}

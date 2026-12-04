@@ -1,0 +1,206 @@
+{
+  "is_simulated": true,
+  "description": "D1 多方案模拟测试数据：包含 2024 级与 2025 级两套不同专业模拟方案，所有课程均为虚构数据",
+  "curricula": [
+    {
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "SIM-CS",
+        "program_track": "standard",
+        "curriculum_id": "sim-cs-2024",
+        "curriculum_version": "sim-v1"
+      },
+      "catalog_evidence_state": "VERIFIED",
+      "is_simulated": true,
+      "courses": [
+        {
+          "course_code": "SIM-CS101",
+          "course_name": "模拟课程：程序设计基础",
+          "credits": 3.0,
+          "course_group": "专业基础",
+          "curriculum_id": "sim-cs-2024",
+          "evidence_state": "VERIFIED",
+          "source_ref": "sim-doc:cs-2024#catalog",
+          "is_simulated": true
+        },
+        {
+          "course_code": "SIM-CS201",
+          "course_name": "模拟课程：数据结构与算法",
+          "credits": 4.0,
+          "course_group": "核心必修",
+          "curriculum_id": "sim-cs-2024",
+          "evidence_state": "VERIFIED",
+          "source_ref": "sim-doc:cs-2024#catalog",
+          "is_simulated": true
+        },
+        {
+          "course_code": "SIM-CS202",
+          "course_name": "模拟课程：操作系统原理",
+          "credits": 3.0,
+          "course_group": "核心必修",
+          "curriculum_id": "sim-cs-2024",
+          "evidence_state": "VERIFIED",
+          "source_ref": "sim-doc:cs-2024#catalog",
+          "is_simulated": true
+        },
+        {
+          "course_code": "SIM-CS204",
+          "course_name": "模拟课程：编译原理实验（2024级独有）",
+          "credits": 2.0,
+          "course_group": "专业选修",
+          "curriculum_id": "sim-cs-2024",
+          "evidence_state": "VERIFIED",
+          "source_ref": "sim-doc:cs-2024#catalog",
+          "is_simulated": true
+        }
+      ],
+      "prerequisites": [
+        {
+          "rule_id": "sim-prereq-cs101",
+          "course_code": "SIM-CS101",
+          "required_courses": [],
+          "curriculum_id": "sim-cs-2024",
+          "evidence_state": "VERIFIED",
+          "source_ref": "sim-doc:cs-2024#prereq"
+        },
+        {
+          "rule_id": "sim-prereq-cs201",
+          "course_code": "SIM-CS201",
+          "required_courses": ["SIM-CS101"],
+          "curriculum_id": "sim-cs-2024",
+          "evidence_state": "VERIFIED",
+          "source_ref": "sim-doc:cs-2024#prereq"
+        },
+        {
+          "rule_id": "sim-prereq-cs202",
+          "course_code": "SIM-CS202",
+          "required_courses": ["SIM-CS101"],
+          "curriculum_id": "sim-cs-2024",
+          "evidence_state": "VERIFIED",
+          "source_ref": "sim-doc:cs-2024#prereq"
+        },
+        {
+          "rule_id": "sim-prereq-cs204",
+          "course_code": "SIM-CS204",
+          "required_courses": ["SIM-CS201"],
+          "curriculum_id": "sim-cs-2024",
+          "evidence_state": "PARTIAL",
+          "source_ref": "sim-doc:cs-2024#prereq-draft"
+        }
+      ],
+      "offerings": [
+        {
+          "offering_id": "SIM-OFF-CS201-01",
+          "course_code": "SIM-CS201",
+          "curriculum_id": "sim-cs-2024",
+          "time_slots": [
+            {"day_of_week": 1, "start_period": 3, "end_period": 4}
+          ],
+          "evidence_state": "VERIFIED",
+          "source_ref": "sim-schedule:2024-fall",
+          "is_simulated": true
+        },
+        {
+          "offering_id": "SIM-OFF-CS202-01",
+          "course_code": "SIM-CS202",
+          "curriculum_id": "sim-cs-2024",
+          "time_slots": [
+            {"day_of_week": 2, "start_period": 5, "end_period": 6}
+          ],
+          "evidence_state": "VERIFIED",
+          "source_ref": "sim-schedule:2024-fall",
+          "is_simulated": true
+        },
+        {
+          "offering_id": "SIM-OFF-CS204-01",
+          "course_code": "SIM-CS204",
+          "curriculum_id": "sim-cs-2024",
+          "time_slots": [],
+          "evidence_state": "PENDING",
+          "source_ref": null,
+          "is_simulated": true
+        }
+      ]
+    },
+    {
+      "curriculum": {
+        "cohort": 2025,
+        "major_code": "SIM-DS",
+        "program_track": "honors",
+        "curriculum_id": "sim-ds-2025",
+        "curriculum_version": "sim-v1"
+      },
+      "catalog_evidence_state": "VERIFIED",
+      "is_simulated": true,
+      "courses": [
+        {
+          "course_code": "SIM-DS101",
+          "course_name": "模拟课程：数据科学导论",
+          "credits": 3.0,
+          "course_group": "专业基础",
+          "curriculum_id": "sim-ds-2025",
+          "evidence_state": "VERIFIED",
+          "source_ref": "sim-doc:ds-2025#catalog",
+          "is_simulated": true
+        },
+        {
+          "course_code": "SIM-DS201",
+          "course_name": "模拟课程：统计推断基础",
+          "credits": 3.0,
+          "course_group": "核心必修",
+          "curriculum_id": "sim-ds-2025",
+          "evidence_state": "VERIFIED",
+          "source_ref": "sim-doc:ds-2025#catalog",
+          "is_simulated": true
+        },
+        {
+          "course_code": "SIM-DS202",
+          "course_name": "模拟课程：机器学习实践",
+          "credits": 4.0,
+          "course_group": "核心必修",
+          "curriculum_id": "sim-ds-2025",
+          "evidence_state": "VERIFIED",
+          "source_ref": "sim-doc:ds-2025#catalog",
+          "is_simulated": true
+        },
+        {
+          "course_code": "SIM-DS204",
+          "course_name": "模拟课程：因果推断专题（2025级独有）",
+          "credits": 2.0,
+          "course_group": "专业选修",
+          "curriculum_id": "sim-ds-2025",
+          "evidence_state": "VERIFIED",
+          "source_ref": "sim-doc:ds-2025#catalog",
+          "is_simulated": true
+        }
+      ],
+      "prerequisites": [
+        {
+          "rule_id": "sim-prereq-ds101",
+          "course_code": "SIM-DS101",
+          "required_courses": [],
+          "curriculum_id": "sim-ds-2025",
+          "evidence_state": "VERIFIED",
+          "source_ref": "sim-doc:ds-2025#prereq"
+        },
+        {
+          "rule_id": "sim-prereq-ds201",
+          "course_code": "SIM-DS201",
+          "required_courses": ["SIM-DS101"],
+          "curriculum_id": "sim-ds-2025",
+          "evidence_state": "VERIFIED",
+          "source_ref": "sim-doc:ds-2025#prereq"
+        },
+        {
+          "rule_id": "sim-prereq-ds202",
+          "course_code": "SIM-DS202",
+          "required_courses": ["SIM-DS101"],
+          "curriculum_id": "sim-ds-2025",
+          "evidence_state": "VERIFIED",
+          "source_ref": "sim-doc:ds-2025#prereq"
+        }
+      ],
+      "offerings": []
+    }
+  ]
+}
