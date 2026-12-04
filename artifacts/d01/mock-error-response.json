@@ -1,0 +1,22 @@
+{
+  "request_id": "4ff0dfc29f754ae39ab24501b868bf08",
+  "session_id": null,
+  "student_id": null,
+  "status": "error",
+  "curriculum": null,
+  "coverage": "PENDING",
+  "message": "请求格式不合法，请检查 message 和培养方案字段。",
+  "plans": [],
+  "issues": [],
+  "intent": null,
+  "state_delta": [],
+  "profile": null,
+  "memory_candidates": [],
+  "plan": null,
+  "clarification": null,
+  "error": {
+    "code": "INVALID_REQUEST",
+    "message": "请求格式不合法。"
+  },
+  "source": "mock"
+}
