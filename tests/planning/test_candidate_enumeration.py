@@ -1,4 +1,4 @@
-"""D4 候选枚举、多教学班选择、A/B 差异说明与截断机制测试。"""
+"""D4/D7 候选枚举、多教学班选择、A/B 差异说明、硬性学分剪枝与截断顺序测试。"""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from planning.contracts import (
     SoftPreferences,
     TimeSlot,
 )
-from planning.solver import solve
+from planning.solver import MAX_ENUMERATED_COMBINATIONS, solve
 
 FIXTURES_DIR = Path(__file__).resolve().parents[2] / "planning" / "fixtures"
 
@@ -30,6 +30,48 @@ def _load_fixture(filename: str) -> tuple[PlanRequest, CurriculumContext]:
         PlanRequest.model_validate(raw["sample_request"]),
         CurriculumContext.model_validate(raw["context"]),
     )
+
+
+def _build_large_sim_context(num_courses: int, credits_each: float = 3.0) -> tuple[CurriculumKey, CurriculumContext]:
+    """构造指定数量模拟课程的上下文（全部 SIM- 前缀且无冲突）。"""
+    key = CurriculumKey(
+        cohort=2024,
+        major_code="SIM-LARGE",
+        program_track="standard",
+        curriculum_id="sim-large-2024",
+        curriculum_version="sim-v1",
+    )
+    courses = [
+        Course(
+            course_code=f"SIM-L{i:03d}",
+            course_name=f"模拟课程：规模测试{i}",
+            credits=credits_each,
+            course_group="专业选修",
+            curriculum_id="sim-large-2024",
+            evidence_state="VERIFIED",
+            is_simulated=True,
+        )
+        for i in range(1, num_courses + 1)
+    ]
+    prereqs = [
+        PrerequisiteRule(
+            rule_id=f"sim-pr-{i:03d}",
+            course_code=f"SIM-L{i:03d}",
+            required_courses=[],
+            curriculum_id="sim-large-2024",
+            evidence_state="VERIFIED",
+        )
+        for i in range(1, num_courses + 1)
+    ]
+    ctx = CurriculumContext(
+        curriculum=key,
+        catalog_evidence_state="VERIFIED",
+        courses=courses,
+        prerequisites=prereqs,
+        offerings=[],
+        is_simulated=True,
+    )
+    return key, ctx
 
 
 def test_solve_is_deterministic_and_free_of_fail_or_completed() -> None:
@@ -78,7 +120,6 @@ def test_insufficient_candidates_when_only_one_or_zero_valid() -> None:
     """可行组合只有一个或没有时，如实返回实际数量与原因，不拿含 FAIL 的组合凑数。"""
     req, ctx = _load_fixture("plan_2024_cs.json")
 
-    # 仅给 1 门可修候选课（SIM-CS201）和 1 门先修未满足的课（SIM-CS301），有效组合只有 1 个
     req_one = req.model_copy(update={"candidate_courses": ["SIM-CS201", "SIM-CS301"]})
     res_one = solve(req_one, ctx)
     assert res_one.status == "INSUFFICIENT_CANDIDATES"
@@ -86,7 +127,6 @@ def test_insufficient_candidates_when_only_one_or_zero_valid() -> None:
     assert res_one.candidates[0].course_codes == ["SIM-CS201"]
     assert res_one.insufficiency_reason is not None
 
-    # 只给先修未满足的 SIM-CS301，有效组合为 0
     req_zero = req.model_copy(update={"candidate_courses": ["SIM-CS301"]})
     res_zero = solve(req_zero, ctx)
     assert res_zero.status == "UNSAT"
@@ -98,7 +138,6 @@ def test_multi_offering_selects_non_conflicting_and_fails_when_all_conflict() ->
     """一门课有两个已核实教学班时应选中不冲突的那个并写入 offering_id；全部冲突时判为 FAIL。"""
     req, ctx = _load_fixture("plan_2024_cs.json")
 
-    # SIM-CS203 原有教学班 SIM-OFF-CS203-01 与 SIM-CS201 冲突，新增不冲突的 SIM-OFF-CS203-02
     alt_offering = Offering(
         offering_id="SIM-OFF-CS203-02",
         course_code="SIM-CS203",
@@ -127,7 +166,6 @@ def test_multi_offering_selects_non_conflicting_and_fails_when_all_conflict() ->
     assert cand.selected_offerings["SIM-CS201"] == "SIM-OFF-CS201-01"
     assert cand.selected_offerings["SIM-CS203"] == "SIM-OFF-CS203-02"
 
-    # 若新增的第二个教学班也与 SIM-CS201 冲突，则两门课组合应全部判为 FAIL（无解）
     conflict_offering = Offering(
         offering_id="SIM-OFF-CS203-03",
         course_code="SIM-CS203",
@@ -145,59 +183,86 @@ def test_multi_offering_selects_non_conflicting_and_fails_when_all_conflict() ->
 
 def test_truncation_triggered_when_combinations_exceed_limit() -> None:
     """组合总数超过上限时应停止枚举、标记 truncated=True 并写明实际枚举数量。"""
-    key = CurriculumKey(
-        cohort=2024,
-        major_code="SIM-LARGE",
-        program_track="standard",
-        curriculum_id="sim-large-2024",
-        curriculum_version="sim-v1",
-    )
-    courses = [
-        Course(
-            course_code=f"SIM-L{i:03d}",
-            course_name=f"模拟课程：规模测试{i}",
-            credits=2.0,
-            course_group="专业选修",
-            curriculum_id="sim-large-2024",
-            evidence_state="VERIFIED",
-            is_simulated=True,
-        )
-        for i in range(1, 16)
-    ]
-    prereqs = [
-        PrerequisiteRule(
-            rule_id=f"sim-pr-{i:03d}",
-            course_code=f"SIM-L{i:03d}",
-            required_courses=[],
-            curriculum_id="sim-large-2024",
-            evidence_state="VERIFIED",
-        )
-        for i in range(1, 16)
-    ]
-    ctx = CurriculumContext(
-        curriculum=key,
-        catalog_evidence_state="VERIFIED",
-        courses=courses,
-        prerequisites=prereqs,
-        offerings=[],
-        is_simulated=True,
-    )
+    key, ctx = _build_large_sim_context(num_courses=15, credits_each=2.0)
     req = PlanRequest(
         request_id="req-trunc-001",
         student_id="sim-stu-trunc",
         curriculum=key,
         completed_courses=[],
-        candidate_courses=[c.course_code for c in courses],
+        candidate_courses=[c.course_code for c in ctx.courses],
         soft_preferences=SoftPreferences(target_credits=6.0),
         is_simulated=True,
     )
 
-    # 15 门课总组合数为 2^15 - 1 = 32767，超过默认上限 20000（这里用 500 快速验证截断语义）
     res = solve(req, ctx, max_combinations=500)
     assert res.truncated is True
     assert res.enumerated_count == 500
     assert any("500" in w and "上限" in w for w in res.warnings)
     assert len(res.candidates) == 2
+    assert res.enumeration_strategy == "TARGET_CREDIT_CENTERED"
+    assert 3 in res.size_completion
+
+
+def test_sixteen_courses_hits_default_limit_and_prioritizes_target_credits() -> None:
+    """16 门待选课（总组合 65535 > 20000）触发默认截断时，优先返回接近目标学分的组合而非 1-2 门组合。"""
+    key, ctx = _build_large_sim_context(num_courses=16, credits_each=3.0)
+    req = PlanRequest(
+        request_id="req-trunc-16",
+        student_id="sim-stu-16",
+        curriculum=key,
+        completed_courses=[],
+        candidate_courses=[c.course_code for c in ctx.courses],
+        soft_preferences=SoftPreferences(target_credits=18.0),
+        is_simulated=True,
+    )
+
+    res = solve(req, ctx)
+    assert res.truncated is True
+    assert res.enumerated_count == MAX_ENUMERATED_COMBINATIONS
+    assert res.enumeration_strategy == "TARGET_CREDIT_CENTERED"
+    # 目标 18 学分（6 门 × 3 学分），优先枚举 k=6，首选与次选均应精准达到 18.0 学分（6 门课）
+    assert len(res.candidates) == 2
+    assert res.candidates[0].total_credits == 18.0
+    assert len(res.candidates[0].course_codes) == 6
+    assert res.size_completion[6] is True
+    assert any(done is False for done in res.size_completion.values())
+
+
+def test_hard_credit_pruning_excludes_out_of_range_from_enumerated_count() -> None:
+    """带有硬性学分上下限时，确定超出范围的组合不生成也不计入枚举数量。"""
+    # 10 门课每门 3 学分，总组合 2^10 - 1 = 1023；硬性限制 6-6 学分（仅 2 门课 C(10,2)=45 个组合符合）
+    key, ctx = _build_large_sim_context(num_courses=10, credits_each=3.0)
+    req = PlanRequest(
+        request_id="req-prune-hard",
+        student_id="sim-stu-prune",
+        curriculum=key,
+        completed_courses=[],
+        candidate_courses=[c.course_code for c in ctx.courses],
+        hard_constraints=HardConstraints(
+            min_credits=6.0,
+            max_credits=6.0,
+            credit_bounds_is_hard=True,
+        ),
+        is_simulated=True,
+    )
+
+    res = solve(req, ctx)
+    assert res.enumeration_strategy == "HARD_CREDIT_PRUNED"
+    assert res.truncated is False
+    # 仅 C(10,2) = 45 个落在 [6, 6] 范围内的组合被计入枚举数量，远小于 1023
+    assert res.enumerated_count == 45
+    assert res.valid_candidate_count == 45
+    assert all(res.size_completion.values())
+
+
+def test_no_hard_bounds_and_no_target_credits_keeps_size_asc_with_note() -> None:
+    """既无硬性学分限制也无目标学分时，保持 1 门到全部的升序枚举并在结果中说明。"""
+    req, ctx = _load_fixture("plan_2024_fin.json")
+    res = solve(req, ctx)
+    assert res.enumeration_strategy == "SIZE_ASC"
+    assert res.enumeration_note is not None
+    assert "1 门到全部" in res.enumeration_note
+    assert all(res.size_completion.values())
 
 
 def test_solve_does_not_mutate_request_or_context() -> None:

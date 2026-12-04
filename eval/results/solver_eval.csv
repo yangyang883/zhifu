@@ -1,0 +1,9 @@
+case_id,curriculum_id,verdict,summary
+EVAL-01,sim-cs-2024,PASS,"status=OK, candidates=[['SIM-CS201', 'SIM-CS202'], ['SIM-CS202', 'SIM-CS203']]"
+EVAL-02,sim-cs-2024,PASS,"status=INSUFFICIENT_CANDIDATES, candidates=[['SIM-CS201']]"
+EVAL-03,sim-cs-2024,PASS,"status=UNSAT, candidates=[]"
+EVAL-04,sim-cs-2024,PASS,"status=UNSAT, candidates=[]"
+EVAL-05,sim-fin-2024,PASS,"status=OK, candidates=[['SIM-FIN201', 'SIM-FIN202'], ['SIM-FIN201']]"
+EVAL-06,sim-cs-2024,PASS,"status=INSUFFICIENT_CANDIDATES, candidates=[['SIM-CS201', 'SIM-CS202']]"
+EVAL-07,sim-cs-2024,PASS,"label=SCENARIO, persisted=False, sim_status=UNSAT, credit_delta=-7.0"
+EVAL-08,sim-cs-2024,PASS,"status=INVALID, candidates=[]"

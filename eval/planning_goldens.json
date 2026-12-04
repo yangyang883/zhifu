@@ -1,0 +1,182 @@
+{
+  "is_simulated": true,
+  "description": "智辅（PathPilot）组员 4 D9 规划评测标准答案集（全部基于模拟数据并独立手推得出）",
+  "cases": [
+    {
+      "case_id": "EVAL-01",
+      "scenario": "正常有解（预期 A、B 课程组合）",
+      "curriculum_id": "sim-cs-2024",
+      "is_simulated": true,
+      "mode": "solve",
+      "input": {
+        "fixture": "plan_2024_cs.json",
+        "overrides": {
+          "candidate_courses": ["SIM-CS201", "SIM-CS202", "SIM-CS203"],
+          "soft_preferences": {
+            "target_credits": 7.0,
+            "avoid_early_morning": false,
+            "prefer_free_friday": false
+          }
+        }
+      },
+      "expected": {
+        "status": "OK",
+        "candidate_count": 2,
+        "plan_a_courses": ["SIM-CS201", "SIM-CS202"],
+        "plan_b_courses": ["SIM-CS202", "SIM-CS203"]
+      },
+      "reasoning": "SIM-CS101 已修，三门待选课先修均已满足；SIM-CS201（周一3-4节，4学分）与 SIM-CS203（周一4-5节，3学分）在周一第4节重叠，故同时含两者的组合全被淘汰。剩余 5 个有效组合中，[SIM-CS201, SIM-CS202] 为 7.0 学分（距目标 7.0 差 0，得 100 分）排第一，[SIM-CS202, SIM-CS203] 为 6.0 学分（差 1.0，得 85 分）排第二。"
+    },
+    {
+      "case_id": "EVAL-02",
+      "scenario": "可行候选不足两个",
+      "curriculum_id": "sim-cs-2024",
+      "is_simulated": true,
+      "mode": "solve",
+      "input": {
+        "fixture": "plan_2024_cs.json",
+        "overrides": {
+          "candidate_courses": ["SIM-CS201", "SIM-CS301"]
+        }
+      },
+      "expected": {
+        "status": "INSUFFICIENT_CANDIDATES",
+        "candidate_count": 1,
+        "plan_a_courses": ["SIM-CS201"]
+      },
+      "reasoning": "SIM-CS301 的已核实先修课为 SIM-CS202，学生仅修 SIM-CS101，因此包含 SIM-CS301 的组合（[SIM-CS301] 与 [SIM-CS201, SIM-CS301]）均在 PREREQUISITE_MET 判为 FAIL。仅剩 [SIM-CS201] 这 1 个有效组合，故状态应为 INSUFFICIENT_CANDIDATES 且只返回 1 个候选。"
+    },
+    {
+      "case_id": "EVAL-03",
+      "scenario": "因为上课时间冲突而无解",
+      "curriculum_id": "sim-cs-2024",
+      "is_simulated": true,
+      "mode": "solve",
+      "input": {
+        "fixture": "plan_2024_cs.json",
+        "overrides": {
+          "candidate_courses": ["SIM-CS201", "SIM-CS203"],
+          "hard_constraints": {
+            "min_credits": 7.0,
+            "max_credits": 10.0,
+            "credit_bounds_is_hard": true
+          }
+        }
+      },
+      "expected": {
+        "status": "UNSAT",
+        "candidate_count": 0,
+        "failed_check_contains": "TIME_CONFLICT"
+      },
+      "reasoning": "单选 SIM-CS201（4学分）或单选 SIM-CS203（3学分）均低于硬性学分下限 7.0；唯一满足学分下限的组合 [SIM-CS201, SIM-CS203]（7学分）在周一第4节存在已核实上课时间重叠，触发 TIME_CONFLICT FAIL，故整体无解。"
+    },
+    {
+      "case_id": "EVAL-04",
+      "scenario": "因为先修关系而无解",
+      "curriculum_id": "sim-cs-2024",
+      "is_simulated": true,
+      "mode": "solve",
+      "input": {
+        "fixture": "plan_2024_cs.json",
+        "overrides": {
+          "candidate_courses": ["SIM-CS301"]
+        }
+      },
+      "expected": {
+        "status": "UNSAT",
+        "candidate_count": 0,
+        "failed_check_contains": "PREREQUISITE_MET"
+      },
+      "reasoning": "待选课程仅有 SIM-CS301，唯一组合 [SIM-CS301] 缺少已核实先修课 SIM-CS202，触发 PREREQUISITE_MET FAIL，没有有效候选，故判为无解。"
+    },
+    {
+      "case_id": "EVAL-05",
+      "scenario": "带有 UNKNOWN 的候选被保留",
+      "curriculum_id": "sim-fin-2024",
+      "is_simulated": true,
+      "mode": "solve",
+      "input": {
+        "fixture": "plan_2024_fin.json",
+        "overrides": {}
+      },
+      "expected": {
+        "status": "OK",
+        "candidate_count": 2,
+        "all_has_unknown": true,
+        "plan_a_courses": ["SIM-FIN201", "SIM-FIN202"],
+        "plan_b_courses": ["SIM-FIN201"]
+      },
+      "reasoning": "plan_2024_fin.json 中 offerings 为空且先修规则为 PARTIAL/PENDING，因此 TIME_CONFLICT 与 PREREQUISITE_MET 均返回 UNKNOWN，没有任何 FAIL。三个组合均保留且 has_unknown=True；未设目标学分且时间未核实，软总分均为 0.0，按总学分降序再按课程代码字典序，A 为 [SIM-FIN201, SIM-FIN202]（6学分），B 为 [SIM-FIN201]（3学分）。"
+    },
+    {
+      "case_id": "EVAL-06",
+      "scenario": "硬性学分限制生效",
+      "curriculum_id": "sim-cs-2024",
+      "is_simulated": true,
+      "mode": "solve",
+      "input": {
+        "fixture": "plan_2024_cs.json",
+        "overrides": {
+          "candidate_courses": ["SIM-CS201", "SIM-CS202"],
+          "hard_constraints": {
+            "min_credits": 6.0,
+            "max_credits": 8.0,
+            "credit_bounds_is_hard": true
+          }
+        }
+      },
+      "expected": {
+        "status": "INSUFFICIENT_CANDIDATES",
+        "candidate_count": 1,
+        "plan_a_courses": ["SIM-CS201", "SIM-CS202"],
+        "has_user_declared_credit_bounds": true
+      },
+      "reasoning": "SIM-CS201（4学分）与 SIM-CS202（3学分）单门均低于硬性学分下限 6.0，在枚举阶段被剪枝；仅 [SIM-CS201, SIM-CS202]（7.0学分）落在 [6.0, 8.0] 范围内且无时间与先修冲突，故仅输出 1 个有效候选，且 CREDIT_BOUNDS 证据等级为 USER_DECLARED。"
+    },
+    {
+      "case_id": "EVAL-07",
+      "scenario": "情景模拟前后的变化（去掉先修课）",
+      "curriculum_id": "sim-cs-2024",
+      "is_simulated": true,
+      "mode": "scenario",
+      "input": {
+        "fixture": "plan_2024_cs.json",
+        "overrides": {
+          "candidate_courses": ["SIM-CS201", "SIM-CS202"]
+        },
+        "change": {
+          "change_type": "REMOVE_CANDIDATE",
+          "course_code": "SIM-CS101",
+          "note": "假设暂未修读先修课 SIM-CS101"
+        }
+      },
+      "expected": {
+        "label": "SCENARIO",
+        "persisted": false,
+        "simulated_status": "UNSAT",
+        "credit_delta": -7.0,
+        "prereq_change_detected": true
+      },
+      "reasoning": "基准请求下 SIM-CS101 已修，首选方案为 [SIM-CS201, SIM-CS202]（7.0学分，状态 OK）；情景模拟去掉 SIM-CS101 后，SIM-CS201 与 SIM-CS202 均因缺少已核实先修课 SIM-CS101 变为 PREREQUISITE_MET FAIL，模拟结果变为 UNSAT（0学分），学分变化 -7.0，且 diff 中必须记录先修状态变化。"
+    },
+    {
+      "case_id": "EVAL-08",
+      "scenario": "引用其他方案课程被拒绝",
+      "curriculum_id": "sim-cs-2024",
+      "is_simulated": true,
+      "mode": "solve",
+      "input": {
+        "fixture": "plan_2024_cs.json",
+        "overrides": {
+          "candidate_courses": ["SIM-CS201", "SIM-DS301"]
+        }
+      },
+      "expected": {
+        "status": "INVALID",
+        "candidate_count": 0,
+        "error_contains": ["SIM-DS301", "sim-cs-2024"]
+      },
+      "reasoning": "SIM-DS301 属于 2025 级数据科学方案，不在 sim-cs-2024 课程目录中；根据方案隔离规则，输入校验必须直接拒绝整次请求，返回 status=INVALID 且错误信息包含 SIM-DS301 与 sim-cs-2024。"
+    }
+  ]
+}

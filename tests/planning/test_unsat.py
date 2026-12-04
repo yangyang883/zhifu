@@ -1,4 +1,4 @@
-"""D6 无解解释、最小放宽建议与只读情景模拟测试。"""
+"""D6/D7 无解解释、单步与两步放宽建议及只读情景模拟测试。"""
 
 from __future__ import annotations
 
@@ -35,9 +35,8 @@ def _load_fixture(filename: str) -> tuple[PlanRequest, CurriculumContext]:
 
 
 def test_unsat_explanation_and_verified_relaxations_for_conflict_and_hard_credits() -> None:
-    """所有组合均违反已核实规则时，输出无解原因，且每条放宽建议经重算至少产生 1 个有效候选。"""
+    """有单步放宽建议时，不输出两步建议，且每条建议经重算至少产生 1 个有效候选。"""
     req, ctx = _load_fixture("plan_2024_cs.json")
-    # SIM-CS201（4学分）与 SIM-CS203（3学分）已核实时间重叠，且硬性要求至少 7 学分 -> 所有组合均无解
     unsat_req = req.model_copy(
         update={
             "candidate_courses": ["SIM-CS201", "SIM-CS203"],
@@ -60,14 +59,15 @@ def test_unsat_explanation_and_verified_relaxations_for_conflict_and_hard_credit
 
     suggestions = suggest_relaxations(unsat_req, ctx)
     assert len(suggestions) >= 1
-    # 验证按改动从小到大排序（先看去掉课程数，再看放宽幅度）
+    # 有单步建议时不得输出两步建议
+    assert all(s.step_count == 1 for s in suggestions)
+
     sort_keys = [
-        (s.removed_courses_count, s.relaxation_magnitude, s.suggestion_id)
+        (s.step_count, s.removed_courses_count, s.relaxation_magnitude, s.suggestion_id)
         for s in suggestions
     ]
     assert sort_keys == sorted(sort_keys)
 
-    # 验证每一条建议重新求解后确实至少有 1 个有效候选
     for sug in suggestions:
         assert sug.verified_valid_candidate_count >= 1
         assert "跳过先修" not in sug.description
@@ -84,10 +84,157 @@ def test_unsat_explanation_and_verified_relaxations_for_conflict_and_hard_credit
         assert re_res.valid_candidate_count >= 1
 
 
+def test_two_step_relaxation_required_when_dropping_two_courses() -> None:
+    """必须同时去掉两门课才有解时，单步为空并输出经重新求解验证的两步建议，且不触碰校方规则。"""
+    key = CurriculumKey(
+        cohort=2024,
+        major_code="SIM-TWO",
+        program_track="standard",
+        curriculum_id="sim-two-2024",
+        curriculum_version="sim-v1",
+    )
+    courses = [
+        Course(
+            course_code="SIM-T101",
+            course_name="模拟课程：正常可选课",
+            credits=3.0,
+            course_group="专业基础",
+            curriculum_id="sim-two-2024",
+            evidence_state="VERIFIED",
+            is_simulated=True,
+        ),
+        Course(
+            course_code="SIM-T201",
+            course_name="模拟课程：缺先修必选课A",
+            credits=3.0,
+            course_group="核心必修",
+            curriculum_id="sim-two-2024",
+            evidence_state="VERIFIED",
+            is_simulated=True,
+        ),
+        Course(
+            course_code="SIM-T202",
+            course_name="模拟课程：缺先修必选课B",
+            credits=3.0,
+            course_group="核心必修",
+            curriculum_id="sim-two-2024",
+            evidence_state="VERIFIED",
+            is_simulated=True,
+        ),
+    ]
+    prereqs = [
+        PrerequisiteRule(
+            rule_id="pr-t101",
+            course_code="SIM-T101",
+            required_courses=[],
+            curriculum_id="sim-two-2024",
+            evidence_state="VERIFIED",
+        ),
+        PrerequisiteRule(
+            rule_id="pr-t201",
+            course_code="SIM-T201",
+            required_courses=["SIM-T000"],
+            curriculum_id="sim-two-2024",
+            evidence_state="VERIFIED",
+        ),
+        PrerequisiteRule(
+            rule_id="pr-t202",
+            course_code="SIM-T202",
+            required_courses=["SIM-T000"],
+            curriculum_id="sim-two-2024",
+            evidence_state="VERIFIED",
+        ),
+    ]
+    ctx = CurriculumContext(
+        curriculum=key,
+        catalog_evidence_state="VERIFIED",
+        courses=courses,
+        prerequisites=prereqs,
+        offerings=[],
+        is_simulated=True,
+    )
+    # 同时要求 SIM-T201 和 SIM-T202 为必选课，两者均缺已核实先修 SIM-T000 -> 单步去掉任何一门都仍无解
+    req = PlanRequest(
+        request_id="req-two-step-001",
+        student_id="sim-stu-two",
+        curriculum=key,
+        completed_courses=[],
+        candidate_courses=["SIM-T101", "SIM-T201", "SIM-T202"],
+        hard_constraints=HardConstraints(required_courses=["SIM-T201", "SIM-T202"]),
+        is_simulated=True,
+    )
+
+    assert solve(req, ctx).status == "UNSAT"
+
+    suggestions = suggest_relaxations(req, ctx)
+    assert len(suggestions) >= 1
+    assert all(s.step_count == 2 for s in suggestions)
+    assert any(
+        set(s.target_courses) == {"SIM-T201", "SIM-T202"}
+        and s.verified_valid_candidate_count >= 1
+        for s in suggestions
+    )
+    # 确认两步建议同样不触碰校方先修规则
+    assert all("跳过先修" not in s.description for s in suggestions)
+
+
+def test_two_step_still_unsat_returns_empty_list_with_note() -> None:
+    """单步和两步放宽后仍无解时，返回空列表并在说明中写明已尝试单步和两步放宽。"""
+    key = CurriculumKey(
+        cohort=2024,
+        major_code="SIM-NONE",
+        program_track="standard",
+        curriculum_id="sim-none-2024",
+        curriculum_version="sim-v1",
+    )
+    courses = [
+        Course(
+            course_code=f"SIM-N{i}",
+            course_name=f"模拟课程：全部缺先修{i}",
+            credits=3.0,
+            course_group="核心必修",
+            curriculum_id="sim-none-2024",
+            evidence_state="VERIFIED",
+            is_simulated=True,
+        )
+        for i in range(1, 5)
+    ]
+    prereqs = [
+        PrerequisiteRule(
+            rule_id=f"pr-n{i}",
+            course_code=f"SIM-N{i}",
+            required_courses=["SIM-MISSING"],
+            curriculum_id="sim-none-2024",
+            evidence_state="VERIFIED",
+        )
+        for i in range(1, 5)
+    ]
+    ctx = CurriculumContext(
+        curriculum=key,
+        catalog_evidence_state="VERIFIED",
+        courses=courses,
+        prerequisites=prereqs,
+        offerings=[],
+        is_simulated=True,
+    )
+    req = PlanRequest(
+        request_id="req-all-unmet",
+        student_id="sim-stu-none",
+        curriculum=key,
+        completed_courses=[],
+        candidate_courses=[c.course_code for c in courses],
+        is_simulated=True,
+    )
+
+    notes: list[str] = []
+    suggestions = suggest_relaxations(req, ctx, out_notes=notes)
+    assert suggestions == []
+    assert any("单步" in n and "两步" in n for n in notes)
+
+
 def test_prerequisite_failure_only_suggests_dropping_course_never_skip_prereq() -> None:
     """校方先修规则导致的失败，只能建议暂不修该课程，绝不能建议跳过先修。"""
     req, ctx = _load_fixture("plan_2024_cs.json")
-    # 要求必选先修未满足的 SIM-CS301，同时可选 SIM-CS201
     unsat_req = req.model_copy(
         update={
             "candidate_courses": ["SIM-CS201", "SIM-CS301"],
@@ -134,7 +281,6 @@ def test_truncated_unsat_says_within_enumerated_scope() -> None:
         )
         for i in range(1, 8)
     ]
-    # 所有课程放在同一时间段，且要求硬性至少 10 学分 -> 在小上限截断下无解
     offerings = [
         Offering(
             offering_id=f"SIM-OFF-U{i:02d}",
@@ -175,7 +321,6 @@ def test_pending_catalog_returns_unknown_not_unsat() -> None:
     """课程目录为 PENDING 导致缺少判定依据时，explain_infeasible 应返回 UNKNOWN 而非无解。"""
     req, ctx = _load_fixture("plan_2024_cs.json")
     pending_ctx = ctx.model_copy(update={"catalog_evidence_state": "PENDING"})
-    # 即使传入一个空候选结果，目录 PENDING 时也不输出无解
     empty_res = solve(
         req.model_copy(
             update={
@@ -204,7 +349,6 @@ def test_scenario_simulation_readonly_and_tracks_prerequisite_impact() -> None:
     req_snapshot = copy.deepcopy(base_req.model_dump())
     ctx_snapshot = copy.deepcopy(ctx.model_dump())
 
-    # 假设暂时未修 SIM-CS101（它是 SIM-CS201 和 SIM-CS202 的已核实先修课）
     change = ScenarioChange(
         change_type="REMOVE_CANDIDATE",
         course_code="SIM-CS101",
@@ -212,17 +356,12 @@ def test_scenario_simulation_readonly_and_tracks_prerequisite_impact() -> None:
     )
     sim_res = simulate_scenario(base_req, ctx, change)
 
-    # 入参完全未变化
     assert base_req.model_dump() == req_snapshot
     assert ctx.model_dump() == ctx_snapshot
-
-    # 情景标记与只读非持久化声明
     assert sim_res.label == "SCENARIO"
     assert sim_res.persisted is False
     assert "未写入" in sim_res.persistence_notice
     assert sim_res.simulated_result.solver_mode == "SCENARIO"
-
-    # 变化中必须体现出依赖课程的先修检查状态发生了改变（PASS -> FAIL）
     assert any(
         "PREREQUISITE_MET" in item and ("SIM-CS201" in item or "SIM-CS202" in item)
         for item in sim_res.diff.hard_constraint_changes

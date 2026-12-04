@@ -1,11 +1,10 @@
-"""智辅（PathPilot）规划模块数据契约（D1–D6）。
+"""智辅（PathPilot）规划模块数据契约（D1–D7 收尾）。
 
 沿用仓库已有的 Pydantic v2 风格：
 - CurriculumKey 直接复用 backend/app/contracts/v3.py 的定义，保证五字段方案键与组员 3 完全一致；
 - RuleIssue 在 v3 公共字段（rule_id、status、message）基础上扩展规划模块所需字段，
   并提供 to_v3_rule_issue() 便于向组员 3 的 ChatTurnResponse 最小兼容转换；
-- 在 D1–D3 基础上补充 D4（枚举求解与教学班选择）、D5（软约束评分）与 D6（无解解释、放宽建议、情景模拟）模型，
-  所有新增字段均提供向后兼容默认值，不破坏已有调用方。
+- 所有新增字段均提供向后兼容默认值，不破坏已有调用方。
 """
 
 from __future__ import annotations
@@ -160,7 +159,7 @@ class CurriculumContext(PlanningModel):
 
 
 class RuleIssue(PlanningModel):
-    """统一规则检查结果，供 D1–D6 硬约束与无解解释复用。"""
+    """统一规则检查结果，供 D1–D7 硬约束与无解解释复用。"""
 
     rule_id: NonEmptyStr
     code: NonEmptyStr
@@ -232,14 +231,17 @@ class InfeasibilityExplanation(PlanningModel):
 
 
 class RelaxationSuggestion(PlanningModel):
-    """D6 经重新求解验证的最小放宽建议。"""
+    """D6/D7 经重新求解验证的最小放宽建议（支持单步与两步放宽）。"""
 
     suggestion_id: NonEmptyStr
+    step_count: Literal[1, 2] = 1
     action_type: Literal[
         "REMOVE_CANDIDATE_COURSE",
         "RELAX_CREDIT_MIN",
         "RELAX_CREDIT_MAX",
         "REMOVE_REQUIRED_COURSE",
+        "REMOVE_TWO_CANDIDATE_COURSES",
+        "RELAX_CREDIT_AND_REMOVE_COURSE",
     ]
     description: NonEmptyStr
     removed_courses_count: int = Field(default=0, ge=0)
@@ -279,7 +281,7 @@ class ScenarioDiff(PlanningModel):
 
 
 class PlanResult(PlanningModel):
-    """规划求解总输出，包含方案键、候选方案列表、截断与无解信息。"""
+    """规划求解总输出，包含方案键、候选方案列表、枚举策略与各课程数完成情况。"""
 
     request_id: NonEmptyStr
     student_id: NonEmptyStr
@@ -292,6 +294,10 @@ class PlanResult(PlanningModel):
     truncated: bool = False
     enumerated_count: int = Field(default=0, ge=0)
     valid_candidate_count: int = Field(default=0, ge=0)
+    # 枚举策略说明与各课程数（size）是否完整枚举的映射
+    enumeration_strategy: str = "SIZE_ASC"
+    enumeration_note: str | None = None
+    size_completion: dict[int, bool] = Field(default_factory=dict)
     insufficiency_reason: str | None = None
     infeasibility_reason: str | None = None
     infeasibility_detail: InfeasibilityExplanation | None = None

@@ -1,4 +1,4 @@
-"""智辅（PathPilot）规划求解模块（组员 4，D1–D6）。"""
+"""智辅（PathPilot）规划求解模块（组员 4，D1–D7 收尾）。"""
 
 from planning.contracts import (
     CheckStatus,
@@ -31,7 +31,11 @@ from planning.hard_rules import (
     summarize_hard_issues,
 )
 from planning.mock_solver import solve_mock
-from planning.relaxation import explain_infeasible, suggest_relaxations
+from planning.relaxation import (
+    MAX_TWO_STEP_RELAXATION_TRIALS,
+    explain_infeasible,
+    suggest_relaxations,
+)
 from planning.scenario import simulate_scenario
 from planning.score import (
     EARLY_MORNING_PERIODS,
@@ -46,6 +50,7 @@ __all__ = [
     "EARLY_MORNING_PERIODS",
     "FRIDAY_AFTERNOON_PERIODS",
     "MAX_ENUMERATED_COMBINATIONS",
+    "MAX_TWO_STEP_RELAXATION_TRIALS",
     "SOFT_SCORE_WEIGHTS",
     "CheckStatus",
     "CompletedCourse",
