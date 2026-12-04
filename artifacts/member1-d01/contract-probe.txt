@@ -1,0 +1,55 @@
+== 环境 ==
+python 3.13.14 | fastapi 0.165.0 | pydantic 2.14.4
+== 契约边界探测（组员1 视角）==
+
+-- C2 entities 结构化实体 --
+[REJECTED] entities 携带数值 target_credits=16 :: Input should be a valid string @ entities.target_credits
+[REJECTED] entities 携带课程代码数组 :: Input should be a valid string @ entities.course_codes
+[REJECTED] entities 携带布尔 avoid_early=True :: Input should be a valid string @ entities.avoid_early
+
+-- C3 constraints 结构化 --
+[REJECTED] constraints 携带结构化约束对象 :: Input should be a valid string @ constraints.0
+
+-- C4 IntentResult 溯源字段 --
+[REJECTED] IntentResult 携带 request_id :: Extra inputs are not permitted @ request_id
+[REJECTED] IntentResult 携带 confidence :: Extra inputs are not permitted @ confidence
+[REJECTED] IntentResult 携带 status :: Extra inputs are not permitted @ status
+[REJECTED] IntentResult 携带 model :: Extra inputs are not permitted @ model
+
+-- C5 ChatContext 多轮上下文 --
+[REJECTED] ChatContext 携带 recent_turns :: Extra inputs are not permitted @ recent_turns
+[REJECTED] ChatContext 携带 pending_clarification :: Extra inputs are not permitted @ pending_clarification
+[REJECTED] ChatContext 携带 turn_index :: Extra inputs are not permitted @ turn_index
+
+-- C6 StateDelta 路径与操作 --
+[REJECTED] target=identity.cohort :: String should match pattern '^(constraints|preferences)\.[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$' @ target
+[REJECTED] target=goal.target_credits :: String should match pattern '^(constraints|preferences)\.[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$' @ target
+[REJECTED] target=memory.m-1 :: String should match pattern '^(constraints|preferences)\.[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$' @ target
+[ACCEPTED] target=constraints.avoid_early_class
+[ACCEPTED] target=preferences.avoid_early
+[REJECTED] operation=CONFIRM :: Input should be 'ADD', 'REMOVE', 'UPDATE' or 'CLARIFY' @ operation
+[REJECTED] operation=DELETE :: Input should be 'ADD', 'REMOVE', 'UPDATE' or 'CLARIFY' @ operation
+
+-- C1 意图枚举 --
+[REJECTED] intent_type=CONFIRM_PLAN :: Input should be 'PROFILE_SETUP', 'COURSE_QUERY', 'CREDIT_AUDIT', 'PLAN_CREATE', 'PLAN_UPDATE', 'PREFERENCE_UPDATE', 'SCENARIO_SIMULATION' or 'CLARIFY' @ intent_type
+[REJECTED] intent_type=ROLLBACK_PLAN :: Input should be 'PROFILE_SETUP', 'COURSE_QUERY', 'CREDIT_AUDIT', 'PLAN_CREATE', 'PLAN_UPDATE', 'PREFERENCE_UPDATE', 'SCENARIO_SIMULATION' or 'CLARIFY' @ intent_type
+[REJECTED] intent_type=CONFIRM_MEMORY :: Input should be 'PROFILE_SETUP', 'COURSE_QUERY', 'CREDIT_AUDIT', 'PLAN_CREATE', 'PLAN_UPDATE', 'PREFERENCE_UPDATE', 'SCENARIO_SIMULATION' or 'CLARIFY' @ intent_type
+[REJECTED] intent_type=DELETE_MEMORY :: Input should be 'PROFILE_SETUP', 'COURSE_QUERY', 'CREDIT_AUDIT', 'PLAN_CREATE', 'PLAN_UPDATE', 'PREFERENCE_UPDATE', 'SCENARIO_SIMULATION' or 'CLARIFY' @ intent_type
+[REJECTED] intent_type=SWITCH_CURRICULUM :: Input should be 'PROFILE_SETUP', 'COURSE_QUERY', 'CREDIT_AUDIT', 'PLAN_CREATE', 'PLAN_UPDATE', 'PREFERENCE_UPDATE', 'SCENARIO_SIMULATION' or 'CLARIFY' @ intent_type
+[REJECTED] source=fallback（Qwen 失败降级） :: Input should be 'mock' or 'qwen' @ source
+
+-- C7 响应层枚举 --
+[REJECTED] coverage=VERIFIED :: Input should be 'PENDING' @ coverage
+[REJECTED] source=qwen :: Input should be 'mock' @ source
+[REJECTED] status=ok :: Input should be 'mock', 'clarify' or 'error' @ status
+[REJECTED] 顶层 prompt_version :: Extra inputs are not permitted @ prompt_version
+
+-- C8 RuleIssue 证据字段 --
+[REJECTED] RuleIssue 携带 source_ref :: Extra inputs are not permitted @ source_ref
+[REJECTED] RuleIssue 携带 verified_at :: Extra inputs are not permitted @ verified_at
+[REJECTED] RuleIssue 携带 unknown_reason :: Extra inputs are not permitted @ unknown_reason
+
+-- 对照组：现有契约允许的用法 --
+[ACCEPTED] intent_type=PLAN_CREATE + 空 delta
+[ACCEPTED] target=preferences.avoid_early
+[ACCEPTED] intent_type=CLARIFY 且给出问题

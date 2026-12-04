@@ -34,7 +34,10 @@
 }
 ```
 
-负责人反馈位置。组员1在本节下方填写所核对的提交 SHA、确认或异议、测试证据链接。当前无反馈。
+负责人反馈位置。组员1在本节下方填写所核对的提交 SHA、确认或异议、测试证据链接。
+
+**组员1 反馈（2026-12-04，审核 SHA `f36376e`）：CHANGE_REQUIRED。**
+`ChatContext`、`IntentResult`、`StateDelta` 三个模型共 10 项异议，C1–C7 阻断本人 D2 起开发。要点：意图枚举缺 `CONFIRM_MEMORY`/`DELETE_MEMORY`/`CONFIRM_PLAN`/`ROLLBACK_PLAN`/`SWITCH_CURRICULUM`；`entities` 只收字符串、`constraints` 无结构；`IntentResult` 缺 `request_id`/`model`/`confidence`/`status`；`ChatContext` 无多轮上下文与待澄清字段；`StateDelta` 路径不含 `identity`/`goal`/`memory`，操作无 `CONFIRM`/`DELETE`；`coverage`/`source`/`status` 锁死在 mock 态，D7 真实 Qwen 无法标注。测试：本机 `pytest` 54 passed / 1 failed（OpenAPI 快照跨环境不一致，见 C10）。可 ACK 部分（方案键、澄清错误码、变更禁令、记忆待确认）已确认。详见 [AI 契约 ACK 节](../handoff/d01/member1-ai-contract.md#ack) 与 [探测证据](../../artifacts/member1-d01/contract-probe.txt)。
 
 ## 组员2
 
