@@ -165,6 +165,34 @@ def _check_course_exists(
             curriculum_id=target_cid,
         )
 
+    # ISSUE-01：目录为 PARTIAL 或任一候选课程证据状态不是 VERIFIED 时，必须返回 UNKNOWN
+    unverified_courses = [
+        f"{code}（{current_catalog[code].evidence_state}）"
+        for code in candidate_courses
+        if current_catalog[code].evidence_state != "VERIFIED"
+    ]
+    if context.catalog_evidence_state == "PARTIAL" or unverified_courses:
+        reasons: list[str] = []
+        if context.catalog_evidence_state == "PARTIAL":
+            reasons.append(f"培养方案 {target_cid} 的课程目录处于 PARTIAL 状态（尚未完全核实）")
+        if unverified_courses:
+            reasons.append(f"候选课程 {', '.join(unverified_courses)} 的证据状态尚未核实")
+        return RuleIssue(
+            rule_id="hard-course-exists",
+            code="COURSE_EXISTS",
+            status="UNKNOWN",
+            message=f"{'；'.join(reasons)}，无法将课程存在性判定为已通过。",
+            course_codes=[
+                code
+                for code in candidate_courses
+                if context.catalog_evidence_state == "PARTIAL"
+                or current_catalog[code].evidence_state != "VERIFIED"
+            ],
+            evidence_level="UNKNOWN",
+            source_ref=f"catalog:{target_cid}:{context.catalog_evidence_state}",
+            curriculum_id=target_cid,
+        )
+
     source_refs = sorted(
         {
             current_catalog[code].source_ref

@@ -174,3 +174,41 @@ def test_hard_constraints_does_not_mutate_inputs() -> None:
     assert candidates == cand_snapshot
     assert req.model_dump() == req_snapshot
     assert ctx.model_dump() == ctx_snapshot
+
+
+def test_course_exists_partial_catalog_returns_unknown() -> None:
+    """ISSUE-01：课程目录状态为 PARTIAL 时，课程存在性检查应返回 UNKNOWN。"""
+    req, ctx = _load_plan_fixture("plan_2024_cs.json")
+    partial_ctx = ctx.model_copy(update={"catalog_evidence_state": "PARTIAL"})
+    issues = check_hard_constraints(["SIM-CS201"], req, partial_ctx)
+    exists_issue = _issue_by_code(issues, "COURSE_EXISTS")
+    assert exists_issue.status == "UNKNOWN"
+    assert "PARTIAL" in exists_issue.message
+
+
+def test_course_exists_partial_course_returns_unknown() -> None:
+    """ISSUE-01：目录为 VERIFIED 但单门候选课程证据状态为 PARTIAL 时，应返回 UNKNOWN。"""
+    req, ctx = _load_plan_fixture("plan_2024_cs.json")
+    updated_courses = [
+        c.model_copy(update={"evidence_state": "PARTIAL"}) if c.course_code == "SIM-CS201" else c
+        for c in ctx.courses
+    ]
+    partial_course_ctx = ctx.model_copy(update={"courses": updated_courses})
+    issues = check_hard_constraints(["SIM-CS201"], req, partial_course_ctx)
+    exists_issue = _issue_by_code(issues, "COURSE_EXISTS")
+    assert exists_issue.status == "UNKNOWN"
+    assert "SIM-CS201" in exists_issue.message
+
+
+def test_course_exists_pending_course_returns_unknown() -> None:
+    """ISSUE-01：目录为 VERIFIED 但单门候选课程证据状态为 PENDING 时，应返回 UNKNOWN。"""
+    req, ctx = _load_plan_fixture("plan_2024_cs.json")
+    updated_courses = [
+        c.model_copy(update={"evidence_state": "PENDING"}) if c.course_code == "SIM-CS201" else c
+        for c in ctx.courses
+    ]
+    pending_course_ctx = ctx.model_copy(update={"courses": updated_courses})
+    issues = check_hard_constraints(["SIM-CS201"], req, pending_course_ctx)
+    exists_issue = _issue_by_code(issues, "COURSE_EXISTS")
+    assert exists_issue.status == "UNKNOWN"
+    assert "SIM-CS201" in exists_issue.message
