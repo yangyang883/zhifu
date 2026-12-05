@@ -60,6 +60,7 @@ def test_unsat_explanation_and_verified_relaxations_for_conflict_and_hard_credit
 
     suggestions = suggest_relaxations(unsat_req, ctx)
     assert len(suggestions) >= 1
+    assert all(s.step_count == 1 for s in suggestions)
     # 验证按改动从小到大排序（先看去掉课程数，再看放宽幅度）
     sort_keys = [
         (s.removed_courses_count, s.relaxation_magnitude, s.suggestion_id)
@@ -99,6 +100,7 @@ def test_prerequisite_failure_only_suggests_dropping_course_never_skip_prereq() 
 
     suggestions = suggest_relaxations(unsat_req, ctx)
     assert len(suggestions) >= 1
+    assert all(s.step_count == 1 for s in suggestions)
     assert any("SIM-CS301" in s.target_courses and "不修" in s.description for s in suggestions)
     assert all("跳过先修" not in s.description for s in suggestions)
 
@@ -228,3 +230,148 @@ def test_scenario_simulation_readonly_and_tracks_prerequisite_impact() -> None:
         for item in sim_res.diff.hard_constraint_changes
     )
     assert sim_res.diff.credit_delta < 0
+
+
+def test_two_step_relaxation_required_when_dropping_two_courses() -> None:
+    """ISSUE-06：必须同时去掉两门必选课才有解时，应输出经重算验证的两步建议且不触碰校方规则。"""
+    key = CurriculumKey(
+        cohort=2024,
+        major_code="SIM-TWO",
+        program_track="standard",
+        curriculum_id="sim-two-2024",
+        curriculum_version="sim-v1",
+    )
+    courses = [
+        Course(
+            course_code="SIM-T101",
+            course_name="模拟课程：正常可选课",
+            credits=3.0,
+            course_group="专业基础",
+            curriculum_id="sim-two-2024",
+            evidence_state="VERIFIED",
+            is_simulated=True,
+        ),
+        Course(
+            course_code="SIM-T201",
+            course_name="模拟课程：缺先修必选课A",
+            credits=3.0,
+            course_group="核心必修",
+            curriculum_id="sim-two-2024",
+            evidence_state="VERIFIED",
+            is_simulated=True,
+        ),
+        Course(
+            course_code="SIM-T202",
+            course_name="模拟课程：缺先修必选课B",
+            credits=3.0,
+            course_group="核心必修",
+            curriculum_id="sim-two-2024",
+            evidence_state="VERIFIED",
+            is_simulated=True,
+        ),
+    ]
+    prereqs = [
+        PrerequisiteRule(
+            rule_id="pr-t101",
+            course_code="SIM-T101",
+            required_courses=[],
+            curriculum_id="sim-two-2024",
+            evidence_state="VERIFIED",
+        ),
+        PrerequisiteRule(
+            rule_id="pr-t201",
+            course_code="SIM-T201",
+            required_courses=["SIM-T000"],
+            curriculum_id="sim-two-2024",
+            evidence_state="VERIFIED",
+        ),
+        PrerequisiteRule(
+            rule_id="pr-t202",
+            course_code="SIM-T202",
+            required_courses=["SIM-T000"],
+            curriculum_id="sim-two-2024",
+            evidence_state="VERIFIED",
+        ),
+    ]
+    ctx = CurriculumContext(
+        curriculum=key,
+        catalog_evidence_state="VERIFIED",
+        courses=courses,
+        prerequisites=prereqs,
+        offerings=[],
+        is_simulated=True,
+    )
+    req = PlanRequest(
+        request_id="req-two-step-001",
+        student_id="sim-stu-two",
+        curriculum=key,
+        completed_courses=[],
+        candidate_courses=["SIM-T101", "SIM-T201", "SIM-T202"],
+        hard_constraints=HardConstraints(required_courses=["SIM-T201", "SIM-T202"]),
+        is_simulated=True,
+    )
+
+    assert solve(req, ctx).status == "UNSAT"
+    suggestions = suggest_relaxations(req, ctx)
+    assert len(suggestions) >= 1
+    assert all(s.step_count == 2 for s in suggestions)
+    assert any(
+        set(s.target_courses) == {"SIM-T201", "SIM-T202"}
+        and s.verified_valid_candidate_count >= 1
+        for s in suggestions
+    )
+    assert all("跳过先修" not in s.description for s in suggestions)
+
+
+def test_two_step_still_unsat_returns_empty_list_with_note() -> None:
+    """ISSUE-06：单步和两步都仍无解时返回空列表，并在说明中写明已尝试单步和两步放宽。"""
+    key = CurriculumKey(
+        cohort=2024,
+        major_code="SIM-NONE",
+        program_track="standard",
+        curriculum_id="sim-none-2024",
+        curriculum_version="sim-v1",
+    )
+    courses = [
+        Course(
+            course_code=f"SIM-N{i}",
+            course_name=f"模拟课程：全部缺先修{i}",
+            credits=3.0,
+            course_group="核心必修",
+            curriculum_id="sim-none-2024",
+            evidence_state="VERIFIED",
+            is_simulated=True,
+        )
+        for i in range(1, 5)
+    ]
+    prereqs = [
+        PrerequisiteRule(
+            rule_id=f"pr-n{i}",
+            course_code=f"SIM-N{i}",
+            required_courses=["SIM-MISSING"],
+            curriculum_id="sim-none-2024",
+            evidence_state="VERIFIED",
+        )
+        for i in range(1, 5)
+    ]
+    ctx = CurriculumContext(
+        curriculum=key,
+        catalog_evidence_state="VERIFIED",
+        courses=courses,
+        prerequisites=prereqs,
+        offerings=[],
+        is_simulated=True,
+    )
+    req = PlanRequest(
+        request_id="req-all-unmet",
+        student_id="sim-stu-none",
+        curriculum=key,
+        completed_courses=[],
+        candidate_courses=[c.course_code for c in courses],
+        is_simulated=True,
+    )
+
+    notes: list[str] = []
+    suggestions = suggest_relaxations(req, ctx, out_notes=notes)
+    assert suggestions == []
+    assert any("单步" in n and "两步" in n for n in notes)

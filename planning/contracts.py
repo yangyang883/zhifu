@@ -238,14 +238,17 @@ class InfeasibilityExplanation(PlanningModel):
 
 
 class RelaxationSuggestion(PlanningModel):
-    """D6 经重新求解验证的最小放宽建议。"""
+    """D6 经重新求解验证的最小放宽建议（ISSUE-06 扩展两步放宽）。"""
 
     suggestion_id: NonEmptyStr
+    step_count: Literal[1, 2] = 1
     action_type: Literal[
         "REMOVE_CANDIDATE_COURSE",
         "RELAX_CREDIT_MIN",
         "RELAX_CREDIT_MAX",
         "REMOVE_REQUIRED_COURSE",
+        "REMOVE_TWO_CANDIDATE_COURSES",
+        "RELAX_CREDIT_AND_REMOVE_COURSE",
     ]
     description: NonEmptyStr
     removed_courses_count: int = Field(default=0, ge=0)
