@@ -1,0 +1,7 @@
+python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8765
+GET /health HTTP 200
+GET /curricula HTTP 200
+POST /chat/turn HTTP 200
+POST /chat/turn HTTP 200
+POST /chat/turn HTTP 422
+GET /openapi.json HTTP 200

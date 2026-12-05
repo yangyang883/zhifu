@@ -1,0 +1,329 @@
+
+=================================== ERRORS ====================================
+________ ERROR collecting tests/planning/test_candidate_enumeration.py ________
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:492: in _eval_type_backport
+    return _eval_type(value, globalns, localns, type_params)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:538: in _eval_type
+    return typing._eval_type(  # type: ignore
+C:\Users\y1878\anaconda3\lib\typing.py:292: in _eval_type
+    return t._evaluate(globalns, localns, recursive_guard)
+C:\Users\y1878\anaconda3\lib\typing.py:554: in _evaluate
+    eval(self.__forward_code__, globalns, localns),
+<string>:1: in <module>
+    ???
+E   TypeError: unsupported operand type(s) for |: '_AnnotatedAlias' and 'NoneType'
+
+The above exception was the direct cause of the following exception:
+tests\planning\test_candidate_enumeration.py:9: in <module>
+    from planning.contracts import (
+planning\__init__.py:3: in <module>
+    from planning.contracts import (
+planning\contracts.py:45: in <module>
+    class CompletedCourse(PlanningModel):
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_model_construction.py:242: in __new__
+    set_model_fields(cls, config_wrapper=config_wrapper, ns_resolver=ns_resolver)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_model_construction.py:566: in set_model_fields
+    fields, class_vars = collect_model_fields(cls, config_wrapper, ns_resolver, typevars_map=typevars_map)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_fields.py:256: in collect_model_fields
+    type_hints = _typing_extra.get_model_type_hints(cls, ns_resolver=ns_resolver)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:350: in get_model_type_hints
+    hints[name] = try_eval_type(value, globalns, localns)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:404: in try_eval_type
+    return eval_type_backport(value, globalns, localns), True
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:455: in eval_type_backport
+    return _eval_type_backport(value, globalns, localns, type_params)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:500: in _eval_type_backport
+    raise TypeError(
+E   TypeError: Unable to evaluate type annotation 'NonEmptyStr | None'. If you are making use of the new typing syntax (unions using `|` since Python 3.10 or builtins subscripting since Python 3.9), you should either replace the use of new syntax with the existing `typing` constructs or install the `eval_type_backport` package.
+________ ERROR collecting tests/planning/test_curriculum_isolation.py _________
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:492: in _eval_type_backport
+    return _eval_type(value, globalns, localns, type_params)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:538: in _eval_type
+    return typing._eval_type(  # type: ignore
+C:\Users\y1878\anaconda3\lib\typing.py:292: in _eval_type
+    return t._evaluate(globalns, localns, recursive_guard)
+C:\Users\y1878\anaconda3\lib\typing.py:554: in _evaluate
+    eval(self.__forward_code__, globalns, localns),
+<string>:1: in <module>
+    ???
+E   TypeError: unsupported operand type(s) for |: '_AnnotatedAlias' and 'NoneType'
+
+The above exception was the direct cause of the following exception:
+tests\planning\test_curriculum_isolation.py:8: in <module>
+    from planning.contracts import CurriculumContext, PlanRequest
+planning\__init__.py:3: in <module>
+    from planning.contracts import (
+planning\contracts.py:45: in <module>
+    class CompletedCourse(PlanningModel):
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_model_construction.py:242: in __new__
+    set_model_fields(cls, config_wrapper=config_wrapper, ns_resolver=ns_resolver)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_model_construction.py:566: in set_model_fields
+    fields, class_vars = collect_model_fields(cls, config_wrapper, ns_resolver, typevars_map=typevars_map)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_fields.py:256: in collect_model_fields
+    type_hints = _typing_extra.get_model_type_hints(cls, ns_resolver=ns_resolver)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:350: in get_model_type_hints
+    hints[name] = try_eval_type(value, globalns, localns)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:404: in try_eval_type
+    return eval_type_backport(value, globalns, localns), True
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:455: in eval_type_backport
+    return _eval_type_backport(value, globalns, localns, type_params)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:500: in _eval_type_backport
+    raise TypeError(
+E   TypeError: Unable to evaluate type annotation 'NonEmptyStr | None'. If you are making use of the new typing syntax (unions using `|` since Python 3.10 or builtins subscripting since Python 3.9), you should either replace the use of new syntax with the existing `typing` constructs or install the `eval_type_backport` package.
+__________ ERROR collecting tests/planning/test_hard_constraints.py ___________
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:492: in _eval_type_backport
+    return _eval_type(value, globalns, localns, type_params)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:538: in _eval_type
+    return typing._eval_type(  # type: ignore
+C:\Users\y1878\anaconda3\lib\typing.py:292: in _eval_type
+    return t._evaluate(globalns, localns, recursive_guard)
+C:\Users\y1878\anaconda3\lib\typing.py:554: in _evaluate
+    eval(self.__forward_code__, globalns, localns),
+<string>:1: in <module>
+    ???
+E   TypeError: unsupported operand type(s) for |: '_AnnotatedAlias' and 'NoneType'
+
+The above exception was the direct cause of the following exception:
+tests\planning\test_hard_constraints.py:9: in <module>
+    from planning.contracts import (
+planning\__init__.py:3: in <module>
+    from planning.contracts import (
+planning\contracts.py:45: in <module>
+    class CompletedCourse(PlanningModel):
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_model_construction.py:242: in __new__
+    set_model_fields(cls, config_wrapper=config_wrapper, ns_resolver=ns_resolver)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_model_construction.py:566: in set_model_fields
+    fields, class_vars = collect_model_fields(cls, config_wrapper, ns_resolver, typevars_map=typevars_map)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_fields.py:256: in collect_model_fields
+    type_hints = _typing_extra.get_model_type_hints(cls, ns_resolver=ns_resolver)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:350: in get_model_type_hints
+    hints[name] = try_eval_type(value, globalns, localns)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:404: in try_eval_type
+    return eval_type_backport(value, globalns, localns), True
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:455: in eval_type_backport
+    return _eval_type_backport(value, globalns, localns, type_params)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:500: in _eval_type_backport
+    raise TypeError(
+E   TypeError: Unable to evaluate type annotation 'NonEmptyStr | None'. If you are making use of the new typing syntax (unions using `|` since Python 3.10 or builtins subscripting since Python 3.9), you should either replace the use of new syntax with the existing `typing` constructs or install the `eval_type_backport` package.
+________ ERROR collecting tests/planning/test_multicurriculum_unsat.py ________
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:492: in _eval_type_backport
+    return _eval_type(value, globalns, localns, type_params)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:538: in _eval_type
+    return typing._eval_type(  # type: ignore
+C:\Users\y1878\anaconda3\lib\typing.py:292: in _eval_type
+    return t._evaluate(globalns, localns, recursive_guard)
+C:\Users\y1878\anaconda3\lib\typing.py:554: in _evaluate
+    eval(self.__forward_code__, globalns, localns),
+<string>:1: in <module>
+    ???
+E   TypeError: unsupported operand type(s) for |: '_AnnotatedAlias' and 'NoneType'
+
+The above exception was the direct cause of the following exception:
+tests\planning\test_multicurriculum_unsat.py:8: in <module>
+    from planning.contracts import CurriculumContext, HardConstraints, PlanRequest
+planning\__init__.py:3: in <module>
+    from planning.contracts import (
+planning\contracts.py:45: in <module>
+    class CompletedCourse(PlanningModel):
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_model_construction.py:242: in __new__
+    set_model_fields(cls, config_wrapper=config_wrapper, ns_resolver=ns_resolver)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_model_construction.py:566: in set_model_fields
+    fields, class_vars = collect_model_fields(cls, config_wrapper, ns_resolver, typevars_map=typevars_map)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_fields.py:256: in collect_model_fields
+    type_hints = _typing_extra.get_model_type_hints(cls, ns_resolver=ns_resolver)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:350: in get_model_type_hints
+    hints[name] = try_eval_type(value, globalns, localns)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:404: in try_eval_type
+    return eval_type_backport(value, globalns, localns), True
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:455: in eval_type_backport
+    return _eval_type_backport(value, globalns, localns, type_params)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:500: in _eval_type_backport
+    raise TypeError(
+E   TypeError: Unable to evaluate type annotation 'NonEmptyStr | None'. If you are making use of the new typing syntax (unions using `|` since Python 3.10 or builtins subscripting since Python 3.9), you should either replace the use of new syntax with the existing `typing` constructs or install the `eval_type_backport` package.
+_____________ ERROR collecting tests/planning/test_plan_input.py ______________
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:492: in _eval_type_backport
+    return _eval_type(value, globalns, localns, type_params)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:538: in _eval_type
+    return typing._eval_type(  # type: ignore
+C:\Users\y1878\anaconda3\lib\typing.py:292: in _eval_type
+    return t._evaluate(globalns, localns, recursive_guard)
+C:\Users\y1878\anaconda3\lib\typing.py:554: in _evaluate
+    eval(self.__forward_code__, globalns, localns),
+<string>:1: in <module>
+    ???
+E   TypeError: unsupported operand type(s) for |: '_AnnotatedAlias' and 'NoneType'
+
+The above exception was the direct cause of the following exception:
+tests\planning\test_plan_input.py:11: in <module>
+    from planning.contracts import (
+planning\__init__.py:3: in <module>
+    from planning.contracts import (
+planning\contracts.py:45: in <module>
+    class CompletedCourse(PlanningModel):
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_model_construction.py:242: in __new__
+    set_model_fields(cls, config_wrapper=config_wrapper, ns_resolver=ns_resolver)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_model_construction.py:566: in set_model_fields
+    fields, class_vars = collect_model_fields(cls, config_wrapper, ns_resolver, typevars_map=typevars_map)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_fields.py:256: in collect_model_fields
+    type_hints = _typing_extra.get_model_type_hints(cls, ns_resolver=ns_resolver)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:350: in get_model_type_hints
+    hints[name] = try_eval_type(value, globalns, localns)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:404: in try_eval_type
+    return eval_type_backport(value, globalns, localns), True
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:455: in eval_type_backport
+    return _eval_type_backport(value, globalns, localns, type_params)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:500: in _eval_type_backport
+    raise TypeError(
+E   TypeError: Unable to evaluate type annotation 'NonEmptyStr | None'. If you are making use of the new typing syntax (unions using `|` since Python 3.10 or builtins subscripting since Python 3.9), you should either replace the use of new syntax with the existing `typing` constructs or install the `eval_type_backport` package.
+__________ ERROR collecting tests/planning/test_planning_contract.py __________
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:492: in _eval_type_backport
+    return _eval_type(value, globalns, localns, type_params)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:538: in _eval_type
+    return typing._eval_type(  # type: ignore
+C:\Users\y1878\anaconda3\lib\typing.py:292: in _eval_type
+    return t._evaluate(globalns, localns, recursive_guard)
+C:\Users\y1878\anaconda3\lib\typing.py:554: in _evaluate
+    eval(self.__forward_code__, globalns, localns),
+<string>:1: in <module>
+    ???
+E   TypeError: unsupported operand type(s) for |: '_AnnotatedAlias' and 'NoneType'
+
+The above exception was the direct cause of the following exception:
+tests\planning\test_planning_contract.py:12: in <module>
+    from planning.contracts import (
+planning\__init__.py:3: in <module>
+    from planning.contracts import (
+planning\contracts.py:45: in <module>
+    class CompletedCourse(PlanningModel):
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_model_construction.py:242: in __new__
+    set_model_fields(cls, config_wrapper=config_wrapper, ns_resolver=ns_resolver)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_model_construction.py:566: in set_model_fields
+    fields, class_vars = collect_model_fields(cls, config_wrapper, ns_resolver, typevars_map=typevars_map)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_fields.py:256: in collect_model_fields
+    type_hints = _typing_extra.get_model_type_hints(cls, ns_resolver=ns_resolver)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:350: in get_model_type_hints
+    hints[name] = try_eval_type(value, globalns, localns)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:404: in try_eval_type
+    return eval_type_backport(value, globalns, localns), True
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:455: in eval_type_backport
+    return _eval_type_backport(value, globalns, localns, type_params)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:500: in _eval_type_backport
+    raise TypeError(
+E   TypeError: Unable to evaluate type annotation 'NonEmptyStr | None'. If you are making use of the new typing syntax (unions using `|` since Python 3.10 or builtins subscripting since Python 3.9), you should either replace the use of new syntax with the existing `typing` constructs or install the `eval_type_backport` package.
+__________ ERROR collecting tests/planning/test_soft_preferences.py ___________
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:492: in _eval_type_backport
+    return _eval_type(value, globalns, localns, type_params)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:538: in _eval_type
+    return typing._eval_type(  # type: ignore
+C:\Users\y1878\anaconda3\lib\typing.py:292: in _eval_type
+    return t._evaluate(globalns, localns, recursive_guard)
+C:\Users\y1878\anaconda3\lib\typing.py:554: in _evaluate
+    eval(self.__forward_code__, globalns, localns),
+<string>:1: in <module>
+    ???
+E   TypeError: unsupported operand type(s) for |: '_AnnotatedAlias' and 'NoneType'
+
+The above exception was the direct cause of the following exception:
+tests\planning\test_soft_preferences.py:5: in <module>
+    from planning.contracts import (
+planning\__init__.py:3: in <module>
+    from planning.contracts import (
+planning\contracts.py:45: in <module>
+    class CompletedCourse(PlanningModel):
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_model_construction.py:242: in __new__
+    set_model_fields(cls, config_wrapper=config_wrapper, ns_resolver=ns_resolver)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_model_construction.py:566: in set_model_fields
+    fields, class_vars = collect_model_fields(cls, config_wrapper, ns_resolver, typevars_map=typevars_map)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_fields.py:256: in collect_model_fields
+    type_hints = _typing_extra.get_model_type_hints(cls, ns_resolver=ns_resolver)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:350: in get_model_type_hints
+    hints[name] = try_eval_type(value, globalns, localns)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:404: in try_eval_type
+    return eval_type_backport(value, globalns, localns), True
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:455: in eval_type_backport
+    return _eval_type_backport(value, globalns, localns, type_params)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:500: in _eval_type_backport
+    raise TypeError(
+E   TypeError: Unable to evaluate type annotation 'NonEmptyStr | None'. If you are making use of the new typing syntax (unions using `|` since Python 3.10 or builtins subscripting since Python 3.9), you should either replace the use of new syntax with the existing `typing` constructs or install the `eval_type_backport` package.
+__________ ERROR collecting tests/planning/test_unknown_schedule.py ___________
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:492: in _eval_type_backport
+    return _eval_type(value, globalns, localns, type_params)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:538: in _eval_type
+    return typing._eval_type(  # type: ignore
+C:\Users\y1878\anaconda3\lib\typing.py:292: in _eval_type
+    return t._evaluate(globalns, localns, recursive_guard)
+C:\Users\y1878\anaconda3\lib\typing.py:554: in _evaluate
+    eval(self.__forward_code__, globalns, localns),
+<string>:1: in <module>
+    ???
+E   TypeError: unsupported operand type(s) for |: '_AnnotatedAlias' and 'NoneType'
+
+The above exception was the direct cause of the following exception:
+tests\planning\test_unknown_schedule.py:8: in <module>
+    from planning.contracts import CurriculumContext, PlanCandidate, PlanRequest
+planning\__init__.py:3: in <module>
+    from planning.contracts import (
+planning\contracts.py:45: in <module>
+    class CompletedCourse(PlanningModel):
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_model_construction.py:242: in __new__
+    set_model_fields(cls, config_wrapper=config_wrapper, ns_resolver=ns_resolver)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_model_construction.py:566: in set_model_fields
+    fields, class_vars = collect_model_fields(cls, config_wrapper, ns_resolver, typevars_map=typevars_map)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_fields.py:256: in collect_model_fields
+    type_hints = _typing_extra.get_model_type_hints(cls, ns_resolver=ns_resolver)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:350: in get_model_type_hints
+    hints[name] = try_eval_type(value, globalns, localns)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:404: in try_eval_type
+    return eval_type_backport(value, globalns, localns), True
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:455: in eval_type_backport
+    return _eval_type_backport(value, globalns, localns, type_params)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:500: in _eval_type_backport
+    raise TypeError(
+E   TypeError: Unable to evaluate type annotation 'NonEmptyStr | None'. If you are making use of the new typing syntax (unions using `|` since Python 3.10 or builtins subscripting since Python 3.9), you should either replace the use of new syntax with the existing `typing` constructs or install the `eval_type_backport` package.
+________________ ERROR collecting tests/planning/test_unsat.py ________________
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:492: in _eval_type_backport
+    return _eval_type(value, globalns, localns, type_params)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:538: in _eval_type
+    return typing._eval_type(  # type: ignore
+C:\Users\y1878\anaconda3\lib\typing.py:292: in _eval_type
+    return t._evaluate(globalns, localns, recursive_guard)
+C:\Users\y1878\anaconda3\lib\typing.py:554: in _evaluate
+    eval(self.__forward_code__, globalns, localns),
+<string>:1: in <module>
+    ???
+E   TypeError: unsupported operand type(s) for |: '_AnnotatedAlias' and 'NoneType'
+
+The above exception was the direct cause of the following exception:
+tests\planning\test_unsat.py:9: in <module>
+    from planning.contracts import (
+planning\__init__.py:3: in <module>
+    from planning.contracts import (
+planning\contracts.py:45: in <module>
+    class CompletedCourse(PlanningModel):
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_model_construction.py:242: in __new__
+    set_model_fields(cls, config_wrapper=config_wrapper, ns_resolver=ns_resolver)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_model_construction.py:566: in set_model_fields
+    fields, class_vars = collect_model_fields(cls, config_wrapper, ns_resolver, typevars_map=typevars_map)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_fields.py:256: in collect_model_fields
+    type_hints = _typing_extra.get_model_type_hints(cls, ns_resolver=ns_resolver)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:350: in get_model_type_hints
+    hints[name] = try_eval_type(value, globalns, localns)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:404: in try_eval_type
+    return eval_type_backport(value, globalns, localns), True
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:455: in eval_type_backport
+    return _eval_type_backport(value, globalns, localns, type_params)
+C:\Users\y1878\anaconda3\lib\site-packages\pydantic\_internal\_typing_extra.py:500: in _eval_type_backport
+    raise TypeError(
+E   TypeError: Unable to evaluate type annotation 'NonEmptyStr | None'. If you are making use of the new typing syntax (unions using `|` since Python 3.10 or builtins subscripting since Python 3.9), you should either replace the use of new syntax with the existing `typing` constructs or install the `eval_type_backport` package.
+=========================== short test summary info ===========================
+ERROR tests/planning/test_candidate_enumeration.py - TypeError: Unable to eva...
+ERROR tests/planning/test_curriculum_isolation.py - TypeError: Unable to eval...
+ERROR tests/planning/test_hard_constraints.py - TypeError: Unable to evaluate...
+ERROR tests/planning/test_multicurriculum_unsat.py - TypeError: Unable to eva...
+ERROR tests/planning/test_plan_input.py - TypeError: Unable to evaluate type ...
+ERROR tests/planning/test_planning_contract.py - TypeError: Unable to evaluat...
+ERROR tests/planning/test_soft_preferences.py - TypeError: Unable to evaluate...
+ERROR tests/planning/test_unknown_schedule.py - TypeError: Unable to evaluate...
+ERROR tests/planning/test_unsat.py - TypeError: Unable to evaluate type annot...
+!!!!!!!!!!!!!!!!!!! Interrupted: 9 errors during collection !!!!!!!!!!!!!!!!!!!
+no tests collected, 9 errors in 1.66s

@@ -1,0 +1,22 @@
+{
+  "request_id": "02fa1898a8ce42a891cefd8736816648",
+  "session_id": null,
+  "student_id": null,
+  "status": "clarify",
+  "curriculum": null,
+  "coverage": "PENDING",
+  "message": "有多个候选方案，请补充年级、专业、方向或版本。",
+  "plans": [],
+  "issues": [],
+  "intent": null,
+  "state_delta": [],
+  "profile": null,
+  "memory_candidates": [],
+  "plan": null,
+  "clarification": "有多个候选方案，请补充年级、专业、方向或版本。",
+  "error": {
+    "code": "CURRICULUM_AMBIGUOUS",
+    "message": "有多个候选方案，请补充年级、专业、方向或版本。"
+  },
+  "source": "mock"
+}

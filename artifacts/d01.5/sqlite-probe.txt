@@ -1,0 +1,2 @@
+duplicate NULL rows: 2
+duplicate explicit none: rejected

@@ -4,10 +4,13 @@
 
 ## 本地启动
 
-后端需要 Python 3.9+。在仓库根目录运行：
+契约 RC 使用 Python 3.13.4 和 Node.js 24.22.0。在仓库根目录运行。
 
 ```powershell
-python -m pip install -r requirements.txt
+py -3.13 -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt -c constraints-contracts.txt
+python -m pytest -q
 python -m uvicorn backend.app.main:app --reload
 ```
 
@@ -30,5 +33,7 @@ npm run dev
 | 组员 3 | backend/app/、db/migrations/ | 共享契约、API、持久化与集成 |
 | 组员 4 | planning/ | 规划接口与求解 |
 | 组员 5 | frontend/ | 工作台与可视化 |
+
+候选发布与跨组验收见 [C1–C11 决策与验证](docs/contracts/C1-C11-decisions.md)。
 
 [初始 V3 契约](docs/contracts-v3.md)

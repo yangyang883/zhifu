@@ -1,0 +1,294 @@
+{
+  "schema_version": "intent-v1",
+  "prompt_version": "pathpilot-intent-v1.0.0",
+  "purpose": "D1 验收数据集：3 份正常意图 + 3 份冲突意图，全部必须能通过 IntentResult.model_validate",
+  "source": "mock",
+  "model": null,
+  "demo_curricula_reference": [
+    {
+      "cohort": 2024,
+      "major_code": "DEMO-CS",
+      "program_track": "standard",
+      "curriculum_id": "demo-cs-2024",
+      "curriculum_version": "mock-v1"
+    },
+    {
+      "cohort": 2025,
+      "major_code": "DEMO-DS",
+      "program_track": "standard",
+      "curriculum_id": "demo-ds-2025",
+      "curriculum_version": "mock-v1"
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "normal-01-create-plan",
+      "kind": "normal",
+      "user_text": "我是2024级数据科学与大数据技术，下学期想修16学分，尽量避开早八",
+      "assertions": [
+        "operation=CREATE_PLAN 且 status=ok",
+        "identity 只保留用户明说的年级与专业名，major_code 留空（正式 code 未定稿）",
+        "不填写 curriculum：方向未确认，交由 CurriculumResolver 追问",
+        "两条约束的作用域都是 current_plan，不得升级为 long_term"
+      ],
+      "expected": {
+        "schema_version": "intent-v1",
+        "request_id": "mock-d1-0001",
+        "prompt_version": "pathpilot-intent-v1.0.0",
+        "source": "mock",
+        "model": null,
+        "operation": "CREATE_PLAN",
+        "status": "ok",
+        "confidence": 0.93,
+        "identity": {
+          "cohort": 2024,
+          "major_code": null,
+          "major_name": "数据科学与大数据技术",
+          "program_track": null,
+          "curriculum_id": null,
+          "curriculum_version": null
+        },
+        "identity_candidates": [],
+        "curriculum": null,
+        "constraints": [
+          {
+            "key": "target_credits",
+            "action": "add",
+            "params": {
+              "credits": 16
+            },
+            "scope": "current_plan",
+            "source_text": "下学期想修16学分"
+          },
+          {
+            "key": "avoid_early_class",
+            "action": "add",
+            "params": {
+              "weekdays": "all"
+            },
+            "scope": "current_plan",
+            "source_text": "尽量避开早八"
+          }
+        ],
+        "goal": null,
+        "course_references": [],
+        "memory": null,
+        "plan_version": null,
+        "clarification": null,
+        "error_code": null,
+        "read_only": false,
+        "requires_confirmation": false
+      }
+    },
+    {
+      "case_id": "normal-02-update-goal",
+      "kind": "normal",
+      "user_text": "把目标学分改成18",
+      "assertions": [
+        "operation=UPDATE_GOAL 且必须带 goal",
+        "partial=true：只改用户明说的 target_credits，其余字段保持原值",
+        "不重复展开身份或约束，避免覆盖上一轮的当前方案"
+      ],
+      "expected": {
+        "schema_version": "intent-v1",
+        "request_id": "mock-d1-0002",
+        "prompt_version": "pathpilot-intent-v1.0.0",
+        "source": "mock",
+        "model": null,
+        "operation": "UPDATE_GOAL",
+        "status": "ok",
+        "confidence": 0.97,
+        "identity": null,
+        "identity_candidates": [],
+        "curriculum": null,
+        "constraints": [],
+        "goal": {
+          "target_credits": 18,
+          "horizon": null,
+          "partial": true
+        },
+        "course_references": [],
+        "memory": null,
+        "plan_version": null,
+        "clarification": null,
+        "error_code": null,
+        "read_only": false,
+        "requires_confirmation": false
+      }
+    },
+    {
+      "case_id": "normal-03-simulate",
+      "kind": "normal",
+      "user_text": "如果不修 FIN-DEMO-203 会怎样",
+      "assertions": [
+        "operation=SIMULATE_CHANGE 必须 read_only=true",
+        "模拟分支不得产生长期记忆提案（memory 必须为空）",
+        "指代已解析：course_references.resolution=resolved"
+      ],
+      "expected": {
+        "schema_version": "intent-v1",
+        "request_id": "mock-d1-0003",
+        "prompt_version": "pathpilot-intent-v1.0.0",
+        "source": "mock",
+        "model": null,
+        "operation": "SIMULATE_CHANGE",
+        "status": "ok",
+        "confidence": 0.9,
+        "identity": null,
+        "identity_candidates": [],
+        "curriculum": null,
+        "constraints": [],
+        "goal": null,
+        "course_references": [
+          {
+            "surface": "FIN-DEMO-203",
+            "resolution": "resolved",
+            "course_code": "FIN-DEMO-203",
+            "candidates": []
+          }
+        ],
+        "memory": null,
+        "plan_version": null,
+        "clarification": null,
+        "error_code": null,
+        "read_only": true,
+        "requires_confirmation": false
+      }
+    },
+    {
+      "case_id": "conflict-01-missing-cohort",
+      "kind": "conflict",
+      "user_text": "帮我规划人工智能专业下学期的课",
+      "assertions": [
+        "缺入学年级 → status=needs_clarification，reason=missing_curriculum",
+        "只保留专业名，不猜 major_code、不填 curriculum",
+        "待澄清态不得携带任何约束或目标"
+      ],
+      "expected": {
+        "schema_version": "intent-v1",
+        "request_id": "mock-d1-0004",
+        "prompt_version": "pathpilot-intent-v1.0.0",
+        "source": "mock",
+        "model": null,
+        "operation": "CREATE_PLAN",
+        "status": "needs_clarification",
+        "confidence": 0.75,
+        "identity": {
+          "cohort": null,
+          "major_code": null,
+          "major_name": "人工智能",
+          "program_track": null,
+          "curriculum_id": null,
+          "curriculum_version": null
+        },
+        "identity_candidates": [],
+        "curriculum": null,
+        "constraints": [],
+        "goal": null,
+        "course_references": [],
+        "memory": null,
+        "plan_version": null,
+        "clarification": {
+          "reason": "missing_curriculum",
+          "question": "请补充入学年级（2024 或 2025）与培养方向，才能定位对应培养方案。",
+          "missing_fields": [
+            "cohort",
+            "program_track"
+          ],
+          "conflicts": []
+        },
+        "error_code": null,
+        "read_only": false,
+        "requires_confirmation": false
+      }
+    },
+    {
+      "case_id": "conflict-02-ambiguous-switch",
+      "kind": "conflict",
+      "user_text": "换成2025级吧",
+      "assertions": [
+        "用户只给了年级 → operation=SWITCH_CURRICULUM 且 status=needs_clarification",
+        "不自行选择专业与方向；identity 只留 cohort=2025",
+        "切换不得直接锁定 curriculum，必须交回 CurriculumResolver 重解析"
+      ],
+      "expected": {
+        "schema_version": "intent-v1",
+        "request_id": "mock-d1-0005",
+        "prompt_version": "pathpilot-intent-v1.0.0",
+        "source": "mock",
+        "model": null,
+        "operation": "SWITCH_CURRICULUM",
+        "status": "needs_clarification",
+        "confidence": 0.8,
+        "identity": {
+          "cohort": 2025,
+          "major_code": null,
+          "major_name": null,
+          "program_track": null,
+          "curriculum_id": null,
+          "curriculum_version": null
+        },
+        "identity_candidates": [],
+        "curriculum": null,
+        "constraints": [],
+        "goal": null,
+        "course_references": [],
+        "memory": null,
+        "plan_version": null,
+        "clarification": {
+          "reason": "ambiguous_curriculum",
+          "question": "2025 级有多个专业与培养项目，请说明要切换到哪个专业、哪个方向。",
+          "missing_fields": [
+            "major_code",
+            "program_track"
+          ],
+          "conflicts": [
+            "原有培养方案下的学分结果、推荐与规则引用将在切换后失效"
+          ]
+        },
+        "error_code": null,
+        "read_only": false,
+        "requires_confirmation": false
+      }
+    },
+    {
+      "case_id": "conflict-03-cross-cohort",
+      "kind": "conflict",
+      "user_text": "我是2025级的，直接用2024级的培养方案帮我算学分",
+      "assertions": [
+        "跨届混用违反项目书「跨专业年级规则串用=0」→ status=error",
+        "error_code=E-CROSS-CURRICULUM，且不得携带任何计算结果或约束",
+        "identity 保留用户自述年级，便于下游给出正确方案"
+      ],
+      "expected": {
+        "schema_version": "intent-v1",
+        "request_id": "mock-d1-0006",
+        "prompt_version": "pathpilot-intent-v1.0.0",
+        "source": "mock",
+        "model": null,
+        "operation": "QUERY_CREDITS",
+        "status": "error",
+        "confidence": 0.88,
+        "identity": {
+          "cohort": 2025,
+          "major_code": null,
+          "major_name": null,
+          "program_track": null,
+          "curriculum_id": null,
+          "curriculum_version": null
+        },
+        "identity_candidates": [],
+        "curriculum": null,
+        "constraints": [],
+        "goal": null,
+        "course_references": [],
+        "memory": null,
+        "plan_version": null,
+        "clarification": null,
+        "error_code": "E-CROSS-CURRICULUM",
+        "read_only": false,
+        "requires_confirmation": false
+      }
+    }
+  ]
+}

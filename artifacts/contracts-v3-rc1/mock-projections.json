@@ -1,0 +1,183 @@
+{
+  "normal-01-create-plan": {
+    "intent_type": "PLAN_CREATE",
+    "entities": {
+      "cohort": 2024,
+      "major_name": "数据科学与大数据技术",
+      "identity_candidates": [],
+      "course_references": []
+    },
+    "constraints": [
+      {
+        "key": "target_credits",
+        "action": "add",
+        "params": {
+          "credits": 16
+        },
+        "scope": "current_plan",
+        "source_text": "下学期想修16学分",
+        "original_scope": null
+      },
+      {
+        "key": "avoid_early_class",
+        "action": "add",
+        "params": {
+          "weekdays": "all"
+        },
+        "scope": "current_plan",
+        "source_text": "尽量避开早八",
+        "original_scope": null
+      }
+    ],
+    "state_delta": [],
+    "business_action": null,
+    "needs_clarification": false,
+    "clarification_question": null,
+    "clarification_info": null,
+    "source": "mock",
+    "prompt_version": "pathpilot-intent-v1.0.0",
+    "request_id": "mock-d1-0001",
+    "model": null,
+    "confidence": 0.93,
+    "read_only": false,
+    "requires_confirmation": false,
+    "error_code": null
+  },
+  "normal-02-update-goal": {
+    "intent_type": "PLAN_UPDATE",
+    "entities": {
+      "identity_candidates": [],
+      "goal": {
+        "target_credits": 18,
+        "partial": true
+      },
+      "course_references": []
+    },
+    "constraints": [],
+    "state_delta": [],
+    "business_action": null,
+    "needs_clarification": false,
+    "clarification_question": null,
+    "clarification_info": null,
+    "source": "mock",
+    "prompt_version": "pathpilot-intent-v1.0.0",
+    "request_id": "mock-d1-0002",
+    "model": null,
+    "confidence": 0.97,
+    "read_only": false,
+    "requires_confirmation": false,
+    "error_code": null
+  },
+  "normal-03-simulate": {
+    "intent_type": "SCENARIO_SIMULATION",
+    "entities": {
+      "identity_candidates": [],
+      "course_references": [
+        {
+          "surface": "FIN-DEMO-203",
+          "resolution": "resolved",
+          "course_code": "FIN-DEMO-203",
+          "candidates": []
+        }
+      ]
+    },
+    "constraints": [],
+    "state_delta": [],
+    "business_action": null,
+    "needs_clarification": false,
+    "clarification_question": null,
+    "clarification_info": null,
+    "source": "mock",
+    "prompt_version": "pathpilot-intent-v1.0.0",
+    "request_id": "mock-d1-0003",
+    "model": null,
+    "confidence": 0.9,
+    "read_only": true,
+    "requires_confirmation": false,
+    "error_code": null
+  },
+  "conflict-01-missing-cohort": {
+    "intent_type": "PLAN_CREATE",
+    "entities": {
+      "major_name": "人工智能",
+      "identity_candidates": [],
+      "course_references": []
+    },
+    "constraints": [],
+    "state_delta": [],
+    "business_action": null,
+    "needs_clarification": true,
+    "clarification_question": "请补充入学年级（2024 或 2025）与培养方向，才能定位对应培养方案。",
+    "clarification_info": {
+      "reason": "missing_curriculum",
+      "question": "请补充入学年级（2024 或 2025）与培养方向，才能定位对应培养方案。",
+      "missing_fields": [
+        "cohort",
+        "program_track"
+      ],
+      "conflicts": []
+    },
+    "source": "mock",
+    "prompt_version": "pathpilot-intent-v1.0.0",
+    "request_id": "mock-d1-0004",
+    "model": null,
+    "confidence": 0.75,
+    "read_only": false,
+    "requires_confirmation": false,
+    "error_code": null
+  },
+  "conflict-02-ambiguous-switch": {
+    "intent_type": "SWITCH_CURRICULUM",
+    "entities": {
+      "cohort": 2025,
+      "identity_candidates": [],
+      "course_references": []
+    },
+    "constraints": [],
+    "state_delta": [],
+    "business_action": null,
+    "needs_clarification": true,
+    "clarification_question": "2025 级有多个专业与培养项目，请说明要切换到哪个专业、哪个方向。",
+    "clarification_info": {
+      "reason": "ambiguous_curriculum",
+      "question": "2025 级有多个专业与培养项目，请说明要切换到哪个专业、哪个方向。",
+      "missing_fields": [
+        "major_code",
+        "program_track"
+      ],
+      "conflicts": [
+        "原有培养方案下的学分结果、推荐与规则引用将在切换后失效"
+      ]
+    },
+    "source": "mock",
+    "prompt_version": "pathpilot-intent-v1.0.0",
+    "request_id": "mock-d1-0005",
+    "model": null,
+    "confidence": 0.8,
+    "read_only": false,
+    "requires_confirmation": false,
+    "error_code": null
+  },
+  "conflict-03-cross-cohort": {
+    "intent_type": "CREDIT_AUDIT",
+    "entities": {
+      "cohort": 2025,
+      "identity_candidates": [],
+      "course_references": []
+    },
+    "constraints": [],
+    "state_delta": [],
+    "business_action": null,
+    "needs_clarification": false,
+    "clarification_question": null,
+    "clarification_info": null,
+    "source": "mock",
+    "prompt_version": "pathpilot-intent-v1.0.0",
+    "request_id": "mock-d1-0006",
+    "model": null,
+    "confidence": 0.88,
+    "read_only": false,
+    "requires_confirmation": false,
+    "error_code": "E-CROSS-CURRICULUM"
+  }
+}

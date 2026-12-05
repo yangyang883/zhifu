@@ -1,0 +1,2 @@
+8 real HTTP cases passed, including 7 response schema validations
+Both public schema snapshots match the integration baseline
