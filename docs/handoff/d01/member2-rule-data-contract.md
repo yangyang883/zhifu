@@ -25,4 +25,14 @@
 
 ## ACK
 
-**PENDING**。请组员2确认五字段唯一性、方案 ID 发行规则、无方向编码、来源与模拟标识、RuleIssue 和 CreditAuditResult 边界。在本节填写姓名、日期、审核 SHA、确认范围、异议及证据，并同步至 [团队确认单](../../member3/D01-contract-confirmation.md)。
+**组员2 已提交反馈（2026-12-04，审核 SHA `b77858b`）**。结论：CurriculumKey ACK；RuleIssue ACK（建议收紧 `rule_id`/`message` 非空）；方向编码和数据状态 CHANGE_REQUIRED（缺正式字典、coverage 三态语义未定义）；CreditAuditResult 已实现并通过测试，字段语义待团队 ACK。证据见 [pytest 记录](../../../artifacts/member2-d01/pytest-b77858b.txt)、[方向字典草案](../../../artifacts/member2-d01/curriculum_dictionary.proposal.json)，并已同步至 [团队确认单](../../member3/D01-contract-confirmation.md#组员2)。
+
+逐项意见：
+
+1. 五字段唯一性：ACK。Pydantic 模型与 Schema 一致，唯一性冲突测试覆盖。
+2. 方案 ID 发行规则：ACK。实现以五字段复合键识别，未将 `curriculum_id` 当作全局唯一版本键。
+3. 无方向编码：CHANGE_REQUIRED。`none` 哨兵实现正确，但正式方向字典缺失，待方案目录接入时补齐取值。
+4. 来源与模拟标识：ACK。Mock 数据 coverage 锁定 PENDING 有测试约束。
+5. RuleIssue 与 CreditAuditResult 边界：CreditAuditResult 已新增领域模型，`rule_issues` 复用 RuleIssue，边界提案待相关成员确认。
+
+未完成：方向正式字典取值；coverage 三态语义边界；CreditAuditResult 接入 `ChatTurnResponse`（计划 D02）。

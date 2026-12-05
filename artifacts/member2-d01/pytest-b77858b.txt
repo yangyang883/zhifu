@@ -1,0 +1,1783 @@
+﻿.............................................................F           [100%]
+================================== FAILURES ===================================
+____________ test_generated_schemas_and_http_examples_match_models ____________
+
+    def test_generated_schemas_and_http_examples_match_models():
+        evidence = ROOT / "artifacts/d01-review"
+    
+        def load(path):
+            return json.loads(path.read_text(encoding="utf-8"))
+    
+        schema = domain_schema()
+        assert load(evidence / "contracts-schema.json") == schema
+>       assert load(evidence / "openapi.json") == app.openapi()
+E       AssertionError: assert {'components'...: 'Health'}}}} == {'components'...: 'Health'}}}}
+E         
+E         Omitting 3 identical items, use -vv to show
+E         Differing items:
+E         {'paths': {'/chat/turn': {'post': {'operationId': 'chat_turn_chat_turn_post', 'requestBody': {'content': {'application...th_health_get', 'responses': {'200': {'content': {...}, 'description': 'Successful Response'}}, 'summary': 'Health'}}}} != {'paths': {'/chat/turn': {'post': {'operationId': 'chat_turn_chat_turn_post', 'requestBody': {'content': {'application...th_health_get', 'responses': {'200': {'content': {...}, 'description': 'Successful Response'}}, 'summary': 'Health'}}}}
+E         
+E         Full diff:
+E           {
+E               'components': {
+E                   'schemas': {
+E                       'ChatTurnRequest': {
+E                           'additionalProperties': False,
+E                           'properties': {
+E                               'curriculum': {
+E                                   'anyOf': [
+E                                       {
+E                                           '$ref': '#/components/schemas/CurriculumKey',
+E                                       },
+E                                       {
+E                                           '$ref': '#/components/schemas/CurriculumSelector',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                                   'title': 'Curriculum',
+E                               },
+E                               'message': {
+E                                   'minLength': 1,
+E                                   'title': 'Message',
+E                                   'type': 'string',
+E                               },
+E                               'session_id': {
+E                                   'anyOf': [
+E                                       {
+E                                           'minLength': 1,
+E                                           'type': 'string',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                                   'title': 'Session Id',
+E                               },
+E                           },
+E                           'required': [
+E                               'message',
+E                           ],
+E                           'title': 'ChatTurnRequest',
+E                           'type': 'object',
+E                       },
+E                       'ChatTurnResponse': {
+E                           'additionalProperties': False,
+E                           'properties': {
+E                               'clarification': {
+E                                   'anyOf': [
+E                                       {
+E                                           'minLength': 1,
+E                                           'type': 'string',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                                   'title': 'Clarification',
+E                               },
+E                               'coverage': {
+E                                   'const': 'PENDING',
+E                                   'title': 'Coverage',
+E                                   'type': 'string',
+E                               },
+E                               'curriculum': {
+E                                   'anyOf': [
+E                                       {
+E                                           '$ref': '#/components/schemas/CurriculumKey',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                               },
+E                               'error': {
+E                                   'anyOf': [
+E                                       {
+E                                           '$ref': '#/components/schemas/ErrorDetail',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                               },
+E                               'intent': {
+E                                   'anyOf': [
+E                                       {
+E                                           '$ref': '#/components/schemas/IntentResult-Output',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                               },
+E                               'issues': {
+E                                   'items': {
+E                                       '$ref': '#/components/schemas/RuleIssue',
+E                                   },
+E                                   'title': 'Issues',
+E                                   'type': 'array',
+E                               },
+E                               'memory_candidates': {
+E                                   'items': {
+E                                       '$ref': '#/components/schemas/Memory',
+E                                   },
+E                                   'title': 'Memory Candidates',
+E                                   'type': 'array',
+E                               },
+E                               'message': {
+E                                   'title': 'Message',
+E                                   'type': 'string',
+E                               },
+E                               'plan': {
+E                                   'anyOf': [
+E                                       {
+E                                           '$ref': '#/components/schemas/PlanVersion',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                               },
+E                               'plans': {
+E                                   'items': {
+E                                       'type': 'string',
+E                                   },
+E                                   'title': 'Plans',
+E                                   'type': 'array',
+E                               },
+E                               'profile': {
+E                                   'anyOf': [
+E                                       {
+E                                           '$ref': '#/components/schemas/StudentProfile',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                               },
+E                               'request_id': {
+E                                   'minLength': 1,
+E                                   'title': 'Request Id',
+E                                   'type': 'string',
+E                               },
+E                               'session_id': {
+E                                   'anyOf': [
+E                                       {
+E                                           'minLength': 1,
+E                                           'type': 'string',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                                   'title': 'Session Id',
+E                               },
+E                               'source': {
+E                                   'const': 'mock',
+E                                   'default': 'mock',
+E                                   'title': 'Source',
+E                                   'type': 'string',
+E                               },
+E                               'state_delta': {
+E                                   'items': {
+E                                       '$ref': '#/components/schemas/StateDelta',
+E                                   },
+E                                   'title': 'State Delta',
+E                                   'type': 'array',
+E                               },
+E                               'status': {
+E                                   'enum': [
+E                                       'mock',
+E                                       'clarify',
+E                                       'error',
+E                                   ],
+E                                   'title': 'Status',
+E                                   'type': 'string',
+E                               },
+E                               'student_id': {
+E                                   'anyOf': [
+E                                       {
+E                                           'minLength': 1,
+E                                           'type': 'string',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                                   'title': 'Student Id',
+E                               },
+E                           },
+E                           'required': [
+E                               'request_id',
+E                               'status',
+E                               'curriculum',
+E                               'coverage',
+E                               'message',
+E                           ],
+E                           'title': 'ChatTurnResponse',
+E                           'type': 'object',
+E                       },
+E                       'CurriculumKey': {
+E                           'additionalProperties': False,
+E                           'properties': {
+E                               'cohort': {
+E                                   'enum': [
+E                                       2024,
+E                                       2025,
+E                                   ],
+E                                   'title': 'Cohort',
+E                                   'type': 'integer',
+E                               },
+E                               'curriculum_id': {
+E                                   'minLength': 1,
+E                                   'title': 'Curriculum Id',
+E                                   'type': 'string',
+E                               },
+E                               'curriculum_version': {
+E                                   'minLength': 1,
+E                                   'title': 'Curriculum Version',
+E                                   'type': 'string',
+E                               },
+E                               'major_code': {
+E                                   'minLength': 1,
+E                                   'title': 'Major Code',
+E                                   'type': 'string',
+E                               },
+E                               'program_track': {
+E                                   'minLength': 1,
+E                                   'title': 'Program Track',
+E                                   'type': 'string',
+E                               },
+E                           },
+E                           'required': [
+E                               'cohort',
+E                               'major_code',
+E                               'program_track',
+E                               'curriculum_id',
+E                               'curriculum_version',
+E                           ],
+E                           'title': 'CurriculumKey',
+E                           'type': 'object',
+E                       },
+E                       'CurriculumSelector': {
+E                           'additionalProperties': False,
+E                           'properties': {
+E                               'cohort': {
+E                                   'anyOf': [
+E                                       {
+E                                           'enum': [
+E                                               2024,
+E                                               2025,
+E                                           ],
+E                                           'type': 'integer',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                                   'title': 'Cohort',
+E                               },
+E                               'curriculum_id': {
+E                                   'anyOf': [
+E                                       {
+E                                           'minLength': 1,
+E                                           'type': 'string',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                                   'title': 'Curriculum Id',
+E                               },
+E                               'curriculum_version': {
+E                                   'anyOf': [
+E                                       {
+E                                           'minLength': 1,
+E                                           'type': 'string',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                                   'title': 'Curriculum Version',
+E                               },
+E                               'major_code': {
+E                                   'anyOf': [
+E                                       {
+E                                           'minLength': 1,
+E                                           'type': 'string',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                                   'title': 'Major Code',
+E                               },
+E                               'program_track': {
+E                                   'anyOf': [
+E                                       {
+E                                           'minLength': 1,
+E                                           'type': 'string',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                                   'title': 'Program Track',
+E                               },
+E                           },
+E                           'title': 'CurriculumSelector',
+E                           'type': 'object',
+E                       },
+E                       'ErrorDetail': {
+E                           'additionalProperties': False,
+E                           'properties': {
+E                               'code': {
+E                                   'enum': [
+E                                       'INVALID_REQUEST',
+E                                       'CURRICULUM_REQUIRED',
+E                                       'CURRICULUM_AMBIGUOUS',
+E                                       'CURRICULUM_NOT_FOUND',
+E                                       'CURRICULUM_MISMATCH',
+E                                       'PROGRAM_TRACK_REQUIRED',
+E                                   ],
+E                                   'title': 'Code',
+E                                   'type': 'string',
+E                               },
+E                               'message': {
+E                                   'minLength': 1,
+E                                   'title': 'Message',
+E                                   'type': 'string',
+E                               },
+E                           },
+E                           'required': [
+E                               'code',
+E                               'message',
+E                           ],
+E                           'title': 'ErrorDetail',
+E                           'type': 'object',
+E                       },
+E                       'IntentResult-Input': {
+E                           'additionalProperties': False,
+E                           'properties': {
+E                               'clarification_question': {
+E                                   'anyOf': [
+E                                       {
+E                                           'minLength': 1,
+E                                           'type': 'string',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                                   'title': 'Clarification Question',
+E                               },
+E                               'constraints': {
+E                                   'items': {
+E                                       'type': 'string',
+E                                   },
+E                                   'title': 'Constraints',
+E                                   'type': 'array',
+E                               },
+E                               'entities': {
+E                                   'additionalProperties': {
+E                                       'type': 'string',
+E                                   },
+E                                   'title': 'Entities',
+E                                   'type': 'object',
+E                               },
+E                               'error_code': {
+E                                   'anyOf': [
+E                                       {
+E                                           'minLength': 1,
+E                                           'type': 'string',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                                   'title': 'Error Code',
+E                               },
+E                               'intent_type': {
+E                                   'enum': [
+E                                       'PROFILE_SETUP',
+E                                       'COURSE_QUERY',
+E                                       'CREDIT_AUDIT',
+E                                       'PLAN_CREATE',
+E                                       'PLAN_UPDATE',
+E                                       'PREFERENCE_UPDATE',
+E                                       'SCENARIO_SIMULATION',
+E                                       'CLARIFY',
+E                                   ],
+E                                   'title': 'Intent Type',
+E                                   'type': 'string',
+E                               },
+E                               'needs_clarification': {
+E                                   'default': False,
+E                                   'title': 'Needs Clarification',
+E                                   'type': 'boolean',
+E                               },
+E                               'prompt_version': {
+E                                   'minLength': 1,
+E                                   'title': 'Prompt Version',
+E                                   'type': 'string',
+E                               },
+E                               'source': {
+E                                   'enum': [
+E                                       'mock',
+E                                       'qwen',
+E                                   ],
+E                                   'title': 'Source',
+E                                   'type': 'string',
+E                               },
+E                               'state_delta': {
+E                                   'items': {
+E                                       '$ref': '#/components/schemas/StateDelta',
+E                                   },
+E                                   'title': 'State Delta',
+E                                   'type': 'array',
+E                               },
+E                           },
+E                           'required': [
+E                               'intent_type',
+E                               'source',
+E                               'prompt_version',
+E                           ],
+E                           'title': 'IntentResult',
+E                           'type': 'object',
+E                       },
+E                       'IntentResult-Output': {
+E                           'additionalProperties': False,
+E                           'properties': {
+E                               'clarification_question': {
+E                                   'anyOf': [
+E                                       {
+E                                           'minLength': 1,
+E                                           'type': 'string',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                                   'title': 'Clarification Question',
+E                               },
+E                               'constraints': {
+E                                   'items': {
+E                                       'type': 'string',
+E                                   },
+E                                   'title': 'Constraints',
+E                                   'type': 'array',
+E                               },
+E                               'entities': {
+E                                   'additionalProperties': {
+E                                       'type': 'string',
+E                                   },
+E                                   'title': 'Entities',
+E                                   'type': 'object',
+E                               },
+E                               'error_code': {
+E                                   'anyOf': [
+E                                       {
+E                                           'minLength': 1,
+E                                           'type': 'string',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                                   'title': 'Error Code',
+E                               },
+E                               'intent_type': {
+E                                   'enum': [
+E                                       'PROFILE_SETUP',
+E                                       'COURSE_QUERY',
+E                                       'CREDIT_AUDIT',
+E                                       'PLAN_CREATE',
+E                                       'PLAN_UPDATE',
+E                                       'PREFERENCE_UPDATE',
+E                                       'SCENARIO_SIMULATION',
+E                                       'CLARIFY',
+E                                   ],
+E                                   'title': 'Intent Type',
+E                                   'type': 'string',
+E                               },
+E                               'needs_clarification': {
+E                                   'default': False,
+E                                   'title': 'Needs Clarification',
+E                                   'type': 'boolean',
+E                               },
+E                               'prompt_version': {
+E                                   'minLength': 1,
+E                                   'title': 'Prompt Version',
+E                                   'type': 'string',
+E                               },
+E                               'source': {
+E                                   'enum': [
+E                                       'mock',
+E                                       'qwen',
+E                                   ],
+E                                   'title': 'Source',
+E                                   'type': 'string',
+E                               },
+E                               'state_delta': {
+E                                   'items': {
+E                                       '$ref': '#/components/schemas/StateDelta',
+E                                   },
+E                                   'title': 'State Delta',
+E                                   'type': 'array',
+E                               },
+E                           },
+E                           'required': [
+E                               'intent_type',
+E                               'source',
+E                               'prompt_version',
+E                           ],
+E                           'title': 'IntentResult',
+E                           'type': 'object',
+E                       },
+E                       'JsonValue': {},
+E                       'Memory': {
+E                           'additionalProperties': False,
+E                           'properties': {
+E                               'category': {
+E                                   'enum': [
+E                                       'long_term',
+E                                       'current_plan',
+E                                       'fact',
+E                                       'simulation',
+E                                   ],
+E                                   'title': 'Category',
+E                                   'type': 'string',
+E                               },
+E                               'content': {
+E                                   'minLength': 1,
+E                                   'title': 'Content',
+E                                   'type': 'string',
+E                               },
+E                               'created_at': {
+E                                   'format': 'date-time',
+E                                   'title': 'Created At',
+E                                   'type': 'string',
+E                               },
+E                               'curriculum': {
+E                                   'anyOf': [
+E                                       {
+E                                           '$ref': '#/components/schemas/CurriculumKey',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                               },
+E                               'memory_id': {
+E                                   'minLength': 1,
+E                                   'title': 'Memory Id',
+E                                   'type': 'string',
+E                               },
+E                               'source': {
+E                                   'enum': [
+E                                       'mock',
+E                                       'qwen',
+E                                       'user',
+E                                       'system',
+E                                   ],
+E                                   'title': 'Source',
+E                                   'type': 'string',
+E                               },
+E                               'status': {
+E                                   'default': 'pending',
+E                                   'enum': [
+E                                       'pending',
+E                                       'confirmed',
+E                                       'deleted',
+E                                   ],
+E                                   'title': 'Status',
+E                                   'type': 'string',
+E                               },
+E                               'student_id': {
+E                                   'minLength': 1,
+E                                   'title': 'Student Id',
+E                                   'type': 'string',
+E                               },
+E                           },
+E                           'required': [
+E                               'memory_id',
+E                               'student_id',
+E                               'category',
+E                               'content',
+E                               'source',
+E                               'created_at',
+E                           ],
+E                           'title': 'Memory',
+E                           'type': 'object',
+E                       },
+E                       'PlanVersion': {
+E                           'additionalProperties': False,
+E                           'properties': {
+E                               'created_at': {
+E                                   'format': 'date-time',
+E                                   'title': 'Created At',
+E                                   'type': 'string',
+E                               },
+E                               'curriculum': {
+E                                   '$ref': '#/components/schemas/CurriculumKey',
+E                               },
+E                               'plan_id': {
+E                                   'minLength': 1,
+E                                   'title': 'Plan Id',
+E                                   'type': 'string',
+E                               },
+E                               'status': {
+E                                   'enum': [
+E                                       'draft',
+E                                       'confirmed',
+E                                       'superseded',
+E                                       'simulation',
+E                                   ],
+E                                   'title': 'Status',
+E                                   'type': 'string',
+E                               },
+E                               'student_id': {
+E                                   'minLength': 1,
+E                                   'title': 'Student Id',
+E                                   'type': 'string',
+E                               },
+E                               'version': {
+E                                   'minimum': 1.0,
+E                                   'title': 'Version',
+E                                   'type': 'integer',
+E                               },
+E                           },
+E                           'required': [
+E                               'plan_id',
+E                               'student_id',
+E                               'curriculum',
+E                               'version',
+E                               'status',
+E                               'created_at',
+E                           ],
+E                           'title': 'PlanVersion',
+E                           'type': 'object',
+E                       },
+E                       'RuleIssue': {
+E                           'additionalProperties': False,
+E                           'properties': {
+E                               'message': {
+E                                   'title': 'Message',
+E                                   'type': 'string',
+E                               },
+E                               'rule_id': {
+E                                   'title': 'Rule Id',
+E                                   'type': 'string',
+E                               },
+E                               'status': {
+E                                   'enum': [
+E                                       'PASS',
+E                                       'FAIL',
+E                                       'UNKNOWN',
+E                                   ],
+E                                   'title': 'Status',
+E                                   'type': 'string',
+E                               },
+E                           },
+E                           'required': [
+E                               'rule_id',
+E                               'status',
+E                               'message',
+E                           ],
+E                           'title': 'RuleIssue',
+E                           'type': 'object',
+E                       },
+E                       'StateDelta': {
+E                           'additionalProperties': False,
+E                           'properties': {
+E                               'expected_version': {
+E                                   'anyOf': [
+E                                       {
+E                                           'minimum': 0.0,
+E                                           'type': 'integer',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                                   'title': 'Expected Version',
+E                               },
+E                               'operation': {
+E                                   'enum': [
+E                                       'ADD',
+E                                       'REMOVE',
+E                                       'UPDATE',
+E                                       'CLARIFY',
+E                                   ],
+E                                   'title': 'Operation',
+E                                   'type': 'string',
+E                               },
+E                               'target': {
+E                                   'anyOf': [
+E                                       {
+E                                           'pattern': '^(constraints|preferences)\\.[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*$',
+E                                           'type': 'string',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                                   'title': 'Target',
+E                               },
+E                               'value': {
+E                                   'anyOf': [
+E                                       {
+E                                           '$ref': '#/components/schemas/JsonValue',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                               },
+E                           },
+E                           'required': [
+E                               'operation',
+E                           ],
+E                           'title': 'StateDelta',
+E                           'type': 'object',
+E                       },
+E                       'StudentProfile': {
+E                           'additionalProperties': False,
+E                           'properties': {
+E                               'cohort': {
+E                                   'enum': [
+E                                       2024,
+E                                       2025,
+E                                   ],
+E                                   'title': 'Cohort',
+E                                   'type': 'integer',
+E                               },
+E                               'curriculum': {
+E                                   'anyOf': [
+E                                       {
+E                                           '$ref': '#/components/schemas/CurriculumKey',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                               },
+E                               'major_code': {
+E                                   'anyOf': [
+E                                       {
+E                                           'minLength': 1,
+E                                           'type': 'string',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                                   'title': 'Major Code',
+E                               },
+E                               'program_track': {
+E                                   'anyOf': [
+E                                       {
+E                                           'minLength': 1,
+E                                           'type': 'string',
+E                                       },
+E                                       {
+E                                           'type': 'null',
+E                                       },
+E                                   ],
+E                                   'title': 'Program Track',
+E                               },
+E                               'student_id': {
+E                                   'minLength': 1,
+E                                   'title': 'Student Id',
+E                                   'type': 'string',
+E                               },
+E                           },
+E                           'required': [
+E                               'student_id',
+E                               'cohort',
+E                           ],
+E                           'title': 'StudentProfile',
+E                           'type': 'object',
+E                       },
+E                   },
+E               },
+E               'info': {
+E                   'title': 'PathPilot',
+E                   'version': '3.0.0',
+E               },
+E               'openapi': '3.1.0',
+E               'paths': {
+E                   '/chat/turn': {
+E                       'post': {
+E                           'operationId': 'chat_turn_chat_turn_post',
+E                           'requestBody': {
+E                               'content': {
+E                                   'application/json': {
+E                                       'schema': {
+E                                           '$ref': '#/components/schemas/ChatTurnRequest',
+E                                       },
+E                                   },
+E                               },
+E                               'required': True,
+E                           },
+E                           'responses': {
+E                               '200': {
+E                                   'content': {
+E                                       'application/json': {
+E                                           'schema': {
+E                                               '$ref': '#/components/schemas/ChatTurnResponse',
+E                                           },
+E                                       },
+E                                   },
+E                                   'description': 'Successful Response',
+E                               },
+E                               '422': {
+E                                   'content': {
+E                                       'application/json': {
+E                                           'schema': {
+E                                               '$ref': '#/components/schemas/ChatTurnResponse',
+E                                           },
+E                                       },
+E                                   },
+E         -                         'description': 'Unprocessable Content',
+E         ?                                                       ^^  ^^
+E         +                         'description': 'Unprocessable Entity',
+E         ?                                                       ^  ^ +
+E                               },
+E                           },
+E                           'summary': 'Chat Turn',
+E                       },
+E                   },
+E                   '/curricula': {
+E                       'get': {
+E                           'operationId': 'list_curricula_curricula_get',
+E                           'responses': {
+E                               '200': {
+E                                   'content': {
+E                                       'application/json': {
+E                                           'schema': {
+E                                               'items': {
+E                                                   '$ref': '#/components/schemas/CurriculumKey',
+E                                               },
+E                                               'title': 'Response List Curricula Curricula Get',
+E                                               'type': 'array',
+E                                           },
+E                                       },
+E                                   },
+E                                   'description': 'Successful Response',
+E                               },
+E                           },
+E                           'summary': 'List Curricula',
+E                       },
+E                   },
+E                   '/health': {
+E                       'get': {
+E                           'operationId': 'health_health_get',
+E                           'responses': {
+E                               '200': {
+E                                   'content': {
+E                                       'application/json': {
+E                                           'schema': {},
+E                                       },
+E                                   },
+E                                   'description': 'Successful Response',
+E                               },
+E                           },
+E                           'summary': 'Health',
+E                       },
+E                   },
+E               },
+E           }
+
+tests\test_d01_review.py:165: AssertionError
+============================== warnings summary ===============================
+C:\Users\Administrator\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\starlette\testclient.py:51
+  C:\Users\Administrator\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\starlette\testclient.py:51: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_d01_review.py::test_generated_schemas_and_http_examples_match_models - AssertionError: assert {'components'...: 'Health'}}}} == {'components'...: 'Health'}}}}
+  
+  Omitting 3 identical items, use -vv to show
+  Differing items:
+  {'paths': {'/chat/turn': {'post': {'operationId': 'chat_turn_chat_turn_post', 'requestBody': {'content': {'application...th_health_get', 'responses': {'200': {'content': {...}, 'description': 'Successful Response'}}, 'summary': 'Health'}}}} != {'paths': {'/chat/turn': {'post': {'operationId': 'chat_turn_chat_turn_post', 'requestBody': {'content': {'application...th_health_get', 'responses': {'200': {'content': {...}, 'description': 'Successful Response'}}, 'summary': 'Health'}}}}
+  
+  Full diff:
+    {
+        'components': {
+            'schemas': {
+                'ChatTurnRequest': {
+                    'additionalProperties': False,
+                    'properties': {
+                        'curriculum': {
+                            'anyOf': [
+                                {
+                                    '$ref': '#/components/schemas/CurriculumKey',
+                                },
+                                {
+                                    '$ref': '#/components/schemas/CurriculumSelector',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                            'title': 'Curriculum',
+                        },
+                        'message': {
+                            'minLength': 1,
+                            'title': 'Message',
+                            'type': 'string',
+                        },
+                        'session_id': {
+                            'anyOf': [
+                                {
+                                    'minLength': 1,
+                                    'type': 'string',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                            'title': 'Session Id',
+                        },
+                    },
+                    'required': [
+                        'message',
+                    ],
+                    'title': 'ChatTurnRequest',
+                    'type': 'object',
+                },
+                'ChatTurnResponse': {
+                    'additionalProperties': False,
+                    'properties': {
+                        'clarification': {
+                            'anyOf': [
+                                {
+                                    'minLength': 1,
+                                    'type': 'string',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                            'title': 'Clarification',
+                        },
+                        'coverage': {
+                            'const': 'PENDING',
+                            'title': 'Coverage',
+                            'type': 'string',
+                        },
+                        'curriculum': {
+                            'anyOf': [
+                                {
+                                    '$ref': '#/components/schemas/CurriculumKey',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                        },
+                        'error': {
+                            'anyOf': [
+                                {
+                                    '$ref': '#/components/schemas/ErrorDetail',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                        },
+                        'intent': {
+                            'anyOf': [
+                                {
+                                    '$ref': '#/components/schemas/IntentResult-Output',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                        },
+                        'issues': {
+                            'items': {
+                                '$ref': '#/components/schemas/RuleIssue',
+                            },
+                            'title': 'Issues',
+                            'type': 'array',
+                        },
+                        'memory_candidates': {
+                            'items': {
+                                '$ref': '#/components/schemas/Memory',
+                            },
+                            'title': 'Memory Candidates',
+                            'type': 'array',
+                        },
+                        'message': {
+                            'title': 'Message',
+                            'type': 'string',
+                        },
+                        'plan': {
+                            'anyOf': [
+                                {
+                                    '$ref': '#/components/schemas/PlanVersion',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                        },
+                        'plans': {
+                            'items': {
+                                'type': 'string',
+                            },
+                            'title': 'Plans',
+                            'type': 'array',
+                        },
+                        'profile': {
+                            'anyOf': [
+                                {
+                                    '$ref': '#/components/schemas/StudentProfile',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                        },
+                        'request_id': {
+                            'minLength': 1,
+                            'title': 'Request Id',
+                            'type': 'string',
+                        },
+                        'session_id': {
+                            'anyOf': [
+                                {
+                                    'minLength': 1,
+                                    'type': 'string',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                            'title': 'Session Id',
+                        },
+                        'source': {
+                            'const': 'mock',
+                            'default': 'mock',
+                            'title': 'Source',
+                            'type': 'string',
+                        },
+                        'state_delta': {
+                            'items': {
+                                '$ref': '#/components/schemas/StateDelta',
+                            },
+                            'title': 'State Delta',
+                            'type': 'array',
+                        },
+                        'status': {
+                            'enum': [
+                                'mock',
+                                'clarify',
+                                'error',
+                            ],
+                            'title': 'Status',
+                            'type': 'string',
+                        },
+                        'student_id': {
+                            'anyOf': [
+                                {
+                                    'minLength': 1,
+                                    'type': 'string',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                            'title': 'Student Id',
+                        },
+                    },
+                    'required': [
+                        'request_id',
+                        'status',
+                        'curriculum',
+                        'coverage',
+                        'message',
+                    ],
+                    'title': 'ChatTurnResponse',
+                    'type': 'object',
+                },
+                'CurriculumKey': {
+                    'additionalProperties': False,
+                    'properties': {
+                        'cohort': {
+                            'enum': [
+                                2024,
+                                2025,
+                            ],
+                            'title': 'Cohort',
+                            'type': 'integer',
+                        },
+                        'curriculum_id': {
+                            'minLength': 1,
+                            'title': 'Curriculum Id',
+                            'type': 'string',
+                        },
+                        'curriculum_version': {
+                            'minLength': 1,
+                            'title': 'Curriculum Version',
+                            'type': 'string',
+                        },
+                        'major_code': {
+                            'minLength': 1,
+                            'title': 'Major Code',
+                            'type': 'string',
+                        },
+                        'program_track': {
+                            'minLength': 1,
+                            'title': 'Program Track',
+                            'type': 'string',
+                        },
+                    },
+                    'required': [
+                        'cohort',
+                        'major_code',
+                        'program_track',
+                        'curriculum_id',
+                        'curriculum_version',
+                    ],
+                    'title': 'CurriculumKey',
+                    'type': 'object',
+                },
+                'CurriculumSelector': {
+                    'additionalProperties': False,
+                    'properties': {
+                        'cohort': {
+                            'anyOf': [
+                                {
+                                    'enum': [
+                                        2024,
+                                        2025,
+                                    ],
+                                    'type': 'integer',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                            'title': 'Cohort',
+                        },
+                        'curriculum_id': {
+                            'anyOf': [
+                                {
+                                    'minLength': 1,
+                                    'type': 'string',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                            'title': 'Curriculum Id',
+                        },
+                        'curriculum_version': {
+                            'anyOf': [
+                                {
+                                    'minLength': 1,
+                                    'type': 'string',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                            'title': 'Curriculum Version',
+                        },
+                        'major_code': {
+                            'anyOf': [
+                                {
+                                    'minLength': 1,
+                                    'type': 'string',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                            'title': 'Major Code',
+                        },
+                        'program_track': {
+                            'anyOf': [
+                                {
+                                    'minLength': 1,
+                                    'type': 'string',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                            'title': 'Program Track',
+                        },
+                    },
+                    'title': 'CurriculumSelector',
+                    'type': 'object',
+                },
+                'ErrorDetail': {
+                    'additionalProperties': False,
+                    'properties': {
+                        'code': {
+                            'enum': [
+                                'INVALID_REQUEST',
+                                'CURRICULUM_REQUIRED',
+                                'CURRICULUM_AMBIGUOUS',
+                                'CURRICULUM_NOT_FOUND',
+                                'CURRICULUM_MISMATCH',
+                                'PROGRAM_TRACK_REQUIRED',
+                            ],
+                            'title': 'Code',
+                            'type': 'string',
+                        },
+                        'message': {
+                            'minLength': 1,
+                            'title': 'Message',
+                            'type': 'string',
+                        },
+                    },
+                    'required': [
+                        'code',
+                        'message',
+                    ],
+                    'title': 'ErrorDetail',
+                    'type': 'object',
+                },
+                'IntentResult-Input': {
+                    'additionalProperties': False,
+                    'properties': {
+                        'clarification_question': {
+                            'anyOf': [
+                                {
+                                    'minLength': 1,
+                                    'type': 'string',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                            'title': 'Clarification Question',
+                        },
+                        'constraints': {
+                            'items': {
+                                'type': 'string',
+                            },
+                            'title': 'Constraints',
+                            'type': 'array',
+                        },
+                        'entities': {
+                            'additionalProperties': {
+                                'type': 'string',
+                            },
+                            'title': 'Entities',
+                            'type': 'object',
+                        },
+                        'error_code': {
+                            'anyOf': [
+                                {
+                                    'minLength': 1,
+                                    'type': 'string',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                            'title': 'Error Code',
+                        },
+                        'intent_type': {
+                            'enum': [
+                                'PROFILE_SETUP',
+                                'COURSE_QUERY',
+                                'CREDIT_AUDIT',
+                                'PLAN_CREATE',
+                                'PLAN_UPDATE',
+                                'PREFERENCE_UPDATE',
+                                'SCENARIO_SIMULATION',
+                                'CLARIFY',
+                            ],
+                            'title': 'Intent Type',
+                            'type': 'string',
+                        },
+                        'needs_clarification': {
+                            'default': False,
+                            'title': 'Needs Clarification',
+                            'type': 'boolean',
+                        },
+                        'prompt_version': {
+                            'minLength': 1,
+                            'title': 'Prompt Version',
+                            'type': 'string',
+                        },
+                        'source': {
+                            'enum': [
+                                'mock',
+                                'qwen',
+                            ],
+                            'title': 'Source',
+                            'type': 'string',
+                        },
+                        'state_delta': {
+                            'items': {
+                                '$ref': '#/components/schemas/StateDelta',
+                            },
+                            'title': 'State Delta',
+                            'type': 'array',
+                        },
+                    },
+                    'required': [
+                        'intent_type',
+                        'source',
+                        'prompt_version',
+                    ],
+                    'title': 'IntentResult',
+                    'type': 'object',
+                },
+                'IntentResult-Output': {
+                    'additionalProperties': False,
+                    'properties': {
+                        'clarification_question': {
+                            'anyOf': [
+                                {
+                                    'minLength': 1,
+                                    'type': 'string',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                            'title': 'Clarification Question',
+                        },
+                        'constraints': {
+                            'items': {
+                                'type': 'string',
+                            },
+                            'title': 'Constraints',
+                            'type': 'array',
+                        },
+                        'entities': {
+                            'additionalProperties': {
+                                'type': 'string',
+                            },
+                            'title': 'Entities',
+                            'type': 'object',
+                        },
+                        'error_code': {
+                            'anyOf': [
+                                {
+                                    'minLength': 1,
+                                    'type': 'string',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                            'title': 'Error Code',
+                        },
+                        'intent_type': {
+                            'enum': [
+                                'PROFILE_SETUP',
+                                'COURSE_QUERY',
+                                'CREDIT_AUDIT',
+                                'PLAN_CREATE',
+                                'PLAN_UPDATE',
+                                'PREFERENCE_UPDATE',
+                                'SCENARIO_SIMULATION',
+                                'CLARIFY',
+                            ],
+                            'title': 'Intent Type',
+                            'type': 'string',
+                        },
+                        'needs_clarification': {
+                            'default': False,
+                            'title': 'Needs Clarification',
+                            'type': 'boolean',
+                        },
+                        'prompt_version': {
+                            'minLength': 1,
+                            'title': 'Prompt Version',
+                            'type': 'string',
+                        },
+                        'source': {
+                            'enum': [
+                                'mock',
+                                'qwen',
+                            ],
+                            'title': 'Source',
+                            'type': 'string',
+                        },
+                        'state_delta': {
+                            'items': {
+                                '$ref': '#/components/schemas/StateDelta',
+                            },
+                            'title': 'State Delta',
+                            'type': 'array',
+                        },
+                    },
+                    'required': [
+                        'intent_type',
+                        'source',
+                        'prompt_version',
+                    ],
+                    'title': 'IntentResult',
+                    'type': 'object',
+                },
+                'JsonValue': {},
+                'Memory': {
+                    'additionalProperties': False,
+                    'properties': {
+                        'category': {
+                            'enum': [
+                                'long_term',
+                                'current_plan',
+                                'fact',
+                                'simulation',
+                            ],
+                            'title': 'Category',
+                            'type': 'string',
+                        },
+                        'content': {
+                            'minLength': 1,
+                            'title': 'Content',
+                            'type': 'string',
+                        },
+                        'created_at': {
+                            'format': 'date-time',
+                            'title': 'Created At',
+                            'type': 'string',
+                        },
+                        'curriculum': {
+                            'anyOf': [
+                                {
+                                    '$ref': '#/components/schemas/CurriculumKey',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                        },
+                        'memory_id': {
+                            'minLength': 1,
+                            'title': 'Memory Id',
+                            'type': 'string',
+                        },
+                        'source': {
+                            'enum': [
+                                'mock',
+                                'qwen',
+                                'user',
+                                'system',
+                            ],
+                            'title': 'Source',
+                            'type': 'string',
+                        },
+                        'status': {
+                            'default': 'pending',
+                            'enum': [
+                                'pending',
+                                'confirmed',
+                                'deleted',
+                            ],
+                            'title': 'Status',
+                            'type': 'string',
+                        },
+                        'student_id': {
+                            'minLength': 1,
+                            'title': 'Student Id',
+                            'type': 'string',
+                        },
+                    },
+                    'required': [
+                        'memory_id',
+                        'student_id',
+                        'category',
+                        'content',
+                        'source',
+                        'created_at',
+                    ],
+                    'title': 'Memory',
+                    'type': 'object',
+                },
+                'PlanVersion': {
+                    'additionalProperties': False,
+                    'properties': {
+                        'created_at': {
+                            'format': 'date-time',
+                            'title': 'Created At',
+                            'type': 'string',
+                        },
+                        'curriculum': {
+                            '$ref': '#/components/schemas/CurriculumKey',
+                        },
+                        'plan_id': {
+                            'minLength': 1,
+                            'title': 'Plan Id',
+                            'type': 'string',
+                        },
+                        'status': {
+                            'enum': [
+                                'draft',
+                                'confirmed',
+                                'superseded',
+                                'simulation',
+                            ],
+                            'title': 'Status',
+                            'type': 'string',
+                        },
+                        'student_id': {
+                            'minLength': 1,
+                            'title': 'Student Id',
+                            'type': 'string',
+                        },
+                        'version': {
+                            'minimum': 1.0,
+                            'title': 'Version',
+                            'type': 'integer',
+                        },
+                    },
+                    'required': [
+                        'plan_id',
+                        'student_id',
+                        'curriculum',
+                        'version',
+                        'status',
+                        'created_at',
+                    ],
+                    'title': 'PlanVersion',
+                    'type': 'object',
+                },
+                'RuleIssue': {
+                    'additionalProperties': False,
+                    'properties': {
+                        'message': {
+                            'title': 'Message',
+                            'type': 'string',
+                        },
+                        'rule_id': {
+                            'title': 'Rule Id',
+                            'type': 'string',
+                        },
+                        'status': {
+                            'enum': [
+                                'PASS',
+                                'FAIL',
+                                'UNKNOWN',
+                            ],
+                            'title': 'Status',
+                            'type': 'string',
+                        },
+                    },
+                    'required': [
+                        'rule_id',
+                        'status',
+                        'message',
+                    ],
+                    'title': 'RuleIssue',
+                    'type': 'object',
+                },
+                'StateDelta': {
+                    'additionalProperties': False,
+                    'properties': {
+                        'expected_version': {
+                            'anyOf': [
+                                {
+                                    'minimum': 0.0,
+                                    'type': 'integer',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                            'title': 'Expected Version',
+                        },
+                        'operation': {
+                            'enum': [
+                                'ADD',
+                                'REMOVE',
+                                'UPDATE',
+                                'CLARIFY',
+                            ],
+                            'title': 'Operation',
+                            'type': 'string',
+                        },
+                        'target': {
+                            'anyOf': [
+                                {
+                                    'pattern': '^(constraints|preferences)\\.[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*$',
+                                    'type': 'string',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                            'title': 'Target',
+                        },
+                        'value': {
+                            'anyOf': [
+                                {
+                                    '$ref': '#/components/schemas/JsonValue',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                        },
+                    },
+                    'required': [
+                        'operation',
+                    ],
+                    'title': 'StateDelta',
+                    'type': 'object',
+                },
+                'StudentProfile': {
+                    'additionalProperties': False,
+                    'properties': {
+                        'cohort': {
+                            'enum': [
+                                2024,
+                                2025,
+                            ],
+                            'title': 'Cohort',
+                            'type': 'integer',
+                        },
+                        'curriculum': {
+                            'anyOf': [
+                                {
+                                    '$ref': '#/components/schemas/CurriculumKey',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                        },
+                        'major_code': {
+                            'anyOf': [
+                                {
+                                    'minLength': 1,
+                                    'type': 'string',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                            'title': 'Major Code',
+                        },
+                        'program_track': {
+                            'anyOf': [
+                                {
+                                    'minLength': 1,
+                                    'type': 'string',
+                                },
+                                {
+                                    'type': 'null',
+                                },
+                            ],
+                            'title': 'Program Track',
+                        },
+                        'student_id': {
+                            'minLength': 1,
+                            'title': 'Student Id',
+                            'type': 'string',
+                        },
+                    },
+                    'required': [
+                        'student_id',
+                        'cohort',
+                    ],
+                    'title': 'StudentProfile',
+                    'type': 'object',
+                },
+            },
+        },
+        'info': {
+            'title': 'PathPilot',
+            'version': '3.0.0',
+        },
+        'openapi': '3.1.0',
+        'paths': {
+            '/chat/turn': {
+                'post': {
+                    'operationId': 'chat_turn_chat_turn_post',
+                    'requestBody': {
+                        'content': {
+                            'application/json': {
+                                'schema': {
+                                    '$ref': '#/components/schemas/ChatTurnRequest',
+                                },
+                            },
+                        },
+                        'required': True,
+                    },
+                    'responses': {
+                        '200': {
+                            'content': {
+                                'application/json': {
+                                    'schema': {
+                                        '$ref': '#/components/schemas/ChatTurnResponse',
+                                    },
+                                },
+                            },
+                            'description': 'Successful Response',
+                        },
+                        '422': {
+                            'content': {
+                                'application/json': {
+                                    'schema': {
+                                        '$ref': '#/components/schemas/ChatTurnResponse',
+                                    },
+                                },
+                            },
+  -                         'description': 'Unprocessable Content',
+  ?                                                       ^^  ^^
+  +                         'description': 'Unprocessable Entity',
+  ?                                                       ^  ^ +
+                        },
+                    },
+                    'summary': 'Chat Turn',
+                },
+            },
+            '/curricula': {
+                'get': {
+                    'operationId': 'list_curricula_curricula_get',
+                    'responses': {
+                        '200': {
+                            'content': {
+                                'application/json': {
+                                    'schema': {
+                                        'items': {
+                                            '$ref': '#/components/schemas/CurriculumKey',
+                                        },
+                                        'title': 'Response List Curricula Curricula Get',
+                                        'type': 'array',
+                                    },
+                                },
+                            },
+                            'description': 'Successful Response',
+                        },
+                    },
+                    'summary': 'List Curricula',
+                },
+            },
+            '/health': {
+                'get': {
+                    'operationId': 'health_health_get',
+                    'responses': {
+                        '200': {
+                            'content': {
+                                'application/json': {
+                                    'schema': {},
+                                },
+                            },
+                            'description': 'Successful Response',
+                        },
+                    },
+                    'summary': 'Health',
+                },
+            },
+        },
+    }
+1 failed, 61 passed, 1 warning in 0.81s

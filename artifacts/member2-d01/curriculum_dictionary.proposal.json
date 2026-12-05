@@ -1,0 +1,20 @@
+{
+  "version": "proposal-2026-12-04",
+  "status": "PROPOSED",
+  "sentinel_track": "none",
+  "note": "方向编码正式字典草案。演示取值与 data/fixtures/curricula.json 对齐；正式 major_code/program_track 清单由组员2在接入真实培养方案目录时替换。sentinel_track 固定为 none，对应 backend/app/contracts/v3.py 的无方向哨兵，不可删除或重命名。tracks 必须包含 none，表示该专业存在无方向候选的情形。",
+  "majors": [
+    {
+      "major_code": "DEMO-CS",
+      "label": "计算机科学与技术（演示）",
+      "cohorts": [2024],
+      "tracks": ["standard", "none"]
+    },
+    {
+      "major_code": "DEMO-DS",
+      "label": "数据科学（演示）",
+      "cohorts": [2025],
+      "tracks": ["standard", "none"]
+    }
+  ]
+}

@@ -54,7 +54,24 @@
 }
 ```
 
-负责人反馈位置。组员2在本节下方填写所核对的提交 SHA、方向字典和数据状态反馈。当前无反馈。
+### 组员2 反馈
+
+- 姓名/日期：组员2 / 2026-12-04
+- 审核版本：`feature/member3-d01-contracts` @ `b77858b`（基线 `f36376e`）
+- 证据：[pytest-b77858b.txt](../../../artifacts/member2-d01/pytest-b77858b.txt)、[方向字典草案](../../../artifacts/member2-d01/curriculum_dictionary.proposal.json)
+
+| 交接项 | 结论 | 核对依据 |
+| --- | --- | --- |
+| CurriculumKey | ACK | 五字段必填非空、cohort 仅 2024/2025，与 `contracts-schema.json` 一致；`test_same_id_conflict_never_falls_back` 覆盖五字段唯一性 |
+| RuleIssue | ACK（附建议） | 字段与 PASS/FAIL/UNKNOWN 枚举一致；建议 `rule_id`/`message` 收紧为非空约束，与本文档"不可空"表述对齐 |
+| 方向编码和数据状态 | CHANGE_REQUIRED | 隔离实现已验证：`none` 哨兵、未选方向报 `PROGRAM_TRACK_REQUIRED`、不存在报 `CURRICULUM_NOT_FOUND`、Mock coverage 锁定 PENDING。但正式 `major_code`/`program_track` 字典未提供，coverage 的 VERIFIED/PARTIAL 语义无落地定义 |
+| CreditAuditResult | 已实现并测试通过，语义待团队 ACK | 新增 `CoverageStatus`（VERIFIED/PARTIAL/PENDING）与 `CreditAuditResult`（`curriculum` 全键必填、`rule_issues` 复用 RuleIssue、`coverage` 必填、`unknown_reason?`、`evidence_refs`、`audited_at?`，含一致性校验），已注册进 schema 生成并重新生成 `contracts-schema.json`，新增 7 个用例 |
+
+**冲突字段**：无实现与契约冲突。`openapi.json` 未随本次改动更新——本机 FastAPI 版本漂移导致 `test_generated_schemas_and_http_examples_match_models` 在干净基线上同样失败，已用 stash 验证为既有环境问题，非本次引入。
+
+**测试情况**：全量 61 passed、1 failed（上述基线 openapi 漂移）；新增 7 个 CreditAuditResult 用例全部通过。
+
+**未验证事项**：① 方向正式字典取值；② coverage 三态语义边界；③ CreditAuditResult 尚未接入 `ChatTurnResponse`（按提案留至 D02）。
 
 ## 组员4
 
