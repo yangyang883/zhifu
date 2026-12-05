@@ -1,0 +1,183 @@
+{
+  "is_simulated": true,
+  "description": "2024 级模拟计算机方案：具备模拟排课时间（含冲突与不冲突课程）与已核实先修规则",
+  "context": {
+    "curriculum": {
+      "cohort": 2024,
+      "major_code": "SIM-CS",
+      "program_track": "standard",
+      "curriculum_id": "sim-cs-2024",
+      "curriculum_version": "sim-v1"
+    },
+    "catalog_evidence_state": "VERIFIED",
+    "is_simulated": true,
+    "courses": [
+      {
+        "course_code": "SIM-CS101",
+        "course_name": "模拟课程：程序设计基础",
+        "credits": 3.0,
+        "course_group": "专业基础",
+        "curriculum_id": "sim-cs-2024",
+        "evidence_state": "VERIFIED",
+        "source_ref": "sim-doc:cs-2024#catalog",
+        "is_simulated": true
+      },
+      {
+        "course_code": "SIM-CS201",
+        "course_name": "模拟课程：数据结构与算法",
+        "credits": 4.0,
+        "course_group": "核心必修",
+        "curriculum_id": "sim-cs-2024",
+        "evidence_state": "VERIFIED",
+        "source_ref": "sim-doc:cs-2024#catalog",
+        "is_simulated": true
+      },
+      {
+        "course_code": "SIM-CS202",
+        "course_name": "模拟课程：操作系统原理",
+        "credits": 3.0,
+        "course_group": "核心必修",
+        "curriculum_id": "sim-cs-2024",
+        "evidence_state": "VERIFIED",
+        "source_ref": "sim-doc:cs-2024#catalog",
+        "is_simulated": true
+      },
+      {
+        "course_code": "SIM-CS203",
+        "course_name": "模拟课程：计算机网络（与CS201模拟时间重叠）",
+        "credits": 3.0,
+        "course_group": "核心必修",
+        "curriculum_id": "sim-cs-2024",
+        "evidence_state": "VERIFIED",
+        "source_ref": "sim-doc:cs-2024#catalog",
+        "is_simulated": true
+      },
+      {
+        "course_code": "SIM-CS301",
+        "course_name": "模拟课程：分布式系统（先修CS202）",
+        "credits": 3.0,
+        "course_group": "专业选修",
+        "curriculum_id": "sim-cs-2024",
+        "evidence_state": "VERIFIED",
+        "source_ref": "sim-doc:cs-2024#catalog",
+        "is_simulated": true
+      }
+    ],
+    "prerequisites": [
+      {
+        "rule_id": "sim-prereq-cs101",
+        "course_code": "SIM-CS101",
+        "required_courses": [],
+        "curriculum_id": "sim-cs-2024",
+        "evidence_state": "VERIFIED",
+        "source_ref": "sim-doc:cs-2024#prereq"
+      },
+      {
+        "rule_id": "sim-prereq-cs201",
+        "course_code": "SIM-CS201",
+        "required_courses": ["SIM-CS101"],
+        "curriculum_id": "sim-cs-2024",
+        "evidence_state": "VERIFIED",
+        "source_ref": "sim-doc:cs-2024#prereq"
+      },
+      {
+        "rule_id": "sim-prereq-cs202",
+        "course_code": "SIM-CS202",
+        "required_courses": ["SIM-CS101"],
+        "curriculum_id": "sim-cs-2024",
+        "evidence_state": "VERIFIED",
+        "source_ref": "sim-doc:cs-2024#prereq"
+      },
+      {
+        "rule_id": "sim-prereq-cs203",
+        "course_code": "SIM-CS203",
+        "required_courses": ["SIM-CS101"],
+        "curriculum_id": "sim-cs-2024",
+        "evidence_state": "VERIFIED",
+        "source_ref": "sim-doc:cs-2024#prereq"
+      },
+      {
+        "rule_id": "sim-prereq-cs301",
+        "course_code": "SIM-CS301",
+        "required_courses": ["SIM-CS202"],
+        "curriculum_id": "sim-cs-2024",
+        "evidence_state": "VERIFIED",
+        "source_ref": "sim-doc:cs-2024#prereq"
+      }
+    ],
+    "offerings": [
+      {
+        "offering_id": "SIM-OFF-CS201-01",
+        "course_code": "SIM-CS201",
+        "curriculum_id": "sim-cs-2024",
+        "time_slots": [
+          {"day_of_week": 1, "start_period": 3, "end_period": 4}
+        ],
+        "evidence_state": "VERIFIED",
+        "source_ref": "sim-schedule:cs-2024",
+        "is_simulated": true
+      },
+      {
+        "offering_id": "SIM-OFF-CS202-01",
+        "course_code": "SIM-CS202",
+        "curriculum_id": "sim-cs-2024",
+        "time_slots": [
+          {"day_of_week": 2, "start_period": 5, "end_period": 6}
+        ],
+        "evidence_state": "VERIFIED",
+        "source_ref": "sim-schedule:cs-2024",
+        "is_simulated": true
+      },
+      {
+        "offering_id": "SIM-OFF-CS203-01",
+        "course_code": "SIM-CS203",
+        "curriculum_id": "sim-cs-2024",
+        "time_slots": [
+          {"day_of_week": 1, "start_period": 4, "end_period": 5}
+        ],
+        "evidence_state": "VERIFIED",
+        "source_ref": "sim-schedule:cs-2024",
+        "is_simulated": true
+      },
+      {
+        "offering_id": "SIM-OFF-CS301-01",
+        "course_code": "SIM-CS301",
+        "curriculum_id": "sim-cs-2024",
+        "time_slots": [
+          {"day_of_week": 4, "start_period": 7, "end_period": 8}
+        ],
+        "evidence_state": "VERIFIED",
+        "source_ref": "sim-schedule:cs-2024",
+        "is_simulated": true
+      }
+    ]
+  },
+  "sample_request": {
+    "request_id": "req-sim-2024-cs-001",
+    "student_id": "sim-student-2024-01",
+    "curriculum": {
+      "cohort": 2024,
+      "major_code": "SIM-CS",
+      "program_track": "standard",
+      "curriculum_id": "sim-cs-2024",
+      "curriculum_version": "sim-v1"
+    },
+    "completed_courses": [
+      {
+        "course_code": "SIM-CS101",
+        "source_type": "VERIFIED",
+        "confirmed": true
+      }
+    ],
+    "candidate_courses": ["SIM-CS101", "SIM-CS201", "SIM-CS202", "SIM-CS201", "SIM-CS203"],
+    "hard_constraints": {
+      "min_credits": 6.0,
+      "max_credits": 12.0
+    },
+    "soft_preferences": {
+      "target_credits": 9.0,
+      "avoid_early_morning": true
+    },
+    "is_simulated": true
+  }
+}
