@@ -1,0 +1,64 @@
+[
+  {
+    "key": [
+      2024,
+      "050205",
+      "none"
+    ],
+    "distinct_labels": [
+      "日语",
+      "西班牙语"
+    ],
+    "occurrences": [
+      {
+        "cohort": 2024,
+        "major_code": "050205",
+        "program_track": "none",
+        "major_label": "日语",
+        "track_label": null,
+        "raw_title": "日语专业人才培养方案",
+        "source_file": "2024/08_外语学院本科培养方案"
+      },
+      {
+        "cohort": 2024,
+        "major_code": "050205",
+        "program_track": "none",
+        "major_label": "西班牙语",
+        "track_label": null,
+        "raw_title": "西班牙语专业人才培养方案",
+        "source_file": "2024/08_外语学院本科培养方案"
+      }
+    ]
+  },
+  {
+    "key": [
+      2025,
+      "050205",
+      "none"
+    ],
+    "distinct_labels": [
+      "日语",
+      "西班牙语"
+    ],
+    "occurrences": [
+      {
+        "cohort": 2025,
+        "major_code": "050205",
+        "program_track": "none",
+        "major_label": "日语",
+        "track_label": null,
+        "raw_title": "日语专业培养方案",
+        "source_file": "2025/07_外语学院本科培养方案"
+      },
+      {
+        "cohort": 2025,
+        "major_code": "050205",
+        "program_track": "none",
+        "major_label": "西班牙语",
+        "track_label": null,
+        "raw_title": "西班牙语专业培养方案",
+        "source_file": "2025/07_外语学院本科培养方案"
+      }
+    ]
+  }
+]
