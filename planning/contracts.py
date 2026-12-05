@@ -43,13 +43,19 @@ class PlanningModel(BaseModel):
 
 
 class CompletedCourse(PlanningModel):
-    """学生已修课程记录。"""
+    """学生已修课程记录。
+
+    重要提示（NEW-02）：completion_status 默认值 "PASSED"（通过）仅用于兼容原有调用；
+    联调时调用方必须传入真实的修读状态（PASSED / FAILED / IN_PROGRESS），
+    否则挂科或在修的课程会被当成已经通过。
+    """
 
     course_code: NonEmptyStr
     source_type: CompletedSourceType = "USER_DECLARED"
     # 当 source_type 为 USER_DECLARED 时，confirmed=False 表示未经系统/教务核实
     confirmed: bool = False
-    # 修读状态，默认 PASSED 以保持原有调用兼容；不新增成绩字段
+    # 修读状态：默认值 "PASSED"（通过）仅用于兼容原有调用；联调时调用方必须传入真实修读状态，
+    # 否则挂科（FAILED）或在修（IN_PROGRESS）课程会被当成已经通过（不新增成绩字段）
     completion_status: CompletionStatus = "PASSED"
     # 可选归属方案编号；若显式携带且与请求方案不一致，将触发跨方案拒绝
     curriculum_id: NonEmptyStr | None = None
