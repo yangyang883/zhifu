@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -323,7 +323,7 @@ def test_rule_issue_conversion_handles_all_three_statuses_and_outer_curriculum()
         curriculum_id="sim-cs-2024",
         curriculum_version="sim-v1",
     )
-    ts = datetime(2026, 12, 5, 10, 0, 0, tzinfo=timezone.utc)
+    ts = datetime(2026, 12, 5, 10, 0, 0, tzinfo=UTC)
 
     # 1. PASS 且有 source_ref -> 保留 verified_at，unknown_reason 为 None
     pass_issue = RuleIssue(
