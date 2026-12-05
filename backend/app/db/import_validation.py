@@ -1,10 +1,10 @@
 """Versioned input for curriculum staging. Evidence does not activate rules."""
 from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from typing_extensions import Annotated
 
-from ..contracts.v3 import CurriculumKey
+from ..contracts.v3 import CoverageStatus, CurriculumKey
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 Digest = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
@@ -43,6 +43,24 @@ class Requirement(Record):
     evidence: Evidence
 
 
+class Prerequisite(Record):
+    rule_id: Text
+    curriculum: CurriculumKey
+    course_code: Text
+    required_courses: list[Text]
+    evidence_state: CoverageStatus
+    evidence: Evidence
+
+    @model_validator(mode="after")
+    def validate_evidence(self):
+        if (self.evidence_state == "VERIFIED") != (self.evidence.verification == "verified"):
+            raise ValueError("Prerequisite evidence status must match source verification")
+        if (self.course_code in self.required_courses
+                or len(set(self.required_courses)) != len(self.required_courses)):
+            raise ValueError("Prerequisite references must be distinct other courses")
+        return self
+
+
 class Curriculum(Record):
     key: CurriculumKey
     major_name: Text
@@ -51,6 +69,7 @@ class Curriculum(Record):
     coverage: Literal["PENDING", "PARTIAL"]
     courses: list[Course]
     rules: list[Requirement]
+    prerequisites: list[Prerequisite] = Field(default_factory=list)
     gaps: list[Text] = Field(min_length=1)
 
 

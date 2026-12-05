@@ -113,6 +113,13 @@
           "title": "Rules",
           "type": "array"
         },
+        "prerequisites": {
+          "items": {
+            "$ref": "#/$defs/Prerequisite"
+          },
+          "title": "Prerequisites",
+          "type": "array"
+        },
         "gaps": {
           "items": {
             "minLength": 1,
@@ -220,6 +227,54 @@
         "verification"
       ],
       "title": "Evidence",
+      "type": "object"
+    },
+    "Prerequisite": {
+      "additionalProperties": false,
+      "properties": {
+        "rule_id": {
+          "minLength": 1,
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "curriculum": {
+          "$ref": "#/$defs/CurriculumKey"
+        },
+        "course_code": {
+          "minLength": 1,
+          "title": "Course Code",
+          "type": "string"
+        },
+        "required_courses": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Required Courses",
+          "type": "array"
+        },
+        "evidence_state": {
+          "enum": [
+            "VERIFIED",
+            "PARTIAL",
+            "PENDING"
+          ],
+          "title": "Evidence State",
+          "type": "string"
+        },
+        "evidence": {
+          "$ref": "#/$defs/Evidence"
+        }
+      },
+      "required": [
+        "rule_id",
+        "curriculum",
+        "course_code",
+        "required_courses",
+        "evidence_state",
+        "evidence"
+      ],
+      "title": "Prerequisite",
       "type": "object"
     },
     "Requirement": {

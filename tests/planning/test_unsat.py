@@ -105,7 +105,7 @@ def test_prerequisite_failure_only_suggests_dropping_course_never_skip_prereq() 
     assert all("跳过先修" not in s.description for s in suggestions)
 
 
-def test_truncated_unsat_says_within_enumerated_scope() -> None:
+def test_truncated_search_without_candidates_is_unknown() -> None:
     """枚举被截断且无解时，结论只能写“在已枚举的组合范围内无解”，不能写成整体无解。"""
     key = CurriculumKey(
         cohort=2024,
@@ -168,7 +168,7 @@ def test_truncated_unsat_says_within_enumerated_scope() -> None:
 
     res = solve(req, ctx, max_combinations=15)
     assert res.truncated is True
-    assert res.status == "UNSAT"
+    assert res.status == "UNKNOWN"
     assert res.infeasibility_detail is not None
     assert "在已枚举的组合范围内无解" in res.infeasibility_detail.summary
 

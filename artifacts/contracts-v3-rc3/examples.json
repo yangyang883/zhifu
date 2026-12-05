@@ -1,0 +1,303 @@
+{
+  "mock_chat_request": {
+    "message": "演示选课",
+    "curriculum": {
+      "cohort": 2024,
+      "major_code": "SIM-A",
+      "program_track": "none",
+      "curriculum_id": "sim-a",
+      "curriculum_version": "v1"
+    },
+    "session_id": null
+  },
+  "synthetic_planning_response": {
+    "request_id": "rc3",
+    "session_id": null,
+    "student_id": "sim-a",
+    "status": "mock",
+    "curriculum": {
+      "cohort": 2024,
+      "major_code": "SIM-A",
+      "program_track": "none",
+      "curriculum_id": "sim-a",
+      "curriculum_version": "v1"
+    },
+    "coverage": "PENDING",
+    "message": "Synthetic planning candidate",
+    "plans": [],
+    "issues": [],
+    "intent": null,
+    "state_delta": [],
+    "profile": null,
+    "memory_candidates": [],
+    "plan": null,
+    "clarification": null,
+    "error": null,
+    "source": "mock",
+    "audit": null,
+    "planning": {
+      "request_id": "rc3",
+      "student_id": "sim-a",
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "SIM-A",
+        "program_track": "none",
+        "curriculum_id": "sim-a",
+        "curriculum_version": "v1"
+      },
+      "plan_version": null,
+      "is_simulated": true,
+      "plan_candidates": [
+        {
+          "candidate_id": "rc3-PLAN-A",
+          "course_codes": [
+            "C1",
+            "C2"
+          ],
+          "total_credits": 6.0,
+          "valid": true,
+          "has_unknown": true,
+          "unknown_count": 3,
+          "hard_issues": [
+            {
+              "rule_id": "hard-course-exists",
+              "status": "UNKNOWN",
+              "message": "培养方案 sim-a 的课程目录当前状态为 PENDING（未核实），缺少已核实目录来源，无法确认候选课程是否存在。",
+              "code": "COURSE_EXISTS",
+              "course_codes": [
+                "C1",
+                "C2"
+              ],
+              "evidence_level": "UNKNOWN",
+              "source_ref": "catalog:sim-a:PENDING",
+              "curriculum": {
+                "cohort": 2024,
+                "major_code": "SIM-A",
+                "program_track": "none",
+                "curriculum_id": "sim-a",
+                "curriculum_version": "v1"
+              },
+              "verified_at": null,
+              "unknown_reason": "培养方案 sim-a 的课程目录当前状态为 PENDING（未核实），缺少已核实目录来源，无法确认候选课程是否存在。"
+            },
+            {
+              "rule_id": "hard-already-completed",
+              "status": "PASS",
+              "message": "候选课程中未包含已修课程。",
+              "code": "ALREADY_COMPLETED",
+              "course_codes": [
+                "C1",
+                "C2"
+              ],
+              "evidence_level": "COMPUTED",
+              "source_ref": "completed_courses:sim-a",
+              "curriculum": {
+                "cohort": 2024,
+                "major_code": "SIM-A",
+                "program_track": "none",
+                "curriculum_id": "sim-a",
+                "curriculum_version": "v1"
+              },
+              "verified_at": null,
+              "unknown_reason": null
+            },
+            {
+              "rule_id": "hard-prerequisite-met",
+              "status": "UNKNOWN",
+              "message": "部分先修条件无法判定（不可视为已通过）：C1 缺少先修规则数据; C2 缺少先修规则数据。",
+              "code": "PREREQUISITE_MET",
+              "course_codes": [
+                "C1",
+                "C2"
+              ],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2024,
+                "major_code": "SIM-A",
+                "program_track": "none",
+                "curriculum_id": "sim-a",
+                "curriculum_version": "v1"
+              },
+              "verified_at": null,
+              "unknown_reason": "部分先修条件无法判定（不可视为已通过）：C1 缺少先修规则数据; C2 缺少先修规则数据。"
+            },
+            {
+              "rule_id": "hard-time-conflict",
+              "status": "UNKNOWN",
+              "message": "课程 C1, C2 缺少已核实的教学班上课时间，当前无法判定是否存在排课重叠（未补全任何默认时间）。",
+              "code": "TIME_CONFLICT",
+              "course_codes": [
+                "C1",
+                "C2"
+              ],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2024,
+                "major_code": "SIM-A",
+                "program_track": "none",
+                "curriculum_id": "sim-a",
+                "curriculum_version": "v1"
+              },
+              "verified_at": null,
+              "unknown_reason": "课程 C1, C2 缺少已核实的教学班上课时间，当前无法判定是否存在排课重叠（未补全任何默认时间）。"
+            }
+          ],
+          "soft_score": {
+            "total": 0.0
+          },
+          "soft_score_detail": {
+            "total_score": 0.0,
+            "item_scores": {},
+            "neutral_scored_items": {},
+            "weights": {},
+            "unknown_items": [
+              "AVOID_EARLY_MORNING",
+              "FREE_FRIDAY_AFTERNOON"
+            ],
+            "unmet_preferences": [],
+            "summary": "早八与周五下午偏好待核实（部分或全部课程缺少已核实上课时间）",
+            "based_on_simulated_schedule": false
+          },
+          "selected_offerings": {},
+          "diff_summary": "方案 B 相比方案 A：少了 C2。",
+          "unmet_preferences": [],
+          "evidence_refs": [
+            "catalog:sim-a:PENDING",
+            "completed_courses:sim-a"
+          ],
+          "label": "PLAN-A",
+          "is_simulated": true
+        },
+        {
+          "candidate_id": "rc3-PLAN-B",
+          "course_codes": [
+            "C1"
+          ],
+          "total_credits": 3.0,
+          "valid": true,
+          "has_unknown": true,
+          "unknown_count": 3,
+          "hard_issues": [
+            {
+              "rule_id": "hard-course-exists",
+              "status": "UNKNOWN",
+              "message": "培养方案 sim-a 的课程目录当前状态为 PENDING（未核实），缺少已核实目录来源，无法确认候选课程是否存在。",
+              "code": "COURSE_EXISTS",
+              "course_codes": [
+                "C1"
+              ],
+              "evidence_level": "UNKNOWN",
+              "source_ref": "catalog:sim-a:PENDING",
+              "curriculum": {
+                "cohort": 2024,
+                "major_code": "SIM-A",
+                "program_track": "none",
+                "curriculum_id": "sim-a",
+                "curriculum_version": "v1"
+              },
+              "verified_at": null,
+              "unknown_reason": "培养方案 sim-a 的课程目录当前状态为 PENDING（未核实），缺少已核实目录来源，无法确认候选课程是否存在。"
+            },
+            {
+              "rule_id": "hard-already-completed",
+              "status": "PASS",
+              "message": "候选课程中未包含已修课程。",
+              "code": "ALREADY_COMPLETED",
+              "course_codes": [
+                "C1"
+              ],
+              "evidence_level": "COMPUTED",
+              "source_ref": "completed_courses:sim-a",
+              "curriculum": {
+                "cohort": 2024,
+                "major_code": "SIM-A",
+                "program_track": "none",
+                "curriculum_id": "sim-a",
+                "curriculum_version": "v1"
+              },
+              "verified_at": null,
+              "unknown_reason": null
+            },
+            {
+              "rule_id": "hard-prerequisite-met",
+              "status": "UNKNOWN",
+              "message": "部分先修条件无法判定（不可视为已通过）：C1 缺少先修规则数据。",
+              "code": "PREREQUISITE_MET",
+              "course_codes": [
+                "C1"
+              ],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2024,
+                "major_code": "SIM-A",
+                "program_track": "none",
+                "curriculum_id": "sim-a",
+                "curriculum_version": "v1"
+              },
+              "verified_at": null,
+              "unknown_reason": "部分先修条件无法判定（不可视为已通过）：C1 缺少先修规则数据。"
+            },
+            {
+              "rule_id": "hard-time-conflict",
+              "status": "UNKNOWN",
+              "message": "课程 C1 缺少已核实的教学班上课时间，当前无法判定是否存在排课重叠（未补全任何默认时间）。",
+              "code": "TIME_CONFLICT",
+              "course_codes": [
+                "C1"
+              ],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2024,
+                "major_code": "SIM-A",
+                "program_track": "none",
+                "curriculum_id": "sim-a",
+                "curriculum_version": "v1"
+              },
+              "verified_at": null,
+              "unknown_reason": "课程 C1 缺少已核实的教学班上课时间，当前无法判定是否存在排课重叠（未补全任何默认时间）。"
+            }
+          ],
+          "soft_score": {
+            "total": 0.0
+          },
+          "soft_score_detail": {
+            "total_score": 0.0,
+            "item_scores": {},
+            "neutral_scored_items": {},
+            "weights": {},
+            "unknown_items": [
+              "AVOID_EARLY_MORNING",
+              "FREE_FRIDAY_AFTERNOON"
+            ],
+            "unmet_preferences": [],
+            "summary": "早八与周五下午偏好待核实（部分或全部课程缺少已核实上课时间）",
+            "based_on_simulated_schedule": false
+          },
+          "selected_offerings": {},
+          "diff_summary": "方案 B 相比方案 A：少了 C2。",
+          "unmet_preferences": [],
+          "evidence_refs": [
+            "catalog:sim-a:PENDING",
+            "completed_courses:sim-a"
+          ],
+          "label": "PLAN-B",
+          "is_simulated": true
+        }
+      ],
+      "planning_status": "OK",
+      "truncated": false,
+      "enumerated_count": 3,
+      "infeasibility": null,
+      "relaxations": [],
+      "scenario_diff": null,
+      "errors": [],
+      "warnings": [
+        "以下课程缺少已核实的教学班或上课时间，时间冲突项将标记为 UNKNOWN（未补默认时间）：C1, C2。"
+      ]
+    }
+  }
+}

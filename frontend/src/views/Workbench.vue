@@ -7,6 +7,13 @@ const message = ref('')
 const reply = ref(null)
 const error = ref('')
 const pending = ref(false)
+const planningStatus = {
+  OK: '已生成候选',
+  INSUFFICIENT_CANDIDATES: '候选不足',
+  UNSAT: '无解',
+  UNKNOWN: '待核验',
+  INVALID: '规划输入无效',
+}
 
 watch(selected, () => { reply.value = null })
 
@@ -56,7 +63,7 @@ async function send() {
         </option>
       </select>
     </label>
-    <p>数据覆盖状态：PENDING（演示）</p>
+    <p>数据覆盖状态：{{ reply?.coverage ?? 'PENDING' }}</p>
     <div class="workspace">
       <section aria-label="对话">
         <form @submit.prevent="send">
@@ -68,7 +75,28 @@ async function send() {
         <p v-if="reply" role="status">{{ reply.message }}</p>
       </section>
       <aside aria-label="规划详情">
-        <section v-for="title in ['方案', '学分', '规则', '记忆']" :key="title">
+        <section>
+          <h2>方案</h2>
+          <template v-if="reply?.planning">
+            <p>{{ planningStatus[reply.planning.planning_status] }}</p>
+            <p v-if="reply.planning.is_simulated">模拟结果</p>
+            <p v-if="reply.planning.truncated">搜索已截断（已枚举 {{ reply.planning.enumerated_count }} 项）</p>
+            <p v-if="reply.planning.infeasibility">{{ reply.planning.infeasibility.summary }}</p>
+            <ul v-if="reply.planning.plan_candidates.length">
+              <li v-for="candidate in reply.planning.plan_candidates" :key="candidate.candidate_id">
+                {{ candidate.label }} · {{ candidate.course_codes.join('、') }}
+                <span v-if="candidate.has_unknown">（含待核验项）</span>
+                <ul v-if="candidate.hard_issues.some(issue => issue.status !== 'PASS')">
+                  <li v-for="issue in candidate.hard_issues.filter(issue => issue.status !== 'PASS')" :key="issue.rule_id">
+                    {{ issue.message }} <span v-if="issue.course_codes?.length">（{{ issue.course_codes.join('、') }}）</span>
+                  </li>
+                </ul>
+              </li>
+            </ul>
+          </template>
+          <p v-else>暂无数据</p>
+        </section>
+        <section v-for="title in ['学分', '规则', '记忆']" :key="title">
           <h2>{{ title }}</h2><p>暂无数据</p>
         </section>
       </aside>

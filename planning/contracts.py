@@ -14,26 +14,28 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from backend.app.contracts.v3 import CurriculumKey
+from backend.app.contracts.v3 import (
+    CompletedSourceType, CompletionStatus, CurriculumKey, CoverageStatus, EvidenceLevel,
+)
 from backend.app.contracts.v3 import RuleIssue as V3RuleIssue
 
 # 非空且去除首尾空白的字符串类型，用于标识类字段的结构校验
 NonEmptyStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 # 培养方案与规则证据状态：只有 VERIFIED 数据可作为硬约束依据
-EvidenceState = Literal["VERIFIED", "PARTIAL", "PENDING"]
+EvidenceState = CoverageStatus
 
 # 硬约束检查结论：数据不足时必须返回 UNKNOWN，禁止默认 PASS 或 FAIL
 CheckStatus = Literal["PASS", "FAIL", "UNKNOWN"]
 
 # 规则检查结果的证据层级
-EvidenceLevel = Literal["COMPUTED", "SOURCE_BACKED", "USER_DECLARED", "UNKNOWN"]
+
 
 # 已修课程记录来源：USER_DECLARED 且未确认时在已修检查中判为 UNKNOWN
-CompletedSourceType = Literal["VERIFIED", "USER_DECLARED", "SIMULATED"]
+
 
 # 修读状态（ISSUE-05）：仅 PASSED 算满足先修并从待选剔除；FAILED 允许重修；IN_PROGRESS 先修待核实
-CompletionStatus = Literal["PASSED", "FAILED", "IN_PROGRESS"]
+
 
 
 class PlanningModel(BaseModel):
@@ -184,6 +186,9 @@ class RuleIssue(PlanningModel):
             rule_id=self.rule_id,
             status=self.status,
             message=self.message,
+            code=self.code,
+            course_codes=self.course_codes,
+            evidence_level=self.evidence_level,
             source_ref=self.source_ref,
             curriculum=curriculum,
             unknown_reason=self.message if self.status == "UNKNOWN" else None,

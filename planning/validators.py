@@ -229,7 +229,8 @@ def validate_plan_input(
         if code not in catalog_by_code:
             continue
         comp = completed_by_code.get(code)
-        if comp is not None and comp.completion_status == "PASSED":
+        if (comp is not None and comp.completion_status == "PASSED"
+                and (comp.source_type != "USER_DECLARED" or comp.confirmed)):
             removed_completed.append(code)
         else:
             filtered_candidates.append(code)
@@ -334,11 +335,9 @@ def validate_plan_input(
     for comp in request.completed_courses:
         if comp.source_type == "SIMULATED":
             simulated_data_items.append(f"completed_course:{comp.course_code}")
-        elif comp.source_type == "VERIFIED" or (
-            comp.source_type == "USER_DECLARED" and comp.confirmed
-        ):
+        elif comp.source_type == "VERIFIED":
             verified_data_items.append(f"completed_course:{comp.course_code}")
-        else:
+        elif not comp.confirmed:
             unknown_fields.append(f"completed_courses.{comp.course_code}")
 
     return ValidationResult(

@@ -49,3 +49,7 @@ python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8765
 RC2 将 RuleIssue.rule_id 和 RuleIssue.message 统一为非空标识字符串，去除首尾空白并拒绝空值及纯空白。既有合法示例继续校验，新增四个空白输入断言。RC1 标签和历史快照保留。统一验证入口使用 contracts-v3.0-rc2，执行上节同样的 Schema、pytest 与 HTTP 命令。
 
 [RC2 领域 Schema](../../artifacts/contracts-v3-rc2/contracts-schema.json) · [RC2 OpenAPI](../../artifacts/contracts-v3-rc2/openapi.json) · [RC2 真实 HTTP](../../artifacts/contracts-v3-rc2/http-results.json)
+
+## RC3 规划与学业事实
+
+RC3 的规划封套、修读记录、规则证据和先修目录读取见 [M-01 至 M-04 决策](M01-M04-decisions.md)。原有 C1–C11 回归继续执行。

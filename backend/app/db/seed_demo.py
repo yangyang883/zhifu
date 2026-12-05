@@ -39,8 +39,8 @@ def seed_demo(db):
         sessions.add("sim-a", "sim-s1")
         sessions.add("sim-b", "sim-s2")
         courses = CourseRecordRepository(db)
-        courses.add("sim-a", "sim-s1", "SIM-101", source="user", simulated=True)
-        courses.add("sim-a", "sim-s1", "SIM-102", source="simulated", simulated=True)
+        courses.add("sim-a", "sim-s1", "SIM-101", source="user", simulated=True, completion_status="PASSED")
+        courses.add("sim-a", "sim-s1", "SIM-102", source="simulated", simulated=True, completion_status="PASSED")
         timestamp = "2026-01-01T00:00:00Z"
         for status in ("pending", "deleted"):
             memory = Memory(memory_id=f"sim-{status}", student_id="sim-a", category="fact",

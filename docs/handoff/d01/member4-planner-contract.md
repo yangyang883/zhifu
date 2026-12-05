@@ -30,3 +30,7 @@ UNKNOWN 表示规则无法判断。规划无解及错误封套尚无已实现契
 ## ACK
 
 **PENDING**。请组员4确认 PlanCandidate、硬软约束、候选课程结构、UNKNOWN 与无解的区别、计划版本及模拟隔离语义。在本节填写姓名、日期、审核 SHA、确认范围、异议及证据，并同步至 [团队确认单](../../member3/D01-contract-confirmation.md)。
+
+## RC3 规划适配增量
+
+公共 planning 封套中各字段、三种修读状态及先修证据读取见 [M-01 至 M-04 决策](../../contracts/M01-M04-decisions.md)。参考适配入口为 planning/adapter.py，跨模块的真实数据验收等待正式目录及组员 4 的适配确认。

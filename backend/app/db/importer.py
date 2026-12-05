@@ -41,13 +41,22 @@ def import_bundle(connection, bundle_path, source_root, *, apply=False):
         key = _canonical(curriculum.key.model_dump(mode="json"))
         if key in records:
             raise ValueError(f"Duplicate curriculum key: {key}")
-        for items, field in ((curriculum.courses, "code"), (curriculum.rules, "rule_id")):
+        for items, field in ((curriculum.courses, "code"), (curriculum.rules, "rule_id"),
+                             (curriculum.prerequisites, "rule_id")):
             if len({getattr(item, field) for item in items}) != len(items):
                 raise ValueError(f"Duplicate {field} in {key}")
         if (curriculum.key.program_track == "none") != (curriculum.track_name is None):
             raise ValueError(f"Track dictionary entry does not match curriculum key: {key}")
+        codes = {course.code for course in curriculum.courses}
+        for rule in curriculum.prerequisites:
+            if rule.curriculum != curriculum.key:
+                raise ValueError(f"Prerequisite crosses curriculum scope: {rule.rule_id}")
+            if not {rule.course_code, *rule.required_courses} <= codes:
+                raise ValueError(f"Unknown course in prerequisite: {rule.rule_id}")
+            if bundle.kind == "synthetic" and rule.evidence_state == "VERIFIED":
+                raise ValueError("Synthetic imports cannot claim official prerequisite verification")
         evidence = [curriculum.evidence]
-        evidence.extend(item.evidence for item in (*curriculum.courses, *curriculum.rules))
+        evidence.extend(item.evidence for item in (*curriculum.courses, *curriculum.rules, *curriculum.prerequisites))
         used = {}
         for entry in evidence:
             source = sources.get(entry.file)
@@ -61,6 +70,11 @@ def import_bundle(connection, bundle_path, source_root, *, apply=False):
         data = curriculum.model_dump(mode="json")
         data["courses"].sort(key=lambda course: course["code"])
         data["rules"].sort(key=lambda rule: rule["rule_id"])
+        # Empty legacy bundles keep their existing canonical bytes and remain idempotent.
+        if data["prerequisites"]:
+            data["prerequisites"].sort(key=lambda rule: rule["rule_id"])
+        else:
+            del data["prerequisites"]
         data["gaps"].sort()
         records[key] = _canonical({"curriculum": data, "sources": used})
 

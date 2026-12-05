@@ -7,6 +7,7 @@ from .transactions import transaction
 ROOT = Path(__file__).resolve().parents[3]
 BASELINE = ROOT / "db/migrations/001_d01_baseline.sql"
 DEMO = ROOT / "db/demo_migrations/002_demo_persistence.sql"
+COMPLETION = ROOT / "db/demo_migrations/003_course_completion.sql"
 
 
 def _execute_script(connection, script):
@@ -70,4 +71,6 @@ def migrate(connection, *, demo=False):
         applied.append(1)
     if demo and apply_migration(connection, 2, "demo_persistence", DEMO.read_text(encoding="utf-8")):
         applied.append(2)
+    if demo and apply_migration(connection, 3, "course_completion", COMPLETION.read_text(encoding="utf-8")):
+        applied.append(3)
     return applied

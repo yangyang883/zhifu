@@ -113,3 +113,7 @@
 ## 数据接入分支的候选版本
 
 远程标签 contracts-v3.0-rc1 和发布分支均指向 d724d79472a119527f184fe571438f61be50c832。数据接入分支从 RC1 出发。RC2 进一步收紧 RuleIssue 的非空校验，并重新生成 OpenAPI 与领域 Schema。组员 1、2、4、5 共用 [C1–C11 决策及验证入口](../contracts/C1-C11-decisions.md)。
+
+## RC3 候选验证
+
+增量规则、规划模型、数据库与成员验证入口见 [M-01 至 M-04 决策](../contracts/M01-M04-decisions.md)。以 contracts-v3.0-rc3 实际指向的提交为确认依据。

@@ -19,7 +19,7 @@ TIMESTAMP = "2026-01-01T00:00:00Z"
 @pytest.fixture
 def seeded():
     with connect(":memory:") as db:
-        assert migrate(db, demo=True) == [1, 2]
+        assert migrate(db, demo=True) == [1, 2, 3]
         assert seed_demo(db)
         yield db
 
@@ -31,7 +31,7 @@ def test_file_init_reopen_and_isolation(tmp_path, monkeypatch):
     with connect() as db:
         assert migrate(db) == [1]
         assert db.execute("SELECT name FROM sqlite_master WHERE name='students'").fetchone() is None
-        assert migrate(db, demo=True) == [2]
+        assert migrate(db, demo=True) == [2, 3]
         assert seed_demo(db)
     with pytest.raises(sqlite3.ProgrammingError):
         db.execute("SELECT 1")
@@ -43,7 +43,7 @@ def test_file_init_reopen_and_isolation(tmp_path, monkeypatch):
         assert reopened.execute("SELECT count(*) FROM curricula").fetchone()[0] == 5
         assert reopened.execute("SELECT count(*) FROM course_records").fetchone()[0] == 2
     with connect(tmp_path / "other.sqlite") as other:
-        assert migrate(other, demo=True) == [1, 2]
+        assert migrate(other, demo=True) == [1, 2, 3]
         assert StudentRepository(other).get("sim-a") is None
 
 
@@ -53,12 +53,12 @@ def test_file_init_reopen_and_isolation(tmp_path, monkeypatch):
 ])
 def test_failed_migration_rolls_back_ddl_and_ledger(seeded, bad_sql):
     with pytest.raises(PersistenceError):
-        apply_migration(seeded, 3, "broken", bad_sql)
+        apply_migration(seeded, 99, "broken", bad_sql)
     assert seeded.execute("SELECT 1 FROM sqlite_master WHERE name='broken'").fetchone() is None
-    assert seeded.execute("SELECT 1 FROM schema_migrations WHERE version=3").fetchone() is None
-    assert apply_migration(seeded, 3, "fixed", "CREATE TABLE repaired(id);")
+    assert seeded.execute("SELECT 1 FROM schema_migrations WHERE version=99").fetchone() is None
+    assert apply_migration(seeded, 99, "fixed", "CREATE TABLE repaired(id);")
     with pytest.raises(PersistenceError):
-        apply_migration(seeded, 3, "different", "SELECT 1;")
+        apply_migration(seeded, 99, "different", "SELECT 1;")
 
 
 def test_catalog_scope_and_unique_key(seeded):
@@ -79,9 +79,9 @@ def test_session_student_and_course_version_isolation(seeded):
     courses = CourseRecordRepository(seeded)
     assert sessions.get("sim-b", "sim-s1") is None
     with pytest.raises(ScopeError), transaction(seeded):
-        courses.add("sim-b", "sim-s1", "SIM-OTHER", source="user", simulated=True)
+        courses.add("sim-b", "sim-s1", "SIM-OTHER", source="user", simulated=True, completion_status="PASSED")
     with pytest.raises(ScopeError), transaction(seeded):
-        courses.add("sim-b", "sim-s2", "SIM-UNBOUND", source="user", simulated=True)
+        courses.add("sim-b", "sim-s2", "SIM-UNBOUND", source="user", simulated=True, completion_status="PASSED")
     with pytest.raises(ConflictError), transaction(seeded):
         seeded.execute("INSERT INTO chat_sessions(student_id, session_id) VALUES ('missing', 's')")
     with pytest.raises(ConflictError), transaction(seeded):
@@ -92,7 +92,7 @@ def test_session_student_and_course_version_isolation(seeded):
     with transaction(seeded):
         students.bind("sim-a", NEW, expected_version=0)
         sessions.add("sim-a", "sim-new")
-        courses.add("sim-a", "sim-new", "SIM-201", source="user", simulated=True)
+        courses.add("sim-a", "sim-new", "SIM-201", source="user", simulated=True, completion_status="PASSED")
     with pytest.raises(ConflictError), transaction(seeded):
         students.bind("sim-a", OLD, expected_version=0)
     assert [row["course_code"] for row in courses.list("sim-a", NEW)] == ["SIM-201"]
@@ -127,7 +127,7 @@ def test_source_and_status_constraints(seeded):
     ]
     for simulated in (True, False):
         with pytest.raises(ConflictError), transaction(seeded):
-            courses.add("sim-a", "sim-s1", "SIM-BAD", source="verified", simulated=simulated)
+            courses.add("sim-a", "sim-s1", "SIM-BAD", source="verified", simulated=simulated, completion_status="PASSED")
     memory = Memory(student_id="sim-a", memory_id="sim-confirm", curriculum=OLD,
                     category="fact", content="Synthetic", source="user", status="confirmed",
                     created_at=TIMESTAMP)

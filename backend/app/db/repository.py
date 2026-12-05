@@ -1,5 +1,9 @@
 """Repositories for the explicit D02 demo schema."""
 
+import json
+
+from .import_validation import Prerequisite
+from ..contracts.v3 import CompletedCourseRecord
 from .connection import ConflictError, PersistenceError, ScopeError
 
 
@@ -98,19 +102,38 @@ class SessionRepository(_Repository):
 
 
 class CourseRecordRepository(_Repository):
-    def add(self, student_id, session_id, course_code, *, source, simulated):
+    def add(self, student_id, session_id, course_code, *, completion_status, source, simulated,
+            confirmed=False, source_ref=None):
         key_id = SessionRepository(self.db)._require(student_id, session_id)
         if key_id is None:
             raise ScopeError("Session has no curriculum version")
         self._write("""INSERT INTO course_records
-            (student_id, session_id, curriculum_fk, course_code, source, simulated)
-            VALUES (?, ?, ?, ?, ?, ?)""", (student_id, session_id, key_id, course_code, source, simulated))
+            (student_id, session_id, curriculum_fk, course_code, source, simulated,
+             completion_status, confirmed, source_ref)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (student_id, session_id, key_id, course_code, source, simulated,
+                     completion_status, confirmed, source_ref))
 
     def list(self, student_id, key):
         key_id = CurriculumRepository(self.db)._require(key)
         return self.db.execute("""SELECT * FROM course_records
             WHERE student_id = ? AND curriculum_fk = ? ORDER BY course_code""",
                                (student_id, key_id)).fetchall()
+
+
+    def completed(self, student_id, key, *, include_simulated=False):
+        records = []
+        for row in self.list(student_id, key):
+            if row["completion_status"] is None or (row["simulated"] and not include_simulated):
+                continue
+            source_type = ("SIMULATED" if row["simulated"] else
+                           {"verified": "VERIFIED", "user": "USER_DECLARED"}[row["source"]])
+            records.append(CompletedCourseRecord(
+                student_id=student_id, curriculum=key, course_code=row["course_code"],
+                completion_status=row["completion_status"], source_type=source_type,
+                confirmed=bool(row["confirmed"]), source_ref=row["source_ref"],
+            ))
+        return records
 
 
 class MemoryRepository(_Repository):
@@ -157,3 +180,24 @@ class PlanRepository(_Repository):
         return self._one("""SELECT * FROM plan_versions
             WHERE student_id = ? AND curriculum_fk = ? AND plan_id = ? AND version = ?""",
                          (student_id, key_id, plan_id, version))
+
+
+class StagedCurriculumRepository(_Repository):
+    def prerequisites(self, key, *, kind="official"):
+        if self._one(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='curriculum_import_stage'", (),
+        ) is None:
+            return []
+        from .importer import _canonical
+
+        row = self._one(
+            "SELECT payload FROM curriculum_import_stage WHERE kind=? AND curriculum_key=?",
+            (kind, _canonical(key.model_dump(mode="json"))),
+        )
+        if row is None:
+            return []
+        rules = [Prerequisite.model_validate(rule)
+                 for rule in json.loads(row[0])["curriculum"].get("prerequisites", [])]
+        if any(rule.curriculum != key for rule in rules):
+            raise ScopeError("Staged prerequisite has another curriculum")
+        return rules
