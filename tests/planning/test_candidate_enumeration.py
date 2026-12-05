@@ -353,3 +353,108 @@ def test_hard_credit_pruning_excludes_out_of_range_when_over_limit() -> None:
     assert res.enumerated_count == 120
     assert res.valid_candidate_count == 120
     assert all(res.size_completion.values())
+
+
+def test_multi_offering_prefers_non_early_morning_and_order_independent() -> None:
+    """ISSUE-04：开启避开早八时应优先选非早八教学班；不开启时选编号最小者；调换课程顺序结果不变。"""
+    from planning.hard_rules import select_non_conflicting_offerings
+
+    key = CurriculumKey(
+        cohort=2025,
+        major_code="SIM-MO",
+        program_track="standard",
+        curriculum_id="sim-mo-2025",
+        curriculum_version="sim-v1",
+    )
+    courses = [
+        Course(
+            course_code="SIM-M1",
+            course_name="模拟课程：多教学班测试A",
+            credits=3.0,
+            course_group="专业选修",
+            curriculum_id="sim-mo-2025",
+            evidence_state="VERIFIED",
+            is_simulated=True,
+        ),
+        Course(
+            course_code="SIM-M2",
+            course_name="模拟课程：多教学班测试B",
+            credits=3.0,
+            course_group="专业选修",
+            curriculum_id="sim-mo-2025",
+            evidence_state="VERIFIED",
+            is_simulated=True,
+        ),
+    ]
+    prereqs = [
+        PrerequisiteRule(
+            rule_id=f"pr-{c.course_code}",
+            course_code=c.course_code,
+            required_courses=[],
+            curriculum_id="sim-mo-2025",
+            evidence_state="VERIFIED",
+        )
+        for c in courses
+    ]
+    offerings = [
+        Offering(
+            offering_id="SIM-OFF-M1-01",
+            course_code="SIM-M1",
+            curriculum_id="sim-mo-2025",
+            time_slots=[TimeSlot(day_of_week=1, start_period=1, end_period=2)],
+            evidence_state="VERIFIED",
+            is_simulated=True,
+        ),
+        Offering(
+            offering_id="SIM-OFF-M1-02",
+            course_code="SIM-M1",
+            curriculum_id="sim-mo-2025",
+            time_slots=[TimeSlot(day_of_week=2, start_period=3, end_period=4)],
+            evidence_state="VERIFIED",
+            is_simulated=True,
+        ),
+        Offering(
+            offering_id="SIM-OFF-M2-01",
+            course_code="SIM-M2",
+            curriculum_id="sim-mo-2025",
+            time_slots=[TimeSlot(day_of_week=3, start_period=5, end_period=6)],
+            evidence_state="VERIFIED",
+            is_simulated=True,
+        ),
+    ]
+    ctx = CurriculumContext(
+        curriculum=key,
+        catalog_evidence_state="VERIFIED",
+        courses=courses,
+        prerequisites=prereqs,
+        offerings=offerings,
+        is_simulated=True,
+    )
+
+    req_avoid = PlanRequest(
+        request_id="req-mo-avoid",
+        student_id="sim-stu-mo",
+        curriculum=key,
+        candidate_courses=["SIM-M1"],
+        soft_preferences=SoftPreferences(target_credits=3.0, avoid_early_morning=True),
+        is_simulated=True,
+    )
+    res_avoid = solve(req_avoid, ctx)
+    assert res_avoid.candidates[0].selected_offerings["SIM-M1"] == "SIM-OFF-M1-02"
+    assert res_avoid.candidates[0].soft_score_detail is not None
+    assert res_avoid.candidates[0].soft_score_detail.total_score == 100.0
+
+    req_no_pref = req_avoid.model_copy(
+        update={"soft_preferences": SoftPreferences(target_credits=3.0, avoid_early_morning=False)}
+    )
+    res_no_pref = solve(req_no_pref, ctx)
+    assert res_no_pref.candidates[0].selected_offerings["SIM-M1"] == "SIM-OFF-M1-01"
+
+    sel_ab, ok_ab = select_non_conflicting_offerings(
+        ["SIM-M1", "SIM-M2"], "sim-mo-2025", ctx, soft_preferences=req_avoid.soft_preferences
+    )
+    sel_ba, ok_ba = select_non_conflicting_offerings(
+        ["SIM-M2", "SIM-M1"], "sim-mo-2025", ctx, soft_preferences=req_avoid.soft_preferences
+    )
+    assert ok_ab is True and ok_ba is True
+    assert sel_ab == sel_ba

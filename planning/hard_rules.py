@@ -24,6 +24,7 @@ from planning.contracts import (
     PlanRequest,
     PrerequisiteRule,
     RuleIssue,
+    SoftPreferences,
     TimeSlot,
 )
 
@@ -49,18 +50,35 @@ def _format_slot(slot: TimeSlot) -> str:
     return f"周{slot.day_of_week}第{slot.start_period}-{slot.end_period}节"
 
 
+def _offering_preference_sort_key(
+    offering: Offering,
+    soft_preferences: SoftPreferences | None,
+) -> tuple[int, int, str]:
+    """生成单个教学班的偏好排序键：先避开早八、再周五下午空闲、最后按 offering_id 升序。"""
+    early_periods = 0
+    friday_pm_periods = 0
+    if soft_preferences is not None:
+        if soft_preferences.avoid_early_morning:
+            for slot in offering.time_slots:
+                for period in range(slot.start_period, slot.end_period + 1):
+                    if period in (1, 2):
+                        early_periods += 1
+        if soft_preferences.prefer_free_friday:
+            for slot in offering.time_slots:
+                if slot.day_of_week == 5:
+                    for period in range(slot.start_period, slot.end_period + 1):
+                        if 5 <= period <= 10:
+                            friday_pm_periods += 1
+    return (early_periods, friday_pm_periods, offering.offering_id)
+
+
 def select_non_conflicting_offerings(
     candidate_courses: list[str],
     target_cid: str,
     context: CurriculumContext,
+    soft_preferences: SoftPreferences | None = None,
 ) -> tuple[dict[str, str], bool]:
-    """为候选课程按 offering_id 升序尝试选择互不冲突的已核实教学班。
-
-    返回 (selected_offerings, has_conflict_free_choice)：
-    - 若存在互不冲突的已核实教学班组合，返回按 offering_id 字典序命中的首个无冲突组合及 True；
-    - 若所有教学班组合均存在冲突，返回每门课首个已核实教学班及 False（供后续检查产出明确冲突说明）；
-    - 对于缺少已核实教学班的课程，不写入 selected_offerings，由时间冲突检查如实标为 UNKNOWN。
-    """
+    """为候选课程选择互不冲突的已核实教学班（ISSUE-04：按课程代码排序并兼顾软偏好）。"""
     verified_by_course: dict[str, list[Offering]] = {}
     for offering in context.offerings:
         if (
@@ -70,11 +88,12 @@ def select_non_conflicting_offerings(
         ):
             verified_by_course.setdefault(offering.course_code, []).append(offering)
 
-    # 按 offering_id 升序排列，保证同一输入多次选择结果完全确定
     courses_with_verified: list[str] = []
-    for code in candidate_courses:
+    for code in sorted(set(candidate_courses)):
         if code in verified_by_course:
-            verified_by_course[code].sort(key=lambda item: item.offering_id)
+            verified_by_course[code].sort(
+                key=lambda item: _offering_preference_sort_key(item, soft_preferences)
+            )
             courses_with_verified.append(code)
 
     if not courses_with_verified:

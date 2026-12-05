@@ -238,7 +238,9 @@ def solve(
             continue
 
         total_credits = round(sum(credits_by_code.get(c, 0.0) for c in combo), 2)
-        selected_offerings, _ = select_non_conflicting_offerings(combo, target_cid, context)
+        selected_offerings, _ = select_non_conflicting_offerings(
+            combo, target_cid, context, soft_preferences=request.soft_preferences
+        )
         hard_issues = check_hard_constraints(
             combo, request, context, selected_offerings=selected_offerings
         )
