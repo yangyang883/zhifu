@@ -16,6 +16,7 @@ from planning.contracts import (
     PlanRequest,
     RuleIssue,
     ValidationResult,
+    resolve_completed_course_map,
 )
 
 
@@ -219,9 +220,51 @@ def validate_plan_input(
             )
         )
 
-    # 6. 仅剔除已通过（PASSED）的已修课程；FAILED 允许重修、IN_PROGRESS 正在修读均不剔除并给提示
-    completed_by_code = {comp.course_code: comp for comp in request.completed_courses}
+    # 5b. 校验必选课程与排除课程的冲突及必选课程在当前方案目录中的存在性
+    hc = request.hard_constraints
+    excluded_set = set(hc.excluded_courses)
+    seen_required: set[str] = set()
+    for code in hc.required_courses:
+        if code in seen_required:
+            continue
+        seen_required.add(code)
+        if code in excluded_set:
+            errors.append(
+                RuleIssue(
+                    rule_id=f"val-required-excluded-conflict-{code}",
+                    code="CONFLICTING_CONSTRAINTS",
+                    status="FAIL",
+                    message=(
+                        f"课程 {code} 同时出现在必选课程（required_courses）和排除课程（excluded_courses）中，"
+                        "硬约束自相矛盾，已拒绝请求。"
+                    ),
+                    course_codes=[code],
+                    evidence_level="USER_DECLARED",
+                    source_ref=f"request:{request.request_id}#hard_constraints",
+                    curriculum_id=req_cid,
+                )
+            )
+        if code not in catalog_by_code and code not in missing_codes:
+            errors.append(
+                RuleIssue(
+                    rule_id=f"val-required-course-not-in-curriculum-{code}",
+                    code="COURSE_NOT_IN_CURRICULUM",
+                    status="FAIL",
+                    message=(
+                        f"必选课程 {code} 不在当前培养方案（curriculum_id={req_cid}）的课程目录中，"
+                        "禁止跨方案替换或忽略，已拒绝请求。"
+                    ),
+                    course_codes=[code],
+                    evidence_level="COMPUTED",
+                    source_ref=None,
+                    curriculum_id=req_cid,
+                )
+            )
+
+    # 6. 仅剔除已确认/核实的已通过（PASSED）课程；未确认的 USER_DECLARED、FAILED、IN_PROGRESS 均不剔除
+    completed_by_code = resolve_completed_course_map(request.completed_courses)
     removed_completed: list[str] = []
+    unconfirmed_declared_candidates: list[str] = []
     retake_candidates: list[str] = []
     in_progress_candidates: list[str] = []
     filtered_candidates: list[str] = []
@@ -229,11 +272,18 @@ def validate_plan_input(
         if code not in catalog_by_code:
             continue
         comp = completed_by_code.get(code)
-        if comp is not None and comp.completion_status == "PASSED":
+        is_confirmed_passed = (
+            comp is not None
+            and comp.completion_status == "PASSED"
+            and not (comp.source_type == "USER_DECLARED" and not comp.confirmed)
+        )
+        if is_confirmed_passed:
             removed_completed.append(code)
         else:
             filtered_candidates.append(code)
-            if comp is not None and comp.completion_status == "FAILED":
+            if comp is not None and comp.completion_status == "PASSED":
+                unconfirmed_declared_candidates.append(code)
+            elif comp is not None and comp.completion_status == "FAILED":
                 retake_candidates.append(code)
             elif comp is not None and comp.completion_status == "IN_PROGRESS":
                 in_progress_candidates.append(code)
@@ -241,6 +291,11 @@ def validate_plan_input(
     if removed_completed:
         warnings.append(
             f"待选课程中包含已通过课程，已从待选列表中剔除：{', '.join(removed_completed)}。"
+        )
+    if unconfirmed_declared_candidates:
+        warnings.append(
+            f"以下课程仅为用户声明但未确认的已修记录，未从待选列表中剔除（硬约束检查将标为 UNKNOWN）："
+            f"{', '.join(unconfirmed_declared_candidates)}。"
         )
     if retake_candidates:
         warnings.append(

@@ -41,30 +41,41 @@ def _estimate_target_course_count(
     sorted_courses: list[str],
     credits_by_code: dict[str, float],
     target_credits: float,
+    min_count: int = 1,
 ) -> int:
     """根据目标学分与待选课程平均学分估算最接近的课程数 k_est。
 
     估算方法：avg_credits = sum(待选课程学分) / len(待选课程)，
-    k_est = round(target_credits / avg_credits) 并截断到 [1, n]；平均学分为 0 时回退为 1。
+    k_est = round(target_credits / avg_credits) 并截断到 [min_count, n]；平均学分为 0 时回退为 min_count。
     """
     n = len(sorted_courses)
-    if n <= 1:
-        return max(1, n)
+    if n == 0:
+        return 0
+    if target_credits <= 0 and min_count == 0:
+        return 0
+    if n == 1:
+        if min_count == 0:
+            avg_credits = credits_by_code.get(sorted_courses[0], 0.0)
+            if avg_credits <= 0:
+                return 0
+            return max(0, min(1, round(target_credits / avg_credits)))
+        return 1
     avg_credits = sum(credits_by_code.get(c, 0.0) for c in sorted_courses) / n
     if avg_credits <= 0:
-        return 1
+        return min_count
     k_est = round(target_credits / avg_credits)
-    return max(1, min(n, k_est))
+    return max(min_count, min(n, k_est))
 
 
-def _build_size_order_from_center(n: int, center: int) -> list[int]:
-    """从中心课程数 center 向更多和更少两个方向交替展开。"""
+def _build_size_order_from_center(n: int, center: int, min_size: int = 1) -> list[int]:
+    """从中心课程数 center 向更多和更少两个方向在 [min_size, n] 内交替展开。"""
     order: list[int] = [center]
+    total_sizes = n - min_size + 1
     step = 1
-    while len(order) < n:
+    while len(order) < total_sizes:
         if center + step <= n:
             order.append(center + step)
-        if center - step >= 1:
+        if center - step >= min_size:
             order.append(center - step)
         step += 1
     return order
@@ -169,64 +180,138 @@ def solve(
     credits_by_code = {code: c.credits for code, c in catalog_by_code.items()}
 
     sorted_courses = sorted(validation.filtered_candidates)
-    n = len(sorted_courses)
     hc = request.hard_constraints
+    excluded_set = set(hc.excluded_courses)
+    required_set = set(hc.required_courses)
     has_hard_credit_bounds = bool(
         hc.credit_bounds_is_hard and (hc.min_credits is not None or hc.max_credits is not None)
     )
 
+    # 枚举前置剪枝：先排除 excluded_courses，并将 required_courses 固定为组合底座，避免无效组合消耗截断额度
+    sorted_set = set(sorted_courses)
+    required_unsatisfiable = bool(
+        required_set and (not required_set.issubset(sorted_set) or bool(required_set & excluded_set))
+    )
+    fixed_courses = sorted(required_set) if not required_unsatisfiable else []
+    fixed_count = len(fixed_courses)
+    fixed_credits = round(sum(credits_by_code.get(c, 0.0) for c in fixed_courses), 6)
+    optional_courses = (
+        [c for c in sorted_courses if c not in excluded_set and c not in required_set]
+        if not required_unsatisfiable
+        else []
+    )
+    opt_n = len(optional_courses)
+    min_total_size = fixed_count if fixed_count > 0 else (1 if opt_n > 0 else 0)
+    max_total_size = fixed_count + opt_n
+
     warnings = list(validation.warnings)
     combos_to_evaluate: list[list[str]] = []
     truncated = False
-    size_completion: dict[int, bool] = {size: False for size in range(1, n + 1)}
+    size_completion: dict[int, bool] = (
+        {size: False for size in range(min_total_size, max_total_size + 1)}
+        if max_total_size > 0
+        else {}
+    )
 
-    if has_hard_credit_bounds:
+    if required_unsatisfiable or max_total_size == 0:
+        enumeration_strategy = (
+            "HARD_CREDIT_PRUNED"
+            if has_hard_credit_bounds
+            else (
+                "TARGET_CREDIT_CENTERED"
+                if request.soft_preferences.target_credits is not None
+                else "SIZE_ASC"
+            )
+        )
+        enumeration_note = "必选或排除约束已使可选空间为空，无需枚举无效组合。"
+    elif has_hard_credit_bounds:
         enumeration_strategy = "HARD_CREDIT_PRUNED"
-        enumeration_note = "请求带有硬性学分上下限，已在枚举过程中按剩余最大可提供学分剪枝，超范围组合不计入枚举数。"
-        combos_to_evaluate, truncated, size_completion = _enumerate_with_hard_credit_pruning(
-            sorted_courses=sorted_courses,
-            credits_by_code=credits_by_code,
-            min_credits=hc.min_credits,
-            max_credits=hc.max_credits,
-            max_combinations=max_combinations,
-        )
+        enumeration_note = "请求带有硬性学分上下限，已在枚举过程中按必选/排除约束与剩余最大可提供学分剪枝，超范围组合不计入枚举数。"
+        rem_min = None if hc.min_credits is None else round(hc.min_credits - fixed_credits, 6)
+        rem_max = None if hc.max_credits is None else round(hc.max_credits - fixed_credits, 6)
+        if rem_max is not None and rem_max < 0:
+            size_completion = {size: True for size in size_completion}
+        else:
+            if fixed_count > 0:
+                if (rem_min is None or rem_min <= 0) and (rem_max is None or rem_max >= 0):
+                    if len(combos_to_evaluate) >= max_combinations:
+                        truncated = True
+                    else:
+                        combos_to_evaluate.append(list(fixed_courses))
+                        size_completion[fixed_count] = True
+                else:
+                    size_completion[fixed_count] = True
+
+            if opt_n > 0 and not truncated:
+                opt_min = max(0.0, rem_min) if rem_min is not None else None
+                opt_combos, opt_truncated, opt_completion = _enumerate_with_hard_credit_pruning(
+                    sorted_courses=optional_courses,
+                    credits_by_code=credits_by_code,
+                    min_credits=opt_min,
+                    max_credits=rem_max,
+                    max_combinations=max_combinations - len(combos_to_evaluate),
+                )
+                for opt_combo in opt_combos:
+                    combos_to_evaluate.append(
+                        sorted(fixed_courses + opt_combo) if fixed_count > 0 else opt_combo
+                    )
+                truncated = opt_truncated
+                for opt_sz, done in opt_completion.items():
+                    size_completion[fixed_count + opt_sz] = done
     elif request.soft_preferences.target_credits is not None:
-        k_est = _estimate_target_course_count(
-            sorted_courses, credits_by_code, request.soft_preferences.target_credits
-        )
-        size_order = _build_size_order_from_center(n, k_est)
+        min_opt_size = 0 if fixed_count > 0 else 1
+        rem_target = round(request.soft_preferences.target_credits - fixed_credits, 6)
+        if opt_n == 0:
+            k_est = fixed_count
+            size_order = [fixed_count]
+            opt_size_order = [0]
+        else:
+            opt_k_est = _estimate_target_course_count(
+                optional_courses,
+                credits_by_code,
+                rem_target,
+                min_count=min_opt_size,
+            )
+            opt_size_order = _build_size_order_from_center(opt_n, opt_k_est, min_size=min_opt_size)
+            k_est = fixed_count + opt_k_est
+            size_order = [fixed_count + sz for sz in opt_size_order]
         enumeration_strategy = "TARGET_CREDIT_CENTERED"
         enumeration_note = (
             f"按目标学分（{request.soft_preferences.target_credits} 学分）估算优先课程数 k={k_est}，"
             f"按课程数顺序 {size_order} 向两侧展开枚举。"
         )
-        for size in size_order:
+        for opt_size in opt_size_order:
             if truncated:
                 break
             completed_this_size = True
-            for combo_tuple in itertools.combinations(sorted_courses, size):
+            for combo_tuple in itertools.combinations(optional_courses, opt_size):
                 if len(combos_to_evaluate) >= max_combinations:
                     truncated = True
                     completed_this_size = False
                     break
-                combos_to_evaluate.append(list(combo_tuple))
+                combos_to_evaluate.append(
+                    sorted(fixed_courses + list(combo_tuple)) if fixed_count > 0 else list(combo_tuple)
+                )
             if completed_this_size and not truncated:
-                size_completion[size] = True
+                size_completion[fixed_count + opt_size] = True
     else:
         enumeration_strategy = "SIZE_ASC"
-        enumeration_note = "请求既无硬性学分上下限也无目标学分，保持从 1 门到全部课程的升序枚举。"
-        for size in range(1, n + 1):
+        enumeration_note = "请求既无硬性学分上下限也无目标学分，保持从最少到全部可选课程的升序枚举。"
+        min_opt_size = 0 if fixed_count > 0 else 1
+        for opt_size in range(min_opt_size, opt_n + 1):
             if truncated:
                 break
             completed_this_size = True
-            for combo_tuple in itertools.combinations(sorted_courses, size):
+            for combo_tuple in itertools.combinations(optional_courses, opt_size):
                 if len(combos_to_evaluate) >= max_combinations:
                     truncated = True
                     completed_this_size = False
                     break
-                combos_to_evaluate.append(list(combo_tuple))
+                combos_to_evaluate.append(
+                    sorted(fixed_courses + list(combo_tuple)) if fixed_count > 0 else list(combo_tuple)
+                )
             if completed_this_size and not truncated:
-                size_completion[size] = True
+                size_completion[fixed_count + opt_size] = True
 
     enumerated_count = len(combos_to_evaluate)
     valid_candidates: list[PlanCandidate] = []
@@ -309,7 +394,7 @@ def solve(
             enumeration_strategy=enumeration_strategy,
             enumeration_note=enumeration_note,
             size_completion=size_completion,
-            insufficiency_reason="没有找到任何满足已核实硬约束的有效候选方案。",
+            insufficiency_reason=None,
             is_simulated=is_sim,
         )
         infeasibility = explain_infeasible(

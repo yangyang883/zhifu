@@ -13,6 +13,7 @@ from planning.contracts import (
     Course,
     CurriculumContext,
     CurriculumKey,
+    HardConstraints,
     PlanRequest,
 )
 from planning.validators import validate_plan_input
@@ -183,3 +184,90 @@ def test_reject_cross_curriculum_completed_course() -> None:
     res = validate_plan_input(bad_req, ctx)
     assert res.is_valid is False
     assert any(err.code == "CROSS_CURRICULUM" and "sim-ds-2025" in err.message for err in res.errors)
+
+
+def test_reject_conflicting_required_and_excluded_courses() -> None:
+    """同一课程同时出现在必选与排除列表时，输入校验应直接拒绝。"""
+    req, ctx = _load_plan_fixture("plan_2024_cs.json")
+    bad_req = req.model_copy(
+        update={
+            "hard_constraints": HardConstraints(
+                required_courses=["SIM-CS201"],
+                excluded_courses=["SIM-CS201"],
+            )
+        }
+    )
+    res = validate_plan_input(bad_req, ctx)
+    assert res.is_valid is False
+    assert any(err.code == "CONFLICTING_CONSTRAINTS" and "SIM-CS201" in err.message for err in res.errors)
+
+
+def test_reject_required_course_not_in_curriculum() -> None:
+    """必选课程不在当前方案目录中时，输入校验应直接拒绝并写明课程号与方案号。"""
+    req, ctx = _load_plan_fixture("plan_2024_cs.json")
+    bad_req = req.model_copy(
+        update={
+            "hard_constraints": HardConstraints(required_courses=["SIM-DS301"]),
+        }
+    )
+    res = validate_plan_input(bad_req, ctx)
+    assert res.is_valid is False
+    assert any(
+        err.code == "COURSE_NOT_IN_CURRICULUM"
+        and "SIM-DS301" in err.message
+        and ctx.curriculum.curriculum_id in err.message
+        for err in res.errors
+    )
+
+
+def test_retake_passed_takes_precedence_over_failed_regardless_of_order() -> None:
+    """同一门课同时存在 FAILED 与 PASSED 两条修读记录时，无论先后顺序均应按 PASSED 归并并剔除待选。"""
+    req, ctx = _load_plan_fixture("plan_2024_cs.json")
+    passed_rec = CompletedCourse(
+        course_code="SIM-CS101",
+        source_type="VERIFIED",
+        confirmed=True,
+        completion_status="PASSED",
+    )
+    failed_rec = CompletedCourse(
+        course_code="SIM-CS101",
+        source_type="VERIFIED",
+        confirmed=True,
+        completion_status="FAILED",
+    )
+
+    for records in ([passed_rec, failed_rec], [failed_rec, passed_rec]):
+        retake_req = req.model_copy(
+            update={
+                "completed_courses": records,
+                "candidate_courses": ["SIM-CS101", "SIM-CS201"],
+            }
+        )
+        res = validate_plan_input(retake_req, ctx)
+        assert res.is_valid is True
+        assert res.filtered_candidates == ["SIM-CS201"]
+        assert any("SIM-CS101" in w and "剔除" in w for w in res.warnings)
+
+
+def test_unconfirmed_user_declared_completed_is_not_filtered_out() -> None:
+    """未确认的用户声明已修课程（USER_DECLARED 且 confirmed=False）不应在输入校验阶段被直接剔除。"""
+    req, ctx = _load_plan_fixture("plan_2024_cs.json")
+    unconfirmed_req = req.model_copy(
+        update={
+            "completed_courses": [
+                CompletedCourse(
+                    course_code="SIM-CS101",
+                    source_type="USER_DECLARED",
+                    confirmed=False,
+                    completion_status="PASSED",
+                )
+            ],
+            "candidate_courses": ["SIM-CS101", "SIM-CS201"],
+        }
+    )
+    res = validate_plan_input(unconfirmed_req, ctx)
+    assert res.is_valid is True
+    assert "SIM-CS101" in res.filtered_candidates
+    assert "completed_courses.SIM-CS101" in res.unknown_fields
+    assert "completed_course:SIM-CS101" not in res.verified_data_items
+    assert any("SIM-CS101" in w and "未确认" in w for w in res.warnings)

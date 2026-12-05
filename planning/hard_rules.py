@@ -26,6 +26,7 @@ from planning.contracts import (
     RuleIssue,
     SoftPreferences,
     TimeSlot,
+    resolve_completed_course_map,
 )
 
 
@@ -237,11 +238,23 @@ def _check_already_completed(
     request: PlanRequest,
 ) -> RuleIssue:
     """检查项 2：ALREADY_COMPLETED（已修课程排除）。"""
-    completed_map: dict[str, CompletedCourse] = {
-        comp.course_code: comp for comp in request.completed_courses
-    }
-
+    candidate_set = set(candidate_courses)
     cross_completed: list[str] = []
+    cross_completed_codes: list[str] = []
+    for comp in request.completed_courses:
+        if (
+            comp.course_code in candidate_set
+            and comp.curriculum_id is not None
+            and comp.curriculum_id != target_cid
+        ):
+            cross_completed.append(f"{comp.course_code}（已修记录所属方案 {comp.curriculum_id}）")
+            if comp.course_code not in cross_completed_codes:
+                cross_completed_codes.append(comp.course_code)
+
+    completed_map: dict[str, CompletedCourse] = resolve_completed_course_map(
+        request.completed_courses
+    )
+
     confirmed_duplicates: list[str] = []
     unconfirmed_declared: list[str] = []
 
@@ -250,10 +263,10 @@ def _check_already_completed(
         if comp is None:
             continue
         if comp.curriculum_id is not None and comp.curriculum_id != target_cid:
-            cross_completed.append(f"{code}（已修记录所属方案 {comp.curriculum_id}）")
-        elif comp.completion_status in ("FAILED", "IN_PROGRESS"):
             continue
-        elif comp.source_type == "USER_DECLARED" and not comp.confirmed:
+        if comp.completion_status in ("FAILED", "IN_PROGRESS"):
+            continue
+        if comp.source_type == "USER_DECLARED" and not comp.confirmed:
             unconfirmed_declared.append(code)
         else:
             confirmed_duplicates.append(code)
@@ -267,7 +280,7 @@ def _check_already_completed(
                 f"已修课程记录存在跨方案引用：{', '.join(cross_completed)}，"
                 f"与当前培养方案 {target_cid} 不一致。"
             ),
-            course_codes=[c for c in candidate_courses if c in completed_map],
+            course_codes=cross_completed_codes,
             evidence_level="COMPUTED",
             source_ref=f"student:{request.student_id}",
             curriculum_id=target_cid,
@@ -322,9 +335,9 @@ def _check_prerequisite_met(
     context: CurriculumContext,
 ) -> RuleIssue:
     """检查项 3：PREREQUISITE_MET（先修课程已满足）。"""
-    completed_map: dict[str, CompletedCourse] = {
-        comp.course_code: comp for comp in request.completed_courses
-    }
+    completed_map: dict[str, CompletedCourse] = resolve_completed_course_map(
+        request.completed_courses
+    )
 
     rules_by_course: dict[str, list[PrerequisiteRule]] = {}
     for rule in context.prerequisites:
@@ -464,7 +477,7 @@ def _check_time_conflict(
         same_curriculum = [o for o in course_offerings if o.curriculum_id == target_cid]
         other_curriculum = [o for o in course_offerings if o.curriculum_id != target_cid]
 
-        if other_curriculum and not same_curriculum:
+        if other_curriculum:
             cross_codes.append(code)
             cross_msgs.append(
                 f"{code} 的教学班 {other_curriculum[0].offering_id} 属于方案 "

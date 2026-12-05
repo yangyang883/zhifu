@@ -101,6 +101,20 @@ def test_rule_issue_converts_to_v3_rule_issue() -> None:
     assert v3_issue.rule_id == issue.rule_id
     assert v3_issue.status == "UNKNOWN"
     assert v3_issue.message == issue.message
+    assert v3_issue.unknown_reason == issue.message
+
+    key = CurriculumKey(
+        cohort=2024,
+        major_code="SIM-CS",
+        program_track="standard",
+        curriculum_id="sim-cs-2024",
+        curriculum_version="sim-v1",
+    )
+    scoped_issue = issue.model_copy(update={"source_ref": "sim-doc:cs-2024"}).to_v3_rule_issue(key)
+    assert scoped_issue.curriculum == key
+    assert scoped_issue.source_ref == "sim-doc:cs-2024"
+    assert scoped_issue.unknown_reason == issue.message
+    assert scoped_issue.verified_at is None
 
 
 def test_mock_solver_rejects_cross_curriculum_course() -> None:
@@ -123,6 +137,7 @@ def test_mock_solver_rejects_cross_curriculum_course() -> None:
         is_simulated=True,
     )
     result = solve_mock(req, ctx_2024)
+    assert result.status == "INVALID"
     assert result.candidates == []
     assert len(result.errors) >= 1
     assert any(only_in_2025 in err.message and ctx_2024.curriculum.curriculum_id in err.message for err in result.errors)
