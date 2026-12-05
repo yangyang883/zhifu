@@ -1,0 +1,273 @@
+[
+  {
+    "path": "/health",
+    "http_status": 200,
+    "response": {
+      "status": "ok",
+      "service": "PathPilot",
+      "contract_version": "v3"
+    }
+  },
+  {
+    "case": "mock",
+    "path": "/chat/turn",
+    "request": {
+      "message": "模拟验收",
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "DEMO-CS",
+        "program_track": "standard",
+        "curriculum_id": "demo-cs-2024",
+        "curriculum_version": "mock-v1"
+      }
+    },
+    "http_status": 200,
+    "response": {
+      "request_id": "113d58235fe94f27b266cec7ff99a69a",
+      "session_id": null,
+      "student_id": null,
+      "status": "mock",
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "DEMO-CS",
+        "program_track": "standard",
+        "curriculum_id": "demo-cs-2024",
+        "curriculum_version": "mock-v1"
+      },
+      "coverage": "PENDING",
+      "message": "已收到消息。当前使用演示数据，暂无学分核算或规划结果。",
+      "plans": [],
+      "issues": [],
+      "intent": null,
+      "state_delta": [],
+      "profile": null,
+      "memory_candidates": [],
+      "plan": null,
+      "clarification": null,
+      "error": null,
+      "source": "mock",
+      "audit": null
+    }
+  },
+  {
+    "case": "ambiguous",
+    "path": "/chat/turn",
+    "request": {
+      "message": "模拟验收",
+      "curriculum": {
+        "program_track": "standard"
+      }
+    },
+    "http_status": 200,
+    "response": {
+      "request_id": "0106716201684a2d987887f78a94e07c",
+      "session_id": null,
+      "student_id": null,
+      "status": "clarify",
+      "curriculum": null,
+      "coverage": "PENDING",
+      "message": "有多个候选方案，请补充年级、专业、方向或版本。",
+      "plans": [],
+      "issues": [],
+      "intent": null,
+      "state_delta": [],
+      "profile": null,
+      "memory_candidates": [],
+      "plan": null,
+      "clarification": "有多个候选方案，请补充年级、专业、方向或版本。",
+      "error": {
+        "code": "CURRICULUM_AMBIGUOUS",
+        "message": "有多个候选方案，请补充年级、专业、方向或版本。"
+      },
+      "source": "mock",
+      "audit": null
+    }
+  },
+  {
+    "case": "not-found",
+    "path": "/chat/turn",
+    "request": {
+      "message": "模拟验收",
+      "curriculum": {
+        "major_code": "SIMULATED-ABSENT"
+      }
+    },
+    "http_status": 200,
+    "response": {
+      "request_id": "280457a31183477f82debbfd5aa52489",
+      "session_id": null,
+      "student_id": null,
+      "status": "clarify",
+      "curriculum": null,
+      "coverage": "PENDING",
+      "message": "没有符合条件的培养方案，请核对输入。",
+      "plans": [],
+      "issues": [],
+      "intent": null,
+      "state_delta": [],
+      "profile": null,
+      "memory_candidates": [],
+      "plan": null,
+      "clarification": "没有符合条件的培养方案，请核对输入。",
+      "error": {
+        "code": "CURRICULUM_NOT_FOUND",
+        "message": "没有符合条件的培养方案，请核对输入。"
+      },
+      "source": "mock",
+      "audit": null
+    }
+  },
+  {
+    "case": "conflict",
+    "path": "/chat/turn",
+    "request": {
+      "message": "模拟验收",
+      "curriculum": {
+        "cohort": 2025,
+        "major_code": "DEMO-CS",
+        "program_track": "standard",
+        "curriculum_id": "demo-cs-2024",
+        "curriculum_version": "mock-v1"
+      }
+    },
+    "http_status": 200,
+    "response": {
+      "request_id": "0ea0f3fc3e78461784ba6a2c5871cc29",
+      "session_id": null,
+      "student_id": null,
+      "status": "clarify",
+      "curriculum": null,
+      "coverage": "PENDING",
+      "message": "方案编号与其他字段冲突，请核对输入。",
+      "plans": [],
+      "issues": [],
+      "intent": null,
+      "state_delta": [],
+      "profile": null,
+      "memory_candidates": [],
+      "plan": null,
+      "clarification": "方案编号与其他字段冲突，请核对输入。",
+      "error": {
+        "code": "CURRICULUM_MISMATCH",
+        "message": "方案编号与其他字段冲突，请核对输入。"
+      },
+      "source": "mock",
+      "audit": null
+    }
+  },
+  {
+    "case": "track-required",
+    "path": "/chat/turn",
+    "request": {
+      "message": "模拟验收",
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "DEMO-CS",
+        "program_track": null,
+        "curriculum_id": "demo-cs-2024",
+        "curriculum_version": "mock-v1"
+      }
+    },
+    "http_status": 200,
+    "response": {
+      "request_id": "9e7c3eeb14c14ad4908646410674bf0f",
+      "session_id": null,
+      "student_id": null,
+      "status": "clarify",
+      "curriculum": null,
+      "coverage": "PENDING",
+      "message": "请选择培养方向后再继续。",
+      "plans": [],
+      "issues": [],
+      "intent": null,
+      "state_delta": [],
+      "profile": null,
+      "memory_candidates": [],
+      "plan": null,
+      "clarification": "请选择培养方向后再继续。",
+      "error": {
+        "code": "PROGRAM_TRACK_REQUIRED",
+        "message": "请选择培养方向后再继续。"
+      },
+      "source": "mock",
+      "audit": null
+    }
+  },
+  {
+    "case": "invalid",
+    "path": "/chat/turn",
+    "request": {
+      "message": [],
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "DEMO-CS",
+        "program_track": "standard",
+        "curriculum_id": "demo-cs-2024",
+        "curriculum_version": "mock-v1"
+      }
+    },
+    "http_status": 422,
+    "response": {
+      "request_id": "695ee3b2d9ad47f8bb11ee44e93aa0d0",
+      "session_id": null,
+      "student_id": null,
+      "status": "error",
+      "curriculum": null,
+      "coverage": "PENDING",
+      "message": "请求格式不合法，请检查 message 和培养方案字段。",
+      "plans": [],
+      "issues": [],
+      "intent": null,
+      "state_delta": [],
+      "profile": null,
+      "memory_candidates": [],
+      "plan": null,
+      "clarification": null,
+      "error": {
+        "code": "INVALID_REQUEST",
+        "message": "请求格式不合法。"
+      },
+      "source": "mock",
+      "audit": null
+    }
+  },
+  {
+    "case": "untrusted-student",
+    "path": "/chat/turn",
+    "request": {
+      "message": "模拟验收",
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "DEMO-CS",
+        "program_track": "standard",
+        "curriculum_id": "demo-cs-2024",
+        "curriculum_version": "mock-v1"
+      },
+      "student_id": "simulated-client-assertion"
+    },
+    "http_status": 422,
+    "response": {
+      "request_id": "170cc5793a8540d99ac0c5b8ca98dd24",
+      "session_id": null,
+      "student_id": null,
+      "status": "error",
+      "curriculum": null,
+      "coverage": "PENDING",
+      "message": "请求格式不合法，请检查 message 和培养方案字段。",
+      "plans": [],
+      "issues": [],
+      "intent": null,
+      "state_delta": [],
+      "profile": null,
+      "memory_candidates": [],
+      "plan": null,
+      "clarification": null,
+      "error": {
+        "code": "INVALID_REQUEST",
+        "message": "请求格式不合法。"
+      },
+      "source": "mock",
+      "audit": null
+    }
+  }
+]

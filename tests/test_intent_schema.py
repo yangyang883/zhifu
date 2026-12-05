@@ -257,29 +257,24 @@ def test_memory_proposal_must_be_long_term_and_confirmed():
 
 # ---------------------------------------------------------------- v3 投影与契约异议
 
-def test_projection_reports_losses_for_structured_intent():
-    """投影到现行公共契约会有损：损失即契约异议 C3/C4/C5。"""
+def test_projection_preserves_structured_intent():
+    """RC preserves structured constraints and request provenance."""
     case = next(c for c in MOCK["cases"] if c["case_id"] == "normal-01-create-plan")
     result = IntentResult.model_validate(case["expected"])
 
     projection = project_to_v3(result)
-    assert projection.payload is not None
-    assert not projection.lossless
-    joined = "\n".join(projection.losses)
-    assert "[C3]" in joined  # constraints 退化为裸字符串
-    assert "[C4]" in joined  # request_id/model/confidence 无处回带
+    assert projection.lossless
+    assert projection.payload["request_id"] == result.request_id
+    assert projection.payload["confidence"] == result.confidence
+    assert [item["scope"] for item in projection.payload["constraints"]] == [
+        item.scope.value for item in result.constraints
+    ]
+    assert projection.payload["constraints"][0]["params"] == result.constraints[0].params
+    assert not projection.payload["state_delta"]
 
 
-def test_operations_without_v3_equivalent_report_c1():
-    """v3 八类枚举缺 5 类操作（C1），投影必须显式失败而非静默丢意图。"""
-    missing = [op for op, v in OPERATION_TO_V3.items() if v is None]
-    assert {op.value for op in missing} == {
-        "CONFIRM_PLAN",
-        "ROLLBACK_PLAN",
-        "CONFIRM_MEMORY",
-        "DELETE_MEMORY",
-        "SWITCH_CURRICULUM",
-    }
+def test_lifecycle_operations_are_named_and_unresolved_target_cannot_execute():
+    assert set(OPERATION_TO_V3) == set(IntentOperation)
 
     result = IntentResult(
         request_id="neg-proj-001",
@@ -290,5 +285,7 @@ def test_operations_without_v3_equivalent_report_c1():
         requires_confirmation=True,
     )
     projection = project_to_v3(result)
-    assert projection.payload is None
-    assert any("[C1]" in loss for loss in projection.losses)
+    assert projection.payload["intent_type"] == "CONFIRM_MEMORY"
+    assert projection.payload["needs_clarification"]
+    assert projection.payload["business_action"] is None
+    assert not projection.payload["state_delta"]

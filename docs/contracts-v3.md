@@ -1,5 +1,11 @@
 # PathPilot V3 公共契约
 
+## RC1 候选
+
+本页下方保留 D01 接口沿革。RC 新字段和语义见 [C1–C11 决策](contracts/C1-C11-decisions.md)、[领域 Schema](../artifacts/contracts-v3-rc1/contracts-schema.json)、[OpenAPI](../artifacts/contracts-v3-rc1/openapi.json)及[模型示例](../artifacts/contracts-v3-rc1/examples.json)。
+
+RC 保留旧 Mock 成功状态。正式成功可为 ok，模型来源和业务状态独立。新 AI 投影使用结构化约束和实体，生命周期意图可以进入公共契约，未核实目标时必须澄清。当前对话仍使用原 Mock 路径。审计和响应共享三态 CoverageStatus，正式覆盖声明需要后端审计。当前候选等待组员1、2、4、5复核。
+
 版本 `v3`，D01 二次审查实现。团队确认状态为 PENDING，正式冻结待确认。字段以 [Pydantic 模型](../backend/app/contracts/v3.py) 为准。当前机器可读资料见 [领域 JSON Schema](../artifacts/d01-review/contracts-schema.json) 和 [实际服务 OpenAPI](../artifacts/d01-review/openapi.json)。跨字段业务校验以模型验证器为准。
 
 ## 已实现的七个核心模型

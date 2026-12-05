@@ -1,6 +1,7 @@
 """Run against a locally started Uvicorn and record the D01 review evidence."""
 
 import json
+import argparse
 from pathlib import Path
 from uuid import UUID
 
@@ -81,4 +82,16 @@ def verify_http():
 
 
 if __name__ == "__main__":
-    verify_http()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", type=Path, default=EVIDENCE)
+    parser.add_argument("--schemas-only", action="store_true")
+    options = parser.parse_args()
+    EVIDENCE = options.output
+    if options.schemas_only:
+        from backend.app.main import app
+
+        EVIDENCE.mkdir(parents=True, exist_ok=True)
+        for name, value in (("contracts-schema.json", domain_schema()), ("openapi.json", app.openapi())):
+            (EVIDENCE / name).write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    else:
+        verify_http()

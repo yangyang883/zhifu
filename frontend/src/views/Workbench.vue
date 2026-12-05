@@ -29,8 +29,14 @@ async function send() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message: message.value.trim(), curriculum: selected.value }),
     })
-    if (!response.ok) throw new Error()
-    reply.value = await response.json()
+    const body = await response.json()
+    if (!response.ok) {
+      error.value = typeof body?.message === 'string' && body?.request_id
+        ? body.message
+        : '发送失败，请重试。'
+      return
+    }
+    reply.value = body
   } catch {
     error.value = '发送失败，请重试。'
   } finally {

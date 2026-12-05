@@ -176,12 +176,17 @@ class RuleIssue(PlanningModel):
     source_ref: str | None = None
     curriculum_id: NonEmptyStr
 
-    def to_v3_rule_issue(self) -> V3RuleIssue:
-        """转换为 backend/app/contracts/v3.py 定义的最小公共 RuleIssue。"""
+    def to_v3_rule_issue(self, curriculum: CurriculumKey | None = None) -> V3RuleIssue:
+        """Project rule evidence without claiming it was verified."""
+        if curriculum is not None and curriculum.curriculum_id != self.curriculum_id:
+            raise ValueError("Planning rule belongs to another curriculum")
         return V3RuleIssue(
             rule_id=self.rule_id,
             status=self.status,
             message=self.message,
+            source_ref=self.source_ref,
+            curriculum=curriculum,
+            unknown_reason=self.message if self.status == "UNKNOWN" else None,
         )
 
 

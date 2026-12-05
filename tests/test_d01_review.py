@@ -155,7 +155,7 @@ def test_credit_audit_rejects_inconsistent_coverage(data):
 
 
 def test_generated_schemas_and_http_examples_match_models():
-    evidence = ROOT / "artifacts/d01-review"
+    evidence = ROOT / "artifacts/contracts-v3-rc1"
 
     def load(path):
         return json.loads(path.read_text(encoding="utf-8"))
@@ -172,5 +172,8 @@ def test_generated_schemas_and_http_examples_match_models():
             ChatTurnRequest.model_validate(load(request_file))
         validate_response(schema, load(response_file))
     for record in load(evidence / "http-results.json"):
+        if record["path"] == "/chat/turn":
+            validate_response(schema, record["response"])
+    for record in load(ROOT / "artifacts/d01-review/http-results.json"):
         if record["path"] == "/chat/turn":
             validate_response(schema, record["response"])

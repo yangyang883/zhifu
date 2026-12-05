@@ -1,5 +1,9 @@
 # D01 团队契约确认单
 
+## RC1 候选复核
+
+公共契约仍为 BLOCKED。组员1在 `ebfb0bd` 提出 CHANGE_REQUIRED。组长已完成技术决策，四位组员针对候选提交的人工确认仍为 PENDING。组员1提交 compat-SHA.md。组员2复核证据和覆盖状态。组员4复核计划、版本和约束。组员5复核结构化字段、显示及构建。使用 [候选决策及命令](../contracts/C1-C11-decisions.md)，反馈需记录候选 SHA。
+
 公共契约正式冻结状态为 **BLOCKED**。组员1为 CHANGE_REQUIRED，其他相关成员 ACK 仍待记录。
 
 | 状态 | 条件 |

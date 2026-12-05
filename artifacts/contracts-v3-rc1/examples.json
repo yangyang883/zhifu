@@ -1,0 +1,82 @@
+{
+  "ChatContext": {
+    "request_id": "demo",
+    "session_id": null,
+    "profile": null,
+    "curriculum": null,
+    "recent_turns": [],
+    "pending_clarification": null,
+    "turn_index": null,
+    "effective_state": [],
+    "state_version": null
+  },
+  "ChatTurnRequest": {
+    "message": "模拟请求",
+    "curriculum": {
+      "cohort": 2024,
+      "major_code": "SIM-A",
+      "program_track": "none",
+      "curriculum_id": "sim-a",
+      "curriculum_version": "v1"
+    },
+    "session_id": null
+  },
+  "ChatTurnResponse": {
+    "request_id": "demo",
+    "session_id": null,
+    "student_id": null,
+    "status": "mock",
+    "curriculum": {
+      "cohort": 2024,
+      "major_code": "SIM-A",
+      "program_track": "none",
+      "curriculum_id": "sim-a",
+      "curriculum_version": "v1"
+    },
+    "coverage": "PENDING",
+    "message": "模拟响应",
+    "plans": [],
+    "issues": [],
+    "intent": null,
+    "state_delta": [],
+    "profile": null,
+    "memory_candidates": [],
+    "plan": null,
+    "clarification": null,
+    "error": null,
+    "source": "mock",
+    "audit": null
+  },
+  "IntentResult": {
+    "intent_type": "SWITCH_CURRICULUM",
+    "entities": {
+      "cohort": 2025,
+      "identity_candidates": [],
+      "course_references": []
+    },
+    "constraints": [],
+    "state_delta": [],
+    "business_action": null,
+    "needs_clarification": true,
+    "clarification_question": "2025 级有多个专业与培养项目，请说明要切换到哪个专业、哪个方向。",
+    "clarification_info": {
+      "reason": "ambiguous_curriculum",
+      "question": "2025 级有多个专业与培养项目，请说明要切换到哪个专业、哪个方向。",
+      "missing_fields": [
+        "major_code",
+        "program_track"
+      ],
+      "conflicts": [
+        "原有培养方案下的学分结果、推荐与规则引用将在切换后失效"
+      ]
+    },
+    "source": "mock",
+    "prompt_version": "pathpilot-intent-v1.0.0",
+    "request_id": "mock-d1-0005",
+    "model": null,
+    "confidence": 0.8,
+    "read_only": false,
+    "requires_confirmation": false,
+    "error_code": null
+  }
+}

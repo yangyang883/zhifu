@@ -7,8 +7,11 @@ from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from ai.errors import AIError
+
 from .contracts.v3 import ChatTurnRequest, ChatTurnResponse, CurriculumKey, ErrorDetail
 from .curriculum_resolver import resolve_curriculum
+from .error_mapping import public_failure
 
 app = FastAPI(title="PathPilot", version="3.0.0")
 fixture = Path(__file__).resolve().parents[2] / "data/fixtures/curricula.json"
@@ -37,10 +40,20 @@ async def validation_error(request: Request, exc: RequestValidationError):
     return JSONResponse(status_code=422, content=error.model_dump(mode="json"))
 
 
+@app.exception_handler(AIError)
+async def ai_error_response(request: Request, exc: AIError):
+    status, response = public_failure(exc.code, getattr(request.state, "request_id", None) or uuid4().hex)
+    return JSONResponse(status_code=status, content=response.model_dump(mode="json"))
+
+
 @app.post("/chat/turn", response_model=ChatTurnResponse,
-          responses={422: {"model": ChatTurnResponse, "description": "Unprocessable Entity"}})
-def chat_turn(turn: ChatTurnRequest):
+          responses={
+              422: {"model": ChatTurnResponse, "description": "Unprocessable Entity"},
+              **{code: {"model": ChatTurnResponse} for code in (403, 409, 502, 503, 504)},
+          })
+def chat_turn(turn: ChatTurnRequest, request: Request):
     request_id = uuid4().hex
+    request.state.request_id = request_id
     curriculum, problem = resolve_curriculum(turn.curriculum, curricula)
     if problem is not None:
         question = {
