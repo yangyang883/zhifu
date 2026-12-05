@@ -16,7 +16,7 @@ class IntentHandoff:
     reason: Optional[str] = None
 
 
-def classify_intent(intent: IntentResult, context: ChatContext) -> IntentHandoff:
+def classify_intent(intent: IntentResult, context: ChatContext, *, candidate_only=False) -> IntentHandoff:
     """Keep typed input intact and use only the server context to establish scope."""
     if intent.request_id != context.request_id:
         return IntentHandoff(intent, "reject", reason="REQUEST_MISMATCH")
@@ -46,7 +46,7 @@ def classify_intent(intent: IntentResult, context: ChatContext) -> IntentHandoff
         return IntentHandoff(intent, "simulation", curriculum)
     if intent.read_only or intent.operation is IntentOperation.QUERY_CREDITS:
         return IntentHandoff(intent, "read_only", curriculum)
-    if intent.requires_confirmation or intent.operation in (
+    if (intent.requires_confirmation and not candidate_only) or intent.operation in (
         IntentOperation.CONFIRM_PLAN, IntentOperation.ROLLBACK_PLAN,
         IntentOperation.CONFIRM_MEMORY, IntentOperation.DELETE_MEMORY,
     ):

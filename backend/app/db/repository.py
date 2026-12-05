@@ -17,6 +17,12 @@ class _Repository:
 
 
 class CurriculumRepository(_Repository):
+    def catalog(self, cohort, curriculum_id=None):
+        return self.db.execute(
+            "SELECT * FROM curricula WHERE cohort = ? OR curriculum_id = ? ORDER BY id",
+            (cohort, curriculum_id),
+        ).fetchall()
+
     def register_demo_track(self, major_code, program_track):
         self._write("INSERT INTO demo_tracks VALUES (?, ?) ON CONFLICT DO NOTHING",
                     (major_code, program_track))
@@ -108,6 +114,13 @@ class CourseRecordRepository(_Repository):
 
 
 class MemoryRepository(_Repository):
+    def confirmed_for_scope(self, student_id, key):
+        key_id = CurriculumRepository(self.db)._require(key) if key is not None else None
+        return self.db.execute("""SELECT * FROM student_memory
+            WHERE student_id = ? AND status = 'confirmed' AND simulated = 0
+            AND (curriculum_fk IS NULL OR curriculum_fk = ?) ORDER BY memory_id""",
+                               (student_id, key_id)).fetchall()
+
     def add(self, student_id, session_id, memory, *, simulated):
         session_key = SessionRepository(self.db)._require(student_id, session_id)
         key_id = (CurriculumRepository(self.db)._require(memory.curriculum)
