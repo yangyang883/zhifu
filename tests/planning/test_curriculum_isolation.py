@@ -76,3 +76,95 @@ def test_two_curricula_solve_independently_without_leakage() -> None:
         for cand in res_2025.candidates
         for issue in cand.hard_issues
     )
+
+
+def test_shared_course_code_across_two_curricula_isolated_by_curriculum_id() -> None:
+    """ISSUE-07 补强：同一基础课代码同时存在于两套培养方案时，方案 A 可正常接受且不串用方案 B 的规则与教学班。"""
+    from planning.contracts import Course, Offering, PrerequisiteRule, TimeSlot
+
+    req_a, ctx_a = _load_fixture("plan_2024_cs.json")
+    req_b, ctx_b = _load_fixture("plan_2025_ds.json")
+
+    shared_code = "SIM-MATH101"
+    course_a = Course(
+        course_code=shared_code,
+        course_name="模拟课程：高等数学（2024方案）",
+        credits=4.0,
+        course_group="公共基础",
+        curriculum_id="sim-cs-2024",
+        evidence_state="VERIFIED",
+        is_simulated=True,
+    )
+    prereq_a = PrerequisiteRule(
+        rule_id="pr-math-2024",
+        course_code=shared_code,
+        required_courses=[],
+        curriculum_id="sim-cs-2024",
+        evidence_state="VERIFIED",
+    )
+    off_a = Offering(
+        offering_id="SIM-OFF-MATH-2024",
+        course_code=shared_code,
+        curriculum_id="sim-cs-2024",
+        time_slots=[TimeSlot(day_of_week=3, start_period=3, end_period=4)],
+        evidence_state="VERIFIED",
+        is_simulated=True,
+    )
+
+    course_b = Course(
+        course_code=shared_code,
+        course_name="模拟课程：高等数学（2025方案）",
+        credits=4.0,
+        course_group="公共基础",
+        curriculum_id="sim-ds-2025",
+        evidence_state="VERIFIED",
+        is_simulated=True,
+    )
+    prereq_b = PrerequisiteRule(
+        rule_id="pr-math-2025",
+        course_code=shared_code,
+        required_courses=["SIM-DS999"],
+        curriculum_id="sim-ds-2025",
+        evidence_state="VERIFIED",
+    )
+    off_b = Offering(
+        offering_id="SIM-OFF-MATH-2025",
+        course_code=shared_code,
+        curriculum_id="sim-ds-2025",
+        time_slots=[TimeSlot(day_of_week=1, start_period=3, end_period=4)],
+        evidence_state="VERIFIED",
+        is_simulated=True,
+    )
+
+    ctx_a_with_shared = ctx_a.model_copy(
+        update={
+            "courses": [*ctx_a.courses, course_a],
+            "prerequisites": [*ctx_a.prerequisites, prereq_a],
+            "offerings": [*ctx_a.offerings, off_a],
+        }
+    )
+    req_a_shared = req_a.model_copy(update={"candidate_courses": [shared_code, "SIM-CS201"]})
+    res_a = solve(req_a_shared, ctx_a_with_shared)
+    assert res_a.status == "OK"
+    assert any(shared_code in c.course_codes for c in res_a.candidates)
+    for cand in res_a.candidates:
+        if shared_code in cand.course_codes:
+            assert cand.selected_offerings[shared_code] == "SIM-OFF-MATH-2024"
+
+    polluted_ctx = ctx_a_with_shared.model_copy(
+        update={"prerequisites": [*ctx_a_with_shared.prerequisites, prereq_b]}
+    )
+    res_polluted = solve(req_a_shared, polluted_ctx)
+    assert res_polluted.status == "INVALID"
+    assert any(err.code == "CROSS_CURRICULUM" for err in res_polluted.errors)
+
+    ctx_b_with_shared = ctx_b.model_copy(
+        update={
+            "courses": [*ctx_b.courses, course_b],
+            "prerequisites": [*ctx_b.prerequisites, prereq_b],
+            "offerings": [*ctx_b.offerings, off_b],
+        }
+    )
+    req_b_shared = req_b.model_copy(update={"candidate_courses": [shared_code]})
+    res_b = solve(req_b_shared, ctx_b_with_shared)
+    assert res_b.status == "UNSAT"

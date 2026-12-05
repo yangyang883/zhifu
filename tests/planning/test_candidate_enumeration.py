@@ -62,6 +62,8 @@ def test_ab_candidates_are_distinct_and_diff_summary_matches() -> None:
     cand_a, cand_b = res.candidates
     assert cand_a.label == "PLAN-A"
     assert cand_b.label == "PLAN-B"
+    assert cand_a.course_codes == ["SIM-CS201", "SIM-CS202"]
+    assert cand_b.course_codes == ["SIM-CS202", "SIM-CS203"]
     assert set(cand_a.course_codes) != set(cand_b.course_codes)
 
     added = sorted(set(cand_b.course_codes) - set(cand_a.course_codes))
