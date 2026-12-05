@@ -102,7 +102,9 @@ def test_full_pipeline_across_all_five_simulated_curricula() -> None:
                 assert cand.soft_score_detail is not None
                 assert "无早八" not in cand.soft_score_detail.summary
                 assert "无时间冲突" not in cand.soft_score_detail.summary
-                assert "待核实" in cand.soft_score_detail.summary
+                # NEW-01：仅当学生启用了时间偏好且缺排课时间时，评分说明中才出现“待核实”
+                if req.soft_preferences.avoid_early_morning or req.soft_preferences.prefer_free_friday:
+                    assert "待核实" in cand.soft_score_detail.summary
 
         # 3. 对方案 A 做一次只读情景模拟，验证入参未变且带 SCENARIO 与未持久化说明
         plan_a = res.candidates[0]

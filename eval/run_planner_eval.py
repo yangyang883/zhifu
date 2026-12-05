@@ -11,7 +11,6 @@ import json
 import sys
 from pathlib import Path
 
-# 确保从仓库根目录直接运行 python eval/run_planner_eval.py 时可正常导入 planning 与 backend
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
@@ -21,6 +20,7 @@ from planning.contracts import (
     PlanRequest,
     ScenarioChange,
 )
+from planning.relaxation import suggest_relaxations
 from planning.scenario import simulate_scenario
 from planning.solver import solve
 
@@ -30,7 +30,12 @@ RESULTS_CSV_PATH = REPO_ROOT / "eval" / "results" / "solver_eval.csv"
 
 
 def _build_request_and_context(case_input: dict) -> tuple[PlanRequest, CurriculumContext]:
-    """根据用例配置加载模拟 fixture 并应用字段覆盖。"""
+    """根据用例配置（fixture 覆盖或内联模拟数据）构造 PlanRequest 与 CurriculumContext。"""
+    if "inline_context" in case_input and "inline_request" in case_input:
+        context = CurriculumContext.model_validate(case_input["inline_context"])
+        request = PlanRequest.model_validate(case_input["inline_request"])
+        return request, context
+
     raw_fixture = json.loads(
         (FIXTURES_DIR / case_input["fixture"]).read_text(encoding="utf-8")
     )
@@ -74,6 +79,24 @@ def _evaluate_solve_case(case: dict) -> tuple[str, str]:
         if actual_b != expected["plan_b_courses"]:
             mismatches.append(f"Plan B 期望 {expected['plan_b_courses']}，实际 {actual_b}")
 
+    if "plan_a_score" in expected:
+        score_a = (
+            actual.candidates[0].soft_score_detail.total_score
+            if (len(actual.candidates) >= 1 and actual.candidates[0].soft_score_detail)
+            else None
+        )
+        if score_a != expected["plan_a_score"]:
+            mismatches.append(f"Plan A 得分期望 {expected['plan_a_score']}，实际 {score_a}")
+
+    if "plan_b_score" in expected:
+        score_b = (
+            actual.candidates[1].soft_score_detail.total_score
+            if (len(actual.candidates) >= 2 and actual.candidates[1].soft_score_detail)
+            else None
+        )
+        if score_b != expected["plan_b_score"]:
+            mismatches.append(f"Plan B 得分期望 {expected['plan_b_score']}，实际 {score_b}")
+
     if "failed_check_contains" in expected:
         code = expected["failed_check_contains"]
         counts = actual.infeasibility_detail.failed_check_counts if actual.infeasibility_detail else {}
@@ -83,12 +106,37 @@ def _evaluate_solve_case(case: dict) -> tuple[str, str]:
     if expected.get("all_has_unknown") and (
         not actual.candidates or not all(c.has_unknown for c in actual.candidates)
     ):
-            mismatches.append("候选未全部标记 has_unknown=True")
+        mismatches.append("候选未全部标记 has_unknown=True")
+
+    if "course_exists_status" in expected:
+        cand_a = actual.candidates[0] if actual.candidates else None
+        ce_issue = (
+            next((i for i in cand_a.hard_issues if i.code == "COURSE_EXISTS"), None)
+            if cand_a
+            else None
+        )
+        if ce_issue is None or ce_issue.status != expected["course_exists_status"]:
+            mismatches.append(
+                f"COURSE_EXISTS 期望 {expected['course_exists_status']}，实际 {ce_issue.status if ce_issue else None}"
+            )
+
+    if expected.get("prereq_status_contains_unknown"):
+        has_prereq_unknown = any(
+            i.code == "PREREQUISITE_MET" and i.status == "UNKNOWN"
+            for c in actual.candidates
+            for i in c.hard_issues
+        )
+        if not has_prereq_unknown:
+            mismatches.append("候选中未出现 PREREQUISITE_MET=UNKNOWN")
 
     if expected.get("has_user_declared_credit_bounds"):
         cand_a = actual.candidates[0] if actual.candidates else None
         credit_issues = (
-            [i for i in cand_a.hard_issues if i.code == "CREDIT_BOUNDS" and i.evidence_level == "USER_DECLARED"]
+            [
+                i
+                for i in cand_a.hard_issues
+                if i.code == "CREDIT_BOUNDS" and i.evidence_level == "USER_DECLARED"
+            ]
             if cand_a
             else []
         )
@@ -131,7 +179,7 @@ def _evaluate_scenario_case(case: dict) -> tuple[str, str]:
     if expected.get("prereq_change_detected") and not any(
         "PREREQUISITE_MET" in item for item in actual.diff.hard_constraint_changes
     ):
-            mismatches.append("diff.hard_constraint_changes 未记录 PREREQUISITE_MET 变化")
+        mismatches.append("diff.hard_constraint_changes 未记录 PREREQUISITE_MET 变化")
 
     if mismatches:
         return "FAIL", "；".join(mismatches)
@@ -141,6 +189,36 @@ def _evaluate_scenario_case(case: dict) -> tuple[str, str]:
         f"sim_status={actual.simulated_result.status}, credit_delta={actual.diff.credit_delta}"
     )
     return "PASS", summary
+
+
+def _evaluate_relaxation_case(case: dict) -> tuple[str, str]:
+    """执行 relaxation 类评测用例（验证无解后经重算通过的两步放宽建议）。"""
+    request, context = _build_request_and_context(case["input"])
+    expected = case["expected"]
+    initial = solve(request, context)
+    suggestions = suggest_relaxations(request, context)
+
+    mismatches: list[str] = []
+    if initial.status != expected["initial_status"]:
+        mismatches.append(f"initial_status 期望 {expected['initial_status']}，实际 {initial.status}")
+    if len(suggestions) < expected["min_suggestion_count"]:
+        mismatches.append(
+            f"建议数量期望至少 {expected['min_suggestion_count']}，实际 {len(suggestions)}"
+        )
+    if suggestions and not all(s.step_count == expected["all_step_count"] for s in suggestions):
+        mismatches.append(f"期望全部为 step_count={expected['all_step_count']} 建议")
+    if "must_include_target_pair" in expected:
+        target_set = set(expected["must_include_target_pair"])
+        if not any(
+            set(s.target_courses) == target_set and s.verified_valid_candidate_count >= 1
+            for s in suggestions
+        ):
+            mismatches.append(f"未包含目标课程组合 {expected['must_include_target_pair']} 的有效建议")
+
+    if mismatches:
+        return "FAIL", "；".join(mismatches)
+
+    return "PASS", f"initial={initial.status}, suggestions={len(suggestions)}, step={suggestions[0].step_count}"
 
 
 def main() -> int:
@@ -156,6 +234,8 @@ def main() -> int:
         mode = case.get("mode", "solve")
         if mode == "scenario":
             verdict, summary = _evaluate_scenario_case(case)
+        elif mode == "relaxation":
+            verdict, summary = _evaluate_relaxation_case(case)
         else:
             verdict, summary = _evaluate_solve_case(case)
 
