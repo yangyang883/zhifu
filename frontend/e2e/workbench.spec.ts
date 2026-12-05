@@ -17,9 +17,9 @@ test('backend failure is visible without demo fallback',async({page})=>{
  await page.route('**/api/curricula',r=>r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({message:'服务暂不可用'})}));await page.goto('/');await page.getByRole('combobox',{name:'数据连接模式'}).selectOption('api');await expect(page.getByRole('alert')).toContainText('服务暂不可用');await expect(page.locator('.plan-overview')).toHaveCount(0)
 })
 test('desktop preview',async({page})=>{await page.goto('/');await page.screenshot({path:'test-results/desktop.png',fullPage:true})})
-test('ultrawide workspace fills available width and university logo loads',async({page})=>{
+test('ultrawide workspace fills available width and college logo loads',async({page})=>{
  await page.setViewportSize({width:2560,height:1440});await page.goto('/')
- const logo=page.getByRole('img',{name:/对外经济贸易大学/});await expect(logo).toBeVisible()
+ const logo=page.getByRole('img',{name:/人工智能与数据科学学院院徽/});await expect(logo).toBeVisible()
  await expect.poll(()=>logo.evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0)
  const board=await page.locator('.results-pane').boundingBox();expect(board!.x+board!.width).toBeGreaterThan(2535)
  const workspace=await page.locator('.workspace').boundingBox();const sidebar=await page.locator('.sidebar').boundingBox();expect(Math.abs(workspace!.x-sidebar!.width)).toBeLessThan(2)

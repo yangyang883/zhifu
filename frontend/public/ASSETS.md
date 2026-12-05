@@ -1,5 +1,8 @@
 # 图片来源
 
+- `college-mark.png`：用户于 2026-12-05 提供的人工智能与数据科学学院院徽，原图使用。当前页面顶部展示此院徽和学院名称。
+- 下述大学校标保留为历史素材，当前页面不展示。
+
 - `uibe-mark.png`：对外经济贸易大学横版校徽校名，原图下载，未重新绘制。
 - 官方页面：https://www.uibe.edu.cn/xywh/xhxq/index.htm
 - 原图：https://www.uibe.edu.cn/2025/images/sub021_img2.png?260902=
