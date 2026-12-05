@@ -1,0 +1,2430 @@
+{
+  "version": "sample-english-college-only",
+  "note": "仅英语学院样例，验证提取口径；页码已从 PDF 原件定位；UNMENTIONED 不生成空数组。",
+  "cohorts": {
+    "2024": {
+      "cohort": "2024",
+      "source_file": "2024/07_英语学院本科培养方案.txt",
+      "total_courses": 176,
+      "coverage": {
+        "total": 176,
+        "has_prereq": 6,
+        "explicit_none": 0,
+        "unmentioned": 170
+      },
+      "courses": [
+        {
+          "course_code": "ENG183",
+          "course_name": "综合商务英语（一）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG775",
+          "course_name": "商务英语听说（一）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG777",
+          "course_name": "英语语法与写作",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG779",
+          "course_name": "英语文学阅读（一）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG184",
+          "course_name": "综合商务英语（二）",
+          "prereq_status": "HAS_PREREQ",
+          "required_courses": [
+            "ENG183"
+          ],
+          "evidence_state": "VERIFIED",
+          "evidence": {
+            "source_file": "2024/07_英语学院本科培养方案.txt",
+            "page": 6,
+            "line": 254
+          }
+        },
+        {
+          "course_code": "ENG778",
+          "course_name": "商务英语听说（二）",
+          "prereq_status": "HAS_PREREQ",
+          "required_courses": [
+            "ENG775"
+          ],
+          "evidence_state": "VERIFIED",
+          "evidence": {
+            "source_file": "2024/07_英语学院本科培养方案.txt",
+            "page": 6,
+            "line": 255
+          }
+        },
+        {
+          "course_code": "ENG780",
+          "course_name": "英语修辞与写作",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG782",
+          "course_name": "英语文学阅读（二）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG185",
+          "course_name": "综合商务英语（三）",
+          "prereq_status": "HAS_PREREQ",
+          "required_courses": [
+            "ENG183",
+            "ENG184"
+          ],
+          "evidence_state": "VERIFIED",
+          "evidence": {
+            "source_file": "2024/07_英语学院本科培养方案.txt",
+            "page": 6,
+            "line": 256
+          }
+        },
+        {
+          "course_code": "ESP320",
+          "course_name": "第二外语（西）（一）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "FRA343",
+          "course_name": "第二外语（法）（一）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "GER348",
+          "course_name": "第二外语（德）（一）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "JAP325",
+          "course_name": "第二外语（日）（一）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG549",
+          "course_name": "英语语音与会话",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG781",
+          "course_name": "英语演讲与辩论",
+          "prereq_status": "HAS_PREREQ",
+          "required_courses": [
+            "ENG775",
+            "ENG778"
+          ],
+          "evidence_state": "VERIFIED",
+          "evidence": {
+            "source_file": "2024/07_英语学院本科培养方案.txt",
+            "page": 7,
+            "line": 417
+          }
+        },
+        {
+          "course_code": "ENG783",
+          "course_name": "英汉笔译基础",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG484",
+          "course_name": "人际沟通理论与技巧（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG792",
+          "course_name": "商务英语听说（三）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG599",
+          "course_name": "美国短篇小说选读（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG799",
+          "course_name": "英国社会与文化",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG800",
+          "course_name": "美国历史",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG766",
+          "course_name": "国际组织概况",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG648",
+          "course_name": "英语词汇学导论",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG847",
+          "course_name": "英语歌曲与跨文化沟通",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG186",
+          "course_name": "综合商务英语（四）",
+          "prereq_status": "HAS_PREREQ",
+          "required_courses": [
+            "ENG183",
+            "ENG184"
+          ],
+          "evidence_state": "VERIFIED",
+          "evidence": {
+            "source_file": "2024/07_英语学院本科培养方案.txt",
+            "page": 13,
+            "line": 970
+          }
+        },
+        {
+          "course_code": "ENG786",
+          "course_name": "普通语言学导论",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG357",
+          "course_name": "英美文学导论（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG831",
+          "course_name": "英国文学",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG833",
+          "course_name": "美国文学",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG834",
+          "course_name": "文学批评导论",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG837",
+          "course_name": "英语语言史",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG797",
+          "course_name": "句法学",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG798",
+          "course_name": "语义学",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG820",
+          "course_name": "语用学",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG845",
+          "course_name": "英语新闻采访与写作",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG519",
+          "course_name": "传播学导论（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG450",
+          "course_name": "新闻编辑（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG742",
+          "course_name": "新闻传播伦理",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG846",
+          "course_name": "英语戏剧欣赏与实践",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG838",
+          "course_name": "语料库语言学",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG839",
+          "course_name": "财经新闻写作实践（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG495",
+          "course_name": "进出口实务（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG531",
+          "course_name": "机辅翻译（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG598",
+          "course_name": "口译实践",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG740",
+          "course_name": "商务英语谈判",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ESP321",
+          "course_name": "第二外语（西）（二）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "FRA344",
+          "course_name": "第二外语（法）（二）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "GER349",
+          "course_name": "第二外语（德）（二）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "JAP326",
+          "course_name": "第二外语（日）（二）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG493",
+          "course_name": "英语论文写作",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG765",
+          "course_name": "西方文明史（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG836",
+          "course_name": "英语诗歌",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG366",
+          "course_name": "英语文体学",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG822",
+          "course_name": "话语分析",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG824",
+          "course_name": "国际政治（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG821",
+          "course_name": "话语修辞与谈判",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG187",
+          "course_name": "商务英语写作（一）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG301",
+          "course_name": "高级商务英语听说",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG787",
+          "course_name": "汉英笔译基础",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG794",
+          "course_name": "商务英语阅读",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG795",
+          "course_name": "英语听译",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG807",
+          "course_name": "英语文学阅读（三）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG188",
+          "course_name": "商务英语写作（二）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG323",
+          "course_name": "金融英语阅读",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG360",
+          "course_name": "商务翻译（英译汉）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG526",
+          "course_name": "翻译概论（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG645",
+          "course_name": "学术英语阅读与写作",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG796",
+          "course_name": "金融英语技能训练",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ESP322",
+          "course_name": "第二外语（西）（三）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "FRA345",
+          "course_name": "第二外语（法）（三）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "GER350",
+          "course_name": "第二外语（德）（三）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "JAP327",
+          "course_name": "第二外语（日）（三）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ESP323",
+          "course_name": "第二外语（西）（四）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "FRA346",
+          "course_name": "第二外语（法）（四）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "GER351",
+          "course_name": "第二外语（德）（四）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "JAP328",
+          "course_name": "第二外语（日）（四）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG361",
+          "course_name": "商务翻译（汉译英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG827",
+          "course_name": "文学翻译（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG465",
+          "course_name": "实用法律文书翻译（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG631",
+          "course_name": "欧美戏剧（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG808",
+          "course_name": "美国社会与文化",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG809",
+          "course_name": "19 世纪晚期英国小说与社会",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG633",
+          "course_name": "散文分析",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG810",
+          "course_name": "西方哲学史（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG194",
+          "course_name": "莎士比亚入门（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "CLL402",
+          "course_name": "中外文学交流专题",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "HUM428",
+          "course_name": "西方文论",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG491",
+          "course_name": "名著名译选读（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG784",
+          "course_name": "商学导论（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG812",
+          "course_name": "管理学（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG817",
+          "course_name": "跨文化交际导论（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG850",
+          "course_name": "商务外交（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG263",
+          "course_name": "国际商业文化（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG299",
+          "course_name": "国际金融导论（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG356",
+          "course_name": "商业伦理学（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG359",
+          "course_name": "高级金融英语",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG813",
+          "course_name": "营销学（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG819",
+          "course_name": "经济学原理（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG463",
+          "course_name": "国际商务礼仪（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG470",
+          "course_name": "商法导论（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG487",
+          "course_name": "商科经典名著选读（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG628",
+          "course_name": "国际贸易（英）",
+          "prereq_status": "HAS_PREREQ",
+          "required_courses": [
+            "ENG819"
+          ],
+          "evidence_state": "VERIFIED",
+          "evidence": {
+            "source_file": "2024/07_英语学院本科培养方案.txt",
+            "page": 19,
+            "line": 2190
+          }
+        },
+        {
+          "course_code": "ENG733",
+          "course_name": "创新与创业管理（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG815",
+          "course_name": "经济外交（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENT307",
+          "course_name": "翻译创业管理",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG734",
+          "course_name": "创业计划书（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG540",
+          "course_name": "文化人类学（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG814",
+          "course_name": "社会语言学",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG823",
+          "course_name": "对比语言学",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG772",
+          "course_name": "当代财经新闻实务（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG818",
+          "course_name": "新媒体理论与实践",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG773",
+          "course_name": "媒介经营与管理（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG811",
+          "course_name": "当代中国与媒体（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG828",
+          "course_name": "交替口译（一）（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG840",
+          "course_name": "交替口译（二）（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "HON423",
+          "course_name": "英汉对比与商务翻译",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "SENG769",
+          "course_name": "英汉口译",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "CHI102",
+          "course_name": "汉语听力",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "CLL132",
+          "course_name": "经贸汉语精读（上）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "CLL133",
+          "course_name": "经贸汉语视听说（上）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "CLL159",
+          "course_name": "汉语基础阅读",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "HUM130",
+          "course_name": "中国概况",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "CLL158",
+          "course_name": "汉语基础写作",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "CLL136",
+          "course_name": "经贸汉语精读（下）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "CLL137",
+          "course_name": "经贸汉语视听说（下）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "CLL134",
+          "course_name": "经贸汉语阅读与写作（上）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "CLL260",
+          "course_name": "高级经贸汉语精读（上）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "CLL138",
+          "course_name": "经贸汉语阅读与写作（下）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "CLL261",
+          "course_name": "高级经贸汉语精读（下）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "CMP131",
+          "course_name": "经济应用软件",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "PED115",
+          "course_name": "篮球初级",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "PED117",
+          "course_name": "乒乓球",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "PED123",
+          "course_name": "棒/垒球",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "PED130",
+          "course_name": "网球",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "PED131",
+          "course_name": "武术",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "CLL213",
+          "course_name": "中文报刊选读",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "CMP122",
+          "course_name": "计算机应用基础",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "CUR201",
+          "course_name": "货币银行学",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "HUM208",
+          "course_name": "孙子兵法",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "HUM450",
+          "course_name": "中国文化专题",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ITR308",
+          "course_name": "中国外资政策",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "LAW210",
+          "course_name": "民法学",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "LAW246",
+          "course_name": "中国经济法概论",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "MGT215",
+          "course_name": "管理学原理",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "PED212",
+          "course_name": "篮球中级",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ACC212",
+          "course_name": "财务会计",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "CLL126",
+          "course_name": "汉字与汉字文化",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "CMP135",
+          "course_name": "商务数据处理与分析",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "EBU206",
+          "course_name": "国际服务贸易",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "IFI212",
+          "course_name": "国际金融学",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "INS206",
+          "course_name": "公共财政学",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "INS225",
+          "course_name": "风险管理与保险",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "INS341",
+          "course_name": "国际保险法",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ITR206",
+          "course_name": "国际贸易",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "MAT208",
+          "course_name": "统计学",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "MKT206",
+          "course_name": "营销学原理",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "PLS218",
+          "course_name": "台港澳概论",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "CLL307",
+          "course_name": "书法艺术",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "CLL320",
+          "course_name": "经贸汉语应用文写作（一）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ECON205",
+          "course_name": "中国经济概论",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "INS324",
+          "course_name": "人寿与健康保险",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "INS325",
+          "course_name": "财产与责任保险",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ITR202",
+          "course_name": "商品学",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ITR303",
+          "course_name": "国际贸易实务",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "MAT311",
+          "course_name": "统计分析软件",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "CLL321",
+          "course_name": "经贸汉语应用文写作（二）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "INS350",
+          "course_name": "理财规划与保险",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "INS360",
+          "course_name": "员工福利计划",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "INS415",
+          "course_name": "海上保险学",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ITL403",
+          "course_name": "仓储管理",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ITR304",
+          "course_name": "中国主要贸易伙伴",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "LAW407",
+          "course_name": "国际商法",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "EBU408",
+          "course_name": "现代服务",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "EBU409",
+          "course_name": "电子商务与贸易案例分析",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ITR404",
+          "course_name": "跨国公司",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "MGT322",
+          "course_name": "商务调查与分析",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        }
+      ]
+    },
+    "2025": {
+      "cohort": "2025",
+      "source_file": "2025/06_英语学院本科培养方案.txt",
+      "total_courses": 114,
+      "coverage": {
+        "total": 114,
+        "has_prereq": 6,
+        "explicit_none": 0,
+        "unmentioned": 108
+      },
+      "courses": [
+        {
+          "course_code": "ENG183",
+          "course_name": "综合商务英语（一）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG775",
+          "course_name": "商务英语听说（一）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG777",
+          "course_name": "英语语法与写作",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG779",
+          "course_name": "英语文学阅读（一）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG184",
+          "course_name": "综合商务英语（二）",
+          "prereq_status": "HAS_PREREQ",
+          "required_courses": [
+            "ENG183"
+          ],
+          "evidence_state": "VERIFIED",
+          "evidence": {
+            "source_file": "2025/06_英语学院本科培养方案.txt",
+            "page": 6,
+            "line": 210
+          }
+        },
+        {
+          "course_code": "ENG778",
+          "course_name": "商务英语听说（二）",
+          "prereq_status": "HAS_PREREQ",
+          "required_courses": [
+            "ENG775"
+          ],
+          "evidence_state": "VERIFIED",
+          "evidence": {
+            "source_file": "2025/06_英语学院本科培养方案.txt",
+            "page": 6,
+            "line": 211
+          }
+        },
+        {
+          "course_code": "ENG780",
+          "course_name": "英语修辞与写作",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG782",
+          "course_name": "英语文学阅读（二）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG185",
+          "course_name": "综合商务英语（三）",
+          "prereq_status": "HAS_PREREQ",
+          "required_courses": [
+            "ENG183",
+            "ENG184"
+          ],
+          "evidence_state": "VERIFIED",
+          "evidence": {
+            "source_file": "2025/06_英语学院本科培养方案.txt",
+            "page": 6,
+            "line": 212
+          }
+        },
+        {
+          "course_code": "ESP320",
+          "course_name": "第二外语（西）（一）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "FRA343",
+          "course_name": "第二外语（法）（一）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "GER348",
+          "course_name": "第二外语（德）（一）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "JAP325",
+          "course_name": "第二外语（日）（一）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG549",
+          "course_name": "英语语音与会话",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG781",
+          "course_name": "英语演讲与辩论",
+          "prereq_status": "HAS_PREREQ",
+          "required_courses": [
+            "ENG775",
+            "ENG778"
+          ],
+          "evidence_state": "VERIFIED",
+          "evidence": {
+            "source_file": "2025/06_英语学院本科培养方案.txt",
+            "page": 7,
+            "line": 335
+          }
+        },
+        {
+          "course_code": "ENG783",
+          "course_name": "英汉笔译基础",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG484",
+          "course_name": "人际沟通理论与技巧（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG792",
+          "course_name": "商务英语听说（三）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG301",
+          "course_name": "高级商务英语听说",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG599",
+          "course_name": "美国短篇小说选读（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG799",
+          "course_name": "英国社会与文化",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG800",
+          "course_name": "美国历史",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG766",
+          "course_name": "国际组织概况",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG648",
+          "course_name": "英语词汇学导论",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG847",
+          "course_name": "英语歌曲与跨文化沟通",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG186",
+          "course_name": "综合商务英语（四）",
+          "prereq_status": "HAS_PREREQ",
+          "required_courses": [
+            "ENG183",
+            "ENG184"
+          ],
+          "evidence_state": "VERIFIED",
+          "evidence": {
+            "source_file": "2025/06_英语学院本科培养方案.txt",
+            "page": 13,
+            "line": 803
+          }
+        },
+        {
+          "course_code": "ENG786",
+          "course_name": "普通语言学导论",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG357",
+          "course_name": "英美文学导论（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG831",
+          "course_name": "英国文学",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG833",
+          "course_name": "美国文学",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG834",
+          "course_name": "文学批评导论",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG837",
+          "course_name": "英语语言史",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG797",
+          "course_name": "句法学",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG798",
+          "course_name": "语义学",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG820",
+          "course_name": "语用学",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG845",
+          "course_name": "英语新闻采访与写作",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG519",
+          "course_name": "传播学导论（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG450",
+          "course_name": "新闻编辑（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG742",
+          "course_name": "新闻传播伦理",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG846",
+          "course_name": "英语戏剧欣赏与实践",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG838",
+          "course_name": "语料库语言学",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG839",
+          "course_name": "财经新闻写作实践（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG495",
+          "course_name": "进出口实务（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG598",
+          "course_name": "口译实践",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG740",
+          "course_name": "商务英语谈判",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG855",
+          "course_name": "计算机辅助翻译",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ESP321",
+          "course_name": "第二外语（西）（二）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "FRA344",
+          "course_name": "第二外语（法）（二）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "GER349",
+          "course_name": "第二外语（德）（二）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "JAP326",
+          "course_name": "第二外语（日）（二）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG493",
+          "course_name": "英语论文写作",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG765",
+          "course_name": "西方文明史（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG836",
+          "course_name": "英语诗歌",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG366",
+          "course_name": "英语文体学",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG822",
+          "course_name": "话语分析",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG824",
+          "course_name": "国际政治（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG821",
+          "course_name": "话语修辞与谈判",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG187",
+          "course_name": "商务英语写作（一）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG787",
+          "course_name": "汉英笔译基础",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG794",
+          "course_name": "商务英语阅读",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG795",
+          "course_name": "英语听译",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG807",
+          "course_name": "英语文学阅读（三）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG188",
+          "course_name": "商务英语写作（二）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG323",
+          "course_name": "金融英语阅读",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG360",
+          "course_name": "商务翻译（英译汉）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG526",
+          "course_name": "翻译概论（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG645",
+          "course_name": "学术英语阅读与写作",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG796",
+          "course_name": "金融英语技能训练",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ESP322",
+          "course_name": "第二外语（西）（三）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "FRA345",
+          "course_name": "第二外语（法）（三）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "GER350",
+          "course_name": "第二外语（德）（三）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "JAP327",
+          "course_name": "第二外语（日）（三）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ESP323",
+          "course_name": "第二外语（西）（四）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "FRA346",
+          "course_name": "第二外语（法）（四）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "GER351",
+          "course_name": "第二外语（德）（四）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "JAP328",
+          "course_name": "第二外语（日）（四）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG361",
+          "course_name": "商务翻译（汉译英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG827",
+          "course_name": "文学翻译（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG465",
+          "course_name": "实用法律文书翻译（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG631",
+          "course_name": "欧美戏剧（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG808",
+          "course_name": "美国社会与文化",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG809",
+          "course_name": "19 世纪晚期英国小说与社会",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG633",
+          "course_name": "散文分析",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG810",
+          "course_name": "西方哲学史（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG194",
+          "course_name": "莎士比亚入门（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "CLL402",
+          "course_name": "中外文学交流专题",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "HUM428",
+          "course_name": "西方文论",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG491",
+          "course_name": "名著名译选读（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG784",
+          "course_name": "商学导论（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG817",
+          "course_name": "跨文化交际导论（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG850",
+          "course_name": "商务外交（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG263",
+          "course_name": "国际商业文化（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG299",
+          "course_name": "国际金融导论（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG356",
+          "course_name": "商业伦理学（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG359",
+          "course_name": "高级金融英语",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG813",
+          "course_name": "营销学（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG819",
+          "course_name": "经济学原理（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG463",
+          "course_name": "国际商务礼仪（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG470",
+          "course_name": "商法导论（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG487",
+          "course_name": "商科经典名著选读（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG628",
+          "course_name": "国际贸易（英）",
+          "prereq_status": "HAS_PREREQ",
+          "required_courses": [
+            "ENG819"
+          ],
+          "evidence_state": "VERIFIED",
+          "evidence": {
+            "source_file": "2025/06_英语学院本科培养方案.txt",
+            "page": 19,
+            "line": 1969
+          }
+        },
+        {
+          "course_code": "ENG815",
+          "course_name": "经济外交（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENT307",
+          "course_name": "翻译创业管理",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG540",
+          "course_name": "文化人类学（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG814",
+          "course_name": "社会语言学",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG823",
+          "course_name": "对比语言学",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG772",
+          "course_name": "当代财经新闻实务（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG818",
+          "course_name": "新媒体理论与实践",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG773",
+          "course_name": "媒介经营与管理（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG811",
+          "course_name": "当代中国与媒体（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG828",
+          "course_name": "交替口译（一）（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "ENG840",
+          "course_name": "交替口译（二）（英）",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "HON423",
+          "course_name": "英汉对比与商务翻译",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        },
+        {
+          "course_code": "SENG769",
+          "course_name": "英汉口译",
+          "prereq_status": "UNMENTIONED",
+          "required_courses": null,
+          "evidence_state": "PENDING",
+          "evidence": null
+        }
+      ]
+    }
+  }
+}
