@@ -251,6 +251,8 @@ def _check_already_completed(
             continue
         if comp.curriculum_id is not None and comp.curriculum_id != target_cid:
             cross_completed.append(f"{code}（已修记录所属方案 {comp.curriculum_id}）")
+        elif comp.completion_status in ("FAILED", "IN_PROGRESS"):
+            continue
         elif comp.source_type == "USER_DECLARED" and not comp.confirmed:
             unconfirmed_declared.append(code)
         else:
@@ -362,18 +364,27 @@ def _check_prerequisite_met(
                 verified_refs.append(rule.source_ref)
 
             missing_reqs: list[str] = []
+            in_progress_reqs: list[str] = []
             unconfirmed_reqs: list[str] = []
             for req_code in rule.required_courses:
                 comp = completed_map.get(req_code)
-                if comp is None:
+                if comp is None or comp.completion_status == "FAILED":
                     missing_reqs.append(req_code)
+                elif comp.completion_status == "IN_PROGRESS":
+                    in_progress_reqs.append(req_code)
                 elif comp.source_type == "USER_DECLARED" and not comp.confirmed:
                     unconfirmed_reqs.append(req_code)
 
             if missing_reqs:
                 unmet_fail_codes.append(code)
                 unmet_fail_msgs.append(
-                    f"{code} 缺少已核实先修课：{', '.join(missing_reqs)}（规则 {rule.rule_id}）"
+                    f"{code} 缺少已通过的已核实先修课：{', '.join(missing_reqs)}（规则 {rule.rule_id}）"
+                )
+            elif in_progress_reqs:
+                unknown_codes.append(code)
+                unknown_msgs.append(
+                    f"{code} 的先修课 {', '.join(in_progress_reqs)} 正在修读中（IN_PROGRESS），"
+                    "能否作为先修依据待核实"
                 )
             elif unconfirmed_reqs:
                 unknown_codes.append(code)

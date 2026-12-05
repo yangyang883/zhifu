@@ -219,21 +219,36 @@ def validate_plan_input(
             )
         )
 
-    # 6. 剔除已修课程（作为警告记录，不作为错误）
-    completed_codes = {comp.course_code for comp in request.completed_courses}
+    # 6. 仅剔除已通过（PASSED）的已修课程；FAILED 允许重修、IN_PROGRESS 正在修读均不剔除并给提示
+    completed_by_code = {comp.course_code: comp for comp in request.completed_courses}
     removed_completed: list[str] = []
+    retake_candidates: list[str] = []
+    in_progress_candidates: list[str] = []
     filtered_candidates: list[str] = []
     for code in deduped_candidates:
         if code not in catalog_by_code:
             continue
-        if code in completed_codes:
+        comp = completed_by_code.get(code)
+        if comp is not None and comp.completion_status == "PASSED":
             removed_completed.append(code)
         else:
             filtered_candidates.append(code)
+            if comp is not None and comp.completion_status == "FAILED":
+                retake_candidates.append(code)
+            elif comp is not None and comp.completion_status == "IN_PROGRESS":
+                in_progress_candidates.append(code)
 
     if removed_completed:
         warnings.append(
-            f"待选课程中包含已修课程，已从待选列表中剔除：{', '.join(removed_completed)}。"
+            f"待选课程中包含已通过课程，已从待选列表中剔除：{', '.join(removed_completed)}。"
+        )
+    if retake_candidates:
+        warnings.append(
+            f"以下课程历史修读为未通过（FAILED），允许重修并保留在待选列表：{', '.join(retake_candidates)}。"
+        )
+    if in_progress_candidates:
+        warnings.append(
+            f"以下课程当前正在修读（IN_PROGRESS），未从待选列表中剔除：{', '.join(in_progress_candidates)}。"
         )
 
     # 7. 若过滤后待选课程为空，返回明确结果与原因，不抛出未处理异常

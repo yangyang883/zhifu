@@ -212,3 +212,60 @@ def test_course_exists_pending_course_returns_unknown() -> None:
     exists_issue = _issue_by_code(issues, "COURSE_EXISTS")
     assert exists_issue.status == "UNKNOWN"
     assert "SIM-CS201" in exists_issue.message
+
+
+def test_completed_course_completion_status_passed_failed_in_progress() -> None:
+    """ISSUE-05：区分 PASSED/FAILED/IN_PROGRESS 对先修检查与已修剔除的不同影响，默认值为 PASSED。"""
+    from planning.validators import validate_plan_input
+
+    req, ctx = _load_plan_fixture("plan_2024_cs.json")
+
+    default_comp = CompletedCourse(course_code="SIM-CS101", source_type="VERIFIED", confirmed=True)
+    assert default_comp.completion_status == "PASSED"
+
+    req_failed = req.model_copy(
+        update={
+            "completed_courses": [
+                CompletedCourse(
+                    course_code="SIM-CS101",
+                    source_type="VERIFIED",
+                    confirmed=True,
+                    completion_status="FAILED",
+                )
+            ],
+            "candidate_courses": ["SIM-CS101", "SIM-CS201"],
+        }
+    )
+    val_failed = validate_plan_input(req_failed, ctx)
+    assert val_failed.is_valid is True
+    assert "SIM-CS101" in val_failed.filtered_candidates
+    assert any("SIM-CS101" in w and "重修" in w for w in val_failed.warnings)
+
+    issues_failed_prereq = check_hard_constraints(["SIM-CS201"], req_failed, ctx)
+    assert _issue_by_code(issues_failed_prereq, "PREREQUISITE_MET").status == "FAIL"
+    issues_failed_retake = check_hard_constraints(["SIM-CS101"], req_failed, ctx)
+    assert _issue_by_code(issues_failed_retake, "ALREADY_COMPLETED").status == "PASS"
+
+    req_prog = req.model_copy(
+        update={
+            "completed_courses": [
+                CompletedCourse(
+                    course_code="SIM-CS101",
+                    source_type="VERIFIED",
+                    confirmed=True,
+                    completion_status="IN_PROGRESS",
+                )
+            ],
+            "candidate_courses": ["SIM-CS101", "SIM-CS201"],
+        }
+    )
+    val_prog = validate_plan_input(req_prog, ctx)
+    assert val_prog.is_valid is True
+    assert "SIM-CS101" in val_prog.filtered_candidates
+    assert any("SIM-CS101" in w and "正在修读" in w for w in val_prog.warnings)
+
+    issues_prog = check_hard_constraints(["SIM-CS201"], req_prog, ctx)
+    prereq_prog = _issue_by_code(issues_prog, "PREREQUISITE_MET")
+    assert prereq_prog.status == "UNKNOWN"
+    assert "正在修读" in prereq_prog.message
+    assert "待核实" in prereq_prog.message

@@ -32,6 +32,9 @@ EvidenceLevel = Literal["COMPUTED", "SOURCE_BACKED", "USER_DECLARED", "UNKNOWN"]
 # 已修课程记录来源：USER_DECLARED 且未确认时在已修检查中判为 UNKNOWN
 CompletedSourceType = Literal["VERIFIED", "USER_DECLARED", "SIMULATED"]
 
+# 修读状态（ISSUE-05）：仅 PASSED 算满足先修并从待选剔除；FAILED 允许重修；IN_PROGRESS 先修待核实
+CompletionStatus = Literal["PASSED", "FAILED", "IN_PROGRESS"]
+
 
 class PlanningModel(BaseModel):
     """规划模块统一基类，禁止未声明的额外字段静默透传。"""
@@ -46,6 +49,8 @@ class CompletedCourse(PlanningModel):
     source_type: CompletedSourceType = "USER_DECLARED"
     # 当 source_type 为 USER_DECLARED 时，confirmed=False 表示未经系统/教务核实
     confirmed: bool = False
+    # 修读状态，默认 PASSED 以保持原有调用兼容；不新增成绩字段
+    completion_status: CompletionStatus = "PASSED"
     # 可选归属方案编号；若显式携带且与请求方案不一致，将触发跨方案拒绝
     curriculum_id: NonEmptyStr | None = None
 
@@ -333,6 +338,7 @@ __all__ = [
     "CheckStatus",
     "CompletedCourse",
     "CompletedSourceType",
+    "CompletionStatus",
     "Course",
     "CurriculumContext",
     "CurriculumKey",
