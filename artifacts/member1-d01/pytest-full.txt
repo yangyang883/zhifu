@@ -1,0 +1,27 @@
+......................................................F................. [ 69%]
+...............................                                          [100%]
+================================== FAILURES ===================================
+____________ test_generated_schemas_and_http_examples_match_models ____________
+
+    def test_generated_schemas_and_http_examples_match_models():
+        evidence = ROOT / "artifacts/d01-review"
+    
+        def load(path):
+            return json.loads(path.read_text(encoding="utf-8"))
+    
+        schema = domain_schema()
+        assert load(evidence / "contracts-schema.json") == schema
+>       assert load(evidence / "openapi.json") == app.openapi()
+E       AssertionError: assert {'openapi': '...ctor'}, ...}}} == {'openapi': '...ctor'}, ...}}}
+E         
+E         Omitting 2 identical items, use -vv to show
+E         Differing items:
+E         {'paths': {'/health': {'get': {'summary': 'Health', 'operationId': 'health_health_get', 'responses': {'200': {'descrip...ption': 'Successful Response', 'content': {...}}, '422': {'description': 'Unprocessable Entity', 'content': {...}}}}}}} != {'paths': {'/health': {'get': {'summary': 'Health', 'operationId': 'health_health_get', 'responses': {'200': {'descrip...tion': 'Successful Response', 'content': {...}}, '422': {'description': 'Unprocessable Content', 'content': {...}}}}}}}
+E         {'components': {'schemas': {'Chat...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests\test_d01_review.py:136: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_d01_review.py::test_generated_schemas_and_http_examples_match_models
+1 failed, 102 passed in 1.45s

@@ -1,0 +1,19 @@
+== 反例 1：白名单为空时给出课程代码（D2 未接真实方案）==
+   constraints[0].params.course_code -> 'ECON101'（当前方案白名单为空，任何课程代码都不可接受（D2 未接入真实培养方案））
+   已拦截: 跨专业课程代码禁令被违反：constraints[0].params.course_code -> 'ECON101'（当前方案白名单为空，任何课程代码都不可接受（D2 未接入真实培养方案））
+
+== 反例 2：代码不在当前方案白名单内（跨专业代码）==
+   constraints[1].params.course_code -> 'ECON101'（课程代码不在当前培养方案白名单内（跨专业/跨届代码））
+
+== 反例 3：标了 unresolved 却给了代码（未解析却给码 = 幻觉）==
+   course_references[0] -> 'DS101'（给出了课程代码但未标记 resolved（未解析却给码等同幻觉））
+
+== 正例：白名单内的代码放行 ==
+   通过（MATH101 属于当前方案）
+
+== 正例：5 条跨专业样例全部无代码 ==
+   cross-01-foreign-course-credit   course_codes=[None] foreign=[]
+   cross-02-cross-cohort-query      course_codes=[] foreign=[]
+   cross-03-course-not-in-plan      course_codes=[None] foreign=[]
+   cross-04-ambiguous-course        course_codes=[None] foreign=[]
+   cross-05-substitution            course_codes=[None, None] foreign=[]
