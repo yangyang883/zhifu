@@ -8,15 +8,29 @@ from pathlib import Path
 
 import pytest
 
+from backend.app.contracts.v3 import (
+    ChatTurnResponse,
+    CompletedCourseRecord,
+    PlanningResultPayload,
+)
+from backend.app.contracts.v3 import (
+    RuleIssue as V3RuleIssue,
+)
 from planning.adapter import (
     InvalidCompletedCourseError,
     OwnershipMismatchError,
     UnsupportedSourceMappingError,
+    build_v3_chat_turn_response,
+    build_v3_completed_course_record,
+    build_v3_planning_payload,
+    build_v3_rule_issue,
+    build_v3_scenario_planning_payload,
     convert_completed_course,
     convert_rule_issue,
     export_plan_result,
     export_scenario_result,
     map_completed_source,
+    planning_payload_to_plain_dict,
     restore_plan_result,
     restore_scenario_result,
     verify_result_ownership,
@@ -383,3 +397,265 @@ def test_rule_issue_conversion_handles_all_three_statuses_and_outer_curriculum()
     assert conv_unk["unknown_reason"] == unk_issue.message
     # 完整培养方案键严格取自外层上下文，不取内部 curriculum_id
     assert conv_unk["curriculum"] == outer_key.model_dump(mode="json")
+
+
+# =============================================================================
+# 第二阶段：对接 contracts-v3.0-rc3 公共契约测试
+# =============================================================================
+
+
+def test_v3_contract_docking_roundtrip_across_all_five_statuses_and_scenario() -> None:
+    """对 OK、INSUFFICIENT_CANDIDATES、UNSAT、UNKNOWN、INVALID 及情景模拟，构造契约结构并转回普通数据逐字段一致。"""
+    req, ctx = _load_fixture("plan_2024_cs.json")
+    shared_keys = (
+        "request_id",
+        "student_id",
+        "curriculum",
+        "is_simulated",
+        "candidates",
+        "status",
+        "truncated",
+        "enumerated_count",
+        "infeasibility_detail",
+        "errors",
+        "warnings",
+    )
+
+    # 1. OK
+    ok_res = solve(req, ctx)
+    assert ok_res.status == "OK"
+    ok_exported = export_plan_result(ok_res, req.student_id, req.curriculum)
+    ok_payload = build_v3_planning_payload(ok_exported, req.student_id, req.curriculum)
+    assert isinstance(ok_payload, PlanningResultPayload)
+    assert ok_payload.is_simulated is True
+    assert all(cand.is_simulated is True for cand in ok_payload.plan_candidates)
+    ok_plain = planning_payload_to_plain_dict(ok_payload)
+    for key in shared_keys:
+        assert ok_plain[key] == ok_exported[key]
+
+    # 2. INSUFFICIENT_CANDIDATES
+    insuff_req = req.model_copy(
+        update={
+            "request_id": "req-v3-insuff",
+            "candidate_courses": ["SIM-CS201"],
+            "hard_constraints": HardConstraints(min_credits=3.0, max_credits=4.0),
+        }
+    )
+    insuff_res = solve(insuff_req, ctx)
+    assert insuff_res.status == "INSUFFICIENT_CANDIDATES"
+    insuff_exported = export_plan_result(insuff_res, insuff_req.student_id, insuff_req.curriculum)
+    insuff_payload = build_v3_planning_payload(
+        insuff_exported, insuff_req.student_id, insuff_req.curriculum
+    )
+    assert insuff_payload.is_simulated is True
+    insuff_plain = planning_payload_to_plain_dict(insuff_payload)
+    for key in shared_keys:
+        assert insuff_plain[key] == insuff_exported[key]
+
+    # 3. UNSAT（含放宽建议）
+    unsat_req = req.model_copy(
+        update={
+            "request_id": "req-v3-unsat",
+            "candidate_courses": ["SIM-CS201", "SIM-CS203"],
+            "hard_constraints": HardConstraints(min_credits=7.0, credit_bounds_is_hard=True),
+        }
+    )
+    unsat_res = solve(unsat_req, ctx)
+    assert unsat_res.status == "UNSAT"
+    relaxations = suggest_relaxations(unsat_req, ctx)
+    assert len(relaxations) >= 1
+    unsat_exported = export_plan_result(
+        unsat_res, unsat_req.student_id, unsat_req.curriculum, relaxations=relaxations
+    )
+    unsat_payload = build_v3_planning_payload(
+        unsat_exported, unsat_req.student_id, unsat_req.curriculum
+    )
+    assert unsat_payload.is_simulated is True
+    assert unsat_payload.infeasibility is not None
+    assert unsat_payload.infeasibility.is_simulated is True
+    assert len(unsat_payload.relaxations) == len(relaxations)
+    unsat_plain = planning_payload_to_plain_dict(unsat_payload)
+    for key in (*shared_keys, "relaxations"):
+        assert unsat_plain[key] == unsat_exported[key]
+
+    # 4. UNKNOWN（目录待核实）
+    pending_ctx = ctx.model_copy(update={"catalog_evidence_state": "PENDING"})
+    unk_req = req.model_copy(
+        update={
+            "request_id": "req-v3-unknown",
+            "candidate_courses": ["SIM-CS301"],
+            "hard_constraints": HardConstraints(min_credits=10.0, credit_bounds_is_hard=True),
+        }
+    )
+    unk_res = solve(unk_req, pending_ctx)
+    assert unk_res.status == "UNKNOWN"
+    unk_exported = export_plan_result(unk_res, unk_req.student_id, unk_req.curriculum)
+    unk_payload = build_v3_planning_payload(unk_exported, unk_req.student_id, unk_req.curriculum)
+    assert unk_payload.is_simulated is True
+    unk_plain = planning_payload_to_plain_dict(unk_payload)
+    for key in shared_keys:
+        assert unk_plain[key] == unk_exported[key]
+
+    # 5. INVALID（输入无效：跨方案课程）
+    inv_req = req.model_copy(
+        update={"request_id": "req-v3-invalid", "candidate_courses": ["SIM-CS201", "SIM-FIN201"]}
+    )
+    inv_res = solve(inv_req, ctx)
+    assert inv_res.status == "INVALID"
+    inv_exported = export_plan_result(inv_res, inv_req.student_id, inv_req.curriculum)
+    inv_payload = build_v3_planning_payload(inv_exported, inv_req.student_id, inv_req.curriculum)
+    assert inv_payload.is_simulated is True
+    inv_plain = planning_payload_to_plain_dict(inv_payload)
+    for key in shared_keys:
+        assert inv_plain[key] == inv_exported[key]
+
+    # 6. ScenarioResult（情景模拟）
+    scenario = simulate_scenario(
+        req,
+        ctx,
+        ScenarioChange(change_type="REMOVE_CANDIDATE", course_code="SIM-CS202", note="模拟放弃 SIM-CS202"),
+    )
+    scen_exported = export_scenario_result(scenario, req.student_id, req.curriculum)
+    scen_payload = build_v3_scenario_planning_payload(
+        scen_exported, req.student_id, req.curriculum
+    )
+    assert scen_payload.is_simulated is True
+    assert scen_payload.scenario_diff is not None
+    scen_plain = planning_payload_to_plain_dict(scen_payload)
+    for key in shared_keys:
+        assert scen_plain[key] == scen_exported["simulated_result"][key]
+    assert scen_plain["scenario_diff"] == scen_exported["diff"]
+
+
+def test_v3_chat_turn_response_json_roundtrip_and_legacy_plans_preserved() -> None:
+    """将结构化规划结果装入 ChatTurnResponse 后，JSON 往返内容不变，且原有 plans 文本列表可正常填写。"""
+    req, ctx = _load_fixture("plan_2024_cs.json")
+    ok_res = solve(req, ctx)
+    exported = export_plan_result(ok_res, req.student_id, req.curriculum)
+    payload = build_v3_planning_payload(exported, req.student_id, req.curriculum)
+
+    legacy_plans = [
+        "方案 A：SIM-CS201 + SIM-CS202（7.0 学分，模拟数据）",
+        "方案 B：SIM-CS202 + SIM-CS203（6.0 学分，模拟数据）",
+    ]
+    response = build_v3_chat_turn_response(
+        payload,
+        message="已基于模拟培养方案生成 2 个候选选课方案。",
+        coverage="PENDING",
+        status="mock",
+        source="mock",
+        plans=legacy_plans,
+        session_id="sim-session-001",
+    )
+    assert isinstance(response, ChatTurnResponse)
+    assert response.plans == legacy_plans
+    assert response.planning is not None
+    assert response.planning.is_simulated is True
+
+    # JSON 序列化与反序列化往返完全一致
+    raw_json = response.model_dump_json()
+    restored = ChatTurnResponse.model_validate_json(raw_json)
+    assert restored == response
+    assert restored.plans == legacy_plans
+    assert restored.planning is not None
+    assert restored.planning.is_simulated is True
+
+
+def test_v3_planning_payload_rejects_ownership_mismatch_without_constructing() -> None:
+    """归属校验不通过时，build_v3_planning_payload 与 build_v3_scenario_planning_payload 均不构造契约结构。"""
+    req, ctx = _load_fixture("plan_2024_cs.json")
+    ok_res = solve(req, ctx)
+    exported = export_plan_result(ok_res, req.student_id, req.curriculum)
+
+    with pytest.raises(OwnershipMismatchError, match="学生标识"):
+        build_v3_planning_payload(exported, "stu-other", req.curriculum)
+
+    wrong_key = req.curriculum.model_copy(update={"curriculum_id": "sim-fin-2024"})
+    with pytest.raises(OwnershipMismatchError, match="curriculum_id"):
+        build_v3_planning_payload(exported, req.student_id, wrong_key)
+
+    scenario = simulate_scenario(
+        req,
+        ctx,
+        ScenarioChange(change_type="REMOVE_CANDIDATE", course_code="SIM-CS202"),
+    )
+    scen_exported = export_scenario_result(scenario, req.student_id, req.curriculum)
+    with pytest.raises(OwnershipMismatchError, match="major_code"):
+        build_v3_scenario_planning_payload(
+            scen_exported,
+            req.student_id,
+            req.curriculum.model_copy(update={"major_code": "SIM-FIN"}),
+        )
+
+
+def test_v3_rule_issue_and_completed_course_record_docking() -> None:
+    """验证 RuleIssue（verified_at 为 datetime）与 CompletedCourseRecord 对接，未规定来源仍报错。"""
+    outer_key = CurriculumKey(
+        cohort=2024,
+        major_code="SIM-CS",
+        program_track="standard",
+        curriculum_id="sim-cs-2024",
+        curriculum_version="sim-v1",
+    )
+    ts = datetime(2026, 12, 5, 10, 0, 0, tzinfo=UTC)
+    issue = RuleIssue(
+        rule_id="hard-course-exists",
+        code="COURSE_EXISTS",
+        status="PASS",
+        message="候选课程存在。",
+        course_codes=["SIM-CS201"],
+        evidence_level="SOURCE_BACKED",
+        source_ref="sim-doc:cs-2024#catalog",
+        curriculum_id="sim-cs-2024",
+    )
+    v3_issue = build_v3_rule_issue(convert_rule_issue(issue, outer_key, verified_at=ts))
+    assert isinstance(v3_issue, V3RuleIssue)
+    assert isinstance(v3_issue.verified_at, datetime)
+    assert v3_issue.verified_at == ts
+    assert v3_issue.code == "COURSE_EXISTS"
+    assert v3_issue.course_codes == ["SIM-CS201"]
+    assert v3_issue.evidence_level == "SOURCE_BACKED"
+    assert v3_issue.curriculum == outer_key
+
+    # CompletedCourseRecord 三种状态与已规定来源
+    rec_verified = build_v3_completed_course_record(
+        {
+            "course_code": "SIM-CS101",
+            "completion_status": "PASSED",
+            "source": "system",
+            "has_official_evidence": True,
+            "source_ref": "sim-registrar:2024-fall",
+        },
+        student_id="stu-sim-001",
+        curriculum=outer_key,
+    )
+    assert isinstance(rec_verified, CompletedCourseRecord)
+    assert rec_verified.completion_status == "PASSED"
+    assert rec_verified.source_type == "VERIFIED"
+    assert rec_verified.confirmed is True
+
+    rec_mock = build_v3_completed_course_record(
+        {
+            "course_code": "SIM-CS102",
+            "completion_status": "IN_PROGRESS",
+            "source": "mock",
+            "has_official_evidence": False,
+        },
+        student_id="stu-sim-001",
+        curriculum=outer_key,
+    )
+    assert rec_mock.completion_status == "IN_PROGRESS"
+    assert rec_mock.source_type == "SIMULATED"
+
+    # qwen 与无教务证据的 system 契约仍未规定，继续报错
+    with pytest.raises(UnsupportedSourceMappingError, match="组长确认"):
+        build_v3_completed_course_record(
+            {
+                "course_code": "SIM-CS103",
+                "completion_status": "FAILED",
+                "source": "qwen",
+                "has_official_evidence": False,
+            },
+            student_id="stu-sim-001",
+            curriculum=outer_key,
+        )

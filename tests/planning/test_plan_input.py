@@ -49,8 +49,18 @@ def test_reject_incomplete_or_mismatched_curriculum_key() -> None:
     assert mismatch_res.is_valid is False
     assert any(err.code == "CURRICULUM_MISMATCH" for err in mismatch_res.errors)
 
-    # 方案键包含纯空白 curriculum_id（绕过 main 分支 min_length=1 的空白输入）
-    blank_key = CurriculumKey(
+    # contracts-v3.0-rc3 的 Identifier 启用了 strip_whitespace=True，直接构造纯空白键应触发 ValidationError
+    with pytest.raises(ValidationError):
+        CurriculumKey(
+            cohort=2024,
+            major_code="SIM-CS",
+            program_track="standard",
+            curriculum_id="   ",
+            curriculum_version="sim-v1",
+        )
+
+    # 通过 model_construct 构造绕过 Pydantic 校验的纯空白键，validate_plan_input 仍应防御性拒绝
+    blank_key = CurriculumKey.model_construct(
         cohort=2024,
         major_code="SIM-CS",
         program_track="standard",
