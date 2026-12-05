@@ -1,0 +1,73 @@
+import sqlite3
+from pathlib import Path
+
+from .connection import PersistenceError
+from .transactions import transaction
+
+ROOT = Path(__file__).resolve().parents[3]
+BASELINE = ROOT / "db/migrations/001_d01_baseline.sql"
+DEMO = ROOT / "db/demo_migrations/002_demo_persistence.sql"
+
+
+def _execute_script(connection, script):
+    # executescript can implicitly commit. Execute complete statements in our transaction.
+    start = 0
+    for index, char in enumerate(script):
+        if char == ";" and sqlite3.complete_statement(script[start:index + 1]):
+            statement = script[start:index + 1]
+            if statement.lstrip().split()[0].upper().rstrip(";") in {
+                "BEGIN", "COMMIT", "END", "ROLLBACK", "SAVEPOINT", "RELEASE",
+            }:
+                raise PersistenceError("Migration must not control the transaction")
+            connection.execute(statement)
+            start = index + 1
+    if script[start:].strip():
+        raise PersistenceError("Incomplete migration SQL")
+
+
+def apply_migration(connection, version, name, script):
+    with transaction(connection, immediate=True):
+        # Guard transaction control even if it follows a SQL comment.
+        forbidden = {sqlite3.SQLITE_TRANSACTION, sqlite3.SQLITE_SAVEPOINT,
+                     sqlite3.SQLITE_ATTACH, sqlite3.SQLITE_DETACH, sqlite3.SQLITE_PRAGMA}
+
+        def authorize(action, *args):
+            return sqlite3.SQLITE_DENY if action in forbidden else sqlite3.SQLITE_OK
+
+        connection.execute("""CREATE TABLE IF NOT EXISTS schema_migrations (
+            version INTEGER PRIMARY KEY, name TEXT NOT NULL,
+            applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+        existing = connection.execute(
+            "SELECT name FROM schema_migrations WHERE version = ?", (version,),
+        ).fetchone()
+        if existing:
+            if existing[0] != name:
+                raise PersistenceError("Migration number already has a different name")
+            return False
+        connection.set_authorizer(authorize)
+        try:
+            _execute_script(connection, script)
+        finally:
+            connection.set_authorizer(None)
+        connection.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, name) VALUES (?, ?)",
+            (version, name),
+        )
+        row = connection.execute(
+            "SELECT name FROM schema_migrations WHERE version = ?", (version,),
+        ).fetchone()
+        if row is None or row[0] != name:
+            raise PersistenceError("Unexpected migration ledger entry")
+        return True
+
+
+def migrate(connection, *, demo=False):
+    legacy = BASELINE.read_text(encoding="utf-8").strip()
+    if not legacy.startswith("BEGIN;") or not legacy.endswith("COMMIT;"):
+        raise PersistenceError("Unexpected D01 migration transaction wrapper")
+    applied = []
+    if apply_migration(connection, 1, "d01_baseline", legacy[len("BEGIN;"):-len("COMMIT;")]):
+        applied.append(1)
+    if demo and apply_migration(connection, 2, "demo_persistence", DEMO.read_text(encoding="utf-8")):
+        applied.append(2)
+    return applied

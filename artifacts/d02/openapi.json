@@ -1,0 +1,870 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PathPilot",
+    "version": "3.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/curricula": {
+      "get": {
+        "summary": "List Curricula",
+        "operationId": "list_curricula_curricula_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CurriculumKey"
+                  },
+                  "type": "array",
+                  "title": "Response List Curricula Curricula Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chat/turn": {
+      "post": {
+        "summary": "Chat Turn",
+        "operationId": "chat_turn_chat_turn_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatTurnRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatTurnResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatTurnResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ChatTurnRequest": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Message"
+          },
+          "curriculum": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CurriculumKey"
+              },
+              {
+                "$ref": "#/components/schemas/CurriculumSelector"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Curriculum"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "ChatTurnRequest"
+      },
+      "ChatTurnResponse": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Request Id"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "student_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "clarify",
+              "error"
+            ],
+            "title": "Status"
+          },
+          "curriculum": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CurriculumKey"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coverage": {
+            "type": "string",
+            "const": "PENDING",
+            "title": "Coverage"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "plans": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Plans"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/RuleIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "intent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IntentResult-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state_delta": {
+            "items": {
+              "$ref": "#/components/schemas/StateDelta"
+            },
+            "type": "array",
+            "title": "State Delta"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudentProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "memory_candidates": {
+            "items": {
+              "$ref": "#/components/schemas/Memory"
+            },
+            "type": "array",
+            "title": "Memory Candidates"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanVersion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "clarification": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clarification"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "type": "string",
+            "const": "mock",
+            "title": "Source",
+            "default": "mock"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id",
+          "status",
+          "curriculum",
+          "coverage",
+          "message"
+        ],
+        "title": "ChatTurnResponse"
+      },
+      "CurriculumKey": {
+        "properties": {
+          "cohort": {
+            "type": "integer",
+            "enum": [
+              2024,
+              2025
+            ],
+            "title": "Cohort"
+          },
+          "major_code": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Major Code"
+          },
+          "program_track": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Program Track"
+          },
+          "curriculum_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Curriculum Id"
+          },
+          "curriculum_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Curriculum Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cohort",
+          "major_code",
+          "program_track",
+          "curriculum_id",
+          "curriculum_version"
+        ],
+        "title": "CurriculumKey"
+      },
+      "CurriculumSelector": {
+        "properties": {
+          "cohort": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "enum": [
+                  2024,
+                  2025
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort"
+          },
+          "major_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Major Code"
+          },
+          "program_track": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program Track"
+          },
+          "curriculum_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Curriculum Id"
+          },
+          "curriculum_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Curriculum Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CurriculumSelector"
+      },
+      "ErrorDetail": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "INVALID_REQUEST",
+              "CURRICULUM_REQUIRED",
+              "CURRICULUM_AMBIGUOUS",
+              "CURRICULUM_NOT_FOUND",
+              "CURRICULUM_MISMATCH",
+              "PROGRAM_TRACK_REQUIRED"
+            ],
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorDetail"
+      },
+      "IntentResult-Input": {
+        "properties": {
+          "intent_type": {
+            "type": "string",
+            "enum": [
+              "PROFILE_SETUP",
+              "COURSE_QUERY",
+              "CREDIT_AUDIT",
+              "PLAN_CREATE",
+              "PLAN_UPDATE",
+              "PREFERENCE_UPDATE",
+              "SCENARIO_SIMULATION",
+              "CLARIFY"
+            ],
+            "title": "Intent Type"
+          },
+          "entities": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Entities"
+          },
+          "constraints": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Constraints"
+          },
+          "state_delta": {
+            "items": {
+              "$ref": "#/components/schemas/StateDelta"
+            },
+            "type": "array",
+            "title": "State Delta"
+          },
+          "needs_clarification": {
+            "type": "boolean",
+            "title": "Needs Clarification",
+            "default": false
+          },
+          "clarification_question": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clarification Question"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "qwen"
+            ],
+            "title": "Source"
+          },
+          "prompt_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Prompt Version"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "intent_type",
+          "source",
+          "prompt_version"
+        ],
+        "title": "IntentResult"
+      },
+      "IntentResult-Output": {
+        "properties": {
+          "intent_type": {
+            "type": "string",
+            "enum": [
+              "PROFILE_SETUP",
+              "COURSE_QUERY",
+              "CREDIT_AUDIT",
+              "PLAN_CREATE",
+              "PLAN_UPDATE",
+              "PREFERENCE_UPDATE",
+              "SCENARIO_SIMULATION",
+              "CLARIFY"
+            ],
+            "title": "Intent Type"
+          },
+          "entities": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Entities"
+          },
+          "constraints": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Constraints"
+          },
+          "state_delta": {
+            "items": {
+              "$ref": "#/components/schemas/StateDelta"
+            },
+            "type": "array",
+            "title": "State Delta"
+          },
+          "needs_clarification": {
+            "type": "boolean",
+            "title": "Needs Clarification",
+            "default": false
+          },
+          "clarification_question": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clarification Question"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "qwen"
+            ],
+            "title": "Source"
+          },
+          "prompt_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Prompt Version"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "intent_type",
+          "source",
+          "prompt_version"
+        ],
+        "title": "IntentResult"
+      },
+      "JsonValue": {},
+      "Memory": {
+        "properties": {
+          "memory_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Memory Id"
+          },
+          "student_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Student Id"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "long_term",
+              "current_plan",
+              "fact",
+              "simulation"
+            ],
+            "title": "Category"
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Content"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "confirmed",
+              "deleted"
+            ],
+            "title": "Status",
+            "default": "pending"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "qwen",
+              "user",
+              "system"
+            ],
+            "title": "Source"
+          },
+          "curriculum": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CurriculumKey"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "memory_id",
+          "student_id",
+          "category",
+          "content",
+          "source",
+          "created_at"
+        ],
+        "title": "Memory"
+      },
+      "PlanVersion": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Plan Id"
+          },
+          "student_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Student Id"
+          },
+          "curriculum": {
+            "$ref": "#/components/schemas/CurriculumKey"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "confirmed",
+              "superseded",
+              "simulation"
+            ],
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "plan_id",
+          "student_id",
+          "curriculum",
+          "version",
+          "status",
+          "created_at"
+        ],
+        "title": "PlanVersion"
+      },
+      "RuleIssue": {
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "title": "Rule Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PASS",
+              "FAIL",
+              "UNKNOWN"
+            ],
+            "title": "Status"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rule_id",
+          "status",
+          "message"
+        ],
+        "title": "RuleIssue"
+      },
+      "StateDelta": {
+        "properties": {
+          "operation": {
+            "type": "string",
+            "enum": [
+              "ADD",
+              "REMOVE",
+              "UPDATE",
+              "CLARIFY"
+            ],
+            "title": "Operation"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(constraints|preferences)\\.[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expected_version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation"
+        ],
+        "title": "StateDelta"
+      },
+      "StudentProfile": {
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Student Id"
+          },
+          "cohort": {
+            "type": "integer",
+            "enum": [
+              2024,
+              2025
+            ],
+            "title": "Cohort"
+          },
+          "major_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Major Code"
+          },
+          "program_track": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program Track"
+          },
+          "curriculum": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CurriculumKey"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "student_id",
+          "cohort"
+        ],
+        "title": "StudentProfile"
+      }
+    }
+  }
+}

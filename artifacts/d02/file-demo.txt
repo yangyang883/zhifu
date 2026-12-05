@@ -1,0 +1,4 @@
+Migrations applied: [1, 2]
+Demo inserted: True
+Migrations applied: []
+Demo inserted: False
