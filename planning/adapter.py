@@ -1,4 +1,4 @@
-"""智辅（PathPilot）规划模块适配层（第一阶段，不依赖未发布的新版公共契约）。
+"""智辅（PathPilot）规划模块适配层（第一阶段无损导出 + 第二阶段 contracts-v3.0-rc3 对接）。
 
 职责：
 1. 归属校验（verify_result_ownership）：导出前校验学生标识与五字段培养方案键与可信外层上下文完全一致；
@@ -8,15 +8,34 @@
    - map_completed_source：来源与教务核验证据到 CompletedSourceType 的严格映射（未规定组合直接报错）；
    - convert_completed_course：已修课程记录转换（严格要求显式提供 completion_status，不补默认值）；
    - convert_rule_issue：将规划模块 RuleIssue 转为公共契约风格字典（保留 code/course_codes/evidence_level，
-     附带可信外层完整 CurriculumKey、verified_at 与 unknown_reason）。
+     附带可信外层完整 CurriculumKey、verified_at 与 unknown_reason）；
+4. 第二阶段新版契约对接（contracts-v3.0-rc3）：
+   - build_v3_rule_issue / build_v3_completed_course_record / build_v3_planning_payload /
+     build_v3_scenario_planning_payload / planning_payload_to_plain_dict / build_v3_chat_turn_response：
+     在通过归属校验后，将第一阶段导出的普通字典和列表装入 backend.app.contracts.v3 契约模型。
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
+from backend.app.contracts.v3 import (
+    ChatTurnResponse,
+    CompletedCourseRecord,
+    CoverageStatus,
+    InfeasibilityPayload,
+    PlanCandidatePayload,
+    PlanningResultPayload,
+    PlanVersion,
+    RelaxationSuggestionPayload,
+    ScenarioDiffPayload,
+    SoftScoreSummary,
+)
+from backend.app.contracts.v3 import (
+    RuleIssue as V3RuleIssue,
+)
 from planning.contracts import (
     CompletedCourse,
     CompletedSourceType,
@@ -338,3 +357,230 @@ def restore_scenario_result(exported: Mapping[str, Any]) -> ScenarioResult:
     payload["baseline_result"] = restore_plan_result(payload["baseline_result"]).model_dump()
     payload["simulated_result"] = restore_plan_result(payload["simulated_result"]).model_dump()
     return ScenarioResult.model_validate(payload)
+
+
+# =============================================================================
+# 第二阶段：对接已发布的新版公共契约（contracts-v3.0-rc3）
+# =============================================================================
+
+
+def _verify_exported_ownership(
+    exported: Mapping[str, Any],
+    expected_student_id: str,
+    expected_curriculum: CurriculumKey,
+) -> None:
+    """对第一阶段导出的普通字典执行归属校验（与 verify_result_ownership 规则一致）。"""
+    if not isinstance(expected_student_id, str) or not expected_student_id.strip():
+        raise OwnershipMismatchError("外层上下文缺少当前学生标识（student_id），已拒绝构造契约结构。")
+    valid_expected_key = _validate_curriculum_key_complete(expected_curriculum, "外层上下文")
+
+    actual_student_id = exported.get("student_id")
+    if not isinstance(actual_student_id, str) or not actual_student_id.strip():
+        raise OwnershipMismatchError("导出数据缺少学生标识（student_id），已拒绝构造契约结构。")
+    if actual_student_id != expected_student_id:
+        raise OwnershipMismatchError(
+            f"导出数据学生标识（{actual_student_id}）与外层上下文学生标识（{expected_student_id}）不一致，已拒绝构造契约结构。"
+        )
+
+    raw_curr = exported.get("curriculum")
+    if not isinstance(raw_curr, Mapping):
+        raise OwnershipMismatchError("导出数据缺少完整的培养方案键，已拒绝构造契约结构。")
+
+    mismatched_fields: list[str] = []
+    for field_name in CURRICULUM_KEY_FIELDS:
+        actual_val = raw_curr.get(field_name)
+        if actual_val is None or (isinstance(actual_val, str) and not actual_val.strip()):
+            raise OwnershipMismatchError(
+                f"导出数据的培养方案键缺少字段 {field_name}，已拒绝构造契约结构。"
+            )
+        expected_val = getattr(valid_expected_key, field_name)
+        if actual_val != expected_val:
+            mismatched_fields.append(f"{field_name}（结果={actual_val!r}，外层={expected_val!r}）")
+
+    if mismatched_fields:
+        raise OwnershipMismatchError(
+            f"导出数据与外层上下文的培养方案键不一致：{'；'.join(mismatched_fields)}，已拒绝构造契约结构。"
+        )
+
+
+def build_v3_rule_issue(issue_dict: Mapping[str, Any]) -> V3RuleIssue:
+    """将第一阶段 convert_rule_issue 导出的普通字典装入新版契约 RuleIssue。"""
+    return V3RuleIssue.model_validate(dict(issue_dict))
+
+
+def build_v3_completed_course_record(
+    record: Mapping[str, Any],
+    student_id: str,
+    curriculum: CurriculumKey,
+) -> CompletedCourseRecord:
+    """先经第一阶段 convert_completed_course 严格校验，再装入新版契约 CompletedCourseRecord。"""
+    if not isinstance(student_id, str) or not student_id.strip():
+        raise OwnershipMismatchError("外层上下文缺少当前学生标识（student_id），已拒绝构造修读记录。")
+    valid_key = _validate_curriculum_key_complete(curriculum, "外层上下文")
+    converted = convert_completed_course(record)
+    source_ref = record.get("source_ref")
+    normalized_ref = source_ref.strip() if isinstance(source_ref, str) and source_ref.strip() else None
+    return CompletedCourseRecord(
+        student_id=student_id,
+        curriculum=valid_key,
+        course_code=converted.course_code,
+        completion_status=converted.completion_status,
+        source_type=converted.source_type,
+        confirmed=converted.confirmed,
+        source_ref=normalized_ref,
+    )
+
+
+def build_v3_planning_payload(
+    exported: Mapping[str, Any],
+    expected_student_id: str,
+    expected_curriculum: CurriculumKey,
+    *,
+    plan_version: PlanVersion | None = None,
+    scenario_diff: Mapping[str, Any] | None = None,
+) -> PlanningResultPayload:
+    """将第一阶段 export_plan_result 导出的普通字典装入新版契约 PlanningResultPayload。
+
+    构造之前必须先通过归属校验；校验不通过时抛出 OwnershipMismatchError，不构造任何契约结构。
+    """
+    _verify_exported_ownership(exported, expected_student_id, expected_curriculum)
+
+    v3_candidates: list[PlanCandidatePayload] = []
+    for cand in exported.get("candidates", []):
+        soft_detail = cand.get("soft_score_detail")
+        v3_candidates.append(
+            PlanCandidatePayload(
+                candidate_id=cand["candidate_id"],
+                course_codes=list(cand["course_codes"]),
+                total_credits=cand["total_credits"],
+                valid=cand["valid"],
+                has_unknown=cand["has_unknown"],
+                unknown_count=cand["unknown_count"],
+                hard_issues=[build_v3_rule_issue(item) for item in cand.get("hard_issues", [])],
+                soft_score=dict(cand["soft_score"]) if cand.get("soft_score") is not None else None,
+                soft_score_detail=(
+                    SoftScoreSummary.model_validate(soft_detail)
+                    if soft_detail is not None
+                    else None
+                ),
+                selected_offerings=dict(cand.get("selected_offerings", {})),
+                diff_summary=cand.get("diff_summary"),
+                unmet_preferences=list(cand.get("unmet_preferences", [])),
+                evidence_refs=list(cand.get("evidence_refs", [])),
+                label=cand["label"],
+                is_simulated=cand["is_simulated"],
+            )
+        )
+
+    raw_infeasibility = exported.get("infeasibility_detail")
+    v3_infeasibility = (
+        InfeasibilityPayload.model_validate(raw_infeasibility)
+        if raw_infeasibility is not None
+        else None
+    )
+
+    v3_relaxations = [
+        RelaxationSuggestionPayload.model_validate(item)
+        for item in exported.get("relaxations", [])
+    ]
+
+    v3_scenario_diff = (
+        ScenarioDiffPayload.model_validate(scenario_diff)
+        if scenario_diff is not None
+        else None
+    )
+
+    v3_errors = [build_v3_rule_issue(item) for item in exported.get("errors", [])]
+
+    return PlanningResultPayload(
+        request_id=exported["request_id"],
+        student_id=expected_student_id,
+        curriculum=expected_curriculum,
+        plan_version=plan_version,
+        is_simulated=exported["is_simulated"],
+        plan_candidates=v3_candidates,
+        planning_status=exported["status"],
+        truncated=exported["truncated"],
+        enumerated_count=exported["enumerated_count"],
+        infeasibility=v3_infeasibility,
+        relaxations=v3_relaxations,
+        scenario_diff=v3_scenario_diff,
+        errors=v3_errors,
+        warnings=list(exported.get("warnings", [])),
+    )
+
+
+def build_v3_scenario_planning_payload(
+    exported_scenario: Mapping[str, Any],
+    expected_student_id: str,
+    expected_curriculum: CurriculumKey,
+    *,
+    plan_version: PlanVersion | None = None,
+) -> PlanningResultPayload:
+    """将第一阶段 export_scenario_result 导出的普通字典装入新版契约 PlanningResultPayload。
+
+    同时校验基准结果（baseline_result）与模拟结果（simulated_result）的归属，任一不通过即拒绝构造。
+    """
+    baseline = exported_scenario.get("baseline_result")
+    simulated = exported_scenario.get("simulated_result")
+    if not isinstance(baseline, Mapping) or not isinstance(simulated, Mapping):
+        raise OwnershipMismatchError("情景模拟导出数据缺少 baseline_result 或 simulated_result，已拒绝构造。")
+    _verify_exported_ownership(baseline, expected_student_id, expected_curriculum)
+    return build_v3_planning_payload(
+        simulated,
+        expected_student_id=expected_student_id,
+        expected_curriculum=expected_curriculum,
+        plan_version=plan_version,
+        scenario_diff=exported_scenario.get("diff"),
+    )
+
+
+def planning_payload_to_plain_dict(payload: PlanningResultPayload) -> dict[str, Any]:
+    """将新版契约 PlanningResultPayload 转回与第一阶段导出结构同名的普通字典。"""
+    dumped = payload.model_dump(mode="json")
+    plain: dict[str, Any] = {
+        "request_id": dumped["request_id"],
+        "student_id": dumped["student_id"],
+        "curriculum": dumped["curriculum"],
+        "is_simulated": dumped["is_simulated"],
+        "candidates": dumped["plan_candidates"],
+        "status": dumped["planning_status"],
+        "truncated": dumped["truncated"],
+        "enumerated_count": dumped["enumerated_count"],
+        "infeasibility_detail": dumped["infeasibility"],
+        "errors": dumped["errors"],
+        "warnings": dumped["warnings"],
+    }
+    if dumped["relaxations"]:
+        plain["relaxations"] = dumped["relaxations"]
+    if dumped["scenario_diff"] is not None:
+        plain["scenario_diff"] = dumped["scenario_diff"]
+    return plain
+
+
+def build_v3_chat_turn_response(
+    payload: PlanningResultPayload,
+    *,
+    message: str,
+    coverage: CoverageStatus = "PENDING",
+    status: Literal["mock", "ok"] = "mock",
+    source: Literal["mock", "qwen", "system"] = "mock",
+    plans: list[str] | None = None,
+    session_id: str | None = None,
+    issues: list[V3RuleIssue] | None = None,
+) -> ChatTurnResponse:
+    """将 PlanningResultPayload 装入新版契约 ChatTurnResponse，同时保留原有 plans 文本列表字段。"""
+    return ChatTurnResponse(
+        request_id=payload.request_id,
+        session_id=session_id,
+        student_id=payload.student_id,
+        status=status,
+        curriculum=payload.curriculum,
+        coverage=coverage,
+        message=message,
+        plans=list(plans) if plans is not None else [],
+        issues=list(issues) if issues is not None else [],
+        plan=payload.plan_version,
+        source=source,
+        planning=payload,
+    )
