@@ -39,6 +39,9 @@
 **组员1 反馈（2026-12-04，审核 SHA `f36376e`）：CHANGE_REQUIRED。**
 `ChatContext`、`IntentResult`、`StateDelta` 三个模型共 10 项异议，C1–C7 阻断本人 D2 起开发。要点：意图枚举缺 `CONFIRM_MEMORY`/`DELETE_MEMORY`/`CONFIRM_PLAN`/`ROLLBACK_PLAN`/`SWITCH_CURRICULUM`；`entities` 只收字符串、`constraints` 无结构；`IntentResult` 缺 `request_id`/`model`/`confidence`/`status`；`ChatContext` 无多轮上下文与待澄清字段；`StateDelta` 路径不含 `identity`/`goal`/`memory`，操作无 `CONFIRM`/`DELETE`；`coverage`/`source`/`status` 锁死在 mock 态，D7 真实 Qwen 无法标注。测试：本机 `pytest` 54 passed / 1 failed（OpenAPI 快照跨环境不一致，见 C10）。可 ACK 部分（方案键、澄清错误码、变更禁令、记忆待确认）已确认。详见 [AI 契约确认记录](../handoff/d01/member1-ai-contract.md#确认记录结论change_required) 与 [探测证据](../../artifacts/member1-d01/contract-probe.txt)。
 
+**组员1 复核（2026-12-05，审核 SHA `b77858b`）：结论仍为 CHANGE_REQUIRED，已提交决策单。**
+`b77858b` 新增 `CoverageStatus` 与 `CreditAuditResult`，但 C1–C6、C9、C10 未变，C7 因响应层未接入而仍阻断 D7/D10，C8 仅部分缓解；新增 C11（同一 `coverage` 语义存在审计层三值与响应层单值两个取值域）。已按「方案 A／B + 推荐项 + 后果」整理 C1–C11 决策单，C1/C2/C3/C6/C7/C5 需今日表态。测试：本机 `pytest` 61 passed / 1 failed（同一 C10 根因）。另请组员3 对「最终契约版本」给出冻结 commit SHA 或 tag，本人按该 SHA 做兼容性验证；在此之前 `feature/member1-d01-ai` 不声称兼容最终契约。详见 [member1-ai-contract.md 的「决策单（C1–C11）」节](../handoff/d01/member1-ai-contract.md) 与 [b77858b 探测证据](../../artifacts/member1-d01/contract-probe-b77858b.txt)。
+
 ## 组员2
 
 | 交接项 | 字段和类型 | 生产者 → 消费者 | Schema 和状态 |

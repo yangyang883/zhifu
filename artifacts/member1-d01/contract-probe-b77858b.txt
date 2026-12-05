@@ -1,0 +1,67 @@
+== 复核环境 ==
+contracts HEAD: b77858b | python 3.13.14 | fastapi 0.165.0 | pydantic 2.14.4
+
+== C1 意图枚举 ==
+当前取值: ('PROFILE_SETUP', 'COURSE_QUERY', 'CREDIT_AUDIT', 'PLAN_CREATE', 'PLAN_UPDATE', 'PREFERENCE_UPDATE', 'SCENARIO_SIMULATION', 'CLARIFY')
+[REJECTED] intent_type=CONFIRM_PLAN :: Input should be 'PROFILE_SETUP', 'COURSE_QUERY', 'CREDIT_AUDIT', 'PLAN_CREATE', 'PLAN_UPDATE', 'PREFERENCE_UPDATE', 'SCENARIO_SIMULATION' or 'CLARIFY' @ intent_type
+[REJECTED] intent_type=ROLLBACK_PLAN :: Input should be 'PROFILE_SETUP', 'COURSE_QUERY', 'CREDIT_AUDIT', 'PLAN_CREATE', 'PLAN_UPDATE', 'PREFERENCE_UPDATE', 'SCENARIO_SIMULATION' or 'CLARIFY' @ intent_type
+[REJECTED] intent_type=CONFIRM_MEMORY :: Input should be 'PROFILE_SETUP', 'COURSE_QUERY', 'CREDIT_AUDIT', 'PLAN_CREATE', 'PLAN_UPDATE', 'PREFERENCE_UPDATE', 'SCENARIO_SIMULATION' or 'CLARIFY' @ intent_type
+[REJECTED] intent_type=DELETE_MEMORY :: Input should be 'PROFILE_SETUP', 'COURSE_QUERY', 'CREDIT_AUDIT', 'PLAN_CREATE', 'PLAN_UPDATE', 'PREFERENCE_UPDATE', 'SCENARIO_SIMULATION' or 'CLARIFY' @ intent_type
+[REJECTED] intent_type=SWITCH_CURRICULUM :: Input should be 'PROFILE_SETUP', 'COURSE_QUERY', 'CREDIT_AUDIT', 'PLAN_CREATE', 'PLAN_UPDATE', 'PREFERENCE_UPDATE', 'SCENARIO_SIMULATION' or 'CLARIFY' @ intent_type
+
+== C2 entities 容器类型 ==
+声明类型: dict[str, str]
+[REJECTED] entities 数值 target_credits=16 :: Input should be a valid string @ entities.target_credits
+[REJECTED] entities 数组 course_codes :: Input should be a valid string @ entities.course_codes
+[REJECTED] entities 布尔 avoid_early :: Input should be a valid string @ entities.avoid_early
+
+== C3 constraints 容器类型 ==
+声明类型: list[str]
+[REJECTED] constraints 结构化对象 :: Input should be a valid string @ constraints.0
+
+== C4 溯源字段 ==
+[REJECTED] IntentResult.request_id :: Extra inputs are not permitted @ request_id
+[REJECTED] IntentResult.model :: Extra inputs are not permitted @ model
+[REJECTED] IntentResult.confidence :: Extra inputs are not permitted @ confidence
+[REJECTED] IntentResult.status :: Extra inputs are not permitted @ status
+
+== C5 ChatContext 多轮输入 ==
+字段: ['request_id', 'session_id', 'profile', 'curriculum']
+[REJECTED] ChatContext.recent_turns :: Extra inputs are not permitted @ recent_turns
+[REJECTED] ChatContext.pending_clarification :: Extra inputs are not permitted @ pending_clarification
+[REJECTED] ChatContext.turn_index :: Extra inputs are not permitted @ turn_index
+
+== C6 StateDelta 路径与操作 ==
+StateTarget 正则: ^(constraints|preferences)\.[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$
+operations: ('ADD', 'REMOVE', 'UPDATE', 'CLARIFY')
+[REJECTED] target=identity.cohort :: String should match pattern '^(constraints|preferences)\.[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$' @ target
+[REJECTED] target=goal.target_credits :: String should match pattern '^(constraints|preferences)\.[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$' @ target
+[REJECTED] target=memory.m-1 :: String should match pattern '^(constraints|preferences)\.[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$' @ target
+[ACCEPTED] target=constraints.avoid_early
+[ACCEPTED] target=preferences.avoid_early
+[REJECTED] operation=CONFIRM :: Input should be 'ADD', 'REMOVE', 'UPDATE' or 'CLARIFY' @ operation
+[REJECTED] operation=DELETE :: Input should be 'ADD', 'REMOVE', 'UPDATE' or 'CLARIFY' @ operation
+
+== C7 响应层三枚举 ==
+ChatTurnResponse.coverage: typing.Literal['PENDING']
+ChatTurnResponse.source  : typing.Literal['mock']
+ChatTurnResponse.status  : typing.Literal['mock', 'clarify', 'error']
+顶层 prompt_version 存在: False
+[REJECTED] coverage=VERIFIED :: Input should be 'PENDING' @ coverage
+[REJECTED] source=qwen :: Input should be 'mock' @ source
+[REJECTED] status=ok :: Input should be 'mock', 'clarify' or 'error' @ status
+
+== C8 RuleIssue 证据字段 ==
+字段: ['rule_id', 'status', 'message']
+[REJECTED] RuleIssue.source_ref :: Extra inputs are not permitted @ source_ref
+[REJECTED] RuleIssue.verified_at :: Extra inputs are not permitted @ verified_at
+[REJECTED] RuleIssue.unknown_reason :: Extra inputs are not permitted @ unknown_reason
+
+== C11 同一语义双枚举（静态） ==
+CoverageStatus(审计层) = ('VERIFIED', 'PARTIAL', 'PENDING')
+ChatTurnResponse.coverage(响应层) = ('PENDING',)
+CreditAuditResult.coverage = typing.Literal['VERIFIED', 'PARTIAL', 'PENDING']
+[REJECTED] 审计 VERIFIED 能否进入响应 coverage :: Input should be 'PENDING' @ coverage
+
+== C9 错误码字典 ==
+ErrorCode 取值数: 6 ('INVALID_REQUEST', 'CURRICULUM_REQUIRED', 'CURRICULUM_AMBIGUOUS', 'CURRICULUM_NOT_FOUND', 'CURRICULUM_MISMATCH', 'PROGRAM_TRACK_REQUIRED')
