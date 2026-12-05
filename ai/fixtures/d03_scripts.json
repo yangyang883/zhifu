@@ -1,0 +1,329 @@
+{
+  "_comment": "D3 多轮脚本：4 组 × 6 轮，覆盖指代、否定纠正、撤销、长期记忆确认删除、跨专业课程无代码。每轮显式给出上下文（真实运行时由 Orchestrator 供数），便于逐轮核对意图与状态是否一致。",
+  "_context_note": "current_plan_version / previous_plan_version 属 C13 待补字段，v3 ChatContext 暂无。",
+  "scripts": [
+    {
+      "script_id": "fin-2024-six-turns",
+      "title": "2024 级金融学：建方案 → 早八 → 长期偏好 → 纠正星期 → 撤销 → 查学分",
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "DEMO-FIN",
+        "program_track": "none",
+        "curriculum_id": "fin-2024",
+        "curriculum_version": "mock-v1"
+      },
+      "turns": [
+        {
+          "turn_index": 0,
+          "user": "帮我排一份2024级金融学下学期的课",
+          "context": {"state_version": 0},
+          "expect": {"operation": "CREATE_PLAN", "status": "ok"}
+        },
+        {
+          "turn_index": 1,
+          "user": "别给我排早八",
+          "context": {"state_version": 1, "current_plan_version": 1},
+          "expect": {
+            "operation": "ADD_CONSTRAINT",
+            "status": "ok",
+            "constraints": [{"key": "avoid_early_class", "action": "add", "scope": "current_plan"}]
+          }
+        },
+        {
+          "turn_index": 2,
+          "user": "以后都想避开早八",
+          "context": {
+            "state_version": 2,
+            "current_plan_version": 1,
+            "effective_state": [
+              {"key": "avoid_early_class", "action": "add", "scope": "current_plan"}
+            ]
+          },
+          "expect": {
+            "operation": "ADD_CONSTRAINT",
+            "status": "ok",
+            "constraints": [{"key": "avoid_early_class", "action": "add", "scope": "long_term"}]
+          }
+        },
+        {
+          "turn_index": 3,
+          "user": "不是周五，是周一",
+          "context": {
+            "state_version": 3,
+            "current_plan_version": 1,
+            "effective_state": [
+              {"key": "avoid_early_class", "action": "add", "scope": "long_term"}
+            ]
+          },
+          "expect": {
+            "operation": "ADD_CONSTRAINT",
+            "status": "ok",
+            "constraints": [
+              {"key": "avoid_early_class", "action": "remove"},
+              {"key": "avoid_early_class", "action": "add", "params_weekday": "Mon"}
+            ]
+          }
+        },
+        {
+          "turn_index": 4,
+          "user": "改回去",
+          "context": {
+            "state_version": 4,
+            "current_plan_version": 2,
+            "previous_plan_version": 1
+          },
+          "expect": {"operation": "ROLLBACK_PLAN", "status": "ok", "plan_version": 1}
+        },
+        {
+          "turn_index": 5,
+          "user": "我今年还差多少学分",
+          "context": {"state_version": 5, "current_plan_version": 1},
+          "expect": {"operation": "QUERY_CREDITS", "status": "ok"}
+        }
+      ]
+    },
+    {
+      "script_id": "ai-2025-identity-switch",
+      "title": "2025 级人工智能：身份候选 → 补方向 → 缺方案澄清 → 切换专业 → 确认方案 → 重建方案",
+      "curriculum": null,
+      "turns": [
+        {
+          "turn_index": 0,
+          "user": "我是2025级人工智能",
+          "context": {"curriculum": null},
+          "expect": {
+            "operation": "PROFILE_SETUP",
+            "status": "ok",
+            "identity": {"cohort": 2025, "major_name": "人工智能"},
+            "identity_major_code": null,
+            "identity_program_track": null
+          }
+        },
+        {
+          "turn_index": 1,
+          "user": "我是2025级人工智能，人工智能方向",
+          "context": {"curriculum": null},
+          "expect": {
+            "operation": "PROFILE_SETUP",
+            "status": "ok",
+            "identity": {"cohort": 2025, "program_track": "人工智能"}
+          }
+        },
+        {
+          "turn_index": 2,
+          "user": "帮我排课",
+          "context": {"curriculum": null},
+          "expect": {
+            "operation": "CLARIFY",
+            "status": "needs_clarification",
+            "clarify_reason": "missing_curriculum"
+          }
+        },
+        {
+          "turn_index": 3,
+          "user": "换成2025级数据科学",
+          "context": {
+            "curriculum": {
+              "cohort": 2025,
+              "major_code": "DEMO-AI",
+              "program_track": "人工智能",
+              "curriculum_id": "ai-2025",
+              "curriculum_version": "mock-v1"
+            },
+            "current_plan_version": 1,
+            "state_version": 2
+          },
+          "expect": {"operation": "SWITCH_CURRICULUM", "status": "ok", "curriculum": null}
+        },
+        {
+          "turn_index": 4,
+          "user": "就按刚才那个方案吧",
+          "context": {
+            "curriculum": {
+              "cohort": 2025,
+              "major_code": "DEMO-AI",
+              "program_track": "人工智能",
+              "curriculum_id": "ai-2025",
+              "curriculum_version": "mock-v1"
+            },
+            "current_plan_version": 1,
+            "state_version": 2
+          },
+          "expect": {"operation": "CONFIRM_PLAN", "status": "ok", "plan_version": 1}
+        },
+        {
+          "turn_index": 5,
+          "user": "帮我排一份2025级数据科学下学期的课",
+          "context": {"curriculum": null},
+          "expect": {"operation": "CREATE_PLAN", "status": "ok"}
+        }
+      ]
+    },
+    {
+      "script_id": "ds-2024-memory",
+      "title": "2024 级数据科学：模拟 → 长期偏好 → 确认记忆 → 删除记忆 → 指代查先修 → 缺版本撤销",
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "DEMO-DS",
+        "program_track": "none",
+        "curriculum_id": "ds-2024",
+        "curriculum_version": "mock-v1"
+      },
+      "turns": [
+        {
+          "turn_index": 0,
+          "user": "如果我不修这门课会怎样",
+          "context": {
+            "state_version": 2,
+            "current_plan_version": 1,
+            "effective_state": [
+              {
+                "key": "include_course",
+                "action": "add",
+                "scope": "current_plan",
+                "params": {"course_code": "DS201"}
+              }
+            ]
+          },
+          "expect": {
+            "operation": "SIMULATE_CHANGE",
+            "status": "ok",
+            "read_only": true,
+            "course_code": "DS201"
+          }
+        },
+        {
+          "turn_index": 1,
+          "user": "以后都想避开早八",
+          "context": {"state_version": 3, "current_plan_version": 1},
+          "expect": {
+            "operation": "ADD_CONSTRAINT",
+            "status": "ok",
+            "constraints": [{"key": "avoid_early_class", "action": "add", "scope": "long_term"}]
+          }
+        },
+        {
+          "turn_index": 2,
+          "user": "确认这条早八偏好",
+          "context": {"state_version": 4, "current_plan_version": 1},
+          "expect": {
+            "operation": "CONFIRM_MEMORY",
+            "status": "ok",
+            "memory_key": "avoid_early_class",
+            "requires_confirmation": true
+          }
+        },
+        {
+          "turn_index": 3,
+          "user": "把那条早八偏好删掉",
+          "context": {"state_version": 5, "current_plan_version": 1},
+          "expect": {
+            "operation": "DELETE_MEMORY",
+            "status": "ok",
+            "memory_key": "avoid_early_class"
+          }
+        },
+        {
+          "turn_index": 4,
+          "user": "这门课有什么先修",
+          "context": {
+            "state_version": 5,
+            "current_plan_version": 1,
+            "effective_state": [
+              {
+                "key": "include_course",
+                "action": "add",
+                "scope": "current_plan",
+                "params": {"course_code": "DS201"}
+              }
+            ]
+          },
+          "expect": {"operation": "COURSE_QUERY", "status": "ok", "course_code": "DS201"}
+        },
+        {
+          "turn_index": 5,
+          "user": "改回去",
+          "context": {"state_version": 6, "current_plan_version": 3},
+          "expect": {
+            "operation": "CLARIFY",
+            "status": "needs_clarification",
+            "clarify_reason": "missing_field"
+          }
+        }
+      ]
+    },
+    {
+      "script_id": "econ-2024-cross-major",
+      "title": "2024 级经济学：跨专业课程不给代码 → 显式代码查询 → 早八增删 → 目标 → 查学分",
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "DEMO-ECON",
+        "program_track": "none",
+        "curriculum_id": "econ-2024",
+        "curriculum_version": "mock-v1"
+      },
+      "turns": [
+        {
+          "turn_index": 0,
+          "user": "「国际贸易实务」能算我的专业选修吗",
+          "context": {"state_version": 1, "current_plan_version": 1},
+          "expect": {
+            "operation": "COURSE_QUERY",
+            "status": "ok",
+            "resolutions": ["unresolved"],
+            "course_code": null
+          }
+        },
+        {
+          "turn_index": 1,
+          "user": "MATH101 有什么先修",
+          "context": {"state_version": 1, "current_plan_version": 1},
+          "expect": {
+            "operation": "COURSE_QUERY",
+            "status": "ok",
+            "resolutions": ["resolved"],
+            "course_code": "MATH101"
+          }
+        },
+        {
+          "turn_index": 2,
+          "user": "别给我排早八",
+          "context": {"state_version": 2, "current_plan_version": 1},
+          "expect": {
+            "operation": "ADD_CONSTRAINT",
+            "status": "ok",
+            "constraints": [{"key": "avoid_early_class", "action": "add"}]
+          }
+        },
+        {
+          "turn_index": 3,
+          "user": "早八不要了",
+          "context": {
+            "state_version": 3,
+            "current_plan_version": 1,
+            "effective_state": [
+              {"key": "avoid_early_class", "action": "add", "scope": "current_plan"}
+            ]
+          },
+          "expect": {
+            "operation": "REMOVE_CONSTRAINT",
+            "status": "ok",
+            "constraints": [{"key": "avoid_early_class", "action": "remove"}]
+          }
+        },
+        {
+          "turn_index": 4,
+          "user": "这学期想修到18学分",
+          "context": {"state_version": 4, "current_plan_version": 1},
+          "expect": {"operation": "UPDATE_GOAL", "status": "ok", "target_credits": 18}
+        },
+        {
+          "turn_index": 5,
+          "user": "我今年还差多少学分",
+          "context": {"state_version": 5, "current_plan_version": 1},
+          "expect": {"operation": "QUERY_CREDITS", "status": "ok"}
+        }
+      ]
+    }
+  ]
+}
