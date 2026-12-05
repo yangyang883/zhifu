@@ -1,0 +1,14 @@
+--- committed
+
++++ generated
+
+@@ -822,7 +822,7 @@
+
+                 }
+               }
+             },
+-            "description": "Unprocessable Entity"
++            "description": "Unprocessable Content"
+           }
+         },
+         "summary": "Chat Turn"

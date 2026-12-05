@@ -1,0 +1,25 @@
+tests/test_qwen_provider.py::test_successful_call_returns_content_and_metadata
+tests/test_qwen_provider.py::test_timeout_raises_retryable_error
+tests/test_qwen_provider.py::test_non_2xx_is_masked_and_classified
+tests/test_qwen_provider.py::test_invalid_json_body_raises_invalid_json
+tests/test_qwen_provider.py::test_empty_content_raises_empty_response
+tests/test_qwen_provider.py::test_missing_credential_is_detected_before_network
+tests/test_qwen_provider.py::test_mock_source_needs_mock_fn_and_is_labelled_mock
+tests/test_qwen_provider.py::test_mask_secret_covers_bearer_and_sk_forms
+tests/test_qwen_provider.py::test_extract_json_object_strips_fence_and_keeps_trailing_text
+
+=================================== ERRORS ====================================
+________________ ERROR collecting tests/test_intent_schema.py _________________
+tests\test_intent_schema.py:19: in <module>
+    from ai.adapters.to_v3 import OPERATION_TO_V3, project_to_v3
+ai\adapters\__init__.py:6: in <module>
+    from ai.adapters.to_v3 import (
+ai\adapters\to_v3.py:18: in <module>
+    from ai.intent_schema import IntentOperation, IntentResult, IntentStatus, Scope
+ai\intent_schema.py:44: in <module>
+    ConstraintValue = str | int | float | bool
+E   TypeError: unsupported operand type(s) for |: 'type' and 'type'
+=========================== short test summary info ===========================
+ERROR tests/test_intent_schema.py - TypeError: unsupported operand type(s) fo...
+!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+9 tests collected, 1 error in 0.80s

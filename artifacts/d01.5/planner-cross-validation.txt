@@ -1,0 +1,3 @@
+StudentProfile -> PlanRequest explicit identity/key mapping PASS
+RuleIssue public: {'rule_id': 'mock-rule', 'status': 'UNKNOWN', 'message': 'mock'}
+PlanCandidate vs PlanVersion common fields: []

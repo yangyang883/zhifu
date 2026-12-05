@@ -1,0 +1,6 @@
+normal-01-create-plan direct REJECTED adapted PASS losses 3
+normal-02-update-goal direct REJECTED adapted PASS losses 2
+normal-03-simulate direct REJECTED adapted PASS losses 2
+conflict-01-missing-cohort direct REJECTED adapted PASS losses 1
+conflict-02-ambiguous-switch direct REJECTED adapted UNMAPPED losses 1
+conflict-03-cross-cohort direct REJECTED adapted PASS losses 1

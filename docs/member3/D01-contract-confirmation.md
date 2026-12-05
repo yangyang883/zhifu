@@ -1,6 +1,6 @@
 # D01 团队契约确认单
 
-公共契约正式冻结状态为 **PENDING**。下表的实现状态依据仓库和测试，人工确认另列。当前没有组员 ACK。
+公共契约正式冻结状态为 **BLOCKED**。组员1为 CHANGE_REQUIRED，其他相关成员 ACK 仍待记录。
 
 | 状态 | 条件 |
 | --- | --- |
@@ -16,9 +16,9 @@
 
 | 交接项 | 字段和类型 | 生产者 → 消费者 | Schema 和状态 |
 | --- | --- | --- | --- |
-| ChatContext | request_id 字符串，session_id? 字符串，profile? StudentProfile，curriculum? CurriculumKey | 后端 → AI | 领域 ChatContext，VALIDATED，人工 PENDING |
-| IntentResult | intent_type 枚举，source 为 mock 或 qwen，prompt_version 字符串。entities、constraints、state_delta 默认空，needs_clarification 默认 false，clarification_question? 和 error_code? 为字符串 | AI → 后端 | 领域 IntentResult，VALIDATED，人工 PENDING |
-| 意图和错误分类 | 八类枚举见领域 Schema。error_code 可空，AI 错误字典及到 HTTP 错误的映射待确认 | AI → 后端 | 意图枚举 IMPLEMENTED，错误字典 PROPOSED，人工 PENDING |
+| ChatContext | request_id 字符串，session_id? 字符串，profile? StudentProfile，curriculum? CurriculumKey | 后端 → AI | 领域 ChatContext，VALIDATED，人工 CHANGE_REQUIRED |
+| IntentResult | intent_type 枚举，source 为 mock 或 qwen，prompt_version 字符串。entities、constraints、state_delta 默认空，needs_clarification 默认 false，clarification_question? 和 error_code? 为字符串 | AI → 后端 | 领域 IntentResult，VALIDATED，人工 CHANGE_REQUIRED |
+| 意图和错误分类 | 八类枚举见领域 Schema。error_code 可空，AI 错误字典及到 HTTP 错误的映射待确认 | AI → 后端 | 意图枚举 IMPLEMENTED，错误字典 PROPOSED，人工 CHANGE_REQUIRED |
 
 ```json
 {
@@ -34,7 +34,7 @@
 }
 ```
 
-负责人反馈位置。组员1在本节下方填写所核对的提交 SHA、确认或异议、测试证据链接。当前无反馈。
+组员1已在审查分支提交 **CHANGE_REQUIRED**，反馈来源为 `118aa42`，审查基线为 `f36376e`。整体人工状态为 CHANGE_REQUIRED，局部接受项保存在审查分支。D01.5 实测的六个 AI 样例均不能直接进入公共模型，投影接受五个且均有损。[冲突清单](D01.5-contract-conflicts.md)
 
 ## 组员2
 
@@ -43,7 +43,7 @@
 | CurriculumKey | cohort 为 2024 或 2025。major_code、program_track、curriculum_id、curriculum_version 为非空字符串。完整键均必填 | 方案目录 → 后端、审核、规划 | 领域 CurriculumKey，VALIDATED，人工 PENDING |
 | RuleIssue | rule_id、message 字符串，status 为 PASS、FAIL 或 UNKNOWN，均必填 | 规则或审核 → 后端、规划、前端 | 领域 RuleIssue，IMPLEMENTED，人工 PENDING |
 | 方向编码和数据状态 | 无方向候选暂用 `none`，部分选择中可空方向。覆盖枚举 VERIFIED、PARTIAL、PENDING，Mock 只允许 PENDING | 方案目录 → 后端、审核 | 领域 CurriculumKey、CurriculumSelector、ChatTurnResponse。隔离 VALIDATED，正式字典 PROPOSED，人工 PENDING |
-| CreditAuditResult | 草案要求 curriculum 全键、rule_issues 数组、coverage 枚举。unknown_reason? 与来源证据字段待确认 | 学分审核 → 后端、规划 | 暂无领域模型，依赖 CurriculumKey 和 RuleIssue，PROPOSED，人工 PENDING |
+| CreditAuditResult | curriculum 全键、coverage 三态必填。rule_issues 和 evidence_refs 默认空，unknown_reason 与 audited_at 可空 | 学分审核 → 后端、规划 | `b77858b` 已实现并测试，来源及归属语义人工 PENDING |
 
 ```json
 {
@@ -54,14 +54,14 @@
 }
 ```
 
-负责人反馈位置。组员2在本节下方填写所核对的提交 SHA、方向字典和数据状态反馈。当前无反馈。
+组员2已提交数据模型。方向字典、方案版本、归属和数据来源仍待本人确认，见 [数据库决策](D02-database-decisions.md)。
 
 ## 组员4
 
 | 交接项 | 字段和类型 | 生产者 → 消费者 | Schema 和状态 |
 | --- | --- | --- | --- |
 | PlanVersion | plan_id、student_id 字符串，curriculum 完整键，version 正整数，status 为 draft、confirmed、superseded、simulation，created_at 日期时间，均必填 | 后端 → 规划、前端 | 领域 PlanVersion，VALIDATED，人工 PENDING |
-| PlanCandidate、约束及无解 | 草案要求 curriculum 完整键、constraints 结构化数组、candidate_courses 课程标识数组。unknown_reason? 和 infeasible_reason? 字符串，两者是否互斥待确认 | 规划 → 后端 | 暂无 PlanCandidate Schema。对齐 PlanVersion 和 RuleIssue，PROPOSED，人工 PENDING |
+| PlanCandidate、约束及无解 | 组员4规划模块已有候选、硬软约束及无解字段，公共 PlanVersion 仍表示版本元数据 | 规划 → 后端 | 模块内已实现。映射到公共响应待议，人工 PENDING |
 
 ```json
 {

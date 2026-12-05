@@ -38,7 +38,7 @@ async def validation_error(request: Request, exc: RequestValidationError):
 
 
 @app.post("/chat/turn", response_model=ChatTurnResponse,
-          responses={422: {"model": ChatTurnResponse}})
+          responses={422: {"model": ChatTurnResponse, "description": "Unprocessable Entity"}})
 def chat_turn(turn: ChatTurnRequest):
     request_id = uuid4().hex
     curriculum, problem = resolve_curriculum(turn.curriculum, curricula)
