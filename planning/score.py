@@ -145,13 +145,15 @@ def score_candidate(
     scored_with_schedule = False
 
     if not schedule_verified:
-        unknown_items.extend(["AVOID_EARLY_MORNING", "FREE_FRIDAY_AFTERNOON"])
+        # NEW-01：仅当学生启用了某项时间偏好且缺少已核实上课时间时，才记入 unknown_items 并按中性分计入
         enabled_unknown: list[str] = []
         if prefs.avoid_early_morning:
+            unknown_items.append("AVOID_EARLY_MORNING")
             neutral_scored_items["AVOID_EARLY_MORNING"] = NEUTRAL_UNKNOWN_SCORE
             active_weights["AVOID_EARLY_MORNING"] = SOFT_SCORE_WEIGHTS["AVOID_EARLY_MORNING"]
             enabled_unknown.append("AVOID_EARLY_MORNING")
         if prefs.prefer_free_friday:
+            unknown_items.append("FREE_FRIDAY_AFTERNOON")
             neutral_scored_items["FREE_FRIDAY_AFTERNOON"] = NEUTRAL_UNKNOWN_SCORE
             active_weights["FREE_FRIDAY_AFTERNOON"] = SOFT_SCORE_WEIGHTS["FREE_FRIDAY_AFTERNOON"]
             enabled_unknown.append("FREE_FRIDAY_AFTERNOON")
@@ -161,8 +163,6 @@ def score_candidate(
                 f"有 {len(enabled_unknown)} 项偏好（{', '.join(enabled_unknown)}）因缺少已核实的上课时间无法判断，"
                 f"已按中性分 {NEUTRAL_UNKNOWN_SCORE} 计入（待核实）"
             )
-        else:
-            summary_parts.append("早八与周五下午偏好待核实（部分或全部课程缺少已核实上课时间）")
     else:
         if prefs.avoid_early_morning:
             early_periods = _count_early_morning_periods(verified_offerings)

@@ -156,3 +156,52 @@ def test_verified_early_morning_ranks_ahead_of_missing_schedule() -> None:
     assert second.soft_score_detail.neutral_scored_items == {"AVOID_EARLY_MORNING": 50.0}
     assert "中性分" in second.soft_score_detail.summary
     assert "无早八" not in second.soft_score_detail.summary
+
+
+def test_disabled_time_preferences_not_added_to_unknown_items() -> None:
+    """NEW-01：未启用时间偏好时缺上课时间不计入 unknown_items；启用后才记入并按中性分计入。"""
+    from planning.contracts import SoftPreferences
+
+    req_fin, ctx_fin = _load_fixture("plan_2024_fin.json")
+    cand = PlanCandidate(
+        candidate_id="cand-new-01",
+        course_codes=["SIM-FIN201", "SIM-FIN202"],
+        total_credits=6.0,
+        valid=True,
+        has_unknown=True,
+        unknown_count=2,
+    )
+
+    # 1. 不启用任何时间偏好 -> unknown_items 与 neutral_scored_items 均为空，说明不提早八/周五
+    req_disabled = req_fin.model_copy(
+        update={
+            "soft_preferences": SoftPreferences(
+                target_credits=6.0,
+                avoid_early_morning=False,
+                prefer_free_friday=False,
+            )
+        }
+    )
+    detail_disabled = score_candidate(cand, req_disabled, ctx_fin)
+    assert detail_disabled.unknown_items == []
+    assert detail_disabled.neutral_scored_items == {}
+    assert detail_disabled.total_score == 100.0
+    assert "早八" not in detail_disabled.summary
+    assert "周五" not in detail_disabled.summary
+
+    # 2. 启用两项时间偏好 -> 两项均记入 unknown_items 和 neutral_scored_items
+    req_enabled = req_fin.model_copy(
+        update={
+            "soft_preferences": SoftPreferences(
+                target_credits=6.0,
+                avoid_early_morning=True,
+                prefer_free_friday=True,
+            )
+        }
+    )
+    detail_enabled = score_candidate(cand, req_enabled, ctx_fin)
+    assert detail_enabled.unknown_items == ["AVOID_EARLY_MORNING", "FREE_FRIDAY_AFTERNOON"]
+    assert detail_enabled.neutral_scored_items == {
+        "AVOID_EARLY_MORNING": 50.0,
+        "FREE_FRIDAY_AFTERNOON": 50.0,
+    }
