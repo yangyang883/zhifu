@@ -99,6 +99,8 @@ class ClarifyReason(str, Enum):
     MISSING_CURRICULUM = "missing_curriculum"                  # 完全没说年级/专业
     AMBIGUOUS_CURRICULUM = "ambiguous_curriculum"              # 说了但不完整或有多个可能方案
     AMBIGUOUS_COURSE_REFERENCE = "ambiguous_course_reference"  # "那门课"无先行词
+    # V3 双届全专业覆盖新增：课程属于其他专业/年级方案，或是否计入学分需教务认定
+    CROSS_MAJOR_REFERENCE = "cross_major_reference"
     MISSING_FIELD = "missing_field"
     CONFLICTING_CONSTRAINT = "conflicting_constraint"
     UNSUPPORTED_OPERATION = "unsupported_operation"
