@@ -5,8 +5,8 @@ import pytest
 from pydantic import ValidationError
 
 from backend.app.contracts.v3 import (
-    ChatContext, ChatTurnRequest, ChatTurnResponse, CurriculumKey, CurriculumSelector,
-    IntentResult, Memory, PlanVersion, StateDelta, StudentProfile,
+    ChatContext, ChatTurnRequest, ChatTurnResponse, CreditAuditResult, CurriculumKey,
+    CurriculumSelector, IntentResult, Memory, PlanVersion, RuleIssue, StateDelta, StudentProfile,
 )
 from backend.app.curriculum_resolver import resolve_curriculum
 from backend.app.main import app
@@ -123,6 +123,35 @@ def test_response_rejects_inconsistent_scope_status_or_mutation(override):
             "message": "模拟响应", "student_id": PROFILE.student_id}
     with pytest.raises(ValidationError):
         ChatTurnResponse.model_validate({**data, **override})
+
+
+def test_credit_audit_accepts_consistent_results():
+    passing = RuleIssue(rule_id="r1", status="PASS", message="已修读")
+    failing = RuleIssue(rule_id="r2", status="FAIL", message="未修读")
+    unknown = RuleIssue(rule_id="r3", status="UNKNOWN", message="缺少修读记录")
+    base = {"curriculum": KEY}
+    verified = CreditAuditResult(**base, coverage="VERIFIED", rule_issues=[passing, failing],
+                                  evidence_refs=["transcript-2024"], audited_at="2026-12-04T00:00:00Z")
+    assert verified.coverage == "VERIFIED" and len(verified.rule_issues) == 2
+    assert CreditAuditResult(**base, coverage="PENDING", unknown_reason="缺少修读记录").coverage == "PENDING"
+    assert CreditAuditResult(**base, coverage="PENDING", rule_issues=[unknown]).coverage == "PENDING"
+    partial = CreditAuditResult(**base, coverage="PARTIAL", rule_issues=[passing],
+                                unknown_reason="部分学期成绩未导入")
+    assert partial.coverage == "PARTIAL"
+
+
+@pytest.mark.parametrize("data", [
+    {"coverage": "VERIFIED", "rule_issues": [RuleIssue(rule_id="r1", status="PASS", message="ok")],
+     "unknown_reason": "不该有"},
+    {"coverage": "VERIFIED"},
+    {"coverage": "PENDING", "rule_issues": [RuleIssue(rule_id="r1", status="PASS", message="ok")]},
+    {"coverage": "PENDING"},
+    {"coverage": "PARTIAL", "rule_issues": [RuleIssue(rule_id="r1", status="FAIL", message="ok")]},
+    {"coverage": "UNKNOWN", "rule_issues": [RuleIssue(rule_id="r1", status="PASS", message="ok")]},
+])
+def test_credit_audit_rejects_inconsistent_coverage(data):
+    with pytest.raises(ValidationError):
+        CreditAuditResult(curriculum=KEY, **data)
 
 
 def test_generated_schemas_and_http_examples_match_models():
