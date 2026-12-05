@@ -17,7 +17,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from datetime import datetime
 from typing import Any, Literal
 
@@ -36,13 +36,18 @@ from backend.app.contracts.v3 import (
 from backend.app.contracts.v3 import (
     RuleIssue as V3RuleIssue,
 )
+from backend.app.db.connection import ScopeError
 from planning.contracts import (
     CompletedCourse,
     CompletedSourceType,
+    CurriculumContext,
     CurriculumKey,
+    PlanRequest,
     PlanResult,
+    PrerequisiteRule,
     RelaxationSuggestion,
     RuleIssue,
+    ScenarioDiff,
     ScenarioResult,
 )
 
@@ -583,4 +588,106 @@ def build_v3_chat_turn_response(
         plan=payload.plan_version,
         source=source,
         planning=payload,
+    )
+
+
+# =============================================================================
+# 兼容入口：对齐 contracts-v3.0-rc3 验收测试（tests/test_contracts_rc3.py）
+# 仅负责参数转发给既有适配函数并整理返回形式，不削弱任何已有规则。
+# =============================================================================
+
+
+def completed_input(
+    records: Iterable[CompletedCourseRecord],
+    request: PlanRequest,
+) -> list[CompletedCourse]:
+    """兼容入口：校验归属并经 convert_completed_course 将 CompletedCourseRecord 列表转为 CompletedCourse 列表。"""
+    valid_req_key = _validate_curriculum_key_complete(request.curriculum, "规划请求")
+    converted_list: list[CompletedCourse] = []
+    for record in records:
+        if record.student_id != request.student_id or record.curriculum != valid_req_key:
+            raise ScopeError("Completed course does not belong to the planning request")
+        if not request.is_simulated and record.source_type == "SIMULATED":
+            continue
+        if record.source_type == "USER_DECLARED":
+            source, has_official_evidence = "user", False
+        elif record.source_type == "SIMULATED":
+            source, has_official_evidence = "mock", False
+        elif record.source_type == "VERIFIED":
+            source = "system"
+            has_official_evidence = bool(record.confirmed and record.source_ref)
+        else:
+            source, has_official_evidence = str(record.source_type), False
+        converted_list.append(
+            convert_completed_course(
+                {
+                    "course_code": record.course_code,
+                    "completion_status": record.completion_status,
+                    "source": source,
+                    "has_official_evidence": has_official_evidence,
+                    "confirmed": record.confirmed,
+                    "curriculum_id": record.curriculum.curriculum_id,
+                }
+            )
+        )
+    return converted_list
+
+
+def prerequisite_input(
+    records: Iterable[Any],
+    context: CurriculumContext,
+) -> list[PrerequisiteRule]:
+    """兼容入口：校验归属并将暂存先修记录列表转为 PrerequisiteRule 列表（完整保留空前置课程已核实记录）。"""
+    valid_ctx_key = _validate_curriculum_key_complete(context.curriculum, "培养方案上下文")
+    rules: list[PrerequisiteRule] = []
+    for record in records:
+        if record.curriculum != valid_ctx_key:
+            raise ScopeError("Prerequisite does not belong to the planning context")
+        evidence = getattr(record, "evidence", None)
+        source_ref = (
+            f"{evidence.file}#page={evidence.page}"
+            if evidence is not None and getattr(evidence, "file", None)
+            else None
+        )
+        rules.append(
+            PrerequisiteRule(
+                rule_id=record.rule_id,
+                course_code=record.course_code,
+                required_courses=list(record.required_courses),
+                curriculum_id=record.curriculum.curriculum_id,
+                evidence_state=record.evidence_state,
+                source_ref=source_ref,
+            )
+        )
+    return rules
+
+
+def planning_payload(
+    result: PlanResult,
+    request: PlanRequest,
+    *,
+    version: PlanVersion | None = None,
+    relaxations: Iterable[RelaxationSuggestion] = (),
+    scenario: ScenarioDiff | None = None,
+) -> PlanningResultPayload:
+    """兼容入口：先经归属校验与 export_plan_result，再经 build_v3_planning_payload 构造 PlanningResultPayload。"""
+    if result.request_id != request.request_id:
+        raise ScopeError("Solver result request_id does not match the planning request")
+    if (request.is_simulated or scenario is not None) and not result.is_simulated:
+        raise ScopeError("Simulated request requires a simulated result")
+    try:
+        exported = export_plan_result(
+            result,
+            expected_student_id=request.student_id,
+            expected_curriculum=request.curriculum,
+            relaxations=list(relaxations),
+        )
+    except OwnershipMismatchError as exc:
+        raise ScopeError(str(exc)) from exc
+    return build_v3_planning_payload(
+        exported,
+        expected_student_id=request.student_id,
+        expected_curriculum=request.curriculum,
+        plan_version=version,
+        scenario_diff=scenario.model_dump(mode="json") if scenario is not None else None,
     )
