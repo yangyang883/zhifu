@@ -16,8 +16,9 @@
     cohort        培养方案年份，2024 / 2025
 curriculum_id / curriculum_version 不在原文中，本脚本不生成，由方案目录方后续指定。
 
-原文存在个别笔误（例如 2024/2025 日语专业代码均误写为西班牙语的 050205），此类同码不同
-专业的冲突不强行合并，写入 data/curriculum_dictionary.review.json 供人工核对。
+原文存在个别笔误（例如 2024/2025 日语专业代码均误写为西班牙语的 050205），已知笔误按
+SOURCE_FIX 映射自动修正并在 review.json 的 source_fixes 中留痕；其余同码不同专业的冲突
+不强行合并，写入 data/curriculum_dictionary.review.json 的 conflicts 供人工核对。
 重复执行会按届清空重写，可安全重跑。
 """
 
@@ -38,6 +39,12 @@ DEFAULT_DB = ROOT / "db" / "curriculum.sqlite"
 SENTINEL = "none"
 DOC_SUFFIX = "学院本科培养方案"
 
+# 原文笔误修正：(原始代码, 专业名关键字) -> 正确代码。
+# 仅用于已核实的"同码不同专业"笔误；修正过程会在 review.json 的 source_fixes 中留痕。
+SOURCE_FIX: dict[tuple[str, str], str] = {
+    ("050205", "日语"): "050207",  # 2024/2025 日语专业代码误写为西班牙语 050205
+}
+
 RX_CODE = re.compile(r"专业代码[：:]\s*([0-9]{6}[A-Z]{0,2})")
 RX_NAME = re.compile(r"专业名称[：:]\s*(\S+)")
 RX_TRACK = re.compile(r"[（(]([^（）()]*)[）)]")
@@ -57,6 +64,14 @@ CREATE TABLE IF NOT EXISTS curriculum_program (
 CREATE INDEX IF NOT EXISTS idx_curriculum_program_major
     ON curriculum_program (major_code, cohort);
 """
+
+
+def _atomic_write(path: Path, text: str) -> None:
+    """先写 .tmp 再 replace，避免重跑中断时留下半写文件。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(path)
 
 
 def usable(line: str) -> bool:
@@ -105,9 +120,10 @@ def track_of(title: str, raw_name: str) -> str | None:
     return " / ".join(tracks) if tracks else None
 
 
-def extract_records() -> tuple[list[dict], list[dict]]:
-    """返回 (按 cohort+major_code+program_track 去重后的记录, 冲突记录)。"""
+def extract_records() -> tuple[list[dict], list[dict], list[dict]]:
+    """返回 (按 cohort+major_code+program_track 去重后的记录, 冲突记录, 原文笔误修正记录)。"""
     grouped: dict[tuple, list[dict]] = defaultdict(list)
+    source_fixes: list[dict] = []
     for year_dir in sorted(TEXT_DIR.iterdir()):
         if not year_dir.is_dir():
             continue
@@ -130,11 +146,26 @@ def extract_records() -> tuple[list[dict], list[dict]]:
                 label = clean_label(raw_name)
                 if not label:
                     continue
+                major_code = match.group(1)
+                for (bad_code, keyword), good_code in SOURCE_FIX.items():
+                    if major_code == bad_code and keyword in label:
+                        source_fixes.append(
+                            {
+                                "cohort": cohort,
+                                "bad_code": bad_code,
+                                "good_code": good_code,
+                                "major_label": label,
+                                "raw_title": title,
+                                "source_file": f"{year_dir.name}/{txt.stem}",
+                            }
+                        )
+                        major_code = good_code
+                        break
                 track = track_of(title, raw_name)
-                grouped[(cohort, match.group(1), track if track else SENTINEL)].append(
+                grouped[(cohort, major_code, track if track else SENTINEL)].append(
                     {
                         "cohort": cohort,
-                        "major_code": match.group(1),
+                        "major_code": major_code,
                         "program_track": track if track else SENTINEL,
                         "major_label": label,
                         "track_label": track,
@@ -149,7 +180,16 @@ def extract_records() -> tuple[list[dict], list[dict]]:
         records.append(items[0])
         if len(labels) > 1:
             conflicts.append({"key": list(key), "distinct_labels": sorted(labels), "occurrences": items})
-    return records, conflicts
+    # source_fixes 去重：同一文件内同一条笔误可能被多页/多次命中，只保留一条留痕。
+    seen: set[tuple] = set()
+    unique_fixes: list[dict] = []
+    for f in source_fixes:
+        k = (f["cohort"], f["bad_code"], f["good_code"], f["major_label"], f["source_file"])
+        if k in seen:
+            continue
+        seen.add(k)
+        unique_fixes.append(f)
+    return records, conflicts, unique_fixes
 
 
 def build_dictionary(records: list[dict]) -> dict:
@@ -193,13 +233,14 @@ def main() -> None:
     parser.add_argument("--dry-run", action="store_true", help="只清洗和统计，不写数据库")
     args = parser.parse_args()
 
-    records, conflicts = extract_records()
+    records, conflicts, source_fixes = extract_records()
     if not records:
         raise SystemExit(f"未提取到任何记录，请检查 {TEXT_DIR} 下是否有 *{DOC_SUFFIX}.txt")
 
     dictionary = build_dictionary(records)
-    DICT_PATH.write_text(json.dumps(dictionary, ensure_ascii=False, indent=2), encoding="utf-8")
-    REVIEW_PATH.write_text(json.dumps(conflicts, ensure_ascii=False, indent=2), encoding="utf-8")
+    _atomic_write(DICT_PATH, json.dumps(dictionary, ensure_ascii=False, indent=2))
+    review = {"conflicts": conflicts, "source_fixes": source_fixes}
+    _atomic_write(REVIEW_PATH, json.dumps(review, ensure_ascii=False, indent=2))
 
     print(f"专业/方向记录 : {len(records)}（按 cohort+major_code+program_track 去重）")
     for year, majors in dictionary["cohorts"].items():
@@ -207,6 +248,7 @@ def main() -> None:
         plain = sum(1 for m in majors if m["tracks"] == [SENTINEL])
         print(f"  {year} 届     : {len(majors)} 个专业代码，{tracks} 个组合，{plain} 个无方向")
     print(f"字典 JSON     : {DICT_PATH.relative_to(ROOT)}")
+    print(f"原文笔误修正  : {len(source_fixes)} 条（见 review.json -> source_fixes）")
     print(f"待人工核对    : {len(conflicts)} 组同码不同专业 -> {REVIEW_PATH.relative_to(ROOT)}")
 
     if args.dry_run:
@@ -223,6 +265,9 @@ def main() -> None:
     print("\n需人工核对的冲突：")
     for c in conflicts:
         print(f"  {c['key']} 专业名={c['distinct_labels']}")
+    print("\n已自动修正的原文笔误：")
+    for f in source_fixes:
+        print(f"  {f['cohort']} {f['major_label']}: {f['bad_code']} -> {f['good_code']}（{f['source_file']}）")
 
 
 if __name__ == "__main__":

@@ -179,7 +179,7 @@
       },
       {
         "major_code": "050205",
-        "label": "日语",
+        "label": "西班牙语",
         "tracks": [
           "none",
           "维戈商学院MBA项目"
@@ -188,6 +188,13 @@
       {
         "major_code": "050206",
         "label": "阿拉伯语",
+        "tracks": [
+          "none"
+        ]
+      },
+      {
+        "major_code": "050207",
+        "label": "日语",
         "tracks": [
           "none"
         ]
@@ -548,7 +555,7 @@
       },
       {
         "major_code": "050205",
-        "label": "日语",
+        "label": "西班牙语",
         "tracks": [
           "none"
         ]
@@ -556,6 +563,13 @@
       {
         "major_code": "050206",
         "label": "阿拉伯语",
+        "tracks": [
+          "none"
+        ]
+      },
+      {
+        "major_code": "050207",
+        "label": "日语",
         "tracks": [
           "none"
         ]
