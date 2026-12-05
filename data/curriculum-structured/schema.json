@@ -1,0 +1,317 @@
+{
+  "$defs": {
+    "Course": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "credits": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Credits"
+        },
+        "category": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Category"
+        },
+        "suggested_term": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suggested Term"
+        },
+        "evidence": {
+          "$ref": "#/$defs/Evidence"
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "evidence"
+      ],
+      "title": "Course",
+      "type": "object"
+    },
+    "Curriculum": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/CurriculumKey"
+        },
+        "major_name": {
+          "minLength": 1,
+          "title": "Major Name",
+          "type": "string"
+        },
+        "track_name": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Track Name"
+        },
+        "evidence": {
+          "$ref": "#/$defs/Evidence"
+        },
+        "coverage": {
+          "enum": [
+            "PENDING",
+            "PARTIAL"
+          ],
+          "title": "Coverage",
+          "type": "string"
+        },
+        "courses": {
+          "items": {
+            "$ref": "#/$defs/Course"
+          },
+          "title": "Courses",
+          "type": "array"
+        },
+        "rules": {
+          "items": {
+            "$ref": "#/$defs/Requirement"
+          },
+          "title": "Rules",
+          "type": "array"
+        },
+        "gaps": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Gaps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "key",
+        "major_name",
+        "evidence",
+        "coverage",
+        "courses",
+        "rules",
+        "gaps"
+      ],
+      "title": "Curriculum",
+      "type": "object"
+    },
+    "CurriculumKey": {
+      "additionalProperties": false,
+      "properties": {
+        "cohort": {
+          "enum": [
+            2024,
+            2025
+          ],
+          "title": "Cohort",
+          "type": "integer"
+        },
+        "major_code": {
+          "minLength": 1,
+          "title": "Major Code",
+          "type": "string"
+        },
+        "program_track": {
+          "minLength": 1,
+          "title": "Program Track",
+          "type": "string"
+        },
+        "curriculum_id": {
+          "minLength": 1,
+          "title": "Curriculum Id",
+          "type": "string"
+        },
+        "curriculum_version": {
+          "minLength": 1,
+          "title": "Curriculum Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cohort",
+        "major_code",
+        "program_track",
+        "curriculum_id",
+        "curriculum_version"
+      ],
+      "title": "CurriculumKey",
+      "type": "object"
+    },
+    "Evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "minLength": 1,
+          "title": "File",
+          "type": "string"
+        },
+        "page": {
+          "exclusiveMinimum": 0,
+          "title": "Page",
+          "type": "integer"
+        },
+        "excerpt": {
+          "minLength": 1,
+          "title": "Excerpt",
+          "type": "string"
+        },
+        "extraction": {
+          "enum": [
+            "extracted",
+            "manual"
+          ],
+          "title": "Extraction",
+          "type": "string"
+        },
+        "verification": {
+          "enum": [
+            "pending",
+            "verified"
+          ],
+          "title": "Verification",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "page",
+        "excerpt",
+        "extraction",
+        "verification"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    },
+    "Requirement": {
+      "additionalProperties": false,
+      "properties": {
+        "rule_id": {
+          "minLength": 1,
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence": {
+          "$ref": "#/$defs/Evidence"
+        }
+      },
+      "required": [
+        "rule_id",
+        "description",
+        "evidence"
+      ],
+      "title": "Requirement",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "minLength": 1,
+          "title": "File",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "pages": {
+          "exclusiveMinimum": 0,
+          "title": "Pages",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "file",
+        "sha256",
+        "pages"
+      ],
+      "title": "Source",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "kind": {
+      "enum": [
+        "official",
+        "synthetic"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "curricula": {
+      "items": {
+        "$ref": "#/$defs/Curriculum"
+      },
+      "minItems": 1,
+      "title": "Curricula",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "kind",
+    "sources",
+    "curricula"
+  ],
+  "title": "ImportBundle",
+  "type": "object"
+}

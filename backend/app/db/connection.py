@@ -16,13 +16,13 @@ class ScopeError(PersistenceError):
 
 
 @contextmanager
-def connect(path=None):
+def connect(path=None, *, uri=False):
     """Open a configured file or explicit :memory: database."""
     path = path if path is not None else os.environ.get("PATHPILOT_DB_PATH")
     if not path:
         raise ValueError("Set PATHPILOT_DB_PATH or supply a database path")
     try:
-        connection = sqlite3.connect(path)
+        connection = sqlite3.connect(path, uri=uri)
     except sqlite3.Error as exc:
         raise PersistenceError("Unable to open SQLite database") from exc
     try:

@@ -24,3 +24,7 @@
 本轮验证范围是后端确定性逻辑、组员1结构化 Mock 意图与合成持久化。真实 Qwen、官方培养方案、完整记忆生命周期、生产认证和浏览器交互尚未验收。公开 Schema 及默认数据库迁移序列沿用基线。
 
 [匹配、分类、六个样例与调用关系](D03-memoryguard-design.md)
+
+## 正式资料接入回归
+
+本轮使用独立数据分支复跑 182 项 D02 基线及 数据接入分支各项用例（实际数量见 artifacts/official-data-integration/pytest.txt），真实 HTTP 8 场景通过。正式结构化目录仍待组员 2 核验，D03 的 Repository 解析与 MemoryGuard 范围隔离继续以现有合成场景验证。暂存数据不作为学生学业事实。

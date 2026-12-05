@@ -1,0 +1,661 @@
+{
+  "index_sha256": "1a954cf808b7ae57a88a6a69a3af30c109c94d8eca027e005a8e7e74f6458871",
+  "counts": {
+    "2024": 22,
+    "2025": 23
+  },
+  "files": [
+    {
+      "year": 2024,
+      "index": "01",
+      "title": "非专业部分",
+      "pdf": "2024/01_非专业部分.pdf",
+      "text": "text/2024/01_非专业部分.txt",
+      "pages": 6,
+      "chars": 5225,
+      "issues": [
+        "missing_pdf"
+      ],
+      "table_layout": "UNKNOWN",
+      "text_sha256": "f0fc50a8ed6062f2e0775be742be3d89930f1b6bdf06a349c7c1dd579127ec31",
+      "actual_chars": 5225
+    },
+    {
+      "year": 2024,
+      "index": "02",
+      "title": "通识通修部分培养方案",
+      "pdf": "2024/02_通识通修部分培养方案.pdf",
+      "text": "text/2024/02_通识通修部分培养方案.txt",
+      "pages": 20,
+      "chars": 20327,
+      "issues": [
+        "missing_pdf"
+      ],
+      "table_layout": "UNKNOWN",
+      "text_sha256": "a610aca5e73e0bcdd2463a8c5aab5a859250ba67a774fab307b25eae85f3b95d",
+      "actual_chars": 20327
+    },
+    {
+      "year": 2024,
+      "index": "03",
+      "title": "国际经济贸易学院本科培养方案",
+      "pdf": "2024/03_国际经济贸易学院本科培养方案.pdf",
+      "text": "text/2024/03_国际经济贸易学院本科培养方案.txt",
+      "pages": 106,
+      "chars": 94588,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2024,
+      "index": "04",
+      "title": "中国金融学院本科培养方案",
+      "pdf": "2024/04_中国金融学院本科培养方案.pdf",
+      "text": "text/2024/04_中国金融学院本科培养方案.txt",
+      "pages": 72,
+      "chars": 65114,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2024,
+      "index": "05",
+      "title": "国际商学院本科培养方案",
+      "pdf": "2024/05_国际商学院本科培养方案.pdf",
+      "text": "text/2024/05_国际商学院本科培养方案.txt",
+      "pages": 102,
+      "chars": 92899,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2024,
+      "index": "06",
+      "title": "法学院本科培养方案",
+      "pdf": "2024/06_法学院本科培养方案.pdf",
+      "text": "text/2024/06_法学院本科培养方案.txt",
+      "pages": 28,
+      "chars": 24581,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2024,
+      "index": "07",
+      "title": "英语学院本科培养方案",
+      "pdf": "2024/07_英语学院本科培养方案.pdf",
+      "text": "text/2024/07_英语学院本科培养方案.txt",
+      "pages": 50,
+      "chars": 50662,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2024,
+      "index": "08",
+      "title": "外语学院本科培养方案",
+      "pdf": "2024/08_外语学院本科培养方案.pdf",
+      "text": "text/2024/08_外语学院本科培养方案.txt",
+      "pages": 94,
+      "chars": 93620,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2024,
+      "index": "09",
+      "title": "信息学院本科培养方案",
+      "pdf": "2024/09_信息学院本科培养方案.pdf",
+      "text": "text/2024/09_信息学院本科培养方案.txt",
+      "pages": 54,
+      "chars": 48044,
+      "issues": [
+        "missing_pdf"
+      ],
+      "table_layout": "UNKNOWN",
+      "text_sha256": "d2c2913cf2cc4fa4fad10ca9ecd056af4115bd3f0c6507b8c116f582b677c4cd",
+      "actual_chars": 48044
+    },
+    {
+      "year": 2024,
+      "index": "10",
+      "title": "保险学院本科培养方案",
+      "pdf": "2024/10_保险学院本科培养方案.pdf",
+      "text": "text/2024/10_保险学院本科培养方案.txt",
+      "pages": 56,
+      "chars": 53330,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2024,
+      "index": "11",
+      "title": "政府管理学院本科培养方案",
+      "pdf": "2024/11_政府管理学院本科培养方案.pdf",
+      "text": "text/2024/11_政府管理学院本科培养方案.txt",
+      "pages": 68,
+      "chars": 61264,
+      "issues": [
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN",
+      "pdf_sha256": "01e0cb56d745765db838d006b450228a5090572b5b98ed2249d916ac5fc62daf",
+      "actual_pages": 68,
+      "no_text_pages": []
+    },
+    {
+      "year": 2024,
+      "index": "12",
+      "title": "国际关系学院本科培养方案",
+      "pdf": "2024/12_国际关系学院本科培养方案.pdf",
+      "text": "text/2024/12_国际关系学院本科培养方案.txt",
+      "pages": 28,
+      "chars": 24658,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2024,
+      "index": "13",
+      "title": "中国语言文学学院本科培养方案",
+      "pdf": "2024/13_中国语言文学学院本科培养方案.pdf",
+      "text": "text/2024/13_中国语言文学学院本科培养方案.txt",
+      "pages": 36,
+      "chars": 33026,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2024,
+      "index": "14",
+      "title": "统计学院本科培养方案",
+      "pdf": "2024/14_统计学院本科培养方案.pdf",
+      "text": "text/2024/14_统计学院本科培养方案.txt",
+      "pages": 55,
+      "chars": 51637,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2024,
+      "index": "15",
+      "title": "马克思主义学院本科培养方案",
+      "pdf": "2024/15_马克思主义学院本科培养方案.pdf",
+      "text": "text/2024/15_马克思主义学院本科培养方案.txt",
+      "pages": 12,
+      "chars": 10836,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2024,
+      "index": "16",
+      "title": "国际发展合作学院本科培养方案",
+      "pdf": "2024/16_国际发展合作学院本科培养方案.pdf",
+      "text": "text/2024/16_国际发展合作学院本科培养方案.txt",
+      "pages": 12,
+      "chars": 9444,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2024,
+      "index": "17",
+      "title": "辅修专业教学计划",
+      "pdf": "2024/17_辅修专业教学计划.pdf",
+      "text": "text/2024/17_辅修专业教学计划.txt",
+      "pages": 26,
+      "chars": 13233,
+      "issues": [
+        "text_diff_needs_review"
+      ],
+      "table_layout": "UNKNOWN",
+      "pdf_sha256": "a487776f108c99c221875378976a823dbfa4af1fefc201459d704679f5a4bbcc",
+      "text_sha256": "9a454cea4a171ed760844b1aae9ed266fa8688c95d6c435d9209ba9025ad1d63",
+      "actual_chars": 13233,
+      "actual_pages": 26,
+      "no_text_pages": [],
+      "text_match": "UNKNOWN"
+    },
+    {
+      "year": 2024,
+      "index": "18",
+      "title": "辅修双学位专业教学计划",
+      "pdf": "2024/18_辅修双学位专业教学计划.pdf",
+      "text": "text/2024/18_辅修双学位专业教学计划.txt",
+      "pages": 38,
+      "chars": 19009,
+      "issues": [
+        "missing_pdf"
+      ],
+      "table_layout": "UNKNOWN",
+      "text_sha256": "23c5d2485b60708c82416566f17db60a469da26147c6d34adff50fe43583553e",
+      "actual_chars": 19009
+    },
+    {
+      "year": 2024,
+      "index": "19",
+      "title": "双学士学位项目教学计划",
+      "pdf": "2024/19_双学士学位项目教学计划.pdf",
+      "text": "text/2024/19_双学士学位项目教学计划.txt",
+      "pages": 200,
+      "chars": 201340,
+      "issues": [
+        "missing_pdf"
+      ],
+      "table_layout": "UNKNOWN",
+      "text_sha256": "71db515dc9276dfd03dfcd807a0c32a9bf379ff29209d8429a663399d4a68342",
+      "actual_chars": 201340
+    },
+    {
+      "year": 2024,
+      "index": "20",
+      "title": "联合学士学位项目教学计划",
+      "pdf": "2024/20_联合学士学位项目教学计划.pdf",
+      "text": "text/2024/20_联合学士学位项目教学计划.txt",
+      "pages": 30,
+      "chars": 28705,
+      "issues": [
+        "missing_pdf"
+      ],
+      "table_layout": "UNKNOWN",
+      "text_sha256": "032d32d9f5e20976f6ab7ac81f5ac611fafe8b55b54b4fdead961cf2e267b000",
+      "actual_chars": 28705
+    },
+    {
+      "year": 2024,
+      "index": "21",
+      "title": "双培计划教学计划",
+      "pdf": "2024/21_双培计划教学计划.pdf",
+      "text": "text/2024/21_双培计划教学计划.txt",
+      "pages": 24,
+      "chars": 19480,
+      "issues": [
+        "missing_pdf"
+      ],
+      "table_layout": "UNKNOWN",
+      "text_sha256": "71671616234fe7b24032b4e773898cbd2503a24c984075375b8578626fde4c83",
+      "actual_chars": 19480
+    },
+    {
+      "year": 2024,
+      "index": "22",
+      "title": "第二学士学位教学计划",
+      "pdf": "2024/22_第二学士学位教学计划.pdf",
+      "text": "text/2024/22_第二学士学位教学计划.txt",
+      "pages": 16,
+      "chars": 14123,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2025,
+      "index": "01",
+      "title": "通识通修部分培养方案",
+      "pdf": "2025/01_通识通修部分培养方案.pdf",
+      "text": "text/2025/01_通识通修部分培养方案.txt",
+      "pages": 18,
+      "chars": 14735,
+      "issues": [
+        "missing_pdf"
+      ],
+      "table_layout": "UNKNOWN",
+      "text_sha256": "b54e853b33e39a44d2b82a90b064e56b1737151de228e08b84f77435d30a6108",
+      "actual_chars": 14735
+    },
+    {
+      "year": 2025,
+      "index": "02",
+      "title": "非专业部分",
+      "pdf": "2025/02_非专业部分.pdf",
+      "text": "text/2025/02_非专业部分.txt",
+      "pages": 16,
+      "chars": 26498,
+      "issues": [
+        "missing_pdf"
+      ],
+      "table_layout": "UNKNOWN",
+      "text_sha256": "7a35608d72f16245be6606d4404771c3df3177de3bb5e92cbad3c1495cb35ff3",
+      "actual_chars": 26498
+    },
+    {
+      "year": 2025,
+      "index": "03",
+      "title": "国际经济贸易学院本科培养方案",
+      "pdf": "2025/03_国际经济贸易学院本科培养方案.pdf",
+      "text": "text/2025/03_国际经济贸易学院本科培养方案.txt",
+      "pages": 82,
+      "chars": 62588,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2025,
+      "index": "04",
+      "title": "中国金融学院本科培养方案",
+      "pdf": "2025/04_中国金融学院本科培养方案.pdf",
+      "text": "text/2025/04_中国金融学院本科培养方案.txt",
+      "pages": 60,
+      "chars": 47896,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2025,
+      "index": "05",
+      "title": "国际商学院本科培养方案",
+      "pdf": "2025/05_国际商学院本科培养方案.pdf",
+      "text": "text/2025/05_国际商学院本科培养方案.txt",
+      "pages": 78,
+      "chars": 62572,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2025,
+      "index": "06",
+      "title": "英语学院本科培养方案",
+      "pdf": "2025/06_英语学院本科培养方案.pdf",
+      "text": "text/2025/06_英语学院本科培养方案.txt",
+      "pages": 42,
+      "chars": 36103,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2025,
+      "index": "07",
+      "title": "外语学院本科培养方案",
+      "pdf": "2025/07_外语学院本科培养方案.pdf",
+      "text": "text/2025/07_外语学院本科培养方案.txt",
+      "pages": 92,
+      "chars": 72277,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2025,
+      "index": "08",
+      "title": "法学院本科培养方案",
+      "pdf": "2025/08_法学院本科培养方案.pdf",
+      "text": "text/2025/08_法学院本科培养方案.txt",
+      "pages": 24,
+      "chars": 17873,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2025,
+      "index": "09",
+      "title": "人工智能与数据科学学院本科培养方案",
+      "pdf": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+      "text": "text/2025/09_人工智能与数据科学学院本科培养方案.txt",
+      "pages": 62,
+      "chars": 50660,
+      "issues": [
+        "missing_pdf"
+      ],
+      "table_layout": "UNKNOWN",
+      "text_sha256": "d06952aca027ddc3b25e0264d13a4ae3f37adcb6a638523c7c63599550f15c27",
+      "actual_chars": 50660
+    },
+    {
+      "year": 2025,
+      "index": "10",
+      "title": "政府管理学院本科培养方案",
+      "pdf": "2025/10_政府管理学院本科培养方案.pdf",
+      "text": "text/2025/10_政府管理学院本科培养方案.txt",
+      "pages": 58,
+      "chars": 45149,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2025,
+      "index": "11",
+      "title": "国际关系学院本科培养方案",
+      "pdf": "2025/11_国际关系学院本科培养方案.pdf",
+      "text": "text/2025/11_国际关系学院本科培养方案.txt",
+      "pages": 24,
+      "chars": 17382,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2025,
+      "index": "12",
+      "title": "文学与国际传播学院本科培养方案",
+      "pdf": "2025/12_文学与国际传播学院本科培养方案.pdf",
+      "text": "text/2025/12_文学与国际传播学院本科培养方案.txt",
+      "pages": 20,
+      "chars": 14809,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2025,
+      "index": "13",
+      "title": "保险学院本科培养方案",
+      "pdf": "2025/13_保险学院本科培养方案.pdf",
+      "text": "text/2025/13_保险学院本科培养方案.txt",
+      "pages": 64,
+      "chars": 49709,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2025,
+      "index": "14",
+      "title": "统计学院本科培养方案",
+      "pdf": "2025/14_统计学院本科培养方案.pdf",
+      "text": "text/2025/14_统计学院本科培养方案.txt",
+      "pages": 62,
+      "chars": 47909,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2025,
+      "index": "15",
+      "title": "马克思主义学院本科培养方案",
+      "pdf": "2025/15_马克思主义学院本科培养方案.pdf",
+      "text": "text/2025/15_马克思主义学院本科培养方案.txt",
+      "pages": 14,
+      "chars": 9838,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2025,
+      "index": "16",
+      "title": "国际发展合作学院本科培养方案",
+      "pdf": "2025/16_国际发展合作学院本科培养方案.pdf",
+      "text": "text/2025/16_国际发展合作学院本科培养方案.txt",
+      "pages": 14,
+      "chars": 9140,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2025,
+      "index": "17",
+      "title": "经济学院本科培养方案",
+      "pdf": "2025/17_经济学院本科培养方案.pdf",
+      "text": "text/2025/17_经济学院本科培养方案.txt",
+      "pages": 22,
+      "chars": 17319,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    },
+    {
+      "year": 2025,
+      "index": "18",
+      "title": "辅修专业教学计划",
+      "pdf": "2025/18_辅修专业教学计划.pdf",
+      "text": "text/2025/18_辅修专业教学计划.txt",
+      "pages": 28,
+      "chars": 13985,
+      "issues": [
+        "missing_pdf"
+      ],
+      "table_layout": "UNKNOWN",
+      "text_sha256": "10c82998418ae4011ccc299be5cfd8946f5042b10e26992dbda3d3c68f21ce8f",
+      "actual_chars": 13985
+    },
+    {
+      "year": 2025,
+      "index": "19",
+      "title": "辅修双学位专业教学计划",
+      "pdf": "2025/19_辅修双学位专业教学计划.pdf",
+      "text": "text/2025/19_辅修双学位专业教学计划.txt",
+      "pages": 42,
+      "chars": 21042,
+      "issues": [
+        "missing_pdf"
+      ],
+      "table_layout": "UNKNOWN",
+      "text_sha256": "908847020e1da82e457fd30e3c18fa327210b3669640fd98527b1adda7f1758a",
+      "actual_chars": 21042
+    },
+    {
+      "year": 2025,
+      "index": "20",
+      "title": "双学士学位项目培养方案",
+      "pdf": "2025/20_双学士学位项目培养方案.pdf",
+      "text": "text/2025/20_双学士学位项目培养方案.txt",
+      "pages": 237,
+      "chars": 201106,
+      "issues": [
+        "missing_pdf"
+      ],
+      "table_layout": "UNKNOWN",
+      "text_sha256": "e3bcc2f49a9b655b2bd08b882277175f4c69bb9c683fdc88441f51d014aad515",
+      "actual_chars": 201106
+    },
+    {
+      "year": 2025,
+      "index": "21",
+      "title": "联合学士学位项目培养方案",
+      "pdf": "2025/21_联合学士学位项目培养方案.pdf",
+      "text": "text/2025/21_联合学士学位项目培养方案.txt",
+      "pages": 30,
+      "chars": 23862,
+      "issues": [
+        "missing_pdf"
+      ],
+      "table_layout": "UNKNOWN",
+      "text_sha256": "c2293447a8c71232bf670ad01bc3df9a069a21db92e202671301bd02811d2113",
+      "actual_chars": 23862
+    },
+    {
+      "year": 2025,
+      "index": "22",
+      "title": "双培计划教学项目培养方案",
+      "pdf": "2025/22_双培计划教学项目培养方案.pdf",
+      "text": "text/2025/22_双培计划教学项目培养方案.txt",
+      "pages": 8,
+      "chars": 3269,
+      "issues": [
+        "missing_pdf"
+      ],
+      "table_layout": "UNKNOWN",
+      "text_sha256": "f3116ab350a9cf83342a5593207b10fd0a9ceec97522a5ef2acb72581022cd5f",
+      "actual_chars": 3269
+    },
+    {
+      "year": 2025,
+      "index": "23",
+      "title": "第二学士学位培养方案",
+      "pdf": "2025/23_第二学士学位培养方案.pdf",
+      "text": "text/2025/23_第二学士学位培养方案.txt",
+      "pages": 26,
+      "chars": 19413,
+      "issues": [
+        "missing_pdf",
+        "missing_text"
+      ],
+      "table_layout": "UNKNOWN"
+    }
+  ]
+}
