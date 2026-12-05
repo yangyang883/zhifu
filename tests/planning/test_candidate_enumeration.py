@@ -198,6 +198,7 @@ def test_truncation_triggered_when_combinations_exceed_limit() -> None:
     assert res.enumerated_count == 500
     assert any("500" in w and "上限" in w for w in res.warnings)
     assert len(res.candidates) == 2
+    assert res.candidates[0].total_credits == 6.0
 
 
 def test_solve_does_not_mutate_request_or_context() -> None:
@@ -235,3 +236,120 @@ def test_hard_credit_bounds_eliminates_out_of_range_candidates() -> None:
     credit_issue = next(i for i in cand.hard_issues if i.code == "CREDIT_BOUNDS")
     assert credit_issue.status == "PASS"
     assert credit_issue.evidence_level == "USER_DECLARED"
+
+
+def test_twenty_courses_truncation_reaches_target_credits_18() -> None:
+    """ISSUE-03：20 门 3 学分课程、目标学分 18 触发截断时，应返回 18 学分（6 门）而非 15 学分（5 门）。"""
+    key = CurriculumKey(
+        cohort=2024,
+        major_code="SIM-T20",
+        program_track="standard",
+        curriculum_id="sim-t20-2024",
+        curriculum_version="sim-v1",
+    )
+    courses = [
+        Course(
+            course_code=f"SIM-X{i:02d}",
+            course_name=f"模拟课程：二十门测试{i}",
+            credits=3.0,
+            course_group="专业选修",
+            curriculum_id="sim-t20-2024",
+            evidence_state="VERIFIED",
+            is_simulated=True,
+        )
+        for i in range(1, 21)
+    ]
+    prereqs = [
+        PrerequisiteRule(
+            rule_id=f"sim-pr-x{i:02d}",
+            course_code=f"SIM-X{i:02d}",
+            required_courses=[],
+            curriculum_id="sim-t20-2024",
+            evidence_state="VERIFIED",
+        )
+        for i in range(1, 21)
+    ]
+    ctx = CurriculumContext(
+        curriculum=key,
+        catalog_evidence_state="VERIFIED",
+        courses=courses,
+        prerequisites=prereqs,
+        offerings=[],
+        is_simulated=True,
+    )
+    req = PlanRequest(
+        request_id="req-issue-03-20",
+        student_id="sim-stu-20",
+        curriculum=key,
+        completed_courses=[],
+        candidate_courses=[c.course_code for c in courses],
+        soft_preferences=SoftPreferences(target_credits=18.0),
+        is_simulated=True,
+    )
+
+    res = solve(req, ctx)
+    assert res.truncated is True
+    assert res.enumerated_count == 20_000
+    assert res.candidates[0].total_credits == 18.0
+    assert len(res.candidates[0].course_codes) == 6
+    assert 6 in res.size_completion
+
+
+def test_hard_credit_pruning_excludes_out_of_range_when_over_limit() -> None:
+    """ISSUE-03：16 门课（总组合 65535 > 20000）带硬性学分上下限 [6, 6] 时，仅计入 120 个合法组合。"""
+    key = CurriculumKey(
+        cohort=2024,
+        major_code="SIM-PRUNE",
+        program_track="standard",
+        curriculum_id="sim-prune-2024",
+        curriculum_version="sim-v1",
+    )
+    courses = [
+        Course(
+            course_code=f"SIM-P{i:02d}",
+            course_name=f"模拟课程：剪枝测试{i}",
+            credits=3.0,
+            course_group="专业选修",
+            curriculum_id="sim-prune-2024",
+            evidence_state="VERIFIED",
+            is_simulated=True,
+        )
+        for i in range(1, 17)
+    ]
+    prereqs = [
+        PrerequisiteRule(
+            rule_id=f"sim-pr-p{i:02d}",
+            course_code=f"SIM-P{i:02d}",
+            required_courses=[],
+            curriculum_id="sim-prune-2024",
+            evidence_state="VERIFIED",
+        )
+        for i in range(1, 17)
+    ]
+    ctx = CurriculumContext(
+        curriculum=key,
+        catalog_evidence_state="VERIFIED",
+        courses=courses,
+        prerequisites=prereqs,
+        offerings=[],
+        is_simulated=True,
+    )
+    req = PlanRequest(
+        request_id="req-issue-03-prune",
+        student_id="sim-stu-prune",
+        curriculum=key,
+        completed_courses=[],
+        candidate_courses=[c.course_code for c in courses],
+        hard_constraints=HardConstraints(
+            min_credits=6.0,
+            max_credits=6.0,
+            credit_bounds_is_hard=True,
+        ),
+        is_simulated=True,
+    )
+
+    res = solve(req, ctx)
+    assert res.truncated is False
+    assert res.enumerated_count == 120
+    assert res.valid_candidate_count == 120
+    assert all(res.size_completion.values())

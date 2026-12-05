@@ -293,6 +293,9 @@ class PlanResult(PlanningModel):
     truncated: bool = False
     enumerated_count: int = Field(default=0, ge=0)
     valid_candidate_count: int = Field(default=0, ge=0)
+    enumeration_strategy: str = "SIZE_ASC"
+    enumeration_note: str | None = None
+    size_completion: dict[int, bool] = Field(default_factory=dict)
     insufficiency_reason: str | None = None
     infeasibility_reason: str | None = None
     infeasibility_detail: InfeasibilityExplanation | None = None
