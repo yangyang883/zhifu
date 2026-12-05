@@ -181,10 +181,11 @@ class RuleIssue(PlanningModel):
 
 
 class SoftScoreResult(PlanningModel):
-    """D5 软约束评分明细，区分已计分项与无法判断项。"""
+    """D5 软约束评分明细，区分实际得分项、按中性分计入的无法判断项与未满足偏好。"""
 
     total_score: float = Field(ge=0)
     item_scores: dict[str, float] = Field(default_factory=dict)
+    neutral_scored_items: dict[str, float] = Field(default_factory=dict)
     weights: dict[str, float] = Field(default_factory=dict)
     unknown_items: list[str] = Field(default_factory=list)
     unmet_preferences: list[str] = Field(default_factory=list)

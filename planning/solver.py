@@ -169,10 +169,11 @@ def solve(
             f"组合总数超过上限（{max_combinations}），已停止枚举，实际枚举了 {enumerated_count} 个组合。"
         )
 
-    # 按软约束总分降序、总学分降序、课程代码字典序稳定排序
+    # ISSUE-02：按总分降序 -> 无法判断的评分项数量升序 -> 总学分降序 -> 课程代码字典序稳定排序
     valid_candidates.sort(
         key=lambda cand: (
             -(cand.soft_score_detail.total_score if cand.soft_score_detail else 0.0),
+            len(cand.soft_score_detail.unknown_items) if cand.soft_score_detail else 0,
             -cand.total_credits,
             tuple(cand.course_codes),
         )

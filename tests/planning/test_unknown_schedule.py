@@ -59,3 +59,100 @@ def test_unknown_schedule_candidates_are_preserved_not_eliminated() -> None:
         assert "FREE_FRIDAY_AFTERNOON" in cand.soft_score_detail.unknown_items
         assert "无早八" not in cand.soft_score_detail.summary
         assert "无时间冲突" not in cand.soft_score_detail.summary
+
+
+def test_verified_early_morning_ranks_ahead_of_missing_schedule() -> None:
+    """ISSUE-02：目标学分相同且开启避开早八时，已核实含早八候选应排在缺上课时间候选之前。"""
+    from planning.contracts import (
+        Course,
+        CurriculumKey,
+        Offering,
+        PrerequisiteRule,
+        SoftPreferences,
+        TimeSlot,
+    )
+
+    key = CurriculumKey(
+        cohort=2025,
+        major_code="SIM-FAIR",
+        program_track="standard",
+        curriculum_id="sim-fair-2025",
+        curriculum_version="sim-v1",
+    )
+    courses = [
+        Course(
+            course_code="SIM-F1",
+            course_name="模拟课程：缺少上课时间",
+            credits=3.0,
+            course_group="专业选修",
+            curriculum_id="sim-fair-2025",
+            evidence_state="VERIFIED",
+            is_simulated=True,
+        ),
+        Course(
+            course_code="SIM-F2",
+            course_name="模拟课程：已核实含早八",
+            credits=3.0,
+            course_group="专业选修",
+            curriculum_id="sim-fair-2025",
+            evidence_state="VERIFIED",
+            is_simulated=True,
+        ),
+    ]
+    prereqs = [
+        PrerequisiteRule(
+            rule_id="pr-f1",
+            course_code="SIM-F1",
+            required_courses=[],
+            curriculum_id="sim-fair-2025",
+            evidence_state="VERIFIED",
+        ),
+        PrerequisiteRule(
+            rule_id="pr-f2",
+            course_code="SIM-F2",
+            required_courses=[],
+            curriculum_id="sim-fair-2025",
+            evidence_state="VERIFIED",
+        ),
+    ]
+    offerings = [
+        Offering(
+            offering_id="SIM-OFF-F2-01",
+            course_code="SIM-F2",
+            curriculum_id="sim-fair-2025",
+            time_slots=[TimeSlot(day_of_week=1, start_period=1, end_period=2)],
+            evidence_state="VERIFIED",
+            source_ref="sim-schedule:fair",
+            is_simulated=True,
+        )
+    ]
+    ctx = CurriculumContext(
+        curriculum=key,
+        catalog_evidence_state="VERIFIED",
+        courses=courses,
+        prerequisites=prereqs,
+        offerings=offerings,
+        is_simulated=True,
+    )
+    req = PlanRequest(
+        request_id="req-issue-02",
+        student_id="sim-stu-fair",
+        curriculum=key,
+        completed_courses=[],
+        candidate_courses=["SIM-F1", "SIM-F2"],
+        soft_preferences=SoftPreferences(target_credits=3.0, avoid_early_morning=True),
+        is_simulated=True,
+    )
+
+    res = solve(req, ctx)
+    assert len(res.candidates) == 2
+    first, second = res.candidates[0], res.candidates[1]
+    assert first.course_codes == ["SIM-F2"]
+    assert second.course_codes == ["SIM-F1"]
+    assert first.soft_score_detail is not None
+    assert second.soft_score_detail is not None
+    assert first.soft_score_detail.total_score == 75.0
+    assert second.soft_score_detail.total_score == 75.0
+    assert second.soft_score_detail.neutral_scored_items == {"AVOID_EARLY_MORNING": 50.0}
+    assert "中性分" in second.soft_score_detail.summary
+    assert "无早八" not in second.soft_score_detail.summary

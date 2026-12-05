@@ -36,6 +36,7 @@ from planning.scenario import simulate_scenario
 from planning.score import (
     EARLY_MORNING_PERIODS,
     FRIDAY_AFTERNOON_PERIODS,
+    NEUTRAL_UNKNOWN_SCORE,
     SOFT_SCORE_WEIGHTS,
     score_candidate,
 )
@@ -46,6 +47,7 @@ __all__ = [
     "EARLY_MORNING_PERIODS",
     "FRIDAY_AFTERNOON_PERIODS",
     "MAX_ENUMERATED_COMBINATIONS",
+    "NEUTRAL_UNKNOWN_SCORE",
     "SOFT_SCORE_WEIGHTS",
     "CheckStatus",
     "CompletedCourse",
