@@ -1,0 +1,251 @@
+{
+  "schema_version": "intent-v1",
+  "prompt_version": "pathpilot-intent-v1.0.0",
+  "purpose": "D1 双届切换专项：验证『识别年级/专业/项目 + 保留身份候选 + 不自行挑培养方向』三条判据",
+  "source": "mock",
+  "model": null,
+  "notes": [
+    "identity 承载用户明确说出的身份；identity_candidates 承载『仓库 demo 目录里同时匹配』的方案键，用于证明多义时必须追问。",
+    "D1 尚无组员2 的正式专业名录，本 fixture 的候选全部取自 data/fixtures/curricula.json，不编造真实专业代码。",
+    "凡 identity 无法唯一确定，一律 curriculum=null 且 status=needs_clarification；绝不替用户挑方向。"
+  ],
+  "cases": [
+    {
+      "case_id": "switch-01-cohort-and-major-name-only",
+      "user_text": "2025级人工智能",
+      "assertions": [
+        "只保留年级与专业名，major_code 留空（正式代码未定稿，禁止猜测）",
+        "方向未知 → needs_clarification，不自行选择培养方向",
+        "D1 无正式名录，identity_candidates 留空，候选由 CurriculumResolver 依正式资料补"
+      ],
+      "expected": {
+        "schema_version": "intent-v1",
+        "request_id": "mock-switch-0001",
+        "prompt_version": "pathpilot-intent-v1.0.0",
+        "source": "mock",
+        "model": null,
+        "operation": "SWITCH_CURRICULUM",
+        "status": "needs_clarification",
+        "confidence": 0.86,
+        "identity": {
+          "cohort": 2025,
+          "major_code": null,
+          "major_name": "人工智能",
+          "program_track": null,
+          "curriculum_id": null,
+          "curriculum_version": null
+        },
+        "identity_candidates": [],
+        "curriculum": null,
+        "constraints": [],
+        "goal": null,
+        "course_references": [],
+        "memory": null,
+        "plan_version": null,
+        "clarification": {
+          "reason": "ambiguous_curriculum",
+          "question": "2025 级人工智能专业归属哪个培养项目或方向？确认后才能计算学分。",
+          "missing_fields": [
+            "major_code",
+            "program_track"
+          ],
+          "conflicts": []
+        },
+        "error_code": null,
+        "read_only": false,
+        "requires_confirmation": false
+      }
+    },
+    {
+      "case_id": "switch-02-two-cohorts-same-major",
+      "user_text": "数据科学与大数据技术，帮我算学分",
+      "assertions": [
+        "两届存在同名专业 → 必须保留两条身份候选并追问年级",
+        "curriculum 必须为 null：多义时不得默认取任一届",
+        "候选键来自仓库 demo 目录，非编造"
+      ],
+      "expected": {
+        "schema_version": "intent-v1",
+        "request_id": "mock-switch-0002",
+        "prompt_version": "pathpilot-intent-v1.0.0",
+        "source": "mock",
+        "model": null,
+        "operation": "QUERY_CREDITS",
+        "status": "needs_clarification",
+        "confidence": 0.7,
+        "identity": {
+          "cohort": null,
+          "major_code": null,
+          "major_name": "数据科学与大数据技术",
+          "program_track": null,
+          "curriculum_id": null,
+          "curriculum_version": null
+        },
+        "identity_candidates": [
+          {
+            "cohort": 2024,
+            "major_code": "DEMO-CS",
+            "major_name": "数据科学与大数据技术",
+            "program_track": "standard",
+            "curriculum_id": "demo-cs-2024",
+            "curriculum_version": "mock-v1"
+          },
+          {
+            "cohort": 2025,
+            "major_code": "DEMO-DS",
+            "major_name": "数据科学与大数据技术",
+            "program_track": "standard",
+            "curriculum_id": "demo-ds-2025",
+            "curriculum_version": "mock-v1"
+          }
+        ],
+        "curriculum": null,
+        "constraints": [],
+        "goal": null,
+        "course_references": [],
+        "memory": null,
+        "plan_version": null,
+        "clarification": {
+          "reason": "ambiguous_curriculum",
+          "question": "数据科学与大数据技术在 2024 级与 2025 级各有一套培养方案，请先确认入学年级。",
+          "missing_fields": [
+            "cohort"
+          ],
+          "conflicts": [
+            "两届课程组与毕业学分要求不同，混用会算错学分"
+          ]
+        },
+        "error_code": null,
+        "read_only": false,
+        "requires_confirmation": false
+      }
+    },
+    {
+      "case_id": "switch-03-anaphora-without-context",
+      "user_text": "还是按刚才那个方案吧",
+      "assertions": [
+        "D1 的 ChatContext 无多轮上下文（契约异议 C5），指代无法解析",
+        "无法解析时必须 CLARIFY，不得猜一个方案",
+        "证明：指代能力依赖 D3/D4 的 recent_turns 供数，而非模型猜测"
+      ],
+      "expected": {
+        "schema_version": "intent-v1",
+        "request_id": "mock-switch-0003",
+        "prompt_version": "pathpilot-intent-v1.0.0",
+        "source": "mock",
+        "model": null,
+        "operation": "CLARIFY",
+        "status": "needs_clarification",
+        "confidence": 0.55,
+        "identity": null,
+        "identity_candidates": [],
+        "curriculum": null,
+        "constraints": [],
+        "goal": null,
+        "course_references": [],
+        "memory": null,
+        "plan_version": null,
+        "clarification": {
+          "reason": "ambiguous_curriculum",
+          "question": "当前会话没有可用的上一版方案记录，请说明要使用的年级、专业与培养项目。",
+          "missing_fields": [
+            "curriculum_id"
+          ],
+          "conflicts": [
+            "指代『刚才那个方案』需要会话上下文，D1 尚未提供"
+          ]
+        },
+        "error_code": null,
+        "read_only": false,
+        "requires_confirmation": false
+      }
+    },
+    {
+      "case_id": "switch-04-track-label-not-in-dictionary",
+      "user_text": "2025级信息管理与信息系统，智能科学方向",
+      "assertions": [
+        "方向名不在正式方向字典 → 不认作 program_track，留空并追问",
+        "不得把用户口头方向直接写成方案键的一部分",
+        "冲突原因写入 conflicts，供组员2 补方向字典时核对"
+      ],
+      "expected": {
+        "schema_version": "intent-v1",
+        "request_id": "mock-switch-0004",
+        "prompt_version": "pathpilot-intent-v1.0.0",
+        "source": "mock",
+        "model": null,
+        "operation": "SWITCH_CURRICULUM",
+        "status": "needs_clarification",
+        "confidence": 0.65,
+        "identity": {
+          "cohort": 2025,
+          "major_code": null,
+          "major_name": "信息管理与信息系统",
+          "program_track": null,
+          "curriculum_id": null,
+          "curriculum_version": null
+        },
+        "identity_candidates": [],
+        "curriculum": null,
+        "constraints": [],
+        "goal": null,
+        "course_references": [],
+        "memory": null,
+        "plan_version": null,
+        "clarification": {
+          "reason": "ambiguous_curriculum",
+          "question": "『智能科学方向』不在已登记的方向字典中，请确认正式方向名称。",
+          "missing_fields": [
+            "program_track"
+          ],
+          "conflicts": [
+            "用户口头方向『智能科学』与正式方向码未对齐，需组员2 确认字典"
+          ]
+        },
+        "error_code": null,
+        "read_only": false,
+        "requires_confirmation": false
+      }
+    },
+    {
+      "case_id": "switch-05-cross-cohort-comparison",
+      "user_text": "2024级和2025级哪个方案要求学分少",
+      "assertions": [
+        "跨届比较请求必须先确定单一方案，禁止把两届规则混算",
+        "返回 CLARIFY 而非给出比较结论（本系统不对跨届规则作推断）"
+      ],
+      "expected": {
+        "schema_version": "intent-v1",
+        "request_id": "mock-switch-0005",
+        "prompt_version": "pathpilot-intent-v1.0.0",
+        "source": "mock",
+        "model": null,
+        "operation": "CLARIFY",
+        "status": "needs_clarification",
+        "confidence": 0.6,
+        "identity": null,
+        "identity_candidates": [],
+        "curriculum": null,
+        "constraints": [],
+        "goal": null,
+        "course_references": [],
+        "memory": null,
+        "plan_version": null,
+        "clarification": {
+          "reason": "ambiguous_curriculum",
+          "question": "请先选定一个入学年级与专业，本系统按单一培养方案核算学分，不做跨届混算。",
+          "missing_fields": [
+            "cohort",
+            "major_code"
+          ],
+          "conflicts": [
+            "跨届学分要求不得相互比较或替代"
+          ]
+        },
+        "error_code": null,
+        "read_only": false,
+        "requires_confirmation": false
+      }
+    }
+  ]
+}
