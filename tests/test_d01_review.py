@@ -155,7 +155,7 @@ def test_credit_audit_rejects_inconsistent_coverage(data):
 
 
 def test_generated_schemas_and_http_examples_match_models():
-    evidence = ROOT / "artifacts/contracts-v3-rc1"
+    evidence = ROOT / "artifacts/contracts-v3-rc2"
 
     def load(path):
         return json.loads(path.read_text(encoding="utf-8"))

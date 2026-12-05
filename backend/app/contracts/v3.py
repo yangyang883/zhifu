@@ -68,9 +68,9 @@ class ChatTurnRequest(ContractModel):
 
 
 class RuleIssue(ContractModel):
-    rule_id: str
+    rule_id: Identifier
     status: Literal["PASS", "FAIL", "UNKNOWN"]
-    message: str
+    message: Identifier
     source_ref: Optional[Identifier] = None
     curriculum: Optional[CurriculumKey] = None
     verified_at: Optional[datetime] = None

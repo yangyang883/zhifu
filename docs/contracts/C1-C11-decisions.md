@@ -43,3 +43,9 @@ python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8765
 组员1以候选 SHA 在自己的开发分支或隔离 worktree 完成七步复验并提交 compat-SHA.md。组员2复核三态与依据，组员4复核输入输出、约束作用域和版本，组员5复核 UI 和构建。四位人工确认仍待收集。当前无真实 Qwen HTTP 集成、D04持久历史或生命周期执行验收。D03已被候选继承，后续 D03/D04 如另有开发需同步该候选后的公共契约。
 
 [校验示例](../../artifacts/contracts-v3-rc1/examples.json) · [领域 Schema](../../artifacts/contracts-v3-rc1/contracts-schema.json) · [OpenAPI](../../artifacts/contracts-v3-rc1/openapi.json) · [真实 HTTP](../../artifacts/contracts-v3-rc1/http-results.json) · [pytest](../../artifacts/contracts-v3-rc1/pytest.txt)
+
+## RC2
+
+RC2 将 RuleIssue.rule_id 和 RuleIssue.message 统一为非空标识字符串，去除首尾空白并拒绝空值及纯空白。既有合法示例继续校验，新增四个空白输入断言。RC1 标签和历史快照保留。统一验证入口使用 contracts-v3.0-rc2，执行上节同样的 Schema、pytest 与 HTTP 命令。
+
+[RC2 领域 Schema](../../artifacts/contracts-v3-rc2/contracts-schema.json) · [RC2 OpenAPI](../../artifacts/contracts-v3-rc2/openapi.json) · [RC2 真实 HTTP](../../artifacts/contracts-v3-rc2/http-results.json)

@@ -177,3 +177,12 @@ def test_release_examples_validate_against_snapshot_and_models():
     for name, payload in examples.items():
         getattr(v3, name).model_validate(payload)
         Draft202012Validator({**schema, "$ref": f"#/$defs/{name}"}).validate(payload)
+
+
+@pytest.mark.parametrize("field", ["rule_id", "message"])
+@pytest.mark.parametrize("blank", ["", " \t "])
+def test_rule_issue_rejects_blank_identifiers_and_messages(field, blank):
+    payload = {"rule_id": "R1", "status": "UNKNOWN", "message": "awaiting evidence"}
+    payload[field] = blank
+    with pytest.raises(ValidationError):
+        v3.RuleIssue.model_validate(payload)
