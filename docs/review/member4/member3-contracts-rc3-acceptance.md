@@ -43,6 +43,8 @@
 
 以下基于 `git diff contracts-v3.0-rc3..HEAD`（即 `1cdbe9b` 对照 `feature/member4-planning` `3ef5049`）逐文件对比。本验收仅作差异记录，不在本次任务中采纳或修改代码。
 
+> **整改跟进（2026-12-06）**：本节 4 项高优先级防线已全部在 `feature/member4-planning` 提交 `c08a503` 中采纳修复，详见第 7 节。以下原文保留为 `3ef5049` 时点的验收记录，不再代表当前分支状态。
+
 ### 4.1 `planning/contracts.py`
 
 - **组员 3 参考版改动**：
@@ -116,3 +118,18 @@
 - **放行与正式冻结前提条件**：
   1. 组员 3 就第 5 节的 3 项问题给出明确书面结论；
   2. 组员 4 在后续迭代中将第 4 节识别的 4 项参考版防线（`relaxation.py` 截断转 `UNKNOWN`、`solver.py` 同步 `truncated`、`contracts.py`/`adapter.py` 内部规则 `curriculum_id` 冲突拒绝、`validators.py` 确认自报不计入 `verified_data_items`）同步回 `feature/member4-planning`。
+
+> **整改跟进（2026-12-06）**：前提条件 2 已完成——上述 4 项参考版防线已在 `feature/member4-planning` 提交 `c08a503` 中全部采纳并通过回归（详见第 7 节）。前提条件 1（组员 3 就第 5 节 3 项问题给出书面结论）仍待答复，故总体结论维持"有条件通过"。
+
+## 7. 整改跟进（2026-12-06）
+
+第 4 节识别的 4 项高优先级参考版防线，已在 `feature/member4-planning` 上以最小改动采纳修复，未整文件照抄参考版（保留本分支 D1–D6 既有增强）。
+
+- **修复提交**：`c08a503bcb6891d6508be5d9cf35b0143fbcc238`（简写 `c08a503`），父提交 `3ef5049`，中文提交信息"fix(planning): 对齐rc3参考版——截断无解返回UNKNOWN、RuleIssue归属冲突拒绝、核验统计口径仅VERIFIED"。
+- **逐项落实**：
+  1. `planning/relaxation.py`：`explain_infeasible` 常规枚举分支改为 `status="UNKNOWN" if truncated else "UNSAT"`（对应 4.4，阻断级隐患消除）。
+  2. `planning/solver.py`：`total_valid==0` 分支的 `model_copy(update={...})` 同步 `"truncated": infeasibility.truncated`（对应 4.3）。
+  3. `planning/contracts.py` 的 `RuleIssue.to_v3_rule_issue` 与 `planning/adapter.py` 的 `convert_rule_issue`：均加入 `curriculum_id` 冲突即抛 `ValueError("Planning rule belongs to another curriculum")`（对应 4.1、4.5）。
+  4. `planning/validators.py`：`verified_data_items` 仅计 `source_type=="VERIFIED"`；已确认的 `USER_DECLARED` 既不计入已核实、也不误报 `unknown_fields`（对应 4.2）。
+- **回归实跑**（`D:\anaconda3\python.exe`）：`tests/planning` **77/77**（73→77，新增 4 条回归）、`tests/test_contracts_rc3.py` **17/17**（该文件未改动）、`eval/run_planner_eval.py` **14/14**。因语义对齐更新 3 处既有断言（截断用例改断 `UNKNOWN` 等），评测期望与 `solver_eval.csv` 无变化。
+- **仍待办**：第 5 节 3 项问题仍待组员 3 书面答复；第 4 节"建议采纳"级（从 `backend.app.contracts.v3` 导入共享字面量别名防枚举漂移）为非阻断项，未在本次范围内。
