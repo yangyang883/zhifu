@@ -1,5 +1,9 @@
 # 组员1｜AI 契约
 
+现行交接以 [RC4 公共契约](../../contracts-v3.md) 为准。AI 消费后端构造的上下文，输出结构化意图和可选的待确认提案。请对照 RC4 Schema 复验语义投影、作用域和规划版本。
+
+## 历史 D01 交接及原审核语境
+
 后端生产 `ChatContext`，AI 消费该上下文并生产 `IntentResult`。两个模型和 `StateDelta` 已实现。AI 调用入口、Provider 签名及错误码字典均为 **PROPOSED**。当前 Mock 路由不调用 AI。
 
 | 方向 | 必填 | 可省略或为空 |

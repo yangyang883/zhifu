@@ -3,7 +3,7 @@
 import json
 
 from .import_validation import Prerequisite
-from ..contracts.v3 import CompletedCourseRecord
+from ..contracts.v3 import CompletedCourseRecord, PlanVersion
 from .connection import ConflictError, PersistenceError, ScopeError
 
 
@@ -174,6 +174,21 @@ class PlanRepository(_Repository):
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
                     (student_id, session_id, key_id, plan.plan_id, plan.version, plan.status,
                      plan.created_at.isoformat(), simulated))
+
+    def references(self, student_id, session_id, key):
+        key_id = CurriculumRepository(self.db)._require(key)
+        current = self._one("""SELECT plan_id, version, status, created_at FROM plan_versions
+            WHERE student_id = ? AND session_id = ? AND curriculum_fk = ?
+            AND simulated = 0 AND status IN ('draft', 'confirmed')
+            ORDER BY created_at DESC, version DESC, plan_id LIMIT 1""", (student_id, session_id, key_id))
+        if current is None:
+            return None, None
+        previous = self._one("""SELECT plan_id, version, status, created_at FROM plan_versions
+            WHERE student_id = ? AND curriculum_fk = ? AND plan_id = ? AND version < ?
+            AND simulated = 0 AND status = 'superseded' ORDER BY version DESC LIMIT 1""",
+                             (student_id, key_id, current["plan_id"], current["version"]))
+        return tuple(PlanVersion(student_id=student_id, curriculum=key, **dict(row))
+                     if row is not None else None for row in (current, previous))
 
     def get(self, student_id, key, plan_id, version):
         key_id = CurriculumRepository(self.db)._require(key)
