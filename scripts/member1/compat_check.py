@@ -84,7 +84,17 @@ def compare_versions(pins: dict[str, str], installed: dict[str, str]) -> list[st
 # ---------------------------------------------------------------- 各项检查
 
 
+BASELINE_PATHS = ("backend", "docs/contracts-v3.md", "docs/contracts",
+                  "constraints-contracts.txt", "requirements-dev.txt")
+
+
 def check_sha(expected: str) -> tuple[bool, str]:
+    """候选 SHA 必须是 HEAD、HEAD 的祖先，或"契约基线内容与 HEAD 完全一致"。
+
+    第三种情形是 D4 引入的：AI 侧分支从 D3 长出，与 RC4 没有直接父子关系，但公共契约
+    文件（backend/、文档、依赖约束）逐字一致。只比内容、不比提交链，避免为了凑祖先
+    关系去重写历史。
+    """
     head = git("rev-parse", "HEAD")
     if not head:
         return False, "无法读取 HEAD"
@@ -92,7 +102,12 @@ def check_sha(expected: str) -> tuple[bool, str]:
         return True, head
     if run(["git", "merge-base", "--is-ancestor", expected, "HEAD"]).returncode == 0:
         return True, f"{head}（{expected} 为其祖先，HEAD 已包含候选）"
-    return False, f"HEAD={head} 与候选 {expected} 不一致"
+    if run(["git", "cat-file", "-e", f"{expected}^{{commit}}"]).returncode != 0:
+        return False, f"本地没有候选 {expected} 的对象，无法比对"
+    drift = git("diff", "--name-only", expected, "HEAD", "--", *BASELINE_PATHS)
+    if not drift:
+        return True, f"{head}（契约基线文件与 {expected} 逐字一致，AI 侧为增量文件）"
+    return False, f"HEAD={head} 与候选 {expected} 的契约文件不一致：{', '.join(drift.splitlines()[:5])}"
 
 
 def check_tests() -> tuple[bool, str, list[str]]:
@@ -103,21 +118,33 @@ def check_tests() -> tuple[bool, str, list[str]]:
 
 
 def check_projection() -> tuple[bool, list[str], list[str]]:
-    """把 D1/D2/D3 的全部 Mock 样例投影到当前公共契约，统计 losses。"""
+    """把全部 Mock 样例投影到当前公共契约：白名单 loss + 语义等价双重检查。
+
+    RC4 起 `losses` 是真通道，"恒为空"不再等于无损。这里同时验证两件事：
+    ① 白名单外的 loss 必须为零；② 投影前后意图类型、约束、课程指代、方案目标逐项一致。
+    """
     code = """
 import json, pathlib, sys
 sys.path.insert(0, ".")
-from ai.adapters.to_v3 import project_to_v3
+from backend.app.contracts.v3 import PlanVersion
+from ai.adapters.to_v3 import (context_to_v3, projection_signature, project_to_v3,
+                               semantic_signature)
 from ai.intent_parser import IntentParser
 from ai.turn_context import TurnContext
 
 FIN = {"cohort": 2024, "major_code": "DEMO-FIN", "program_track": "none",
        "curriculum_id": "fin-2024", "curriculum_version": "mock-v1"}
+plan = PlanVersion(plan_id="plan-fin-2024", student_id="s", curriculum=FIN, version=2,
+                   status="draft", created_at="2026-12-01T00:00:00Z")
+prev = PlanVersion(plan_id="plan-fin-2024", student_id="s", curriculum=FIN, version=1,
+                   status="superseded", created_at="2026-11-20T00:00:00Z")
 ctx = TurnContext.model_validate({"request_id": "compat", "student_id": "s", "session_id": "x",
                                   "curriculum": FIN, "turn_index": 3, "state_version": 1,
-                                  "current_plan_version": 2, "previous_plan_version": 1})
+                                  "current_plan": plan.model_dump(mode="json"),
+                                  "previous_plan": prev.model_dump(mode="json")})
 parser = IntentParser(mode="mock")
-problems, ok = [], 0
+WHITELIST = {"CURRICULUM_TARGET_UNRESOLVED"}
+problems, ok, declared = [], 0, 0
 files = sorted(pathlib.Path("ai/fixtures").glob("*.json"))
 texts = []
 for path in files:
@@ -136,21 +163,33 @@ for name, text in texts:
         problems.append(f"{name}: {text} -> {type(exc).__name__}: {exc}")
         continue
     try:
-        projection = project_to_v3(result, context=None)
-        if not projection.losses:
-            ok += 1
-        else:
-            problems.append(f"{name}: {text} -> losses {projection.losses}")
+        projection = project_to_v3(result, context=context_to_v3(ctx))
     except Exception as exc:
         problems.append(f"{name}: {text} -> 投影失败 {type(exc).__name__}: {exc}")
-print(json.dumps({"ok": ok, "problems": problems}, ensure_ascii=False))
+        continue
+    extra = set(projection.losses) - WHITELIST
+    if extra:
+        problems.append(f"{name}: {text} -> 未声明 loss {sorted(extra)}")
+        continue
+    if projection.losses:
+        declared += 1
+    else:
+        ok += 1
+    internal = semantic_signature(result)
+    public = projection_signature(projection.payload)
+    if internal[:1] + internal[2:] != public[:1] + public[2:]:
+        problems.append(f"{name}: {text} -> 语义不一致 {internal} != {public}")
+    elif not projection.losses and internal[1] != public[1]:
+        problems.append(f"{name}: {text} -> 状态不一致 {internal[1]} != {public[1]}")
+print(json.dumps({"ok": ok, "declared": declared, "problems": problems}, ensure_ascii=False))
 """
     proc = run([sys.executable, "-c", code])
     try:
         data = json.loads(proc.stdout.strip().splitlines()[-1])
     except (json.JSONDecodeError, IndexError):
         return False, [], [f"投影检查无法执行：{proc.stdout[-400:]}{proc.stderr[-400:]}"]
-    return not data["problems"], data["problems"], [f"无损投影 {data['ok']} 条"]
+    return not data["problems"], data["problems"], [
+        f"无损投影 {data['ok']} 条；声明降级 {data['declared']} 条（SWITCH 等 Resolver 解析）"]
 
 
 def check_schema(candidate_artifacts: Path | None) -> tuple[bool, list[str]]:
@@ -192,32 +231,116 @@ def check_schema(candidate_artifacts: Path | None) -> tuple[bool, list[str]]:
 
 
 def check_docs() -> tuple[bool, list[str]]:
-    """文档是否已刷成 RC 语义：冻结前必须成立，否则冻的是旧文本。"""
+    """文字契约是否已刷成 RC 语义。冻结前必须成立，否则冻的是旧文本。"""
     notes: list[str] = []
     drift: list[str] = []
     contract_doc = ROOT / "docs" / "contracts-v3.md"
-    if contract_doc.exists():
-        text = contract_doc.read_text(encoding="utf-8")
-        probes = {
-            "八类意图": r"八类意图|八类枚举|PROFILE_SETUP.*CLARIFY",
-            "coverage 仅 PENDING": r"coverage 为 PENDING|只允许 coverage 为 PENDING|D01 的 coverage 为 PENDING",
-            "source 仅 mock": r"source 为 mock|source 默认 mock",
-        }
-        for label, pattern in probes.items():
-            if re.search(pattern, text):
-                drift.append(f"docs/contracts-v3.md 仍写「{label}」")
+    if not contract_doc.exists():
+        return False, ["缺少 docs/contracts-v3.md"]
+    text = contract_doc.read_text(encoding="utf-8")
+    stale = {
+        "八类意图": r"八类意图|八类枚举",
+        "coverage 仅 PENDING": r"coverage 为 PENDING|只允许 coverage 为 PENDING",
+        "source 仅 mock": r"source 为 mock|source 默认 mock",
+    }
+    for label, pattern in stale.items():
+        if re.search(pattern, text):
+            drift.append(f"docs/contracts-v3.md 仍写「{label}」")
+    required = {
+        "13 类意图枚举": ("PROFILE_SETUP", "CONFIRM_PLAN", "ROLLBACK_PLAN", "SWITCH_CURRICULUM"),
+        "四个作用域": ("long_term", "current_plan", "fact", "simulation"),
+        "业务动作说明": ("BusinessAction",),
+        "有损投影说明": ("losses",),
+    }
+    for label, words in required.items():
+        missing = [word for word in words if word not in text]
+        if missing:
+            drift.append(f"docs/contracts-v3.md 缺少「{label}」：{', '.join(missing)}")
     handoff = ROOT / "docs" / "handoff" / "d01" / "member1-ai-contract.md"
     if handoff.exists():
-        text = handoff.read_text(encoding="utf-8")
-        if "entities 为字符串映射" in text or "constraints 为字符串数组" in text:
-            drift.append("docs/handoff/d01/member1-ai-contract.md 仍写 C2/C3 前的形状")
-        if "意图枚举为 PROFILE_SETUP" not in text and "十三" not in text and "13 类" not in text:
-            drift.append("docs/handoff/d01/member1-ai-contract.md 未含 13 类枚举说明")
+        head = handoff.read_text(encoding="utf-8")
+        if "RC4" not in head and "现行" not in head:
+            drift.append("docs/handoff/d01/member1-ai-contract.md 未指向现行契约")
+        if "八类" in head:
+            drift.append("docs/handoff/d01/member1-ai-contract.md 仍写八类")
     if drift:
         notes.extend(drift)
         return False, notes
-    notes.append("文字契约与 RC 语义一致")
+    notes.append("文字契约与 RC4 语义一致")
     return True, notes
+
+
+def check_business_action() -> tuple[bool, list[str]]:
+    """C6/RC4：目标明确时出类型化提案；目标缺失或错位必须澄清并记账。"""
+    code = """
+import json, sys
+sys.path.insert(0, ".")
+from backend.app.contracts.v3 import PlanVersion
+from ai.adapters.to_v3 import context_to_v3, project_to_v3
+from ai.intent_schema import IntentResult
+from ai.turn_context import TurnContext
+
+FIN = {"cohort": 2024, "major_code": "DEMO-FIN", "program_track": "none",
+       "curriculum_id": "fin-2024", "curriculum_version": "mock-v1"}
+plan = PlanVersion(plan_id="plan-fin-2024", student_id="s", curriculum=FIN, version=2,
+                   status="draft", created_at="2026-12-01T00:00:00Z")
+prev = PlanVersion(plan_id="plan-fin-2024", student_id="s", curriculum=FIN, version=1,
+                   status="superseded", created_at="2026-11-20T00:00:00Z")
+ctx = TurnContext.model_validate({"request_id": "ba", "student_id": "s", "session_id": "x",
+                                  "curriculum": FIN, "turn_index": 2, "state_version": 1,
+                                  "current_plan": plan.model_dump(mode="json"),
+                                  "previous_plan": prev.model_dump(mode="json")})
+
+def intent(op, **extra):
+    return IntentResult(request_id="ba", prompt_version="probe", source="mock",
+                        operation=op, **extra)
+
+results, problems = [], []
+# 1) 目标明确：确认当前草案
+p = project_to_v3(intent("CONFIRM_PLAN", plan_version=2, plan_id="plan-fin-2024"),
+                  context=context_to_v3(ctx))
+action = p.payload["business_action"]
+if action and action["action"] == "CONFIRM_PLAN" and action["target_id"] == "plan-fin-2024" \
+        and action["target_version"] == 2 and not p.losses:
+    results.append("CONFIRM_PLAN 提案")
+else:
+    problems.append(f"确认当前草案未生成提案：{action} / {p.losses}")
+# 2) 版本错位：必须澄清
+p = project_to_v3(intent("CONFIRM_PLAN", plan_version=1), context=context_to_v3(ctx))
+if p.payload["needs_clarification"] and "PLAN_TARGET_MISMATCH" in p.losses:
+    results.append("版本错位转澄清")
+else:
+    problems.append(f"版本错位未澄清：{p.losses}")
+# 3) plan_id 错位：必须澄清
+p = project_to_v3(intent("CONFIRM_PLAN", plan_version=2, plan_id="other-plan"),
+                  context=context_to_v3(ctx))
+if p.payload["needs_clarification"] and "PLAN_TARGET_MISMATCH" in p.losses:
+    results.append("目标错位转澄清")
+else:
+    problems.append(f"目标错位未澄清：{p.losses}")
+# 4) 无上下文：必须澄清并记未解析
+p = project_to_v3(intent("ROLLBACK_PLAN", plan_version=1), context=None)
+if p.payload["needs_clarification"] and "PLAN_TARGET_UNRESOLVED" in p.losses:
+    results.append("无目标转澄清")
+else:
+    problems.append(f"无目标未澄清：{p.losses}")
+# 5) 记忆缺 ID：必须澄清
+p = project_to_v3(intent("CONFIRM_MEMORY", requires_confirmation=True,
+                          memory={"key": "avoid_early_class", "value": "v",
+                                  "scope": "long_term", "confirm_required": True}),
+                  context=context_to_v3(ctx))
+if p.payload["needs_clarification"] and "MEMORY_TARGET_UNRESOLVED" in p.losses:
+    results.append("记忆缺 ID 转澄清")
+else:
+    problems.append(f"记忆缺 ID 未澄清：{p.losses}")
+print(json.dumps({"ok": results, "problems": problems}, ensure_ascii=False))
+"""
+    proc = run([sys.executable, "-c", code])
+    try:
+        data = json.loads(proc.stdout.strip().splitlines()[-1])
+    except (json.JSONDecodeError, IndexError):
+        return False, [f"业务动作检查无法执行：{proc.stdout[-300:]}{proc.stderr[-300:]}"]
+    return not data["problems"], [f"通过 {len(data['ok'])} 项：{'、'.join(data['ok'])}"] + data["problems"]
 
 
 # ---------------------------------------------------------------- 报告
@@ -291,7 +414,10 @@ def main() -> int:
     report.checks["Schema 可复现（结构级）"] = (ok_schema, schema_notes)
 
     ok_proj, problems, proj_notes = check_projection()
-    report.checks["AI 投影无损"] = (ok_proj, proj_notes + problems[:5])
+    report.checks["AI 投影语义等价"] = (ok_proj, proj_notes + problems[:5])
+
+    ok_action, action_notes = check_business_action()
+    report.checks["业务动作提案"] = (ok_action, action_notes[:5])
 
     if not args.skip_tests:
         ok_tests, tail, failures = check_tests()
@@ -302,7 +428,8 @@ def main() -> int:
     ok_docs, doc_notes = check_docs()
     report.checks["文字契约同步"] = (ok_docs, doc_notes)
 
-    core = [ok_sha, ok_schema, ok_proj] + ([] if args.skip_tests else [report.checks["全量测试"][0]])
+    core = [ok_sha, ok_schema, ok_proj, ok_action] + (
+        [] if args.skip_tests else [report.checks["全量测试"][0]])
     if not ok_sha:
         report.verdict = "BLOCKED"
     elif all(core):

@@ -26,13 +26,15 @@ from typing import Any, Mapping
 from ai.cross_major import CROSS_MAJOR_POLICY
 from ai.intent_schema import (
     INTENT_SCHEMA_VERSION,
-    PROMPT_VERSION,
     ClarifyReason,
     IntentOperation,
     IntentResult,
 )
 
 PROMPT_FILE = "pathpilot_v1"
+#: 冻结的历史版本号。D4 起当前版本升到 1.1，本文件内容不变，版本号也不跟着漂——
+#: 否则「版本号 1.1 + 内容 1.0」会让 D9/D10 的复现证据对不上。
+PROMPT_VERSION = "pathpilot-intent-v1.0.0"
 
 # --------------------------------------------------------------------------
 # 系统提示词

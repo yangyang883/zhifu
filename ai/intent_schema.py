@@ -49,7 +49,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from backend.app.contracts.v3 import CurriculumKey
 
 INTENT_SCHEMA_VERSION = "intent-v1"
-PROMPT_VERSION = "pathpilot-intent-v1.0.0"
+PROMPT_VERSION = "pathpilot-intent-v1.1.0"
 
 Cohort = Literal[2024, 2025]
 # C2 已采纳结构化实体：约束参数同样要能承载真实类型，不能一律字符串化。
@@ -131,6 +131,10 @@ class ClarifyReason(str, Enum):
     # V3 双届全专业覆盖新增：课程属于其他专业/年级方案，或是否计入学分需教务认定
     CROSS_MAJOR_REFERENCE = "cross_major_reference"
     MISSING_FIELD = "missing_field"
+    # RC4：生命周期动作的目标缺失、歧义或与上下文不符
+    TARGET_CONFIRMATION_REQUIRED = "target_confirmation_required"
+    # RC4：约束没有显式作用域，无法判断是长期偏好还是本轮条件
+    SCOPE_REQUIRED = "scope_required"
     CONFLICTING_CONSTRAINT = "conflicting_constraint"
     UNSUPPORTED_OPERATION = "unsupported_operation"
     DATA_UNKNOWN = "data_unknown"                              # 缺开课/先修数据，只能 UNKNOWN

@@ -58,9 +58,13 @@ def build(**overrides) -> IntentResult:
 
 
 def test_prompt_version_has_single_source():
-    """版本号只允许有一处定义：Prompt 模块必须复用 schema 里的常量。"""
+    """当前版本只能有一处定义；历史版本冻结在自己的文件里，不跟着漂。"""
 
-    assert pathpilot_v1.PROMPT_VERSION is SCHEMA_PROMPT_VERSION
+    from ai.prompts import pathpilot_v1_1
+
+    assert pathpilot_v1_1.PROMPT_VERSION is SCHEMA_PROMPT_VERSION
+    assert pathpilot_v1.PROMPT_VERSION == "pathpilot-intent-v1.0.0", \
+        "v1 是历史版本，版本号不得随当前版本漂移，否则复现证据会对不上"
 
 
 def test_fingerprint_is_stable_and_recomputable():
@@ -80,7 +84,8 @@ def test_fingerprint_changes_when_prompt_changes(monkeypatch):
 
 def test_describe_reports_version_fingerprint_and_scope():
     info = describe()
-    assert info["prompt_version"] == SCHEMA_PROMPT_VERSION
+    assert info["prompt_version"] == pathpilot_v1.PROMPT_VERSION
+    assert info["prompt_version"] == "pathpilot-intent-v1.0.0"
     assert info["prompt_fingerprint"] == PROMPT_FINGERPRINT
     assert set(info["operations"]) == {op.value for op in OPERATION_SPECS}
     assert set(info["clarifications"]) == {
