@@ -228,6 +228,10 @@ class IntentResult(_Strict):
     course_references: list[CourseReference] = Field(default_factory=list)
     memory: MemoryProposal | None = None
     plan_version: int | None = Field(default=None, ge=1)
+    # D4（C13/RC4）：方案与记忆的类型化目标 ID。只给版本号时仍可解析，但投影无法生成
+    # BusinessAction（v3 要求 target_id），会按 C6 转澄清并记 PLAN_TARGET_UNRESOLVED。
+    plan_id: str | None = Field(default=None, min_length=1)
+    memory_id: str | None = Field(default=None, min_length=1)
 
     clarification: Clarification | None = None
     error_code: str | None = None
@@ -252,8 +256,10 @@ class IntentResult(_Strict):
         if self.status is not IntentStatus.OK:
             if self.constraints or self.goal is not None or self.memory is not None:
                 raise ValueError("非 ok 状态不得携带约束、目标或记忆提案")
-            if self.plan_version is not None:
-                raise ValueError("非 ok 状态不得携带 plan_version")
+            if self.plan_version is not None or self.plan_id is not None:
+                raise ValueError("非 ok 状态不得携带方案目标")
+            if self.memory_id is not None:
+                raise ValueError("非 ok 状态不得携带记忆目标")
 
         # 3. 成功态不应带澄清；错误态必须带错误码且不得带澄清
         if self.status is IntentStatus.OK and self.clarification is not None:
@@ -307,7 +313,7 @@ class IntentResult(_Strict):
         if op is IntentOperation.PROFILE_SETUP:
             if self.identity is None or not self.identity.has_hint:
                 raise ValueError("PROFILE_SETUP 必须携带年级、专业或培养方向线索")
-            if has_mutation or self.plan_version is not None:
+            if has_mutation or self.plan_version is not None or self.plan_id is not None:
                 raise ValueError("PROFILE_SETUP 只声明身份，不得携带方案或约束变更")
 
         if op is IntentOperation.ADD_CONSTRAINT and not self.constraints:
@@ -326,6 +332,14 @@ class IntentResult(_Strict):
         if op in (IntentOperation.CONFIRM_MEMORY, IntentOperation.DELETE_MEMORY):
             if self.memory is None:
                 raise ValueError(f"{op.value} 必须给出目标 memory")
+
+        # 目标 ID 只允许出现在生命周期操作上，避免把 plan_id 塞进查询类意图
+        if self.plan_id is not None and op not in (
+                IntentOperation.CONFIRM_PLAN, IntentOperation.ROLLBACK_PLAN):
+            raise ValueError("plan_id 只用于方案确认或回滚")
+        if self.memory_id is not None and op not in (
+                IntentOperation.CONFIRM_MEMORY, IntentOperation.DELETE_MEMORY):
+            raise ValueError("memory_id 只用于记忆确认或删除")
 
         if op is IntentOperation.SWITCH_CURRICULUM:
             ident = self.identity

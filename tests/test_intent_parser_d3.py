@@ -16,7 +16,12 @@ from pathlib import Path
 import pytest
 
 from ai import errors
-from ai.adapters.to_v3 import context_to_v3, project_to_v3
+from ai.adapters.to_v3 import (
+    context_to_v3,
+    project_to_v3,
+    projection_signature,
+    semantic_signature,
+)
 from ai.intent_parser import IntentParser, MockTable
 from ai.intent_schema import (
     ConstraintDelta,
@@ -427,17 +432,34 @@ def test_scripts_state_evolves_consistently():
                         active.append(delta)
 
 
-# ---------------------------------------------------------------- 9. 投影无损
+# ---------------------------------------------------------------- 9. 投影无损与有损白名单
+
+# RC4 起 losses 不再是"恒空"的空断言：SWITCH_CURRICULUM 的完整方案键只能由 Resolver
+# 解析，AI 侧不允许自锁，因此这一条**有意降级为澄清**并记账。白名单之外出现 loss
+# 就必须失败——这比断言空列表更能抓住静默丢失。
+DECLARED_LOSSES = {
+    "switch-major": {"CURRICULUM_TARGET_UNRESOLVED"},
+}
 
 
-def test_every_parsed_intent_projects_to_v3_without_loss():
+def test_every_parsed_intent_projects_with_only_declared_losses():
     parser = IntentParser(mode="mock")
     for entry in INTENTS:
         context = make_context(FIN_2024)
         result = parser.parse(entry["text"], context)
         projection = project_to_v3(result, context=context_to_v3(context))
-        assert projection.lossless, entry["case_id"]
-        projection.payload["intent_type"]  # v3 模型已校验通过才会回到这里
+        allowed = DECLARED_LOSSES.get(entry["case_id"], set())
+        assert set(projection.losses) <= allowed, f"{entry['case_id']}: {projection.losses}"
+        if projection.losses:
+            assert projection.payload["needs_clarification"] is True, entry["case_id"]
+        assert projection.payload["business_action"] is None or projection.lossless
+        # 语义等价：投影前后意图类型、约束、课程指代、方案目标逐项一致。
+        # 状态位单独比较：声明过的有损项允许由 ok 降级为澄清（如 SWITCH 等 Resolver）。
+        internal = semantic_signature(result)
+        public = projection_signature(projection.payload)
+        assert internal[:1] + internal[2:] == public[:1] + public[2:], entry["case_id"]
+        if not projection.losses:
+            assert internal[1] == public[1], entry["case_id"]
 
 
 def test_lifecycle_intents_are_not_executable():

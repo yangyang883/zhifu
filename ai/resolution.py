@@ -257,7 +257,7 @@ def _clarify(payload: dict[str, Any], reason: ClarifyReason, question: str,
         "reason": reason.value, "question": question,
         "missing_fields": missing, "conflicts": [],
     }
-    for name in ("plan_version", "goal", "constraints", "memory"):
+    for name in ("plan_version", "plan_id", "goal", "constraints", "memory", "memory_id"):
         data.pop(name, None)
     return data
 
@@ -295,13 +295,21 @@ def apply(payload: dict[str, Any], text: str,
     # 4) 撤销 / 确认：必须拿到精确版本，拿不到就澄清（C13）
     if operation in (IntentOperation.ROLLBACK_PLAN, IntentOperation.CONFIRM_PLAN):
         if data.get("plan_version") is None:
+            plan = None
             version = None
             if context is not None:
-                version = (context.previous_plan_version
-                           if operation is IntentOperation.ROLLBACK_PLAN
-                           else context.current_plan_version)
+                if operation is IntentOperation.ROLLBACK_PLAN:
+                    plan = context.previous_plan
+                    version = context.effective_previous_version
+                else:
+                    plan = context.current_plan
+                    version = context.effective_current_version
             if version is not None:
                 data["plan_version"] = version
+                if plan is not None:
+                    # C13：RC4 的 BusinessAction 需要精确 target_id 与完整方案键
+                    data["plan_id"] = plan.plan_id
+                    data["curriculum"] = plan.curriculum.model_dump()
                 notes.append(f"{operation.value} 目标版本 <- 上下文 v{version}")
             else:
                 return ResolutionResult(_clarify(
@@ -313,7 +321,8 @@ def apply(payload: dict[str, Any], text: str,
     # 5) "改回去"但原操作不是回滚：纠正方向（模型常把撤销判成新建/改约束）
     if has_rollback_marker(text) and operation not in (
             IntentOperation.ROLLBACK_PLAN, IntentOperation.CONFIRM_PLAN):
-        version = context.previous_plan_version if context else None
+        plan = context.previous_plan if context else None
+        version = context.effective_previous_version if context else None
         if version is None:
             return ResolutionResult(_clarify(
                 data, ClarifyReason.MISSING_FIELD,
@@ -322,6 +331,9 @@ def apply(payload: dict[str, Any], text: str,
             ), notes + ["撤销缺目标版本"])
         data["operation"] = IntentOperation.ROLLBACK_PLAN.value
         data["plan_version"] = version
+        if plan is not None:
+            data["plan_id"] = plan.plan_id
+            data["curriculum"] = plan.curriculum.model_dump()
         data.pop("constraints", None)
         notes.append(f"撤销纠正：{operation.value} -> ROLLBACK_PLAN v{version}")
 

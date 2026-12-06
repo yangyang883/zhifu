@@ -131,6 +131,7 @@
       "intent": {
         "operation": "CONFIRM_MEMORY",
         "requires_confirmation": true,
+        "memory_id": "mem-avoid-early-001",
         "memory": {
           "key": "avoid_early_class",
           "value": "长期避开早八",
@@ -146,6 +147,7 @@
       "intent": {
         "operation": "DELETE_MEMORY",
         "requires_confirmation": true,
+        "memory_id": "mem-avoid-early-001",
         "memory": {
           "key": "avoid_early_class",
           "value": "长期避开早八",
