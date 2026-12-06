@@ -4,7 +4,8 @@
 
 ## 意图、来源与作用域
 
-- 意图枚举为 `PROFILE_SETUP`、`COURSE_QUERY`、`CREDIT_AUDIT`、`PLAN_CREATE`、`PLAN_UPDATE`、`PREFERENCE_UPDATE`、`SCENARIO_SIMULATION`、`CLARIFY`、`CONFIRM_PLAN`、`ROLLBACK_PLAN`、`CONFIRM_MEMORY`、`DELETE_MEMORY`、`SWITCH_CURRICULUM`。
+- 意图枚举为 `PROFILE_SETUP`、`COURSE_QUERY`、`CREDIT_AUDIT`、`PLAN_CREATE`、`PLAN_UPDATE`、`PREFERENCE_UPDATE`、`SCENARIO_SIMULATION`、
+  `CLARIFY`、`CONFIRM_PLAN`、`ROLLBACK_PLAN`、`CONFIRM_MEMORY`、`DELETE_MEMORY`、`SWITCH_CURRICULUM`。
 - `entities` 是白名单键到 JSON 值的映射，保留身份候选、目标、课程、记忆和版本等结构。约束由 `key`、`action`、`params`、`scope` 和可选来源文本组成。作用域包括 `long_term`、`current_plan`、`fact`、`simulation`。模拟归一到 `simulation`，并用 `original_scope` 保留原始作用域。缺少显式作用域时要求澄清。
 - 公共 `Source` 为 `mock`、`qwen`、`user`、`system`。AI 意图只接收前两项。真实 Qwen 结果绑定实际模型、提示词版本及请求 ID。
 - 原生 CREATE_PLAN、UPDATE_GOAL、QUERY_CREDITS、SIMULATE_CHANGE 分别映射为 PLAN_CREATE、PLAN_UPDATE、CREDIT_AUDIT、SCENARIO_SIMULATION。ADD_CONSTRAINT 和 REMOVE_CONSTRAINT 都归入 PREFERENCE_UPDATE，各约束保留其 action、params、scope 和来源文本。生命周期枚举同名映射。无法表示的字段或未解析的规划目标可从 losses 追踪，严格验收入口拒绝有损投影。

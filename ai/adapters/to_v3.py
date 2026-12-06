@@ -14,7 +14,7 @@ OPERATION_TO_V3 = {
     IntentOperation.QUERY_CREDITS: "CREDIT_AUDIT",
     IntentOperation.SIMULATE_CHANGE: "SCENARIO_SIMULATION",
     IntentOperation.CLARIFY: "CLARIFY",
-    **{operation: operation.value for operation in IntentOperation if operation.value in ACTION_TYPES},
+    **{operation: operation.value for operation in IntentOperation if operation.value in ACTION_TYPES | {"PROFILE_SETUP", "COURSE_QUERY"}},
 }
 
 
