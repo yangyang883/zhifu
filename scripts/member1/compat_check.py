@@ -350,6 +350,7 @@ print(json.dumps({"ok": results, "problems": problems}, ensure_ascii=False))
 class Report:
     sha: str
     tag: str | None
+    head: str = ""
     verdict: str = "BLOCKED"
     checks: dict[str, tuple[bool, list[str]]] = field(default_factory=dict)
     environment: dict[str, object] = field(default_factory=dict)
@@ -361,6 +362,7 @@ class Report:
             "",
             f"- 生成时间：{stamp}",
             f"- 候选：`{self.sha}`" + (f"（tag `{self.tag}`）" if self.tag else ""),
+            f"- 验证提交：`{self.head[:8]}`（AI 侧增量，契约文件同候选）" if self.head else "- 验证提交：—",
             f"- 结论：**{self.verdict}**",
             f"- 复验人：组员1",
             "",
@@ -395,7 +397,7 @@ def main() -> int:
     installed = installed_versions()
     drift = compare_versions(pins, installed)
 
-    report = Report(sha=args.sha, tag=args.tag)
+    report = Report(sha=args.sha, tag=args.tag, head=git("rev-parse", "HEAD"))
     report.environment = {"python": installed["python"],
                           **{k: v for k, v in installed.items() if k != "python"},
                           "reproducible": "no" if drift else "yes"}
