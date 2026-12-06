@@ -1,0 +1,309 @@
+{
+  "sources": [
+    {
+      "cohort": "2024",
+      "pdf": "2024/07_英语学院本科培养方案.pdf",
+      "txt": "text/2024/07_英语学院本科培养方案.txt",
+      "pages": 50,
+      "lines": 6373,
+      "pdf_sha256": "b9794cef9d97efdd190ed3ee7342ae183d0f29bac0da5460cbd00275f7ab89a9",
+      "txt_sha256": "ace4c2656cbf5717abbe84dfd7405cfe5fcf0a6fb5538d3961a935c7b1290420"
+    },
+    {
+      "cohort": "2025",
+      "pdf": "2025/06_英语学院本科培养方案.pdf",
+      "txt": "text/2025/06_英语学院本科培养方案.txt",
+      "pages": 42,
+      "lines": 4941,
+      "pdf_sha256": "4662e95a476b7926eab6c93c17be5c3d985e233fee3250d32a97cd2d3d5e7d51",
+      "txt_sha256": "3f164e076e55dd0676c0353e986cd0b5873f9e88624aed0c34e901c2b1b6cfea"
+    }
+  ],
+  "records": [
+    {
+      "cohort": "2024",
+      "course_code": "ENG184",
+      "course_name": "综合商务英语（二）",
+      "required_courses": [
+        "ENG183"
+      ],
+      "pdf_file": "2024/07_英语学院本科培养方案.pdf",
+      "text_file": "text/2024/07_英语学院本科培养方案.txt",
+      "pdf_page": 6,
+      "txt_line": 254,
+      "physical_pages": 50,
+      "text_excerpt": "40 修读ENG184《综合商务英语（二）》需先修ENG183《综合商务英语（一）》。",
+      "exact_page_text_match": true,
+      "semantic_review": "TEXT_CONFIRMED",
+      "complete_prerequisite_sentence": "修读ENG184《综合商务英语（二）》需先修ENG183《综合商务英语（一）》。",
+      "full_sentence_on_page": true,
+      "source_required_courses": [
+        "ENG183"
+      ],
+      "first_line_fields_match": true
+    },
+    {
+      "cohort": "2024",
+      "course_code": "ENG778",
+      "course_name": "商务英语听说（二）",
+      "required_courses": [
+        "ENG775"
+      ],
+      "pdf_file": "2024/07_英语学院本科培养方案.pdf",
+      "text_file": "text/2024/07_英语学院本科培养方案.txt",
+      "pdf_page": 6,
+      "txt_line": 255,
+      "physical_pages": 50,
+      "text_excerpt": "41 修读ENG778《商务英语听说（二）》需先修ENG775《商务英语听说（一）》。",
+      "exact_page_text_match": true,
+      "semantic_review": "TEXT_CONFIRMED",
+      "complete_prerequisite_sentence": "修读ENG778《商务英语听说（二）》需先修ENG775《商务英语听说（一）》。",
+      "full_sentence_on_page": true,
+      "source_required_courses": [
+        "ENG775"
+      ],
+      "first_line_fields_match": true
+    },
+    {
+      "cohort": "2024",
+      "course_code": "ENG185",
+      "course_name": "综合商务英语（三）",
+      "required_courses": [
+        "ENG183",
+        "ENG184"
+      ],
+      "pdf_file": "2024/07_英语学院本科培养方案.pdf",
+      "text_file": "text/2024/07_英语学院本科培养方案.txt",
+      "pdf_page": 6,
+      "txt_line": 256,
+      "physical_pages": 50,
+      "text_excerpt": "42 修读ENG185《综合商务英语（三）》需先修ENG183《综合商务英语（一）》和ENG184《综合商务英语（二）》。",
+      "exact_page_text_match": true,
+      "semantic_review": "TEXT_CONFIRMED",
+      "complete_prerequisite_sentence": "修读ENG185《综合商务英语（三）》需先修ENG183《综合商务英语（一）》和ENG184《综合商务英语（二）》。",
+      "full_sentence_on_page": true,
+      "source_required_courses": [
+        "ENG183",
+        "ENG184"
+      ],
+      "first_line_fields_match": true
+    },
+    {
+      "cohort": "2024",
+      "course_code": "ENG781",
+      "course_name": "英语演讲与辩论",
+      "required_courses": [
+        "ENG775",
+        "ENG778"
+      ],
+      "pdf_file": "2024/07_英语学院本科培养方案.pdf",
+      "text_file": "text/2024/07_英语学院本科培养方案.txt",
+      "pdf_page": 7,
+      "txt_line": 417,
+      "physical_pages": 50,
+      "text_excerpt": "47 修读ENG781《英语演讲与辩论》需先修ENG775《商务英语听说（一）》和ENG778《商务英语听说（二）》。",
+      "exact_page_text_match": true,
+      "semantic_review": "TEXT_CONFIRMED",
+      "complete_prerequisite_sentence": "修读ENG781《英语演讲与辩论》需先修ENG775《商务英语听说（一）》和ENG778《商务英语听说（二）》。",
+      "full_sentence_on_page": true,
+      "source_required_courses": [
+        "ENG775",
+        "ENG778"
+      ],
+      "first_line_fields_match": true
+    },
+    {
+      "cohort": "2024",
+      "course_code": "ENG186",
+      "course_name": "综合商务英语（四）",
+      "required_courses": [
+        "ENG183",
+        "ENG184"
+      ],
+      "pdf_file": "2024/07_英语学院本科培养方案.pdf",
+      "text_file": "text/2024/07_英语学院本科培养方案.txt",
+      "pdf_page": 13,
+      "txt_line": 970,
+      "physical_pages": 50,
+      "text_excerpt": "52 修读ENG186《综合商务英语（四）》需先修ENG183《综合商务英语（一）》、ENG184《综合商务英语（二）》和",
+      "exact_page_text_match": true,
+      "semantic_review": "INCOMPLETE_OR_MISMATCH",
+      "complete_prerequisite_sentence": "修读ENG186《综合商务英语（四）》需先修ENG183《综合商务英语（一）》、ENG184《综合商务英语（二）》和ENG185《综合商务英语（三）》。",
+      "full_sentence_on_page": true,
+      "source_required_courses": [
+        "ENG183",
+        "ENG184",
+        "ENG185"
+      ],
+      "first_line_fields_match": true
+    },
+    {
+      "cohort": "2024",
+      "course_code": "ENG628",
+      "course_name": "国际贸易（英）",
+      "required_courses": [
+        "ENG819"
+      ],
+      "pdf_file": "2024/07_英语学院本科培养方案.pdf",
+      "text_file": "text/2024/07_英语学院本科培养方案.txt",
+      "pdf_page": 19,
+      "txt_line": 2190,
+      "physical_pages": 50,
+      "text_excerpt": "67 修读ENG628《国际贸易（英）》需先修ENG819《经济学原理（英）》。",
+      "exact_page_text_match": true,
+      "semantic_review": "TEXT_CONFIRMED",
+      "complete_prerequisite_sentence": "修读ENG628《国际贸易（英）》需先修ENG819《经济学原理（英）》。",
+      "full_sentence_on_page": true,
+      "source_required_courses": [
+        "ENG819"
+      ],
+      "first_line_fields_match": true
+    },
+    {
+      "cohort": "2025",
+      "course_code": "ENG184",
+      "course_name": "综合商务英语（二）",
+      "required_courses": [
+        "ENG183"
+      ],
+      "pdf_file": "2025/06_英语学院本科培养方案.pdf",
+      "text_file": "text/2025/06_英语学院本科培养方案.txt",
+      "pdf_page": 6,
+      "txt_line": 210,
+      "physical_pages": 42,
+      "text_excerpt": "31 修读ENG184《综合商务英语（二）》需先修ENG183《综合商务英语（一）》。",
+      "exact_page_text_match": true,
+      "semantic_review": "TEXT_CONFIRMED",
+      "complete_prerequisite_sentence": "修读ENG184《综合商务英语（二）》需先修ENG183《综合商务英语（一）》。",
+      "full_sentence_on_page": true,
+      "source_required_courses": [
+        "ENG183"
+      ],
+      "first_line_fields_match": true
+    },
+    {
+      "cohort": "2025",
+      "course_code": "ENG778",
+      "course_name": "商务英语听说（二）",
+      "required_courses": [
+        "ENG775"
+      ],
+      "pdf_file": "2025/06_英语学院本科培养方案.pdf",
+      "text_file": "text/2025/06_英语学院本科培养方案.txt",
+      "pdf_page": 6,
+      "txt_line": 211,
+      "physical_pages": 42,
+      "text_excerpt": "32 修读ENG778《商务英语听说（二）》需先修ENG775《商务英语听说（一）》。",
+      "exact_page_text_match": true,
+      "semantic_review": "TEXT_CONFIRMED",
+      "complete_prerequisite_sentence": "修读ENG778《商务英语听说（二）》需先修ENG775《商务英语听说（一）》。",
+      "full_sentence_on_page": true,
+      "source_required_courses": [
+        "ENG775"
+      ],
+      "first_line_fields_match": true
+    },
+    {
+      "cohort": "2025",
+      "course_code": "ENG185",
+      "course_name": "综合商务英语（三）",
+      "required_courses": [
+        "ENG183",
+        "ENG184"
+      ],
+      "pdf_file": "2025/06_英语学院本科培养方案.pdf",
+      "text_file": "text/2025/06_英语学院本科培养方案.txt",
+      "pdf_page": 6,
+      "txt_line": 212,
+      "physical_pages": 42,
+      "text_excerpt": "33 修读ENG185《综合商务英语（三）》需先修ENG183《综合商务英语（一）》和ENG184《综合商务英语（二）》。",
+      "exact_page_text_match": true,
+      "semantic_review": "TEXT_CONFIRMED",
+      "complete_prerequisite_sentence": "修读ENG185《综合商务英语（三）》需先修ENG183《综合商务英语（一）》和ENG184《综合商务英语（二）》。",
+      "full_sentence_on_page": true,
+      "source_required_courses": [
+        "ENG183",
+        "ENG184"
+      ],
+      "first_line_fields_match": true
+    },
+    {
+      "cohort": "2025",
+      "course_code": "ENG781",
+      "course_name": "英语演讲与辩论",
+      "required_courses": [
+        "ENG775",
+        "ENG778"
+      ],
+      "pdf_file": "2025/06_英语学院本科培养方案.pdf",
+      "text_file": "text/2025/06_英语学院本科培养方案.txt",
+      "pdf_page": 7,
+      "txt_line": 335,
+      "physical_pages": 42,
+      "text_excerpt": "38 修读ENG781《英语演讲与辩论》需先修ENG775《商务英语听说（一）》和ENG778《商务英语听说（二）》。",
+      "exact_page_text_match": true,
+      "semantic_review": "TEXT_CONFIRMED",
+      "complete_prerequisite_sentence": "修读ENG781《英语演讲与辩论》需先修ENG775《商务英语听说（一）》和ENG778《商务英语听说（二）》。",
+      "full_sentence_on_page": true,
+      "source_required_courses": [
+        "ENG775",
+        "ENG778"
+      ],
+      "first_line_fields_match": true
+    },
+    {
+      "cohort": "2025",
+      "course_code": "ENG186",
+      "course_name": "综合商务英语（四）",
+      "required_courses": [
+        "ENG183",
+        "ENG184"
+      ],
+      "pdf_file": "2025/06_英语学院本科培养方案.pdf",
+      "text_file": "text/2025/06_英语学院本科培养方案.txt",
+      "pdf_page": 13,
+      "txt_line": 803,
+      "physical_pages": 42,
+      "text_excerpt": "43 修读ENG186《综合商务英语（四）》需先修ENG183《综合商务英语（一）》、ENG184《综合商务英语（二）》和",
+      "exact_page_text_match": true,
+      "semantic_review": "INCOMPLETE_OR_MISMATCH",
+      "complete_prerequisite_sentence": "修读ENG186《综合商务英语（四）》需先修ENG183《综合商务英语（一）》、ENG184《综合商务英语（二）》和ENG185《综合商务英语（三）》。",
+      "full_sentence_on_page": true,
+      "source_required_courses": [
+        "ENG183",
+        "ENG184",
+        "ENG185"
+      ],
+      "first_line_fields_match": true
+    },
+    {
+      "cohort": "2025",
+      "course_code": "ENG628",
+      "course_name": "国际贸易（英）",
+      "required_courses": [
+        "ENG819"
+      ],
+      "pdf_file": "2025/06_英语学院本科培养方案.pdf",
+      "text_file": "text/2025/06_英语学院本科培养方案.txt",
+      "pdf_page": 19,
+      "txt_line": 1969,
+      "physical_pages": 42,
+      "text_excerpt": "58 修读ENG628《国际贸易（英）》需先修ENG819《经济学原理（英）》。",
+      "exact_page_text_match": true,
+      "semantic_review": "TEXT_CONFIRMED",
+      "complete_prerequisite_sentence": "修读ENG628《国际贸易（英）》需先修ENG819《经济学原理（英）》。",
+      "full_sentence_on_page": true,
+      "source_required_courses": [
+        "ENG819"
+      ],
+      "first_line_fields_match": true
+    }
+  ],
+  "identity": {
+    "unique_codes": 177,
+    "shared_codes": 113,
+    "differing_display_names": {},
+    "cycles": [],
+    "within_cohort_major_reuse": "UNDETERMINABLE_WITHOUT_MAJOR_FIELDS"
+  }
+}

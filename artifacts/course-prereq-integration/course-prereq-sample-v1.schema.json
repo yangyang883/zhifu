@@ -1,0 +1,215 @@
+{
+  "$defs": {
+    "SampleCohort": {
+      "additionalProperties": false,
+      "properties": {
+        "cohort": {
+          "enum": [
+            "2024",
+            "2025"
+          ],
+          "title": "Cohort",
+          "type": "string"
+        },
+        "source_file": {
+          "minLength": 1,
+          "title": "Source File",
+          "type": "string"
+        },
+        "total_courses": {
+          "minimum": 0,
+          "title": "Total Courses",
+          "type": "integer"
+        },
+        "coverage": {
+          "$ref": "#/$defs/SampleCoverage"
+        },
+        "courses": {
+          "items": {
+            "$ref": "#/$defs/SampleCourse"
+          },
+          "title": "Courses",
+          "type": "array"
+        }
+      },
+      "required": [
+        "cohort",
+        "source_file",
+        "total_courses",
+        "coverage",
+        "courses"
+      ],
+      "title": "SampleCohort",
+      "type": "object"
+    },
+    "SampleCourse": {
+      "additionalProperties": false,
+      "properties": {
+        "course_code": {
+          "minLength": 1,
+          "title": "Course Code",
+          "type": "string"
+        },
+        "course_name": {
+          "minLength": 1,
+          "title": "Course Name",
+          "type": "string"
+        },
+        "prereq_status": {
+          "enum": [
+            "HAS_PREREQ",
+            "EXPLICIT_NONE",
+            "UNMENTIONED"
+          ],
+          "title": "Prereq Status",
+          "type": "string"
+        },
+        "required_courses": {
+          "anyOf": [
+            {
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Required Courses"
+        },
+        "evidence_state": {
+          "enum": [
+            "VERIFIED",
+            "PARTIAL",
+            "PENDING"
+          ],
+          "title": "Evidence State",
+          "type": "string"
+        },
+        "evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SampleEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "course_code",
+        "course_name",
+        "prereq_status",
+        "required_courses",
+        "evidence_state",
+        "evidence"
+      ],
+      "title": "SampleCourse",
+      "type": "object"
+    },
+    "SampleCoverage": {
+      "additionalProperties": false,
+      "properties": {
+        "total": {
+          "minimum": 0,
+          "title": "Total",
+          "type": "integer"
+        },
+        "has_prereq": {
+          "minimum": 0,
+          "title": "Has Prereq",
+          "type": "integer"
+        },
+        "explicit_none": {
+          "minimum": 0,
+          "title": "Explicit None",
+          "type": "integer"
+        },
+        "unmentioned": {
+          "minimum": 0,
+          "title": "Unmentioned",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "has_prereq",
+        "explicit_none",
+        "unmentioned"
+      ],
+      "title": "SampleCoverage",
+      "type": "object"
+    },
+    "SampleEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "source_file": {
+          "minLength": 1,
+          "title": "Source File",
+          "type": "string"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Page"
+        },
+        "line": {
+          "exclusiveMinimum": 0,
+          "title": "Line",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "source_file",
+        "page",
+        "line"
+      ],
+      "title": "SampleEvidence",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "minLength": 1,
+      "title": "Version",
+      "type": "string"
+    },
+    "note": {
+      "minLength": 1,
+      "title": "Note",
+      "type": "string"
+    },
+    "cohorts": {
+      "additionalProperties": {
+        "$ref": "#/$defs/SampleCohort"
+      },
+      "minProperties": 1,
+      "propertyNames": {
+        "enum": [
+          "2024",
+          "2025"
+        ]
+      },
+      "title": "Cohorts",
+      "type": "object"
+    }
+  },
+  "required": [
+    "version",
+    "note",
+    "cohorts"
+  ],
+  "title": "CoursePrereqSample",
+  "type": "object"
+}

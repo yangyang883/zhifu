@@ -23,14 +23,16 @@ def prerequisite_input(records, context):
     for record in records:
         if record.curriculum != context.curriculum:
             raise ScopeError("Prerequisite does not belong to the planning context")
+    catalog = {course.course_code for course in context.courses
+               if course.curriculum_id == context.curriculum.curriculum_id}
     return [
         PrerequisiteRule(
             rule_id=record.rule_id, course_code=record.course_code,
             required_courses=record.required_courses, curriculum_id=record.curriculum.curriculum_id,
-            evidence_state=record.evidence_state,
+            evidence_state=(record.evidence_state if set(record.required_courses) <= catalog else "PENDING"),
             source_ref=f"{record.evidence.file}#page={record.evidence.page}",
         )
-        for record in records
+        for record in records if record.required_courses is not None
     ]
 
 

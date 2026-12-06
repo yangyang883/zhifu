@@ -1,0 +1,159 @@
+{
+  "dry_run": {
+    "schema_version": "course-prereq-sample-v1",
+    "groups": [
+      {
+        "cohort": "2024",
+        "rows": 176,
+        "unique_codes": 176,
+        "duplicates": [],
+        "missing_references": [],
+        "status": {
+          "total": 176,
+          "has_prereq": 6,
+          "explicit_none": 0,
+          "unmentioned": 170
+        },
+        "evidence_states": {
+          "PENDING": 170,
+          "VERIFIED": 6
+        },
+        "pdf_candidate": "2024/07_英语学院本科培养方案.pdf",
+        "text_file": "2024/07_英语学院本科培养方案.txt",
+        "result": "would_stage"
+      },
+      {
+        "cohort": "2025",
+        "rows": 114,
+        "unique_codes": 114,
+        "duplicates": [],
+        "missing_references": [],
+        "status": {
+          "total": 114,
+          "has_prereq": 6,
+          "explicit_none": 0,
+          "unmentioned": 108
+        },
+        "evidence_states": {
+          "PENDING": 108,
+          "VERIFIED": 6
+        },
+        "pdf_candidate": "2025/06_英语学院本科培养方案.pdf",
+        "text_file": "2025/06_英语学院本科培养方案.txt",
+        "result": "would_stage"
+      }
+    ],
+    "activation": "BLOCKED",
+    "missing_key_fields": [
+      "major_code",
+      "program_track",
+      "curriculum_id",
+      "curriculum_version"
+    ]
+  },
+  "applied": {
+    "schema_version": "course-prereq-sample-v1",
+    "groups": [
+      {
+        "cohort": "2024",
+        "rows": 176,
+        "unique_codes": 176,
+        "duplicates": [],
+        "missing_references": [],
+        "status": {
+          "total": 176,
+          "has_prereq": 6,
+          "explicit_none": 0,
+          "unmentioned": 170
+        },
+        "evidence_states": {
+          "PENDING": 170,
+          "VERIFIED": 6
+        },
+        "pdf_candidate": "2024/07_英语学院本科培养方案.pdf",
+        "text_file": "2024/07_英语学院本科培养方案.txt",
+        "result": "staged"
+      },
+      {
+        "cohort": "2025",
+        "rows": 114,
+        "unique_codes": 114,
+        "duplicates": [],
+        "missing_references": [],
+        "status": {
+          "total": 114,
+          "has_prereq": 6,
+          "explicit_none": 0,
+          "unmentioned": 108
+        },
+        "evidence_states": {
+          "PENDING": 108,
+          "VERIFIED": 6
+        },
+        "pdf_candidate": "2025/06_英语学院本科培养方案.pdf",
+        "text_file": "2025/06_英语学院本科培养方案.txt",
+        "result": "staged"
+      }
+    ],
+    "activation": "BLOCKED",
+    "missing_key_fields": [
+      "major_code",
+      "program_track",
+      "curriculum_id",
+      "curriculum_version"
+    ]
+  },
+  "reopened": {
+    "schema_version": "course-prereq-sample-v1",
+    "groups": [
+      {
+        "cohort": "2024",
+        "rows": 176,
+        "unique_codes": 176,
+        "duplicates": [],
+        "missing_references": [],
+        "status": {
+          "total": 176,
+          "has_prereq": 6,
+          "explicit_none": 0,
+          "unmentioned": 170
+        },
+        "evidence_states": {
+          "PENDING": 170,
+          "VERIFIED": 6
+        },
+        "pdf_candidate": "2024/07_英语学院本科培养方案.pdf",
+        "text_file": "2024/07_英语学院本科培养方案.txt",
+        "result": "unchanged"
+      },
+      {
+        "cohort": "2025",
+        "rows": 114,
+        "unique_codes": 114,
+        "duplicates": [],
+        "missing_references": [],
+        "status": {
+          "total": 114,
+          "has_prereq": 6,
+          "explicit_none": 0,
+          "unmentioned": 108
+        },
+        "evidence_states": {
+          "PENDING": 108,
+          "VERIFIED": 6
+        },
+        "pdf_candidate": "2025/06_英语学院本科培养方案.pdf",
+        "text_file": "2025/06_英语学院本科培养方案.txt",
+        "result": "unchanged"
+      }
+    ],
+    "activation": "BLOCKED",
+    "missing_key_fields": [
+      "major_code",
+      "program_track",
+      "curriculum_id",
+      "curriculum_version"
+    ]
+  },
+  "raw_rows": 290
+}

@@ -51,12 +51,13 @@ def import_bundle(connection, bundle_path, source_root, *, apply=False):
         for rule in curriculum.prerequisites:
             if rule.curriculum != curriculum.key:
                 raise ValueError(f"Prerequisite crosses curriculum scope: {rule.rule_id}")
-            if not {rule.course_code, *rule.required_courses} <= codes:
+            if not {rule.course_code, *(rule.required_courses or ())} <= codes:
                 raise ValueError(f"Unknown course in prerequisite: {rule.rule_id}")
             if bundle.kind == "synthetic" and rule.evidence_state == "VERIFIED":
                 raise ValueError("Synthetic imports cannot claim official prerequisite verification")
         evidence = [curriculum.evidence]
-        evidence.extend(item.evidence for item in (*curriculum.courses, *curriculum.rules, *curriculum.prerequisites))
+        evidence.extend(item.evidence for item in (*curriculum.courses, *curriculum.rules, *curriculum.prerequisites)
+                        if item.evidence is not None)
         used = {}
         for entry in evidence:
             source = sources.get(entry.file)
@@ -72,6 +73,9 @@ def import_bundle(connection, bundle_path, source_root, *, apply=False):
         data["rules"].sort(key=lambda rule: rule["rule_id"])
         # Empty legacy bundles keep their existing canonical bytes and remain idempotent.
         if data["prerequisites"]:
+            if bundle.schema_version == 1:
+                for rule in data["prerequisites"]:
+                    del rule["prereq_status"], rule["course_name"]
             data["prerequisites"].sort(key=lambda rule: rule["rule_id"])
         else:
             del data["prerequisites"]
