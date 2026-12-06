@@ -211,6 +211,8 @@ ERROR tests/test_d01_review.py
    - 上述 263/267 全量回归、8 个 Uvicorn HTTP 场景实测、前端 Vue 生产构建（Node/Vite）、以及依赖完整环境与组员 1 外部快照的 `scripts/verify_member1_rc4.py` 44 条投影复验，**本机均无法复现，未作独立核验**。
 3. **非规划域独立测试**：`tests/test_d01.py`、`tests/test_d02_persistence.py`、`tests/test_d03_memoryguard.py`、`tests/test_contracts_rc1.py`、`tests/test_curriculum_importer.py`、`tests/test_curriculum_sources.py`、`tests/test_integration_prep.py`、`tests/test_intent_schema.py`、`tests/test_qwen_provider.py` 等非本次验收范围或依赖缺失包的测试未执行。
 
+> **跟进（2026-12-06）**：上述缺依赖事项已在按仓库锁定清单 `constraints-contracts.txt` 安装依赖后复现核验，结果见第 9 节；本节保留验收当时的原始记录。
+
 ### 6.2 `verification.md` 对组员 4 基线与未推送提交的核对问题
 
 `artifacts/contracts-v3-rc4/verification.md` 第 26 行原文如下：
@@ -248,4 +250,46 @@ ERROR tests/test_d01_review.py
 - **放行与正式冻结前提条件**：
   1. 组员 3 就第 7 节第 1–3 项（RC3 遗留的 Q1 / Q2 / Q3）给出明确书面结论；
   2. 组员 3 就第 7 节第 4 项澄清本地未推送提交 `0278d48`（及 `531f67a` 的引用背景）并将组员 4 核验基线更新至 `c08a503`；
-  3. 依赖完整的锁定环境 / CI 中持续保持 `tests/test_d01_review.py` 及全量回归绿灯（本机因缺 `fastapi` 未能复现），并在后续 D04 正式确认事务中落实对带 `UNKNOWN` 草稿的拦截防线。
+  3. 依赖完整的锁定环境 / CI 中持续保持 `tests/test_d01_review.py` 及全量回归绿灯（本机已于 2026-12-06 按 `constraints-contracts.txt` 补齐依赖并完成复现：`test_d01_review` 40/40、我方分支全量 276 项通过，见第 9 节；CI 侧持续保障与 RC4 分支 267 项全量逐项复现仍需组员 3 侧确认），并在后续 D04 正式确认事务中落实对带 `UNKNOWN` 草稿的拦截防线。
+
+---
+
+## 9. 环境复现跟进（2026-12-06）
+
+验收完成后，经组员 4 确认，在本机补齐依赖并对第 6.1 节"未能核验事项"做了复现，记录如下。
+
+### 9.1 依赖安装方式与版本
+
+- **安装依据**：仓库根目录锁定清单 `constraints-contracts.txt`（与 `artifacts/contracts-v3-rc4/environment.txt` 一致），未采用 `requirements.txt` 的宽松范围。
+- **安装位置**：anaconda 主目录（`D:\apps\development\anaconda3`）site-packages 对当前用户不可写（提权后仍拒绝访问），故全部以 `pip install --user` 安装至用户目录 `C:\Users\yunz\AppData\Roaming\Python\Python313\site-packages`，**base 环境未做任何改动**。
+- **实际生效版本**（解释器 `D:\anaconda3\python.exe`，Python 3.13.5）：`fastapi 0.120.1`、`starlette 0.49.3`、`pydantic 2.12.3`、`pydantic_core 2.41.4`、`httpx 0.28.1`、`uvicorn 0.38.0`、`pytest 8.4.2`、`typing_extensions 4.15.0`。
+- **版本漂移教训**：首次按 `requirements.txt` 范围安装了最新版 `fastapi 0.165.2 / starlette 1.10.0`，导致 `tests/test_contracts_rc1.py` 错误映射 9 条用例失败（starlette 1.x 的 `_exception_handler.py` 会对异常实例执行 `exc.__traceback__ = None`，而后端 `AIError` 为冻结 dataclass，触发 `FrozenInstanceError`），`test_d01_review` 的 OpenAPI 快照比对 1 条失败。**按锁定清单重装后全部通过**。后续验收与联调必须使用 `constraints-contracts.txt` 的版本，不得用宽松范围装最新版。
+
+### 9.2 复现实跑结果（主工作树 `feature/member4-planning`，`c08a503`）
+
+1. `D:\anaconda3\python.exe -m pytest tests --ignore=tests/test_qwen_provider.py -q`
+
+```text
+........................................................................ [ 52%]
+........................................................................ [ 78%]
+............................................................             [100%]
+276 passed in 9.87s
+```
+
+   其中包含：`tests/test_d01_review.py` 全部 40 条（含 `contracts-schema.json` / `openapi.json` 快照比对与 Mock HTTP 契约用例）、`tests/test_contracts_rc1.py` 全部用例（含此前失败的 9 条错误映射）、`tests/planning` 77 条、`tests/test_contracts_rc3.py` 17 条，以及 `test_d01` / `test_d02_persistence` / `test_d03_memoryguard` / `test_curriculum_importer` / `test_curriculum_sources` / `test_integration_prep` / `test_intent_schema` 等全部非规划域测试。
+
+2. `D:\anaconda3\python.exe eval/run_planner_eval.py`
+
+```text
+评测完成：共 14 条，通过 14 条，失败 0 条。
+```
+
+### 9.3 仍未复现项（如实标注）
+
+- `tests/test_qwen_provider.py`：需联网与 Qwen 凭据，未执行；
+- RC4 分支（`d0a0d4f`）自身的 267 项全量回归：本次复现跑在我方分支（`c08a503`，276 项，含我方新增规划测试），RC4 分支全量逐项复现未做（其规划相关子集此前已在临时工作树实测通过，见第 4.2 / 4.3 节）；
+- 8 个 Uvicorn HTTP 场景实测、Vue 前端生产构建（需 Node/Vite）、`scripts/verify_member1_rc4.py` 44 条投影复验（需组员 1 外部快照）：仍未复现。
+
+### 9.4 对验收结论的影响
+
+第 8 节前提条件 3 的"本机复现"部分已完成；**总体结论维持"有条件通过"**——Q1 / Q2 / Q3 书面答复、`0278d48` 澄清与基线更新（前提条件 1、2）仍未获组员 3 回应，D04 `UNKNOWN` 门禁建议仍待落实。
