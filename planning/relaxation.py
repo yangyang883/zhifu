@@ -119,7 +119,7 @@ def explain_infeasible(
         reason_parts.append(f"卷入失败最多的课程：{', '.join(most_involved_courses)}")
 
     return InfeasibilityExplanation(
-        status="UNSAT",
+        status="UNKNOWN" if truncated else "UNSAT",
         truncated=truncated,
         enumerated_count=enumerated,
         summary="；".join(reason_parts) + "。",

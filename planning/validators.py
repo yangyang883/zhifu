@@ -385,15 +385,13 @@ def validate_plan_input(
             f"{', '.join(missing_time_courses)}。"
         )
 
-    # 记录已修课程中的核实与模拟状态
+    # 记录已修课程中的核实与模拟状态（仅 source_type="VERIFIED" 计入已核实清单）
     for comp in request.completed_courses:
         if comp.source_type == "SIMULATED":
             simulated_data_items.append(f"completed_course:{comp.course_code}")
-        elif comp.source_type == "VERIFIED" or (
-            comp.source_type == "USER_DECLARED" and comp.confirmed
-        ):
+        elif comp.source_type == "VERIFIED":
             verified_data_items.append(f"completed_course:{comp.course_code}")
-        else:
+        elif not comp.confirmed:
             unknown_fields.append(f"completed_courses.{comp.course_code}")
 
     return ValidationResult(

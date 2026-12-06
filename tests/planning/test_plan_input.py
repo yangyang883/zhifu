@@ -271,3 +271,62 @@ def test_unconfirmed_user_declared_completed_is_not_filtered_out() -> None:
     assert "completed_courses.SIM-CS101" in res.unknown_fields
     assert "completed_course:SIM-CS101" not in res.verified_data_items
     assert any("SIM-CS101" in w and "未确认" in w for w in res.warnings)
+
+
+def test_verified_data_items_only_counts_verified_completed_source() -> None:
+    """verified_data_items 仅统计 source_type='VERIFIED'，不将已确认的 USER_DECLARED 或 SIMULATED 误计入。"""
+    req, ctx = _load_plan_fixture("plan_2024_cs.json")
+    mixed_req = req.model_copy(
+        update={
+            "completed_courses": [
+                CompletedCourse(
+                    course_code="SIM-CS101",
+                    source_type="VERIFIED",
+                    confirmed=True,
+                    completion_status="PASSED",
+                ),
+                CompletedCourse(
+                    course_code="SIM-CS201",
+                    source_type="USER_DECLARED",
+                    confirmed=True,
+                    completion_status="PASSED",
+                ),
+                CompletedCourse(
+                    course_code="SIM-CS202",
+                    source_type="USER_DECLARED",
+                    confirmed=False,
+                    completion_status="PASSED",
+                ),
+                CompletedCourse(
+                    course_code="SIM-CS203",
+                    source_type="SIMULATED",
+                    confirmed=True,
+                    completion_status="PASSED",
+                ),
+            ],
+            "candidate_courses": ["SIM-CS201", "SIM-CS202", "SIM-CS301"],
+        }
+    )
+
+    res = validate_plan_input(mixed_req, ctx)
+    assert res.is_valid is True
+    # 1. VERIFIED -> 计入 verified_data_items
+    assert "completed_course:SIM-CS101" in res.verified_data_items
+    assert "completed_course:SIM-CS101" not in res.simulated_data_items
+    assert "completed_courses.SIM-CS101" not in res.unknown_fields
+
+    # 2. USER_DECLARED + confirmed=True -> 不计入 verified_data_items，也不计入 unknown_fields；已通过仍从待选剔除
+    assert "completed_course:SIM-CS201" not in res.verified_data_items
+    assert "completed_course:SIM-CS201" not in res.simulated_data_items
+    assert "completed_courses.SIM-CS201" not in res.unknown_fields
+    assert "SIM-CS201" not in res.filtered_candidates
+
+    # 3. USER_DECLARED + confirmed=False -> 计入 unknown_fields，不计入 verified_data_items，不从待选剔除
+    assert "completed_course:SIM-CS202" not in res.verified_data_items
+    assert "completed_courses.SIM-CS202" in res.unknown_fields
+    assert "SIM-CS202" in res.filtered_candidates
+
+    # 4. SIMULATED -> 计入 simulated_data_items，不计入 verified_data_items
+    assert "completed_course:SIM-CS203" in res.simulated_data_items
+    assert "completed_course:SIM-CS203" not in res.verified_data_items
+    assert "completed_courses.SIM-CS203" not in res.unknown_fields

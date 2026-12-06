@@ -30,6 +30,7 @@ from planning.adapter import (
     export_plan_result,
     export_scenario_result,
     map_completed_source,
+    planning_payload,
     planning_payload_to_plain_dict,
     restore_plan_result,
     restore_scenario_result,
@@ -390,13 +391,51 @@ def test_rule_issue_conversion_handles_all_three_statuses_and_outer_curriculum()
         course_codes=["SIM-CS204"],
         evidence_level="UNKNOWN",
         source_ref="sim-doc:draft",
-        curriculum_id="sim-ignored-inner-id",
+        curriculum_id="sim-cs-2024",
     )
     conv_unk = convert_rule_issue(unk_issue, outer_key, verified_at=ts)
     assert conv_unk["verified_at"] is None
     assert conv_unk["unknown_reason"] == unk_issue.message
-    # 完整培养方案键严格取自外层上下文，不取内部 curriculum_id
+    # 完整培养方案键取自外层上下文，且已校验 curriculum_id 一致
     assert conv_unk["curriculum"] == outer_key.model_dump(mode="json")
+
+
+def test_convert_rule_issue_rejects_mismatched_curriculum_id() -> None:
+    """convert_rule_issue（及经由其导出的入口）在规则与外层方案 curriculum_id 冲突时应拒绝转换。"""
+    outer_key = CurriculumKey(
+        cohort=2024,
+        major_code="SIM-CS",
+        program_track="standard",
+        curriculum_id="sim-cs-2024",
+        curriculum_version="sim-v1",
+    )
+    foreign_issue = RuleIssue(
+        rule_id="hard-prereq-foreign",
+        code="PREREQUISITE_MET",
+        status="FAIL",
+        message="跨方案规则不应混入当前方案。",
+        course_codes=["SIM-DS301"],
+        evidence_level="SOURCE_BACKED",
+        source_ref="sim-doc:ds-2025#prereq",
+        curriculum_id="sim-ds-2025",
+    )
+    with pytest.raises(ValueError, match=r"^Planning rule belongs to another curriculum$"):
+        convert_rule_issue(foreign_issue, outer_key)
+
+    # 顶层结果归属一致但内部 errors 混入跨方案规则时，export_plan_result 与 planning_payload 均应拒绝
+    req, _ = _load_fixture("plan_2024_cs.json")
+    polluted_result = PlanResult(
+        request_id=req.request_id,
+        student_id=req.student_id,
+        curriculum=outer_key,
+        status="INVALID",
+        errors=[foreign_issue],
+        is_simulated=True,
+    )
+    with pytest.raises(ValueError, match=r"^Planning rule belongs to another curriculum$"):
+        export_plan_result(polluted_result, req.student_id, outer_key)
+    with pytest.raises(ValueError, match=r"^Planning rule belongs to another curriculum$"):
+        planning_payload(polluted_result, req)
 
 
 # =============================================================================

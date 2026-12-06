@@ -213,11 +213,13 @@ def convert_rule_issue(
 
     - rule_id、status、message、code、course_codes、evidence_level 直接取自规划模块，不丢弃；
     - source_ref 无值或空白时为 None；
-    - curriculum 严格取自可信外层上下文的完整五字段键，不取 issue.curriculum_id 自行补全；
+    - curriculum 严格取自可信外层上下文的完整五字段键；若其 curriculum_id 与规则自身不一致则拒绝转换；
     - verified_at 仅当 source_ref 存在且 status != "UNKNOWN" 时保留，否则为 None；
     - unknown_reason 仅当 status == "UNKNOWN" 时取说明文字 message，其他状态为 None。
     """
     valid_key = _validate_curriculum_key_complete(outer_curriculum, "外层上下文")
+    if valid_key.curriculum_id != issue.curriculum_id:
+        raise ValueError("Planning rule belongs to another curriculum")
     source_ref = issue.source_ref.strip() if isinstance(issue.source_ref, str) and issue.source_ref.strip() else None
 
     if source_ref is not None and issue.status != "UNKNOWN" and verified_at is not None:

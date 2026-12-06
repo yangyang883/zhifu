@@ -217,6 +217,8 @@ class RuleIssue(PlanningModel):
         verified_at: datetime | str | None = None,
     ) -> V3RuleIssue:
         """转换为 backend/app/contracts/v3.py 定义的公共 RuleIssue（兼容无参调用与传入外层方案键）。"""
+        if curriculum is not None and curriculum.curriculum_id != self.curriculum_id:
+            raise ValueError("Planning rule belongs to another curriculum")
         source_ref = (
             self.source_ref.strip()
             if isinstance(self.source_ref, str) and self.source_ref.strip()

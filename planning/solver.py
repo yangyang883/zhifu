@@ -403,6 +403,7 @@ def solve(
         return empty_result.model_copy(
             update={
                 "status": "UNKNOWN" if infeasibility.status == "UNKNOWN" else "UNSAT",
+                "truncated": infeasibility.truncated,
                 "infeasibility_reason": infeasibility.summary,
                 "infeasibility_detail": infeasibility,
             }

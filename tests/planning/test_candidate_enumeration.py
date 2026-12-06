@@ -552,18 +552,20 @@ def test_required_and_excluded_pruned_before_enumeration_avoids_false_truncation
         assert set(required).issubset(cand.course_codes)
         assert not (set(excluded) & set(cand.course_codes))
 
-    # 3) UNSAT 时不混填 insufficiency_reason
+    # 3) 未截断 UNSAT 时不混填 insufficiency_reason（缩小待选池确保无解解释可完整穷举、不触发截断）
     req_unsat = req_hard.model_copy(
         update={
+            "candidate_courses": ["SIM-R01", "SIM-R02", *required],
             "hard_constraints": HardConstraints(
                 min_credits=3.0,
                 max_credits=3.0,
                 credit_bounds_is_hard=True,
                 required_courses=required,
-            )
+            ),
         }
     )
     res_unsat = solve(req_unsat, ctx)
+    assert res_unsat.truncated is False
     assert res_unsat.status == "UNSAT"
     assert res_unsat.insufficiency_reason is None
     assert res_unsat.infeasibility_reason is not None

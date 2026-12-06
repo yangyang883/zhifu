@@ -117,6 +117,29 @@ def test_rule_issue_converts_to_v3_rule_issue() -> None:
     assert scoped_issue.verified_at is None
 
 
+def test_rule_issue_to_v3_rejects_mismatched_curriculum_id() -> None:
+    """RuleIssue.to_v3_rule_issue 传入的 curriculum_id 与规则自身不一致时应抛出 ValueError 拒绝转换。"""
+    issue = RuleIssue(
+        rule_id="hard-prereq-conflict",
+        code="PREREQUISITE_MET",
+        status="FAIL",
+        message="先修课程未满足。",
+        course_codes=["SIM-CS201"],
+        evidence_level="SOURCE_BACKED",
+        source_ref="sim-doc:cs-2024#prereq",
+        curriculum_id="sim-cs-2024",
+    )
+    other_key = CurriculumKey(
+        cohort=2025,
+        major_code="SIM-DS",
+        program_track="standard",
+        curriculum_id="sim-ds-2025",
+        curriculum_version="sim-v1",
+    )
+    with pytest.raises(ValueError, match=r"^Planning rule belongs to another curriculum$"):
+        issue.to_v3_rule_issue(other_key)
+
+
 def test_mock_solver_rejects_cross_curriculum_course() -> None:
     """请求引用了另一套方案的课程时，Mock 求解器应拒绝且不返回候选方案。"""
     raw = _load_multi_curriculum()

@@ -6,6 +6,12 @@ import copy
 import json
 from pathlib import Path
 
+from backend.app.contracts.v3 import PlanningResultPayload
+from planning.adapter import (
+    build_v3_planning_payload,
+    export_plan_result,
+    planning_payload,
+)
 from planning.contracts import (
     CompletedCourse,
     Course,
@@ -168,9 +174,120 @@ def test_truncated_unsat_says_within_enumerated_scope() -> None:
 
     res = solve(req, ctx, max_combinations=15)
     assert res.truncated is True
-    assert res.status == "UNSAT"
+    assert res.status == "UNKNOWN"
     assert res.infeasibility_detail is not None
+    assert res.infeasibility_detail.status == "UNKNOWN"
+    assert res.infeasibility_detail.truncated is True
     assert "在已枚举的组合范围内无解" in res.infeasibility_detail.summary
+
+
+def test_truncated_zero_candidates_returns_unknown_and_passes_v3_validation() -> None:
+    """截断且 0 候选时返回 UNKNOWN（同步 truncated），经适配层转出的 PlanningResultPayload 可通过 validate_result。"""
+    key = CurriculumKey(
+        cohort=2024,
+        major_code="SIM-TRUNC",
+        program_track="standard",
+        curriculum_id="sim-trunc-2024",
+        curriculum_version="sim-v1",
+    )
+    courses = [
+        Course(
+            course_code=f"SIM-TR{i:02d}",
+            course_name=f"模拟课程：截断回归{i}",
+            credits=2.0,
+            course_group="专业选修",
+            curriculum_id="sim-trunc-2024",
+            evidence_state="VERIFIED",
+            is_simulated=True,
+        )
+        for i in range(1, 8)
+    ]
+    prereqs = [
+        PrerequisiteRule(
+            rule_id=f"sim-pr-tr{i:02d}",
+            course_code=f"SIM-TR{i:02d}",
+            required_courses=[],
+            curriculum_id="sim-trunc-2024",
+            evidence_state="VERIFIED",
+        )
+        for i in range(1, 8)
+    ]
+    # 全部课程放在同一时间段，硬性学分下限 10.0 -> 截断且 0 个有效候选
+    offerings = [
+        Offering(
+            offering_id=f"SIM-OFF-TR{i:02d}",
+            course_code=f"SIM-TR{i:02d}",
+            curriculum_id="sim-trunc-2024",
+            time_slots=[TimeSlot(day_of_week=3, start_period=1, end_period=2)],
+            evidence_state="VERIFIED",
+            is_simulated=True,
+        )
+        for i in range(1, 8)
+    ]
+    ctx = CurriculumContext(
+        curriculum=key,
+        catalog_evidence_state="VERIFIED",
+        courses=courses,
+        prerequisites=prereqs,
+        offerings=offerings,
+        is_simulated=True,
+    )
+    req = PlanRequest(
+        request_id="req-trunc-unknown-001",
+        student_id="sim-stu-trunc",
+        curriculum=key,
+        completed_courses=[],
+        candidate_courses=[c.course_code for c in courses],
+        hard_constraints=HardConstraints(min_credits=10.0, credit_bounds_is_hard=True),
+        is_simulated=True,
+    )
+
+    res = solve(req, ctx, max_combinations=10)
+    assert res.candidates == []
+    assert res.truncated is True
+    assert res.status == "UNKNOWN"
+    assert res.infeasibility_detail is not None
+    assert res.infeasibility_detail.status == "UNKNOWN"
+    assert res.infeasibility_detail.truncated is True
+
+    # 通过兼容入口 planning_payload 与两阶段 build_v3_planning_payload 均应通过 validate_result
+    payload_direct = planning_payload(res, req)
+    assert isinstance(payload_direct, PlanningResultPayload)
+    assert payload_direct.planning_status == "UNKNOWN"
+    assert payload_direct.truncated is True
+    assert payload_direct.infeasibility is not None
+    assert payload_direct.infeasibility.status == "UNKNOWN"
+    assert payload_direct.validate_result() is payload_direct
+
+    exported = export_plan_result(res, req.student_id, req.curriculum)
+    payload_staged = build_v3_planning_payload(exported, req.student_id, req.curriculum)
+    assert payload_staged.planning_status == "UNKNOWN"
+    assert payload_staged.truncated is True
+    assert payload_staged.validate_result() is payload_staged
+
+    # 场景 B：solve() 前置剪枝后未截断（0 组合），但 explain_infeasible 触发截断 -> solve() 同步 truncated=True 且返回 UNKNOWN
+    req_sync = req.model_copy(
+        update={
+            "request_id": "req-trunc-sync-002",
+            "hard_constraints": HardConstraints(
+                min_credits=2.0,
+                max_credits=2.0,
+                credit_bounds_is_hard=True,
+                required_courses=["SIM-TR06", "SIM-TR07"],
+            ),
+        }
+    )
+    res_sync = solve(req_sync, ctx, max_combinations=10)
+    assert res_sync.candidates == []
+    assert res_sync.truncated is True
+    assert res_sync.status == "UNKNOWN"
+    assert res_sync.infeasibility_detail is not None
+    assert res_sync.infeasibility_detail.truncated is True
+    assert res_sync.infeasibility_detail.status == "UNKNOWN"
+    payload_sync = planning_payload(res_sync, req_sync)
+    assert payload_sync.planning_status == "UNKNOWN"
+    assert payload_sync.truncated is True
+    assert payload_sync.validate_result() is payload_sync
 
 
 def test_pending_catalog_returns_unknown_not_unsat() -> None:
