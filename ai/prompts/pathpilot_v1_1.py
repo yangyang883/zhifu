@@ -29,12 +29,14 @@ from typing import Any
 from ai.cross_major import CROSS_MAJOR_POLICY
 from ai.intent_schema import (
     INTENT_SCHEMA_VERSION,
-    PROMPT_VERSION,
     ClarifyReason,
     IntentOperation,
     IntentResult,
 )
 from ai.turn_context import TurnContext
+
+#: D5 起本版本**冻结**：后续改动另起 `pathpilot_v1_2`，这里不再跟随 schema 漂移。
+PROMPT_VERSION = "pathpilot-intent-v1.1.0"
 
 PROMPT_FILE = "pathpilot_v1_1"
 

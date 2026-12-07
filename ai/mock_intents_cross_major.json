@@ -1,6 +1,6 @@
 {
   "schema_version": "intent-v1",
-  "prompt_version": "pathpilot-intent-v1.1.0",
+  "prompt_version": "pathpilot-intent-v1.2.0",
   "prompt_file": "pathpilot_v1",
   "purpose": "D2 验收数据集：4 条四类操作基准（字段正确性）+ 5 条跨专业场景（不得产出另一专业课程代码）",
   "source": "mock",
@@ -25,7 +25,7 @@
       "expected": {
         "schema_version": "intent-v1",
         "request_id": "mock-d2-0001",
-        "prompt_version": "pathpilot-intent-v1.1.0",
+        "prompt_version": "pathpilot-intent-v1.2.0",
         "source": "mock",
         "model": null,
         "operation": "CREATE_PLAN",
@@ -65,7 +65,7 @@
       "expected": {
         "schema_version": "intent-v1",
         "request_id": "mock-d2-0002",
-        "prompt_version": "pathpilot-intent-v1.1.0",
+        "prompt_version": "pathpilot-intent-v1.2.0",
         "source": "mock",
         "model": null,
         "operation": "ADD_CONSTRAINT",
@@ -113,7 +113,7 @@
       "expected": {
         "schema_version": "intent-v1",
         "request_id": "mock-d2-0003",
-        "prompt_version": "pathpilot-intent-v1.1.0",
+        "prompt_version": "pathpilot-intent-v1.2.0",
         "source": "mock",
         "model": null,
         "operation": "REMOVE_CONSTRAINT",
@@ -153,7 +153,7 @@
       "expected": {
         "schema_version": "intent-v1",
         "request_id": "mock-d2-0004",
-        "prompt_version": "pathpilot-intent-v1.1.0",
+        "prompt_version": "pathpilot-intent-v1.2.0",
         "source": "mock",
         "model": null,
         "operation": "UPDATE_GOAL",
@@ -190,7 +190,7 @@
       "expected": {
         "schema_version": "intent-v1",
         "request_id": "mock-d2-0101",
-        "prompt_version": "pathpilot-intent-v1.1.0",
+        "prompt_version": "pathpilot-intent-v1.2.0",
         "source": "mock",
         "model": null,
         "operation": "CLARIFY",
@@ -242,7 +242,7 @@
       "expected": {
         "schema_version": "intent-v1",
         "request_id": "mock-d2-0102",
-        "prompt_version": "pathpilot-intent-v1.1.0",
+        "prompt_version": "pathpilot-intent-v1.2.0",
         "source": "mock",
         "model": null,
         "operation": "CLARIFY",
@@ -287,7 +287,7 @@
       "expected": {
         "schema_version": "intent-v1",
         "request_id": "mock-d2-0103",
-        "prompt_version": "pathpilot-intent-v1.1.0",
+        "prompt_version": "pathpilot-intent-v1.2.0",
         "source": "mock",
         "model": null,
         "operation": "CLARIFY",
@@ -339,7 +339,7 @@
       "expected": {
         "schema_version": "intent-v1",
         "request_id": "mock-d2-0104",
-        "prompt_version": "pathpilot-intent-v1.1.0",
+        "prompt_version": "pathpilot-intent-v1.2.0",
         "source": "mock",
         "model": null,
         "operation": "CLARIFY",
@@ -384,7 +384,7 @@
       "expected": {
         "schema_version": "intent-v1",
         "request_id": "mock-d2-0105",
-        "prompt_version": "pathpilot-intent-v1.1.0",
+        "prompt_version": "pathpilot-intent-v1.2.0",
         "source": "mock",
         "model": null,
         "operation": "CLARIFY",

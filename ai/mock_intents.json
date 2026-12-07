@@ -1,6 +1,6 @@
 {
   "schema_version": "intent-v1",
-  "prompt_version": "pathpilot-intent-v1.1.0",
+  "prompt_version": "pathpilot-intent-v1.2.0",
   "purpose": "D1 验收数据集：3 份正常意图 + 3 份冲突意图，全部必须能通过 IntentResult.model_validate",
   "source": "mock",
   "model": null,
@@ -34,7 +34,7 @@
       "expected": {
         "schema_version": "intent-v1",
         "request_id": "mock-d1-0001",
-        "prompt_version": "pathpilot-intent-v1.1.0",
+        "prompt_version": "pathpilot-intent-v1.2.0",
         "source": "mock",
         "model": null,
         "operation": "CREATE_PLAN",
@@ -92,7 +92,7 @@
       "expected": {
         "schema_version": "intent-v1",
         "request_id": "mock-d1-0002",
-        "prompt_version": "pathpilot-intent-v1.1.0",
+        "prompt_version": "pathpilot-intent-v1.2.0",
         "source": "mock",
         "model": null,
         "operation": "UPDATE_GOAL",
@@ -128,7 +128,7 @@
       "expected": {
         "schema_version": "intent-v1",
         "request_id": "mock-d1-0003",
-        "prompt_version": "pathpilot-intent-v1.1.0",
+        "prompt_version": "pathpilot-intent-v1.2.0",
         "source": "mock",
         "model": null,
         "operation": "SIMULATE_CHANGE",
@@ -167,7 +167,7 @@
       "expected": {
         "schema_version": "intent-v1",
         "request_id": "mock-d1-0004",
-        "prompt_version": "pathpilot-intent-v1.1.0",
+        "prompt_version": "pathpilot-intent-v1.2.0",
         "source": "mock",
         "model": null,
         "operation": "CREATE_PLAN",
@@ -214,7 +214,7 @@
       "expected": {
         "schema_version": "intent-v1",
         "request_id": "mock-d1-0005",
-        "prompt_version": "pathpilot-intent-v1.1.0",
+        "prompt_version": "pathpilot-intent-v1.2.0",
         "source": "mock",
         "model": null,
         "operation": "SWITCH_CURRICULUM",
@@ -263,7 +263,7 @@
       "expected": {
         "schema_version": "intent-v1",
         "request_id": "mock-d1-0006",
-        "prompt_version": "pathpilot-intent-v1.1.0",
+        "prompt_version": "pathpilot-intent-v1.2.0",
         "source": "mock",
         "model": null,
         "operation": "QUERY_CREDITS",

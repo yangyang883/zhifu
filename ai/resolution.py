@@ -16,6 +16,9 @@ D3 的目标不是"让模型猜对"，而是"让猜不出来的地方明确交�
    没有当前/上一方案版本，拿不到就转 `CLARIFY + missing_field`，不推算、不猜 v-1。
 4. **作用域**——出现"以后/每次/默认"升级为 `long_term`（写入长期记忆须用户确认），
    出现"这次/暂时/这学期"保持 `current_plan`；两者都没有时沿用调用方默认值。
+5. **记忆生命周期**（D5）——"忘掉/别记着"是删记忆，走 `DELETE_MEMORY`，缺 ID 就澄清；
+   "别再给我排早八"是新增/强化偏好，不是删除；换专业只给身份线索，不产出删除约束，
+   也不把旧专业已修课程写成 `scope=fact` 的约束。
 """
 
 from __future__ import annotations
@@ -32,13 +35,23 @@ from .intent_schema import (
     IntentStatus,
     Scope,
 )
+from .memory_keys import (
+    asks_about_old_facts,
+    canonical_memory_key,
+    canonical_value,
+    is_forget_request,
+    is_switch_request,
+)
 from .turn_context import TurnContext
 
 # ---------------------------------------------------------------- 词表（单一来源）
 
-DISMISSAL_MARKERS = ("不要了", "不想要了", "取消", "撤掉", "去掉", "删掉", "别再")
+#: D5 起"别再"不再算取消标记：「别再给我排早八」是**新增/强化**偏好，
+#: 只有当句子点名了生效中的约束（"早八不要了"）才执行删除。
+DISMISSAL_MARKERS = ("不要了", "不想要了", "取消", "撤掉", "去掉", "删掉")
 CORRECTION_MARKERS = ("不是", "改成", "换成", "不对", "改为", "应该是")
-LONG_TERM_MARKERS = ("以后", "今后", "一直", "每次", "默认", "长期", "从现在起", "往后")
+LONG_TERM_MARKERS = ("以后", "今后", "一直", "每次", "默认", "长期", "从现在起", "往后",
+                     "再也不", "别再", "不要再")
 TURN_MARKERS = ("这次", "本次", "暂时", "这学期", "这轮", "先", "当前")
 COURSE_ANAPHORS = ("这门课", "那门课", "刚才那门", "刚说的课", "这门", "那门", "它")
 PLAN_ANAPHORS = ("刚才的方案", "刚才那个方案", "上一个方案", "之前的方案", "原方案", "原来的方案")
@@ -259,6 +272,7 @@ def _clarify(payload: dict[str, Any], reason: ClarifyReason, question: str,
     }
     for name in ("plan_version", "plan_id", "goal", "constraints", "memory", "memory_id"):
         data.pop(name, None)
+    data["requires_confirmation"] = False  # 待澄清时不得声称"已在等确认"
     return data
 
 
@@ -269,6 +283,29 @@ def apply(payload: dict[str, Any], text: str,
     data = dict(payload)
     operation = IntentOperation(data["operation"])
     constraints = [dict(item) for item in data.get("constraints", [])]
+
+    # 0) 记忆生命周期：先说"忘掉/别记着"，那是删记忆，不是改本轮约束。
+    #    删除必须走 DELETE_MEMORY（后端有确认与事务），不能降级成 REMOVE_CONSTRAINT。
+    if is_forget_request(text) and operation not in (
+            IntentOperation.CONFIRM_MEMORY, IntentOperation.DELETE_MEMORY):
+        key = canonical_memory_key(text)
+        data["operation"] = IntentOperation.DELETE_MEMORY.value
+        data.pop("constraints", None)
+        data.pop("goal", None)
+        if key is not None:
+            data["memory"] = {
+                "key": key.value, "value": canonical_value(key) or "true",
+                "scope": Scope.LONG_TERM.value, "confirm_required": True,
+                "source_text": text,
+            }
+        notes.append(f"记忆删除：{key.value if key else '目标未识别'}")
+        if not data.get("memory_id"):
+            return ResolutionResult(_clarify(
+                data, ClarifyReason.MISSING_FIELD,
+                "要删除哪一条长期偏好？请指认具体那一条。",
+                ["memory_id"],
+            ), notes + ["缺记忆目标 ID，转澄清"])
+        operation = IntentOperation(data["operation"])
 
     # 1) 否定/纠正：先于作用域判断，避免被改写后的约束再推一次 scope
     revised = revise_constraints(text, context, constraints) if constraints else None
@@ -284,6 +321,30 @@ def apply(payload: dict[str, Any], text: str,
         notes.append(f"scope {item['key']} <- {item['scope']}（措辞推断）")
     if constraints:
         data["constraints"] = constraints
+
+    # 2b) 长期偏好只提案：漏掉这个标志，投影出的 PREFERENCE_UPDATE 会被当成
+    #     "可直接生效的本轮约束"，与 D5「「以后」触发待确认」的判据相反。
+    if any(item.get("scope") == Scope.LONG_TERM.value for item in constraints):
+        if not data.get("requires_confirmation"):
+            data["requires_confirmation"] = True
+            notes.append("长期偏好 -> requires_confirmation=True（只提案）")
+
+    # 2c) 换专业：长期偏好归记忆层（后端按 student 保留），**不随本次切换产生删除**；
+    #     "以前修的课还算吗"是提问，不是学业事实声明，不得转成 scope=fact 的约束。
+    if operation is IntentOperation.SWITCH_CURRICULUM:
+        dropped: list[str] = []
+        for item in constraints:
+            dropped.append(f"{item.get('key')}:{item.get('scope')}")
+        if dropped:
+            constraints = []
+            data["constraints"] = []
+            data["requires_confirmation"] = False
+            notes.append("换专业：丢弃随行约束 " + ", ".join(dropped))
+        if data.get("memory") is not None:
+            data.pop("memory")
+            notes.append("换专业：不产生记忆删除提案")
+        if asks_about_old_facts(text):
+            notes.append("旧方案已修课程只作提问，不迁移为认证事实")
 
     # 3) 课程指代：显式代码优先；否则按上下文唯一性判定
     if mentions_course_anaphor(text) or data.get("course_references"):
@@ -337,17 +398,20 @@ def apply(payload: dict[str, Any], text: str,
         data.pop("constraints", None)
         notes.append(f"撤销纠正：{operation.value} -> ROLLBACK_PLAN v{version}")
 
-    # 6) 记忆确认/删除：必须指定目标记忆
+    # 6) 记忆确认/删除：必须指定目标记忆**且拿到它的 ID**。
+    #    D5 起不再靠投影层兜底（只给 key 不给 ID，v3 生成不了 target_id），
+    #    解析阶段就澄清，避免"看起来有个提案、实际执行不了"。
     if operation in (IntentOperation.CONFIRM_MEMORY, IntentOperation.DELETE_MEMORY) \
-            and data.get("memory") is None:
+            and (data.get("memory") is None or not data.get("memory_id")):
         pending = context.pending_clarification if context else None
         question = ("要确认哪一条长期偏好？" if operation is IntentOperation.CONFIRM_MEMORY
                     else "要删除哪一条长期偏好？")
         if pending is not None and pending.field in ("memory_id", "memory"):
             question = pending.question
+        missing = ["memory"] if data.get("memory") is None else ["memory_id"]
         return ResolutionResult(_clarify(
-            data, ClarifyReason.MISSING_FIELD, question, ["memory"],
-        ), notes + ["缺目标记忆，转澄清"])
+            data, ClarifyReason.MISSING_FIELD, question, missing,
+        ), notes + ["缺目标记忆或 ID，转澄清"])
 
     # 7) 课程查询但没有任何课程线索：问清，不猜
     if operation is IntentOperation.COURSE_QUERY and not data.get("course_references"):

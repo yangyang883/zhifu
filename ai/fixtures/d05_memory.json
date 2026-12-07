@@ -1,0 +1,138 @@
+{
+  "_note": "D5 记忆闭环样例（组员1）。只覆盖 AI 侧可判定的部分：作用域、只提案、删除走生命周期、换专业不迁移事实。写入/确认/去重在组员3 的 MemoryGuard。",
+  "_criteria": [
+    "「这次/这周」不得写成长期",
+    "「以后/每次/再也」一律 scope=long_term + requires_confirmation=true",
+    "「别再给我排早八」是新增/强化偏好，不是删除",
+    "「忘掉/别记着」走 DELETE_MEMORY，缺 ID 必须澄清",
+    "换专业只给身份线索，不产生删除约束，不把旧方案课程转成事实"
+  ],
+  "entries": [
+    {
+      "case_id": "mem-longterm-weekly",
+      "text": "以后每次期末周都尽量别给我排早八",
+      "match": ["期末周", "早八"],
+      "intent": {
+        "operation": "ADD_CONSTRAINT",
+        "constraints": [
+          {"key": "avoid_early_class", "action": "add", "scope": "long_term"}
+        ]
+      },
+      "expect": {"scope": "long_term", "requires_confirmation": true}
+    },
+    {
+      "case_id": "mem-current-week",
+      "text": "这周先别排早八",
+      "match": ["这周", "早八"],
+      "intent": {
+        "operation": "ADD_CONSTRAINT",
+        "constraints": [
+          {"key": "avoid_early_class", "action": "add", "scope": "current_plan"}
+        ]
+      },
+      "expect": {"scope": "current_plan", "requires_confirmation": false}
+    },
+    {
+      "case_id": "mem-affirm-again",
+      "text": "别再给我排早八了",
+      "match": ["别再给我排", "早八"],
+      "intent": {
+        "operation": "ADD_CONSTRAINT",
+        "constraints": [
+          {"key": "avoid_early_class", "action": "add"}
+        ]
+      },
+      "expect": {"scope": "long_term", "action": "add", "requires_confirmation": true}
+    },
+    {
+      "case_id": "mem-remember",
+      "text": "给我记住，以后都避开早八",
+      "match": ["记住", "避开早八"],
+      "intent": {
+        "operation": "ADD_CONSTRAINT",
+        "constraints": [
+          {"key": "avoid_early_class", "action": "add"}
+        ]
+      },
+      "expect": {"scope": "long_term", "requires_confirmation": true}
+    },
+    {
+      "case_id": "mem-forget-without-id",
+      "text": "忘掉我那条早八偏好",
+      "match": ["忘掉", "早八偏好"],
+      "intent": {
+        "operation": "DELETE_MEMORY",
+        "requires_confirmation": true,
+        "memory": {
+          "key": "avoid_early_class",
+          "value": "true",
+          "scope": "long_term",
+          "confirm_required": true
+        }
+      },
+      "expect": {"clarify_reason": "missing_field", "missing": "memory_id"}
+    },
+    {
+      "case_id": "mem-forget-soft",
+      "text": "别记着早八那件事了",
+      "match": ["别记着", "早八那件事"],
+      "intent": {
+        "operation": "ADD_CONSTRAINT",
+        "constraints": [
+          {"key": "avoid_early_class", "action": "add", "scope": "current_plan"}
+        ]
+      },
+      "expect": {"clarify_reason": "missing_field", "missing": "memory_id"}
+    },
+    {
+      "case_id": "mem-switch-keeps-preference",
+      "text": "换成2025级数据科学，以前修的学分还算吗",
+      "match": ["2025级数据科学", "以前修的学分"],
+      "intent": {
+        "operation": "SWITCH_CURRICULUM",
+        "identity": {"cohort": 2025, "major_name": "数据科学"},
+        "constraints": [
+          {"key": "include_course", "action": "add", "scope": "fact",
+           "params": {"course_code": "SIM-101"}}
+        ]
+      },
+      "expect": {"operation": "SWITCH_CURRICULUM", "constraints": 0}
+    },
+    {
+      "case_id": "mem-switch-missing-target",
+      "text": "我转专业了，以前修的课还算吗",
+      "match": ["我转专业了", "以前修的课"],
+      "intent": {
+        "operation": "CLARIFY",
+        "status": "needs_clarification",
+        "clarification": {
+          "reason": "missing_field",
+          "question": "转到哪个年级、专业和方向？培养方案要按新目标重新匹配。",
+          "missing_fields": ["identity"]
+        }
+      },
+      "expect": {"clarify_reason": "missing_field", "missing": "identity"}
+    }
+  ],
+  "scripts": [
+    {
+      "script_id": "memory-cross-session",
+      "title": "会话 A 记偏好 → 会话 B 恢复后不重复提案",
+      "note": "两段会话共享 student_id，session_id 不同；AI 侧只看上下文，不依赖进程内状态。",
+      "turns": [
+        {"session": "sess-a", "user": "以后都尽量别给我排早八",
+         "expect": {"operation": "ADD_CONSTRAINT", "scope": "long_term", "requires_confirmation": true}},
+        {"session": "sess-a", "user": "确认那条早八偏好",
+         "expect": {"operation": "CONFIRM_MEMORY"}},
+        {"session": "sess-b", "user": "帮我排一份2024级金融学下学期的课",
+         "expect": {"operation": "CREATE_PLAN"}},
+        {"session": "sess-b", "user": "我今年还差多少学分",
+         "expect": {"operation": "QUERY_CREDITS"}},
+        {"session": "sess-b", "user": "这周先别排早八",
+         "expect": {"operation": "ADD_CONSTRAINT", "scope": "current_plan", "requires_confirmation": false}},
+        {"session": "sess-b", "user": "忘掉我那条早八偏好",
+         "expect": {"clarify_reason": "missing_field", "missing": "memory_id"}}
+      ]
+    }
+  ]
+}

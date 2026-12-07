@@ -49,7 +49,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from backend.app.contracts.v3 import CurriculumKey
 
 INTENT_SCHEMA_VERSION = "intent-v1"
-PROMPT_VERSION = "pathpilot-intent-v1.1.0"
+PROMPT_VERSION = "pathpilot-intent-v1.2.0"
 
 Cohort = Literal[2024, 2025]
 # C2 已采纳结构化实体：约束参数同样要能承载真实类型，不能一律字符串化。
@@ -297,6 +297,12 @@ class IntentResult(_Strict):
                 raise ValueError("memory 字段只承载 long_term 提案；本轮条件请用 constraints")
             if not self.requires_confirmation:
                 raise ValueError("提出长期记忆时必须 requires_confirmation=True")
+
+        # 7b. D5：长期偏好属于"只提案"，与 memory 同一口径。
+        #     漏了这个标志，投影出的 PREFERENCE_UPDATE 会被当成可直接生效的本轮约束。
+        if any(item.scope is Scope.LONG_TERM for item in self.constraints) \
+                and not self.requires_confirmation:
+            raise ValueError("scope=long_term 的偏好必须 requires_confirmation=True（只提案，不直接生效）")
 
         self._check_operation_payload()
         return self
