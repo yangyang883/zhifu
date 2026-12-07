@@ -1,5 +1,6 @@
 """D04 conversation persistence. The caller owns the write transaction."""
 import json
+from time import time
 
 from .db.connection import ConflictError, PersistenceError
 
@@ -16,8 +17,11 @@ class ConversationRepository:
         ).fetchone()
         if row is None:
             return 0, {}, [], None
+        pending = json.loads(row["pending_json"] or "null")
+        if pending and pending.get("expires_at", 0) <= time():
+            pending = None
         return (row["revision"], json.loads(row["state_json"]),
-                json.loads(row["history_json"]), json.loads(row["pending_json"] or "null"))
+                json.loads(row["history_json"]), pending)
 
     def save(self, student, session, curriculum_fk, revision, state, history, pending):
         if not self.db.in_transaction:

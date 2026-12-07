@@ -1,6 +1,9 @@
 """Trusted-session D04 orchestration over an injected RC4 intent parser."""
 from datetime import datetime, timezone
+from time import time
 from uuid import uuid4
+
+from pydantic import ValidationError
 
 from .chat_context import ChatContextBuilder
 from .contracts.v3 import (
@@ -77,9 +80,15 @@ class AgentOrchestrator:
         code = "CURRICULUM_REQUIRED"
         field = "cohort" if selector.get("cohort") is None else "major_code"
         if selector.get("cohort") is not None and (selector.get("major_code") or selector.get("curriculum_id")):
-            resolution = self.resolver.resolve(context.student_id, CurriculumSelector.model_validate(selector))
-            code = resolution.code
-            if resolution.curriculum is not None and (
+            try:
+                target = CurriculumSelector.model_validate(selector)
+            except ValidationError:
+                resolution = None
+                code = "CURRICULUM_NOT_FOUND"
+            else:
+                resolution = self.resolver.resolve(context.student_id, target)
+                code = resolution.code
+            if resolution and resolution.curriculum is not None and (
                 resolution.simulated and intent.source == "mock" or resolution.coverage == "VERIFIED"
             ):
                 return IntentResult.model_validate(intent.model_dump() | {
@@ -96,7 +105,7 @@ class AgentOrchestrator:
         info = IntentClarification(reason=code or "CURRICULUM_TARGET_UNRESOLVED",
                                    question=question, missing_fields=[field])
         waiting = {"target": parts, "field": field, "question": question,
-                   "state_version": context.state_version} if code in (
+                   "state_version": context.state_version, "expires_at": time() + 900} if code in (
                        "CURRICULUM_REQUIRED", "PROGRAM_TRACK_REQUIRED", "CURRICULUM_AMBIGUOUS"
                    ) else None
         return IntentResult.model_validate(intent.model_dump() | {
@@ -105,6 +114,8 @@ class AgentOrchestrator:
         }), waiting
 
     def turn(self, *, trusted_student_id, session_id, message, expected_state_version):
+        if not message.strip() or len(message) > 4000:
+            raise ValueError("Turn text must contain 1 to 4000 characters")
         identity = dict(trusted_student_id=trusted_student_id, session_id=session_id)
         context = self.contexts.build(**identity, request_id=uuid4().hex)
         if context.state_version != expected_state_version:
