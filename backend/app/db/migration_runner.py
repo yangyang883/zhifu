@@ -74,3 +74,9 @@ def migrate(connection, *, demo=False):
     if demo and apply_migration(connection, 3, "course_completion", COMPLETION.read_text(encoding="utf-8")):
         applied.append(3)
     return applied
+
+
+def migrate_conversation(connection):
+    """Enable D04 after initializing the D02 database."""
+    path = ROOT / "db/demo_migrations/004_chat_turn_state.sql"
+    return apply_migration(connection, 4, "chat_turn_state", path.read_text(encoding="utf-8"))

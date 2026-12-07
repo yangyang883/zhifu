@@ -24,8 +24,19 @@
 与公共契约的关系
 ================
 `backend/app/contracts/v3.py` 的 `IntentResult` 是**跨组已发布契约**，本模块不修改它。
-本模块的模型经 `ai/adapters/to_v3.py` 单向投影到 v3；投影不了的部分显式登记为
-losses，作为契约异议（C1–C6）的可执行证据。
+本模块的模型经 `ai/adapters/to_v3.py` 单向投影到 v3。
+
+D3 起按候选 `contracts-v3.0-rc3`（`1cdbe9b`）对齐：v3 已采纳 C1（扩枚举）、C2（结构化
+entities）、C3（结构化约束与作用域）、C4（request_id/model/confidence）、C5（多轮上下文）、
+C6（生命周期走 BusinessAction），本模块随之补齐到 14 类内部操作，使**每个内部操作都有 v3 落点**
+v3 对应值**，投影不再登记 losses。C6 采用折中方案：`identity.*`/`memory.*` 不进
+`StateDelta`，由后端按 `BusinessAction` 执行，AI 只提议不落库。
+
+14 类 = 项目书第五节 11 类 + `SWITCH_CURRICULUM`（V3 双届切换）+ `PROFILE_SETUP`
+（身份声明/更正）+ `COURSE_QUERY`（课程信息只读查询）。v3 的 `intent_type` 为 13 个：
+本模块的 `ADD_CONSTRAINT` 与 `REMOVE_CONSTRAINT` 都投影为 `PREFERENCE_UPDATE`（方向由
+`constraints[].action` 承载），其余一一对应。`PROFILE_SETUP`、`COURSE_QUERY` 在 v3 中独立，
+不并入 `CREATE_PLAN` / `QUERY_CREDITS`——`CreditAudit` 与 `COURSE_QUERY` 走不同下游。
 """
 
 from __future__ import annotations
@@ -38,10 +49,12 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from backend.app.contracts.v3 import CurriculumKey
 
 INTENT_SCHEMA_VERSION = "intent-v1"
-PROMPT_VERSION = "pathpilot-intent-v1.0.0"
+PROMPT_VERSION = "pathpilot-intent-v1.1.0"
 
 Cohort = Literal[2024, 2025]
-ConstraintValue = str | int | float | bool
+# C2 已采纳结构化实体：约束参数同样要能承载真实类型，不能一律字符串化。
+# 课程列表必须保持数组（下游按 list 判定多门课），否则 "DS201,DS202" 会被当成一个代码。
+ConstraintValue = str | int | float | bool | list[str]
 
 
 class _Strict(BaseModel):
@@ -51,13 +64,17 @@ class _Strict(BaseModel):
 
 
 class IntentOperation(str, Enum):
-    """可识别的操作类型（项目书第五节「操作类型」+ V3 双届补充）。"""
+    """可识别的操作类型（14 类内部操作，投影到 contracts-v3.0-rc3 的 13 个 intent_type）。"""
 
+    # 身份：声明或更正年级/专业/方向，只产出身份候选，不替用户挑方向
+    PROFILE_SETUP = "PROFILE_SETUP"
     CREATE_PLAN = "CREATE_PLAN"
     ADD_CONSTRAINT = "ADD_CONSTRAINT"
     REMOVE_CONSTRAINT = "REMOVE_CONSTRAINT"
     UPDATE_GOAL = "UPDATE_GOAL"
+    # 只读：学分核算与课程信息查询走不同下游，v3 分开枚举，内部不合并
     QUERY_CREDITS = "QUERY_CREDITS"
+    COURSE_QUERY = "COURSE_QUERY"
     SIMULATE_CHANGE = "SIMULATE_CHANGE"
     CONFIRM_PLAN = "CONFIRM_PLAN"
     ROLLBACK_PLAN = "ROLLBACK_PLAN"
@@ -66,6 +83,18 @@ class IntentOperation(str, Enum):
     # V3 新增：切换年级/专业/培养项目必须先重新解析 curriculum 键并使旧方案失效
     SWITCH_CURRICULUM = "SWITCH_CURRICULUM"
     CLARIFY = "CLARIFY"
+
+    @property
+    def is_query(self) -> bool:
+        """纯查询：不得携带任何状态变更（模拟虽只读，但需要带约束，故不算在内）。"""
+        return self in (IntentOperation.QUERY_CREDITS, IntentOperation.COURSE_QUERY)
+
+    @property
+    def is_lifecycle(self) -> bool:
+        """生命周期动作：由后端 BusinessAction 执行，AI 只提议。"""
+        return self in (IntentOperation.CONFIRM_PLAN, IntentOperation.ROLLBACK_PLAN,
+                        IntentOperation.CONFIRM_MEMORY, IntentOperation.DELETE_MEMORY,
+                        IntentOperation.SWITCH_CURRICULUM)
 
 
 class IntentStatus(str, Enum):
@@ -99,7 +128,13 @@ class ClarifyReason(str, Enum):
     MISSING_CURRICULUM = "missing_curriculum"                  # 完全没说年级/专业
     AMBIGUOUS_CURRICULUM = "ambiguous_curriculum"              # 说了但不完整或有多个可能方案
     AMBIGUOUS_COURSE_REFERENCE = "ambiguous_course_reference"  # "那门课"无先行词
+    # V3 双届全专业覆盖新增：课程属于其他专业/年级方案，或是否计入学分需教务认定
+    CROSS_MAJOR_REFERENCE = "cross_major_reference"
     MISSING_FIELD = "missing_field"
+    # RC4：生命周期动作的目标缺失、歧义或与上下文不符
+    TARGET_CONFIRMATION_REQUIRED = "target_confirmation_required"
+    # RC4：约束没有显式作用域，无法判断是长期偏好还是本轮条件
+    SCOPE_REQUIRED = "scope_required"
     CONFLICTING_CONSTRAINT = "conflicting_constraint"
     UNSUPPORTED_OPERATION = "unsupported_operation"
     DATA_UNKNOWN = "data_unknown"                              # 缺开课/先修数据，只能 UNKNOWN
@@ -197,6 +232,10 @@ class IntentResult(_Strict):
     course_references: list[CourseReference] = Field(default_factory=list)
     memory: MemoryProposal | None = None
     plan_version: int | None = Field(default=None, ge=1)
+    # D4（C13/RC4）：方案与记忆的类型化目标 ID。只给版本号时仍可解析，但投影无法生成
+    # BusinessAction（v3 要求 target_id），会按 C6 转澄清并记 PLAN_TARGET_UNRESOLVED。
+    plan_id: str | None = Field(default=None, min_length=1)
+    memory_id: str | None = Field(default=None, min_length=1)
 
     clarification: Clarification | None = None
     error_code: str | None = None
@@ -221,8 +260,10 @@ class IntentResult(_Strict):
         if self.status is not IntentStatus.OK:
             if self.constraints or self.goal is not None or self.memory is not None:
                 raise ValueError("非 ok 状态不得携带约束、目标或记忆提案")
-            if self.plan_version is not None:
-                raise ValueError("非 ok 状态不得携带 plan_version")
+            if self.plan_version is not None or self.plan_id is not None:
+                raise ValueError("非 ok 状态不得携带方案目标")
+            if self.memory_id is not None:
+                raise ValueError("非 ok 状态不得携带记忆目标")
 
         # 3. 成功态不应带澄清；错误态必须带错误码且不得带澄清
         if self.status is IntentStatus.OK and self.clarification is not None:
@@ -265,9 +306,19 @@ class IntentResult(_Strict):
         op = self.operation
         has_mutation = bool(self.constraints) or self.goal is not None or self.memory is not None
 
-        if op is IntentOperation.QUERY_CREDITS:
-            if self.constraints or self.goal is not None or self.memory is not None:
+        if op.is_query:
+            # QUERY_CREDITS / COURSE_QUERY：只读，任何变更都视为越权
+            if has_mutation:
                 raise ValueError("只读查询类操作不得携带状态变更")
+
+        if op is IntentOperation.COURSE_QUERY and not self.course_references:
+            raise ValueError("COURSE_QUERY 必须给出至少一个课程指代（可 unresolved）")
+
+        if op is IntentOperation.PROFILE_SETUP:
+            if self.identity is None or not self.identity.has_hint:
+                raise ValueError("PROFILE_SETUP 必须携带年级、专业或培养方向线索")
+            if has_mutation or self.plan_version is not None or self.plan_id is not None:
+                raise ValueError("PROFILE_SETUP 只声明身份，不得携带方案或约束变更")
 
         if op is IntentOperation.ADD_CONSTRAINT and not self.constraints:
             raise ValueError("ADD_CONSTRAINT 必须给出至少一条约束")
@@ -285,6 +336,14 @@ class IntentResult(_Strict):
         if op in (IntentOperation.CONFIRM_MEMORY, IntentOperation.DELETE_MEMORY):
             if self.memory is None:
                 raise ValueError(f"{op.value} 必须给出目标 memory")
+
+        # 目标 ID 只允许出现在生命周期操作上，避免把 plan_id 塞进查询类意图
+        if self.plan_id is not None and op not in (
+                IntentOperation.CONFIRM_PLAN, IntentOperation.ROLLBACK_PLAN):
+            raise ValueError("plan_id 只用于方案确认或回滚")
+        if self.memory_id is not None and op not in (
+                IntentOperation.CONFIRM_MEMORY, IntentOperation.DELETE_MEMORY):
+            raise ValueError("memory_id 只用于记忆确认或删除")
 
         if op is IntentOperation.SWITCH_CURRICULUM:
             ident = self.identity

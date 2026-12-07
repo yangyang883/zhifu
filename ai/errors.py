@@ -13,8 +13,16 @@ from dataclasses import dataclass, field
 from typing import Any
 
 
-@dataclass(frozen=True)
+@dataclass
 class AIError(Exception):
+    """统一错误载体。
+
+    注意：**不能声明 frozen=True**。冻结 dataclass 的 `__setattr__` 会拒绝解释器在
+    `raise ... from ...`、`contextlib` 重抛等路径上对 `__traceback__` 的赋值，表现为
+    `FrozenInstanceError: cannot assign to field '__traceback__'`，把原始错误吞掉。
+    D3 引入 `raise AIError(...) from exc` 后该问题在 Python 3.13 上稳定复现。
+    """
+
     code: str
     message: str
     detail: dict[str, Any] = field(default_factory=dict)

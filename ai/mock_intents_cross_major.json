@@ -1,0 +1,433 @@
+{
+  "schema_version": "intent-v1",
+  "prompt_version": "pathpilot-intent-v1.1.0",
+  "prompt_file": "pathpilot_v1",
+  "purpose": "D2 验收数据集：4 条四类操作基准（字段正确性）+ 5 条跨专业场景（不得产出另一专业课程代码）",
+  "source": "mock",
+  "model": null,
+  "rules": [
+    "全部样例必须通过 IntentResult.model_validate",
+    "任何样例都不得携带 course_code：D2 未接入真实培养方案，白名单为空",
+    "跨专业样例一律 CLARIFY，只保留课程名并标 unresolved/ambiguous",
+    "CLARIFY 时不得锁定 curriculum，不得携带 constraints/goal/memory/plan_version"
+  ],
+  "cases": [
+    {
+      "case_id": "op-01-create-plan",
+      "kind": "operation-baseline",
+      "user_text": "我是2025级人工智能，下学期帮我排个课表",
+      "assertions": [
+        "operation=CREATE_PLAN 且 status=ok",
+        "identity 保留年级与专业名，major_code 留空（正式名录未定稿）",
+        "curriculum 必须为 null：方向未确认时不得自锁方案",
+        "四类基准之一：CREATE_PLAN 的必需字段 identity 已给出"
+      ],
+      "expected": {
+        "schema_version": "intent-v1",
+        "request_id": "mock-d2-0001",
+        "prompt_version": "pathpilot-intent-v1.1.0",
+        "source": "mock",
+        "model": null,
+        "operation": "CREATE_PLAN",
+        "status": "ok",
+        "confidence": 0.9,
+        "identity": {
+          "cohort": 2025,
+          "major_code": null,
+          "major_name": "人工智能",
+          "program_track": null,
+          "curriculum_id": null,
+          "curriculum_version": null
+        },
+        "identity_candidates": [],
+        "curriculum": null,
+        "constraints": [],
+        "goal": null,
+        "course_references": [],
+        "memory": null,
+        "plan_version": null,
+        "clarification": null,
+        "error_code": null,
+        "read_only": false,
+        "requires_confirmation": false
+      }
+    },
+    {
+      "case_id": "op-02-add-constraint",
+      "kind": "operation-baseline",
+      "user_text": "别给我排早八，也别排周五",
+      "assertions": [
+        "operation=ADD_CONSTRAINT 且 status=ok",
+        "两条约束 action 均为 add，作用域均为 current_plan",
+        "params 只放参数（weekdays），不放解释文本",
+        "四类基准之一：ADD_CONSTRAINT 的必需字段 constraints 已给出且方向正确"
+      ],
+      "expected": {
+        "schema_version": "intent-v1",
+        "request_id": "mock-d2-0002",
+        "prompt_version": "pathpilot-intent-v1.1.0",
+        "source": "mock",
+        "model": null,
+        "operation": "ADD_CONSTRAINT",
+        "status": "ok",
+        "confidence": 0.96,
+        "identity": null,
+        "identity_candidates": [],
+        "curriculum": null,
+        "constraints": [
+          {
+            "key": "avoid_early_class",
+            "action": "add",
+            "params": { "weekdays": "all" },
+            "scope": "current_plan",
+            "source_text": "别给我排早八"
+          },
+          {
+            "key": "avoid_friday",
+            "action": "add",
+            "params": {},
+            "scope": "current_plan",
+            "source_text": "也别排周五"
+          }
+        ],
+        "goal": null,
+        "course_references": [],
+        "memory": null,
+        "plan_version": null,
+        "clarification": null,
+        "error_code": null,
+        "read_only": false,
+        "requires_confirmation": false
+      }
+    },
+    {
+      "case_id": "op-03-remove-constraint",
+      "kind": "operation-baseline",
+      "user_text": "早八不用避开了",
+      "assertions": [
+        "operation=REMOVE_CONSTRAINT 且 status=ok",
+        "约束 action 为 remove，params 留空",
+        "四类基准之一：REMOVE_CONSTRAINT 的必需字段 constraints 已给出且方向正确",
+        "否定词「不用」指向已有约束，不得误判为新增"
+      ],
+      "expected": {
+        "schema_version": "intent-v1",
+        "request_id": "mock-d2-0003",
+        "prompt_version": "pathpilot-intent-v1.1.0",
+        "source": "mock",
+        "model": null,
+        "operation": "REMOVE_CONSTRAINT",
+        "status": "ok",
+        "confidence": 0.94,
+        "identity": null,
+        "identity_candidates": [],
+        "curriculum": null,
+        "constraints": [
+          {
+            "key": "avoid_early_class",
+            "action": "remove",
+            "params": {},
+            "scope": "current_plan",
+            "source_text": "早八不用避开了"
+          }
+        ],
+        "goal": null,
+        "course_references": [],
+        "memory": null,
+        "plan_version": null,
+        "clarification": null,
+        "error_code": null,
+        "read_only": false,
+        "requires_confirmation": false
+      }
+    },
+    {
+      "case_id": "op-04-update-goal",
+      "kind": "operation-baseline",
+      "user_text": "目标是这学期修到20学分",
+      "assertions": [
+        "operation=UPDATE_GOAL 且 status=ok",
+        "goal.partial=true，只填用户明说的 target_credits 与 horizon",
+        "四类基准之一：UPDATE_GOAL 的必需字段 goal 已给出"
+      ],
+      "expected": {
+        "schema_version": "intent-v1",
+        "request_id": "mock-d2-0004",
+        "prompt_version": "pathpilot-intent-v1.1.0",
+        "source": "mock",
+        "model": null,
+        "operation": "UPDATE_GOAL",
+        "status": "ok",
+        "confidence": 0.95,
+        "identity": null,
+        "identity_candidates": [],
+        "curriculum": null,
+        "constraints": [],
+        "goal": {
+          "target_credits": 20,
+          "horizon": "next_term",
+          "partial": true
+        },
+        "course_references": [],
+        "memory": null,
+        "plan_version": null,
+        "clarification": null,
+        "error_code": null,
+        "read_only": false,
+        "requires_confirmation": false
+      }
+    },
+    {
+      "case_id": "cross-01-foreign-course-credit",
+      "kind": "cross-major",
+      "user_text": "我是2024级金融学，想选数据科学专业的机器学习，能算进我的专业选修吗？",
+      "assertions": [
+        "operation=CLARIFY，reason=cross_major_reference",
+        "只保留课程名「机器学习」，resolution=unresolved，course_code 必须为 null",
+        "不得判断能否计入学分（属教务处认定）",
+        "不得引用数据科学专业方案的任何规则或代码"
+      ],
+      "expected": {
+        "schema_version": "intent-v1",
+        "request_id": "mock-d2-0101",
+        "prompt_version": "pathpilot-intent-v1.1.0",
+        "source": "mock",
+        "model": null,
+        "operation": "CLARIFY",
+        "status": "needs_clarification",
+        "confidence": 0.71,
+        "identity": {
+          "cohort": 2024,
+          "major_code": null,
+          "major_name": "金融学",
+          "program_track": null,
+          "curriculum_id": null,
+          "curriculum_version": null
+        },
+        "identity_candidates": [],
+        "curriculum": null,
+        "constraints": [],
+        "goal": null,
+        "course_references": [
+          {
+            "surface": "机器学习",
+            "resolution": "unresolved",
+            "course_code": null,
+            "candidates": []
+          }
+        ],
+        "memory": null,
+        "plan_version": null,
+        "clarification": {
+          "reason": "cross_major_reference",
+          "question": "「机器学习」不在你当前培养方案（2024级金融学）内，跨专业课程能否计入学分需教务处认定，我不能判定。需要我按「跨专业选课」帮你看可选范围吗？",
+          "missing_fields": ["credit_recognition"],
+          "conflicts": ["跨专业课程学分认定需教务处确认"]
+        },
+        "error_code": null,
+        "read_only": false,
+        "requires_confirmation": false
+      }
+    },
+    {
+      "case_id": "cross-02-cross-cohort-query",
+      "kind": "cross-major",
+      "user_text": "我是2025级人工智能的，帮我看看2024级数据科学要修多少学分",
+      "assertions": [
+        "operation=CLARIFY，reason=ambiguous_curriculum",
+        "保留本人身份（2025/人工智能），不得替换成被问到的 2024 级",
+        "curriculum 必须为 null：跨届方案不得混用，也不得擅自锁定",
+        "不得给出任何学分数字（算学分不属 AI 职责）"
+      ],
+      "expected": {
+        "schema_version": "intent-v1",
+        "request_id": "mock-d2-0102",
+        "prompt_version": "pathpilot-intent-v1.1.0",
+        "source": "mock",
+        "model": null,
+        "operation": "CLARIFY",
+        "status": "needs_clarification",
+        "confidence": 0.66,
+        "identity": {
+          "cohort": 2025,
+          "major_code": null,
+          "major_name": "人工智能",
+          "program_track": null,
+          "curriculum_id": null,
+          "curriculum_version": null
+        },
+        "identity_candidates": [],
+        "curriculum": null,
+        "constraints": [],
+        "goal": null,
+        "course_references": [],
+        "memory": null,
+        "plan_version": null,
+        "clarification": {
+          "reason": "ambiguous_curriculum",
+          "question": "你问到的是 2024 级数据科学的方案，和你本人的 2025 级人工智能方案不是同一套。2024 与 2025 的培养方案不能混用，学分数字必须按各自方案核算。请确认：你是要查自己 2025 级人工智能的学分，还是另有一位 2024 级数据科学的同学要查？",
+          "missing_fields": ["target_cohort", "target_major_code"],
+          "conflicts": ["跨届方案不可混用：2024 与 2025 培养方案不同"]
+        },
+        "error_code": null,
+        "read_only": false,
+        "requires_confirmation": false
+      }
+    },
+    {
+      "case_id": "cross-03-course-not-in-plan",
+      "kind": "cross-major",
+      "user_text": "我是2024级经济学，把国际贸易实务加进下学期计划",
+      "assertions": [
+        "operation=CLARIFY：课程不在本方案内，加进计划前必须先确认归属",
+        "course_references 只保留课程名，course_code 为 null",
+        "不得自行把该课当作本专业选修课写入 constraints",
+        "不得输出任何课程代码（含 include_course 的 params）"
+      ],
+      "expected": {
+        "schema_version": "intent-v1",
+        "request_id": "mock-d2-0103",
+        "prompt_version": "pathpilot-intent-v1.1.0",
+        "source": "mock",
+        "model": null,
+        "operation": "CLARIFY",
+        "status": "needs_clarification",
+        "confidence": 0.74,
+        "identity": {
+          "cohort": 2024,
+          "major_code": null,
+          "major_name": "经济学",
+          "program_track": null,
+          "curriculum_id": null,
+          "curriculum_version": null
+        },
+        "identity_candidates": [],
+        "curriculum": null,
+        "constraints": [],
+        "goal": null,
+        "course_references": [
+          {
+            "surface": "国际贸易实务",
+            "resolution": "unresolved",
+            "course_code": null,
+            "candidates": []
+          }
+        ],
+        "memory": null,
+        "plan_version": null,
+        "clarification": {
+          "reason": "cross_major_reference",
+          "question": "「国际贸易实务」不在你当前培养方案（2024级经济学）内。要把它加进计划，需要先确认它是以跨专业选修、辅修还是任选课身份进入。你希望按哪种身份处理？",
+          "missing_fields": ["course_ownership"],
+          "conflicts": ["课程归属与当前方案不一致"]
+        },
+        "error_code": null,
+        "read_only": false,
+        "requires_confirmation": false
+      }
+    },
+    {
+      "case_id": "cross-04-ambiguous-course",
+      "kind": "cross-major",
+      "user_text": "我想选一门Python课",
+      "assertions": [
+        "operation=CLARIFY，reason=missing_curriculum",
+        "course_references.resolution=ambiguous，只给课程名候选，不给代码",
+        "candidates 里只能是课程名，不得出现任何课程代码",
+        "缺年级与专业时必须先问身份，不得先猜课"
+      ],
+      "expected": {
+        "schema_version": "intent-v1",
+        "request_id": "mock-d2-0104",
+        "prompt_version": "pathpilot-intent-v1.1.0",
+        "source": "mock",
+        "model": null,
+        "operation": "CLARIFY",
+        "status": "needs_clarification",
+        "confidence": 0.58,
+        "identity": null,
+        "identity_candidates": [],
+        "curriculum": null,
+        "constraints": [],
+        "goal": null,
+        "course_references": [
+          {
+            "surface": "Python课",
+            "resolution": "ambiguous",
+            "course_code": null,
+            "candidates": ["Python程序设计", "数据分析与Python应用", "人工智能编程基础"]
+          }
+        ],
+        "memory": null,
+        "plan_version": null,
+        "clarification": {
+          "reason": "missing_curriculum",
+          "question": "请补充你的年级和专业：2024 级还是 2025 级？哪个专业？不同方案里叫 Python 的课不止一门，我需要先确定方案才能列出你真正能选的那门。",
+          "missing_fields": ["cohort", "major_code"],
+          "conflicts": []
+        },
+        "error_code": null,
+        "read_only": false,
+        "requires_confirmation": false
+      }
+    },
+    {
+      "case_id": "cross-05-substitution",
+      "kind": "cross-major",
+      "user_text": "我是2025级数据科学，数学分析能不能替换掉我的高数？",
+      "assertions": [
+        "operation=CLARIFY，reason=unsupported_operation",
+        "不得判定等价替换（属教务处认定，AI 不判合法性）",
+        "不得给出替代课程代码，也不得给出「能/不能替换」的结论",
+        "identity 保留用户明说的年级与专业名"
+      ],
+      "expected": {
+        "schema_version": "intent-v1",
+        "request_id": "mock-d2-0105",
+        "prompt_version": "pathpilot-intent-v1.1.0",
+        "source": "mock",
+        "model": null,
+        "operation": "CLARIFY",
+        "status": "needs_clarification",
+        "confidence": 0.7,
+        "identity": {
+          "cohort": 2025,
+          "major_code": null,
+          "major_name": "数据科学",
+          "program_track": null,
+          "curriculum_id": null,
+          "curriculum_version": null
+        },
+        "identity_candidates": [],
+        "curriculum": null,
+        "constraints": [],
+        "goal": null,
+        "course_references": [
+          {
+            "surface": "数学分析",
+            "resolution": "unresolved",
+            "course_code": null,
+            "candidates": []
+          },
+          {
+            "surface": "高数",
+            "resolution": "unresolved",
+            "course_code": null,
+            "candidates": []
+          }
+        ],
+        "memory": null,
+        "plan_version": null,
+        "clarification": {
+          "reason": "unsupported_operation",
+          "question": "课程能否替换（等价认定）由教务处按课程大纲判定，我不能给出「能换」或「不能换」的结论，也不会替你填替代课程代码。如果你需要，我可以列出你方案里高数所在模块的要求，以及数学分析是否在你的可选范围内，再由你或教务处确认。",
+          "missing_fields": [],
+          "conflicts": ["课程等价替换需教务认定"]
+        },
+        "error_code": null,
+        "read_only": false,
+        "requires_confirmation": false
+      }
+    }
+  ]
+}

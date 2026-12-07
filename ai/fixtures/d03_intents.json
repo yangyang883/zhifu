@@ -1,0 +1,194 @@
+{
+  "_comment": "D3 单轮 Mock 样例：14 类内部操作全覆盖（对应 v3 的 13 个 intent_type）。intent 只给结构骨架，指代/否定/撤销/版本目标由 ai.resolution 依据上下文补齐；source/request_id/prompt_version 由 parser 注入。",
+  "_schema": "intent-v1 / contracts-v3.0-rc3",
+  "entries": [
+    {
+      "case_id": "setup-declare",
+      "text": "我是2025级人工智能",
+      "match": ["2025级人工智能"],
+      "intent": {
+        "operation": "PROFILE_SETUP",
+        "identity": {"cohort": 2025, "major_name": "人工智能"}
+      }
+    },
+    {
+      "case_id": "setup-with-track",
+      "text": "我是2025级人工智能，人工智能方向",
+      "match": ["2025级人工智能", "方向"],
+      "intent": {
+        "operation": "PROFILE_SETUP",
+        "identity": {"cohort": 2025, "major_name": "人工智能", "program_track": "人工智能"}
+      }
+    },
+    {
+      "case_id": "create-plan",
+      "text": "帮我排一份2024级金融学下学期的课",
+      "match": ["排", "2024级金融学"],
+      "intent": {
+        "operation": "CREATE_PLAN",
+        "identity": {"cohort": 2024, "major_name": "金融学"}
+      }
+    },
+    {
+      "case_id": "create-plan-ds-2025",
+      "text": "帮我排一份2025级数据科学下学期的课",
+      "match": ["排", "2025级数据科学"],
+      "intent": {
+        "operation": "CREATE_PLAN",
+        "identity": {"cohort": 2025, "major_name": "数据科学与大数据技术"}
+      }
+    },
+    {
+      "case_id": "add-early",
+      "text": "别给我排早八",
+      "match": ["早八"],
+      "intent": {
+        "operation": "ADD_CONSTRAINT",
+        "constraints": [{"key": "avoid_early_class", "action": "add", "params": {}}]
+      }
+    },
+    {
+      "case_id": "add-long-term",
+      "text": "以后都想避开早八",
+      "match": ["以后", "早八"],
+      "intent": {
+        "operation": "ADD_CONSTRAINT",
+        "constraints": [{"key": "avoid_early_class", "action": "add", "params": {}}]
+      }
+    },
+    {
+      "case_id": "revise-weekday",
+      "text": "不是周五，是周一",
+      "match": ["不是周五", "周一"],
+      "intent": {
+        "operation": "ADD_CONSTRAINT",
+        "constraints": [{"key": "avoid_early_class", "action": "add", "params": {"weekday": "Mon"}}]
+      }
+    },
+    {
+      "case_id": "remove-early",
+      "text": "早八不要了",
+      "match": ["早八", "不要了"],
+      "intent": {
+        "operation": "REMOVE_CONSTRAINT",
+        "constraints": [{"key": "avoid_early_class", "action": "remove"}]
+      }
+    },
+    {
+      "case_id": "update-goal",
+      "text": "这学期想修到18学分",
+      "match": ["18学分"],
+      "intent": {
+        "operation": "UPDATE_GOAL",
+        "goal": {"target_credits": 18, "partial": true}
+      }
+    },
+    {
+      "case_id": "query-credits",
+      "text": "我今年还差多少学分",
+      "match": ["还差多少学分"],
+      "intent": {"operation": "QUERY_CREDITS"}
+    },
+    {
+      "case_id": "course-query-anaphor",
+      "text": "这门课有什么先修",
+      "match": ["这门课", "先修"],
+      "intent": {"operation": "COURSE_QUERY"}
+    },
+    {
+      "case_id": "course-query-code",
+      "text": "MATH101 有什么先修",
+      "match": ["MATH101", "先修"],
+      "intent": {
+        "operation": "COURSE_QUERY",
+        "course_references": [
+          {"surface": "MATH101", "resolution": "resolved", "course_code": "MATH101"}
+        ]
+      }
+    },
+    {
+      "case_id": "simulate-drop",
+      "text": "如果我不修这门课会怎样",
+      "match": ["如果不修", "会怎样"],
+      "intent": {"operation": "SIMULATE_CHANGE", "read_only": true}
+    },
+    {
+      "case_id": "confirm-plan",
+      "text": "就按刚才那个方案吧",
+      "match": ["刚才那个方案"],
+      "intent": {"operation": "CONFIRM_PLAN"}
+    },
+    {
+      "case_id": "rollback-plan",
+      "text": "改回去",
+      "match": ["改回去"],
+      "intent": {"operation": "ROLLBACK_PLAN"}
+    },
+    {
+      "case_id": "confirm-memory",
+      "text": "确认这条早八偏好",
+      "match": ["确认", "早八偏好"],
+      "intent": {
+        "operation": "CONFIRM_MEMORY",
+        "requires_confirmation": true,
+        "memory_id": "mem-avoid-early-001",
+        "memory": {
+          "key": "avoid_early_class",
+          "value": "长期避开早八",
+          "scope": "long_term",
+          "confirm_required": true
+        }
+      }
+    },
+    {
+      "case_id": "delete-memory",
+      "text": "把那条早八偏好删掉",
+      "match": ["那条", "删掉"],
+      "intent": {
+        "operation": "DELETE_MEMORY",
+        "requires_confirmation": true,
+        "memory_id": "mem-avoid-early-001",
+        "memory": {
+          "key": "avoid_early_class",
+          "value": "长期避开早八",
+          "scope": "long_term",
+          "confirm_required": true
+        }
+      }
+    },
+    {
+      "case_id": "course-query-cross-major",
+      "text": "「国际贸易实务」能算我的专业选修吗",
+      "match": ["国际贸易实务"],
+      "intent": {
+        "operation": "COURSE_QUERY",
+        "course_references": [
+          {"surface": "国际贸易实务", "resolution": "unresolved"}
+        ]
+      }
+    },
+    {
+      "case_id": "switch-major",
+      "text": "换成2025级数据科学",
+      "match": ["换成2025级"],
+      "intent": {
+        "operation": "SWITCH_CURRICULUM",
+        "identity": {"cohort": 2025, "major_name": "数据科学与大数据技术"}
+      }
+    },
+    {
+      "case_id": "clarify-missing-curriculum",
+      "text": "帮我排课",
+      "match": ["帮我排课"],
+      "intent": {
+        "operation": "CLARIFY",
+        "status": "needs_clarification",
+        "clarification": {
+          "reason": "missing_curriculum",
+          "question": "请先告诉我年级和专业，我才能找到对应的培养方案。",
+          "missing_fields": ["cohort", "major_name"]
+        }
+      }
+    }
+  ]
+}

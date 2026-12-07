@@ -1,0 +1,195 @@
+"""Trusted-session D04 orchestration over an injected RC4 intent parser."""
+from datetime import datetime, timezone
+from uuid import uuid4
+
+from .chat_context import ChatContextBuilder
+from .contracts.v3 import (
+    ACTION_TYPES, BusinessAction, ChatTurnResponse, CurriculumSelector, ErrorDetail,
+    IntentClarification, IntentResult,
+)
+from .conversation import ConversationRepository
+from .curriculum_resolver import CurriculumResolver
+from .db.connection import ConflictError, ScopeError
+from .db.repository import SessionRepository
+from .db.transactions import transaction
+from .memory.classifier import classify_memory
+from .memory.service import MemoryService
+
+WRITABLE = {
+    "goal.target_credits", "goal.horizon", "constraints.credit_bounds",
+    "constraints.avoid_early_class", "constraints.avoid_friday",
+    "preferences.avoid_early_morning", "preferences.prefer_free_friday",
+}
+TARGETS = set(CurriculumSelector.model_fields) | {"major_name"}
+QUESTIONS = {
+    "cohort": "请确认目标方案的入学年级。",
+    "major_code": "请提供目录中的目标专业编码。",
+    "program_track": "请确认目标培养方向。",
+    "curriculum_version": "请确认目标培养方案版本。",
+}
+
+
+def apply_deltas(state, deltas, version):
+    updated = dict(state)
+    for delta in deltas:
+        if delta.target not in WRITABLE:
+            raise ScopeError("State field is not writable")
+        if delta.expected_version != version:
+            raise ConflictError("State delta version changed")
+        if delta.operation == "ADD" and delta.target in updated:
+            raise ConflictError("State field already exists")
+        if delta.operation in ("UPDATE", "REMOVE") and delta.target not in updated:
+            raise ConflictError("State field does not exist")
+        if delta.operation == "REMOVE":
+            del updated[delta.target]
+        elif delta.operation in ("ADD", "UPDATE"):
+            updated[delta.target] = delta.value
+    return updated
+
+
+class AgentOrchestrator:
+    def __init__(self, db, parse, *, major_aliases=None):
+        self.db = db
+        self.parse = parse
+        self.aliases = major_aliases or {}
+        self.conversations = ConversationRepository(db)
+        self.contexts = ChatContextBuilder(db)
+        self.resolver = CurriculumResolver(db)
+
+    def _switch(self, intent, context, pending):
+        allowed_reasons = {None, "CURRICULUM_TARGET_UNRESOLVED", "TARGET_CONFIRMATION_REQUIRED"}
+        reason = intent.clarification_info.reason if intent.clarification_info else None
+        if intent.error_code or reason not in allowed_reasons:
+            return intent, None
+        parts = dict(pending["target"]) if pending else {}
+        entities = intent.entities
+        proposed = entities.get("curriculum")
+        if isinstance(proposed, dict):
+            entities = proposed | entities
+        for name in TARGETS:
+            if entities.get(name) is not None and (not pending or name == pending["field"]) and name not in parts:
+                parts[name] = entities[name]
+        selector = {name: value for name, value in parts.items() if name != "major_name"}
+        if "major_code" not in selector and isinstance(parts.get("major_name"), str):
+            alias = self.aliases.get((selector.get("cohort"), parts["major_name"]))
+            if alias:
+                selector["major_code"] = alias
+        code = "CURRICULUM_REQUIRED"
+        field = "cohort" if selector.get("cohort") is None else "major_code"
+        if selector.get("cohort") is not None and (selector.get("major_code") or selector.get("curriculum_id")):
+            resolution = self.resolver.resolve(context.student_id, CurriculumSelector.model_validate(selector))
+            code = resolution.code
+            if resolution.curriculum is not None and (
+                resolution.simulated and intent.source == "mock" or resolution.coverage == "VERIFIED"
+            ):
+                return IntentResult.model_validate(intent.model_dump() | {
+                    "intent_type": "SWITCH_CURRICULUM", "read_only": False,
+                    "business_action": BusinessAction(action="SWITCH_CURRICULUM",
+                                                     curriculum=resolution.curriculum),
+                    "needs_clarification": False, "clarification_question": None,
+                    "clarification_info": None, "state_delta": [], "requires_confirmation": True,
+                }), None
+            field = "program_track" if code == "PROGRAM_TRACK_REQUIRED" else "curriculum_version"
+        question = QUESTIONS[field] if code in (
+            "CURRICULUM_REQUIRED", "PROGRAM_TRACK_REQUIRED", "CURRICULUM_AMBIGUOUS"
+        ) else "当前目录没有可核实且适用的目标培养方案。请重新提供目标。"
+        info = IntentClarification(reason=code or "CURRICULUM_TARGET_UNRESOLVED",
+                                   question=question, missing_fields=[field])
+        waiting = {"target": parts, "field": field, "question": question,
+                   "state_version": context.state_version} if code in (
+                       "CURRICULUM_REQUIRED", "PROGRAM_TRACK_REQUIRED", "CURRICULUM_AMBIGUOUS"
+                   ) else None
+        return IntentResult.model_validate(intent.model_dump() | {
+            "intent_type": "SWITCH_CURRICULUM", "business_action": None, "state_delta": [],
+            "needs_clarification": True, "clarification_question": question, "clarification_info": info,
+        }), waiting
+
+    def turn(self, *, trusted_student_id, session_id, message, expected_state_version):
+        identity = dict(trusted_student_id=trusted_student_id, session_id=session_id)
+        context = self.contexts.build(**identity, request_id=uuid4().hex)
+        if context.state_version != expected_state_version:
+            raise ConflictError("Student state version changed")
+        session = SessionRepository(self.db).get(trusted_student_id, session_id)
+        key_id = session["curriculum_fk"]
+        revision, state, history, pending = self.conversations.get(trusted_student_id, session_id, key_id)
+        if revision != context.turn_index:
+            raise ConflictError("Conversation revision changed")
+        if pending and pending["state_version"] != context.state_version:
+            pending = None
+        if pending and message.strip() in {"取消", "取消切换", "取消操作"}:
+            note = "已取消待澄清的培养方案切换。"
+            history.extend([{"role": "user", "text": message, "turn_index": revision},
+                            {"role": "assistant", "text": note, "turn_index": revision}])
+            with transaction(self.db, immediate=True):
+                current = self.contexts.build(**identity, request_id=context.request_id)
+                if current.state_version != context.state_version or current.curriculum != context.curriculum:
+                    raise ConflictError("Student state version or curriculum changed")
+                self.conversations.save(trusted_student_id, session_id, key_id, revision, state, history, None)
+            if context.curriculum is None:
+                return ChatTurnResponse(request_id=context.request_id, source="system", coverage="PENDING",
+                    status="clarify", curriculum=None, message=note, clarification=note,
+                    error=ErrorDetail(code="INTENT_CLARIFICATION_REQUIRED", message=note))
+            return ChatTurnResponse(request_id=context.request_id, source="system", coverage="PENDING",
+                status="ok", curriculum=context.curriculum, student_id=trusted_student_id,
+                session_id=session_id, message=note)
+        parsed = self.parse(message, context)
+        native, intent = parsed if isinstance(parsed, tuple) else (None, parsed)
+        intent = IntentResult.model_validate(intent)
+        if intent.request_id not in (None, context.request_id):
+            raise ScopeError("Intent belongs to a different request")
+        classification = None
+        if native is not None and context.curriculum is not None:
+            classification = classify_memory(native, context, datetime.now(timezone.utc))
+        if intent.intent_type == "SWITCH_CURRICULUM" or (
+            pending and pending["field"] in intent.entities and intent.intent_type in {"CLARIFY", "PROFILE_SETUP"}
+        ):
+            intent, pending = self._switch(intent, context, pending)
+        else:
+            pending = None
+
+        deltas = []
+        if (context.curriculum is not None and not intent.needs_clarification
+                and not intent.error_code and not intent.read_only and not intent.requires_confirmation
+                and intent.intent_type not in ACTION_TYPES | {"SCENARIO_SIMULATION"}
+                and all(item.scope == "current_plan" for item in intent.constraints)
+                and (classification is None or classification.status != "CLARIFY")):
+            deltas = [item for item in intent.state_delta if item.operation != "CLARIFY"]
+        updated = apply_deltas(state, deltas, context.state_version)
+        question = intent.clarification_question
+        common = dict(request_id=context.request_id, source=intent.source, coverage="PENDING")
+        if intent.error_code:
+            response = ChatTurnResponse(**(common | {"source": "system"}), status="error", curriculum=None,
+                message="解析未完成。", error=ErrorDetail(code="UPSTREAM_ERROR", message="解析未完成。"),
+                )
+        elif question or context.curriculum is None:
+            question = question or "请先绑定当前培养方案。"
+            public_intent = intent if intent.needs_clarification else None
+            if public_intent is None and intent.source == "qwen":
+                common["source"] = "system"
+            response = ChatTurnResponse(**common, status="clarify", curriculum=None,
+                message=question, clarification=question, intent=public_intent,
+                error=ErrorDetail(code="INTENT_CLARIFICATION_REQUIRED", message=question))
+        else:
+            message_out = ("请确认操作提案。" if intent.business_action else
+                           "已更新规划条件。" if deltas else "已记录本轮请求。")
+            response = ChatTurnResponse(**common, status="ok", curriculum=context.curriculum,
+                student_id=trusted_student_id, session_id=session_id, message=message_out,
+                intent=intent, state_delta=deltas)
+
+        history.extend([{"role": "user", "text": message, "turn_index": revision},
+                        {"role": "assistant", "text": response.message, "turn_index": revision}])
+        with transaction(self.db, immediate=True):
+            current = self.contexts.build(**identity, request_id=context.request_id)
+            if current.state_version != context.state_version or current.curriculum != context.curriculum:
+                raise ConflictError("Student state version or curriculum changed")
+            if deltas:
+                changed = self.db.execute(
+                    "UPDATE students SET state_version=state_version+1 WHERE student_id=? AND state_version=?",
+                    (trusted_student_id, context.state_version),
+                )
+                if changed.rowcount != 1:
+                    raise ConflictError("Student state version changed")
+            if classification and response.status == "ok" and intent.intent_type not in ACTION_TYPES:
+                MemoryService(self.db).persist_candidates(context, classification)
+            self.conversations.save(trusted_student_id, session_id, key_id, revision, updated, history, pending)
+        return response

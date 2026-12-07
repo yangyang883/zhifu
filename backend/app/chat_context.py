@@ -1,6 +1,9 @@
 """Server-only context construction and read-only plan proposal validation."""
 
-from .contracts.v3 import ChatContext, CurriculumKey, StudentProfile
+from .contracts.v3 import (
+    ChatContext, CurriculumKey, IntentConstraint, PendingClarification, RecentTurn, StudentProfile,
+)
+from .conversation import ConversationRepository
 from .db.connection import ConflictError, PersistenceError, ScopeError
 from .db.repository import PlanRepository, SessionRepository, StudentRepository
 
@@ -28,11 +31,31 @@ class ChatContextBuilder:
             student_id=trusted_student_id, cohort=student["cohort"], major_code=student["major_code"],
             program_track=student["program_track"], curriculum=curriculum,
         )
+        enabled = self.db.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='chat_turn_state' AND type='table'"
+        ).fetchone()
+        effective_state = []
+        if enabled:
+            revision, state, history, pending = ConversationRepository(self.db).get(
+                trusted_student_id, session_id, student["curriculum_fk"],
+            )
+            scope = dict(student_id=trusted_student_id, session_id=session_id, curriculum=curriculum)
+            if turn_index is None and not recent_turns and pending_clarification is None:
+                turn_index = revision
+                recent_turns = [RecentTurn(**scope, **item) for item in history]
+                if pending and pending["state_version"] == student["state_version"]:
+                    pending_clarification = PendingClarification(
+                        **scope, turn_index=revision - 1, field=pending["field"], question=pending["question"],
+                    )
+            if curriculum is not None:
+                effective_state = [IntentConstraint(key=key, action="add", scope="current_plan",
+                                                    params={"value": value}) for key, value in state.items()]
         return ChatContext(
             request_id=request_id, student_id=trusted_student_id, session_id=session_id,
             profile=profile, curriculum=curriculum, state_version=student["state_version"],
             current_plan=current, previous_plan=previous, recent_turns=recent_turns,
             pending_clarification=pending_clarification, turn_index=turn_index,
+            effective_state=effective_state,
         )
 
     def validate_plan_proposal(self, action, *, trusted_student_id, session_id, expected_state_version):

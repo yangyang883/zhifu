@@ -28,3 +28,7 @@
 ## 正式资料接入回归
 
 本轮使用独立数据分支复跑 182 项 D02 基线及 数据接入分支各项用例（实际数量见 artifacts/official-data-integration/pytest.txt），真实 HTTP 8 场景通过。正式结构化目录仍待组员 2 核验，D03 的 Repository 解析与 MemoryGuard 范围隔离继续以现有合成场景验证。暂存数据不作为学生学业事实。
+
+## D04 增量
+
+现有 Resolver 和 MemoryGuard 接入真实会话编排。SWITCH 目标补全、合成目录限定、待澄清持久化及未执行的生命周期边界见 [D04 验收](D04-acceptance.md)。
