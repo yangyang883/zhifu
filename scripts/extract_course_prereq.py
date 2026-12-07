@@ -23,10 +23,12 @@ Phase 1 修复项（对照组员4 验收 P0/P1）：
                     前置多余裸整数（PDF 泄漏的序号列）丢弃；带短横学期单独识别
   - course_group  : 课程表内最近的分组标题短行（如「学科基础」「专业方向必修」）
   - 先修关系       : "修读X《名》需先修Y《名》[和Z《名》]" 句式，跨行拼接至句号后抓代码
-  - 页码          : 从同名 PDF 原件用 PyMuPDF 提取全文，按内容匹配定位首次出现页码
+  - 页码          : 从同名 PDF 原件用 PyMuPDF 提取全文，按内容匹配定位首次出现页码，
+                    搜索范围限定在当前专业块（专业代码锚点划分），避免跨专业串码
 
-注意：curriculum_id / curriculum_version 为 provisional 规则，待组员3（schema owner）
-      确认或覆盖；在 gaps 与输出 note 中已注明。
+注意：curriculum_id=uibe-{cohort}-{major}-{track}、curriculum_version="1" 已获组员3 确认
+      （内部数据版本，非学校官方版本号；正式激活后数据变更应建新版本，不静默覆盖）。
+      schema_version 对准 contracts-v3.0-rc3 候选，冻结 SHA 待组员3 统一通知。
 依赖：PyMuPDF（import pymupdf），需加入 requirements.txt。
 """
 import argparse
@@ -73,7 +75,7 @@ PREREQ_BOUNDARY_HEADERS = TABLE_HEADERS | {
 }
 
 SCHEMA_VERSION = "contracts-v3.0-rc3-candidate"
-PROVISIONAL_VERSION = "1"  # curriculum_version，provisional 待组员3 确认
+PROVISIONAL_VERSION = "1"  # curriculum_version，已获组员3 确认（内部数据版本）
 
 
 def clean_name(raw: str) -> str:
@@ -306,19 +308,36 @@ def build_page_index(pdf_path: Path):
     return out
 
 
-def find_page(pdf_lines, content, start=0):
-    """在 pdf_lines 中从 start 起找 content 首次出现的页码。
-    先精确匹配（去首尾空白），失败降级用前 20 字符子串匹配。"""
+def find_page(pdf_lines, content, start=0, end=None):
+    """在 pdf_lines 的 [start, end) 范围内找 content 首次出现的页码。
+    先精确匹配（去首尾空白），失败降级用前 20 字符子串匹配。
+    范围限定用于避免跨专业块串页码：同一门课在多个专业块都开设时，
+    必须落在当前培养方案对应的块内。"""
     c = (content or "").strip()
     if not c:
         return None
-    for i in range(start, len(pdf_lines)):
+    n = len(pdf_lines)
+    if end is None:
+        end = n
+    start = max(0, min(start, n))
+    end = max(start, min(end, n))
+    for i in range(start, end):
         if pdf_lines[i][0].strip() == c:
             return pdf_lines[i][1]
     sub = c[:20]
-    for i in range(start, len(pdf_lines)):
+    for i in range(start, end):
         if sub and sub in pdf_lines[i][0]:
             return pdf_lines[i][1]
+    return None
+
+
+def find_major_anchor_idx(pdf_lines, code, start=0):
+    """在 pdf_lines 中从 start 起找『专业代码：<code>』标记行，返回行索引。
+    找不到返回 None（调用方应降级，不能回退到 0 导致跨专业串码）。"""
+    pat = re.compile(r"专业代码\s*[:：]\s*" + re.escape(code) + r"\b")
+    for i in range(start, len(pdf_lines)):
+        if pat.search(pdf_lines[i][0]):
+            return i
     return None
 
 
@@ -330,9 +349,11 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def make_evidence(source_id, pdf_file, pdf_lines, txt_file, line_no, excerpt, lines):
-    """构造对齐 schema 的 evidence：PDF 路径/页码/摘录 + TXT 路径/行号。"""
-    page = find_page(pdf_lines, excerpt) if pdf_lines else None
+def make_evidence(source_id, pdf_file, pdf_lines, txt_file, line_no, excerpt, lines,
+                  start=0, end=None):
+    """构造对齐 schema 的 evidence：PDF 路径/页码/摘录 + TXT 路径/行号。
+    start/end 限定在当前专业块对应的 PDF 行范围内，避免跨专业串页码。"""
+    page = find_page(pdf_lines, excerpt, start, end) if pdf_lines else None
     return {
         "source_id": source_id,
         "file": pdf_file,
@@ -374,8 +395,29 @@ def process_file(txt_path: Path, dictionary):
     dict_cohort = dictionary.get(str(cohort), {})
     blocks = split_major_blocks(lines)
 
+    # 计算每个专业块在 PDF 行索引中的范围 [pdf_start, pdf_end)，用于限定证据搜索，
+    # 避免同一门课在多个专业块都开设时串到首个出现页（修复跨专业证据串码）。
+    spans = []
+    prev_anchor = 0
+    for code, name, b_start, b_end in blocks:
+        if not code:
+            spans.append((0, len(pdf_lines)))
+            continue
+        anchor = find_major_anchor_idx(pdf_lines, code, prev_anchor) if pdf_lines else None
+        if anchor is None:
+            anchor = prev_anchor  # 找不到锚点时用上一块起点，保守不回退
+        spans.append((anchor, None))
+        prev_anchor = anchor + 1
+    # 每块的结束 = 下一块的起点；末块到 PDF 末尾
+    for k in range(len(spans)):
+        nxt = spans[k + 1][0] if k + 1 < len(spans) else len(pdf_lines)
+        spans[k] = (spans[k][0], nxt)
+    # 第一个块含公共前缀（专业代码行之前的内容），其证据应从 PDF 开头搜
+    if spans:
+        spans[0] = (0, spans[0][1])
+
     curricula = []
-    for code, name, start, end in blocks:
+    for (code, name, start, end), (pdf_start, pdf_end) in zip(blocks, spans):
         if not code:
             continue
         info = dict_cohort.get(code, {"label": name or code, "tracks": ["none"]})
@@ -394,7 +436,8 @@ def process_file(txt_path: Path, dictionary):
             # 目录证据（课程条目自身出处）：用代码行原文
             cat_line_no = c["source_line"]
             cat_excerpt = lines[cat_line_no - 1] if 1 <= cat_line_no <= len(lines) else c["course_code"]
-            catalog_ev = make_evidence(source_id, pdf_rel_source, pdf_lines, rel, cat_line_no, cat_excerpt, lines)
+            catalog_ev = make_evidence(source_id, pdf_rel_source, pdf_lines, rel, cat_line_no, cat_excerpt, lines,
+                                       start=pdf_start, end=pdf_end)
 
             if code_c in none_codes and code_c not in pairs:
                 status = "EXPLICIT_NONE"
@@ -402,7 +445,8 @@ def process_file(txt_path: Path, dictionary):
                 pr_state = "VERIFIED"
                 cov["explicit_none"] += 1
                 ev = make_evidence(source_id, pdf_rel_source, pdf_lines, rel,
-                                   evidence[code_c]["line"], evidence[code_c]["excerpt"], lines)
+                                   evidence[code_c]["line"], evidence[code_c]["excerpt"], lines,
+                                   start=pdf_start, end=pdf_end)
                 rule_id = f"prereq-{cohort}-{code_c}"
             elif code_c in pairs:
                 status = "HAS_PREREQ"
@@ -410,7 +454,8 @@ def process_file(txt_path: Path, dictionary):
                 pr_state = "VERIFIED"
                 cov["has_prereq"] += 1
                 ev = make_evidence(source_id, pdf_rel_source, pdf_lines, rel,
-                                   evidence[code_c]["line"], evidence[code_c]["excerpt"], lines)
+                                   evidence[code_c]["line"], evidence[code_c]["excerpt"], lines,
+                                   start=pdf_start, end=pdf_end)
                 rule_id = f"prereq-{cohort}-{code_c}"
                 prereq_rules.append({
                     "rule_id": rule_id,
@@ -446,9 +491,11 @@ def process_file(txt_path: Path, dictionary):
             })
 
         gaps = [
-            "curriculum_id/curriculum_version 为 provisional 规则（uibe-{cohort}-{major}-{track} / 1），待组员3 确认或覆盖",
+            "curriculum_id=uibe-{cohort}-{major}-{track}、curriculum_version=1 已获组员3 确认（内部数据版本，非官方版本号）",
+            "证据页码搜索限定在当前专业块（专业代码锚点划分），不跨专业串码；引用的是当前培养方案对应的课程记录",
             "培养方案未提及先修的课程保持 prereq_evidence_state=PENDING、required_courses=null，未冒充无先修",
             "公共大类培养课程块（首个专业代码行之前）已并入首个专业块",
+            "第二外语课程（FRA/GER/JAP/ESP 系列）因 PDF 多语言行合并导致数据行提取缺失，本培养方案为 PARTIAL，不声明完整通过验收",
             "复杂先修 AND/OR 条件当前语料未出现；无法准确结构化时将保留原始规则并标 PENDING",
         ]
         if len(tracks) > 1:
@@ -503,9 +550,10 @@ def main():
         "schema_version": SCHEMA_VERSION,
         "is_simulated": False,
         "generated_by": "scripts/extract_course_prereq.py",
-        "note": "英语学院样例（2024/2025），Phase 1 修复后版本；对准 RC3 候选 schema，不声称兼容最终冻结版。"
-                "先修跨行已拼接；课程目录带 credits/hours/term/group；证据含 PDF 路径+页码+摘录+TXT 行号；"
-                "curriculum_id/version 为 provisional。",
+        "note": "英语学院样例（2024/2025）；对准 RC3 候选 schema，不声称兼容最终冻结版。"
+                "先修跨行已拼接；课程目录带 credits/hours/term/group；证据含 PDF 路径+页码+摘录+TXT 行号，"
+                "且页码搜索限定在当前专业块范围内（不跨专业串码）；"
+                "curriculum_id=uibe-{cohort}-{major}-{track}、curriculum_version=1 已获组员3 确认。",
         "sources": sources,
         "curricula": curricula,
     }

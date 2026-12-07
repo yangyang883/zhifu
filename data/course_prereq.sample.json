@@ -2,7 +2,7 @@
   "schema_version": "contracts-v3.0-rc3-candidate",
   "is_simulated": false,
   "generated_by": "scripts/extract_course_prereq.py",
-  "note": "英语学院样例（2024/2025），Phase 1 修复后版本；对准 RC3 候选 schema，不声称兼容最终冻结版。先修跨行已拼接；课程目录带 credits/hours/term/group；证据含 PDF 路径+页码+摘录+TXT 行号；curriculum_id/version 为 provisional。",
+  "note": "英语学院样例（2024/2025）；对准 RC3 候选 schema，不声称兼容最终冻结版。先修跨行已拼接；课程目录带 credits/hours/term/group；证据含 PDF 路径+页码+摘录+TXT 行号，且页码搜索限定在当前专业块范围内（不跨专业串码）；curriculum_id=uibe-{cohort}-{major}-{track}、curriculum_version=1 已获组员3 确认。",
   "sources": [
     {
       "source_id": "eng-2024",
@@ -2652,9 +2652,11 @@
       ],
       "rules": [],
       "gaps": [
-        "curriculum_id/curriculum_version 为 provisional 规则（uibe-{cohort}-{major}-{track} / 1），待组员3 确认或覆盖",
+        "curriculum_id=uibe-{cohort}-{major}-{track}、curriculum_version=1 已获组员3 确认（内部数据版本，非官方版本号）",
+        "证据页码搜索限定在当前专业块（专业代码锚点划分），不跨专业串码；引用的是当前培养方案对应的课程记录",
         "培养方案未提及先修的课程保持 prereq_evidence_state=PENDING、required_courses=null，未冒充无先修",
         "公共大类培养课程块（首个专业代码行之前）已并入首个专业块",
+        "第二外语课程（FRA/GER/JAP/ESP 系列）因 PDF 多语言行合并导致数据行提取缺失，本培养方案为 PARTIAL，不声明完整通过验收",
         "复杂先修 AND/OR 条件当前语料未出现；无法准确结构化时将保留原始规则并标 PENDING"
       ]
     },
@@ -2690,7 +2692,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 24,
             "excerpt": "ENG183",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 2630
@@ -2714,7 +2716,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 24,
             "excerpt": "ENG184",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 2636
@@ -2747,7 +2749,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 24,
             "excerpt": "ENG185",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 2642
@@ -2781,7 +2783,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 24,
             "excerpt": "ENG186",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 2648
@@ -2816,7 +2818,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 24,
             "excerpt": "ENG786",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 2654
@@ -2840,7 +2842,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 24,
             "excerpt": "ENG360",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 2661
@@ -2864,7 +2866,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 24,
             "excerpt": "ENG361",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 2667
@@ -2936,7 +2938,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 26,
             "excerpt": "ENG549",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 2976
@@ -2960,7 +2962,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 8,
+            "page": 26,
             "excerpt": "ENG847",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 2981
@@ -2984,7 +2986,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 15,
+            "page": 26,
             "excerpt": "ENG531",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 2986
@@ -3008,7 +3010,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 15,
+            "page": 26,
             "excerpt": "ENG495",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 2991
@@ -3032,7 +3034,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 15,
+            "page": 26,
             "excerpt": "ENG838",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 2998
@@ -3056,7 +3058,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 15,
+            "page": 26,
             "excerpt": "ENG839",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3003
@@ -3080,7 +3082,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 15,
+            "page": 26,
             "excerpt": "ENG740",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3008
@@ -3104,7 +3106,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 27,
             "excerpt": "ENG775",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3037
@@ -3128,7 +3130,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 27,
             "excerpt": "ENG777",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3043
@@ -3152,7 +3154,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 27,
             "excerpt": "ENG779",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3049
@@ -3176,7 +3178,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 27,
             "excerpt": "ENG778",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3061
@@ -3209,7 +3211,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 27,
             "excerpt": "ENG780",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3067
@@ -3233,7 +3235,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 27,
             "excerpt": "ENG782",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3073
@@ -3257,7 +3259,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 27,
             "excerpt": "ENG781",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3085
@@ -3291,7 +3293,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 27,
             "excerpt": "ENG783",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3091
@@ -3315,7 +3317,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 27,
             "excerpt": "ESP320",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3097
@@ -3339,7 +3341,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 27,
             "excerpt": "ENG787",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3121
@@ -3363,7 +3365,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 16,
+            "page": 27,
             "excerpt": "ESP321",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3127
@@ -3387,7 +3389,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 16,
+            "page": 27,
             "excerpt": "ENG493",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3139
@@ -3411,7 +3413,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 20,
+            "page": 27,
             "excerpt": "ENG823",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3146
@@ -3435,7 +3437,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 27,
             "excerpt": "ENG827",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3164
@@ -3459,7 +3461,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 28,
             "excerpt": "ENG795",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3326
@@ -3483,7 +3485,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 28,
             "excerpt": "ENG526",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3333
@@ -3555,7 +3557,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 29,
             "excerpt": "ENG491",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3370
@@ -3579,7 +3581,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 29,
             "excerpt": "ENT307",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3375
@@ -3603,7 +3605,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 29,
             "excerpt": "ENG465",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3380
@@ -3627,7 +3629,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 15,
+            "page": 29,
             "excerpt": "ENG598",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3385
@@ -3651,7 +3653,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 29,
             "excerpt": "ENG484",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3390
@@ -3675,7 +3677,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 29,
             "excerpt": "ENG792",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3398
@@ -3699,7 +3701,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 29,
             "excerpt": "ENG187",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3403
@@ -3723,7 +3725,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 29,
             "excerpt": "ENG301",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3408
@@ -3747,7 +3749,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 29,
             "excerpt": "ENG794",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3413
@@ -3771,7 +3773,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 29,
             "excerpt": "ENG807",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3418
@@ -3795,7 +3797,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 29,
             "excerpt": "ENG188",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3423
@@ -3819,7 +3821,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 29,
             "excerpt": "ENG323",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3428
@@ -3843,7 +3845,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 29,
             "excerpt": "ENG645",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3433
@@ -3867,7 +3869,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 29,
             "excerpt": "ENG796",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3438
@@ -3891,7 +3893,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 29,
             "excerpt": "ESP322",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3443
@@ -3915,7 +3917,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 29,
             "excerpt": "ESP323",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3454
@@ -3939,7 +3941,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 17,
+            "page": 29,
             "excerpt": "ENG821",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3465
@@ -3963,7 +3965,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 29,
             "excerpt": "ENG599",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3470
@@ -3987,7 +3989,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 29,
             "excerpt": "ENG799",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3478
@@ -4011,7 +4013,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 29,
             "excerpt": "ENG800",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3483
@@ -4035,7 +4037,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 29,
             "excerpt": "ENG357",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3488
@@ -4059,7 +4061,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 29,
             "excerpt": "ENG631",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3493
@@ -4083,7 +4085,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 29,
             "excerpt": "ENG808",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3498
@@ -4107,7 +4109,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 29,
             "excerpt": "ENG809",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3503
@@ -4131,7 +4133,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 29,
             "excerpt": "ENG633",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3508
@@ -4155,7 +4157,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 16,
+            "page": 30,
             "excerpt": "ENG765",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3525
@@ -4179,7 +4181,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG810",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3533
@@ -4203,7 +4205,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 30,
             "excerpt": "ENG831",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3538
@@ -4227,7 +4229,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG194",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3543
@@ -4251,7 +4253,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 30,
             "excerpt": "ENG833",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3548
@@ -4275,7 +4277,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 30,
             "excerpt": "ENG834",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3553
@@ -4299,7 +4301,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 16,
+            "page": 30,
             "excerpt": "ENG836",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3558
@@ -4323,7 +4325,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG784",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3563
@@ -4347,7 +4349,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG812",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3570
@@ -4371,7 +4373,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG817",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3575
@@ -4395,7 +4397,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG850",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3580
@@ -4419,7 +4421,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG263",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3585
@@ -4443,7 +4445,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG299",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3590
@@ -4467,7 +4469,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG356",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3595
@@ -4491,7 +4493,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG359",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3600
@@ -4515,7 +4517,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG813",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3605
@@ -4539,7 +4541,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG819",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3610
@@ -4563,7 +4565,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG463",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3615
@@ -4587,7 +4589,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG470",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3620
@@ -4611,7 +4613,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG487",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3625
@@ -4635,7 +4637,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG628",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3630
@@ -4668,7 +4670,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG733",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3635
@@ -4692,7 +4694,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG815",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3640
@@ -4716,7 +4718,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG734",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3645
@@ -4740,7 +4742,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 30,
             "excerpt": "ENG766",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3650
@@ -4764,7 +4766,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 30,
             "excerpt": "ENG648",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3659
@@ -4788,7 +4790,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG540",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3664
@@ -4812,7 +4814,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG814",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3669
@@ -4836,7 +4838,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 17,
+            "page": 30,
             "excerpt": "ENG824",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3674
@@ -4860,7 +4862,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 30,
             "excerpt": "ENG837",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3679
@@ -4884,7 +4886,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 30,
             "excerpt": "ENG519",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3684
@@ -4908,7 +4910,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 20,
+            "page": 30,
             "excerpt": "ENG772",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3689
@@ -4932,7 +4934,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 30,
             "excerpt": "ENG797",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3694
@@ -4956,7 +4958,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 31,
             "excerpt": "ENG798",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3713
@@ -4980,7 +4982,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 20,
+            "page": 31,
             "excerpt": "ENG818",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3722
@@ -5004,7 +5006,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 17,
+            "page": 31,
             "excerpt": "ENG366",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3727
@@ -5028,7 +5030,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 20,
+            "page": 31,
             "excerpt": "ENG773",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3732
@@ -5052,7 +5054,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 20,
+            "page": 31,
             "excerpt": "ENG811",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3737
@@ -5076,7 +5078,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 31,
             "excerpt": "ENG820",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3742
@@ -5100,7 +5102,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 17,
+            "page": 31,
             "excerpt": "ENG822",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 3747
@@ -5216,9 +5218,11 @@
       ],
       "rules": [],
       "gaps": [
-        "curriculum_id/curriculum_version 为 provisional 规则（uibe-{cohort}-{major}-{track} / 1），待组员3 确认或覆盖",
+        "curriculum_id=uibe-{cohort}-{major}-{track}、curriculum_version=1 已获组员3 确认（内部数据版本，非官方版本号）",
+        "证据页码搜索限定在当前专业块（专业代码锚点划分），不跨专业串码；引用的是当前培养方案对应的课程记录",
         "培养方案未提及先修的课程保持 prereq_evidence_state=PENDING、required_courses=null，未冒充无先修",
         "公共大类培养课程块（首个专业代码行之前）已并入首个专业块",
+        "第二外语课程（FRA/GER/JAP/ESP 系列）因 PDF 多语言行合并导致数据行提取缺失，本培养方案为 PARTIAL，不声明完整通过验收",
         "复杂先修 AND/OR 条件当前语料未出现；无法准确结构化时将保留原始规则并标 PENDING"
       ]
     },
@@ -5254,7 +5258,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 35,
             "excerpt": "ENG183",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4066
@@ -5278,7 +5282,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 35,
             "excerpt": "ENG184",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4072
@@ -5311,7 +5315,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 35,
             "excerpt": "ENG185",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4078
@@ -5345,7 +5349,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 35,
             "excerpt": "ENG186",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4084
@@ -5380,7 +5384,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 35,
             "excerpt": "ENG786",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4090
@@ -5404,7 +5408,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 35,
             "excerpt": "ENG784",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4097
@@ -5428,7 +5432,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 35,
             "excerpt": "ENG817",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4103
@@ -5452,7 +5456,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 35,
             "excerpt": "ENG819",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4109
@@ -5476,7 +5480,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 15,
+            "page": 35,
             "excerpt": "ENG495",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4116
@@ -5500,7 +5504,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 37,
             "excerpt": "ENG549",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4434
@@ -5524,7 +5528,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 8,
+            "page": 37,
             "excerpt": "ENG847",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4439
@@ -5548,7 +5552,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 15,
+            "page": 37,
             "excerpt": "ENG838",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4449
@@ -5572,7 +5576,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 15,
+            "page": 37,
             "excerpt": "ENG839",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4455
@@ -5596,7 +5600,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 15,
+            "page": 37,
             "excerpt": "ENG531",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4460
@@ -5620,7 +5624,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 15,
+            "page": 37,
             "excerpt": "ENG598",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4465
@@ -5644,7 +5648,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 15,
+            "page": 37,
             "excerpt": "ENG740",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4470
@@ -5668,7 +5672,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 38,
             "excerpt": "ENG775",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4499
@@ -5692,7 +5696,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 38,
             "excerpt": "ENG777",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4505
@@ -5716,7 +5720,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 38,
             "excerpt": "ENG779",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4511
@@ -5740,7 +5744,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 38,
             "excerpt": "ENG778",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4523
@@ -5773,7 +5777,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 38,
             "excerpt": "ENG780",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4529
@@ -5797,7 +5801,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 38,
             "excerpt": "ENG782",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4535
@@ -5821,7 +5825,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 38,
             "excerpt": "ENG781",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4547
@@ -5855,7 +5859,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 38,
             "excerpt": "ENG783",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4553
@@ -5879,7 +5883,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 38,
             "excerpt": "ESP320",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4559
@@ -5903,7 +5907,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 38,
             "excerpt": "ENG187",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4577
@@ -5927,7 +5931,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 16,
+            "page": 38,
             "excerpt": "ESP321",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4589
@@ -5951,7 +5955,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 16,
+            "page": 38,
             "excerpt": "ENG493",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4601
@@ -5975,7 +5979,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 38,
             "excerpt": "ENG470",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4626
@@ -5999,7 +6003,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 38,
             "excerpt": "ENG628",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4631
@@ -6023,7 +6027,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 38,
             "excerpt": "ENG820",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4637
@@ -6047,7 +6051,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 17,
+            "page": 38,
             "excerpt": "ENG822",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4643
@@ -6071,7 +6075,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 39,
             "excerpt": "ENG484",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4794
@@ -6095,7 +6099,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 39,
             "excerpt": "ENG792",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4802
@@ -6119,7 +6123,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 39,
             "excerpt": "ENG301",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4807
@@ -6143,7 +6147,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ENG787",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4833
@@ -6167,7 +6171,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ENG794",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4839
@@ -6191,7 +6195,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ENG795",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4844
@@ -6215,7 +6219,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ENG807",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4849
@@ -6239,7 +6243,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ENG188",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4854
@@ -6263,7 +6267,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ENG323",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4859
@@ -6287,7 +6291,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ENG360",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4864
@@ -6311,7 +6315,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ENG526",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4869
@@ -6335,7 +6339,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ENG645",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4874
@@ -6359,7 +6363,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ENG796",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4879
@@ -6383,7 +6387,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ESP322",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4884
@@ -6407,7 +6411,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ESP323",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4895
@@ -6431,7 +6435,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ENG361",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4906
@@ -6455,7 +6459,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 17,
+            "page": 40,
             "excerpt": "ENG821",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4911
@@ -6479,7 +6483,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ENG827",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4916
@@ -6503,7 +6507,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ENG465",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4921
@@ -6527,7 +6531,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 40,
             "excerpt": "ENG599",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4926
@@ -6551,7 +6555,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 40,
             "excerpt": "ENG799",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4934
@@ -6575,7 +6579,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 40,
             "excerpt": "ENG800",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4939
@@ -6599,7 +6603,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 40,
             "excerpt": "ENG357",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4944
@@ -6623,7 +6627,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 40,
             "excerpt": "ENG631",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4949
@@ -6647,7 +6651,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 40,
             "excerpt": "ENG808",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4954
@@ -6671,7 +6675,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 40,
             "excerpt": "ENG809",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4959
@@ -6695,7 +6699,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 40,
             "excerpt": "ENG633",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4964
@@ -6719,7 +6723,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 16,
+            "page": 40,
             "excerpt": "ENG765",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4969
@@ -6743,7 +6747,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 40,
             "excerpt": "ENG810",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4974
@@ -6767,7 +6771,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 40,
             "excerpt": "ENG831",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4979
@@ -6791,7 +6795,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 40,
             "excerpt": "ENG194",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4984
@@ -6815,7 +6819,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 40,
             "excerpt": "ENG491",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 4989
@@ -6839,7 +6843,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 41,
             "excerpt": "ENG833",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5006
@@ -6863,7 +6867,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 41,
             "excerpt": "ENG834",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5012
@@ -6887,7 +6891,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 16,
+            "page": 41,
             "excerpt": "ENG836",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5017
@@ -6911,7 +6915,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG812",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5022
@@ -6935,7 +6939,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG850",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5029
@@ -6959,7 +6963,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG263",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5034
@@ -6983,7 +6987,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG299",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5039
@@ -7007,7 +7011,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG356",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5044
@@ -7031,7 +7035,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG359",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5049
@@ -7055,7 +7059,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG813",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5054
@@ -7079,7 +7083,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG463",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5059
@@ -7103,7 +7107,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG487",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5064
@@ -7127,7 +7131,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG733",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5069
@@ -7151,7 +7155,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG815",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5074
@@ -7175,7 +7179,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENT307",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5079
@@ -7199,7 +7203,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG734",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5084
@@ -7223,7 +7227,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 41,
             "excerpt": "ENG766",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5089
@@ -7247,7 +7251,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 41,
             "excerpt": "ENG648",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5098
@@ -7271,7 +7275,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG540",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5103
@@ -7295,7 +7299,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG814",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5108
@@ -7319,7 +7323,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 20,
+            "page": 41,
             "excerpt": "ENG823",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5113
@@ -7343,7 +7347,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 17,
+            "page": 41,
             "excerpt": "ENG824",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5118
@@ -7367,7 +7371,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 41,
             "excerpt": "ENG837",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5123
@@ -7391,7 +7395,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 41,
             "excerpt": "ENG519",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5128
@@ -7415,7 +7419,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 20,
+            "page": 41,
             "excerpt": "ENG772",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5133
@@ -7439,7 +7443,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 41,
             "excerpt": "ENG797",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5138
@@ -7463,7 +7467,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 41,
             "excerpt": "ENG798",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5143
@@ -7487,7 +7491,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 20,
+            "page": 41,
             "excerpt": "ENG818",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5148
@@ -7511,7 +7515,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 17,
+            "page": 41,
             "excerpt": "ENG366",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5153
@@ -7535,7 +7539,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 20,
+            "page": 41,
             "excerpt": "ENG773",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5158
@@ -7559,7 +7563,7 @@
           "catalog_evidence": {
             "source_id": "eng-2024",
             "file": "2024/07_英语学院本科培养方案.pdf",
-            "page": 20,
+            "page": 41,
             "excerpt": "ENG811",
             "txt_file": "2024/07_英语学院本科培养方案.txt",
             "txt_line": 5163
@@ -9075,9 +9079,11 @@
       ],
       "rules": [],
       "gaps": [
-        "curriculum_id/curriculum_version 为 provisional 规则（uibe-{cohort}-{major}-{track} / 1），待组员3 确认或覆盖",
+        "curriculum_id=uibe-{cohort}-{major}-{track}、curriculum_version=1 已获组员3 确认（内部数据版本，非官方版本号）",
+        "证据页码搜索限定在当前专业块（专业代码锚点划分），不跨专业串码；引用的是当前培养方案对应的课程记录",
         "培养方案未提及先修的课程保持 prereq_evidence_state=PENDING、required_courses=null，未冒充无先修",
         "公共大类培养课程块（首个专业代码行之前）已并入首个专业块",
+        "第二外语课程（FRA/GER/JAP/ESP 系列）因 PDF 多语言行合并导致数据行提取缺失，本培养方案为 PARTIAL，不声明完整通过验收",
         "复杂先修 AND/OR 条件当前语料未出现；无法准确结构化时将保留原始规则并标 PENDING"
       ]
     },
@@ -11615,9 +11621,11 @@
       ],
       "rules": [],
       "gaps": [
-        "curriculum_id/curriculum_version 为 provisional 规则（uibe-{cohort}-{major}-{track} / 1），待组员3 确认或覆盖",
+        "curriculum_id=uibe-{cohort}-{major}-{track}、curriculum_version=1 已获组员3 确认（内部数据版本，非官方版本号）",
+        "证据页码搜索限定在当前专业块（专业代码锚点划分），不跨专业串码；引用的是当前培养方案对应的课程记录",
         "培养方案未提及先修的课程保持 prereq_evidence_state=PENDING、required_courses=null，未冒充无先修",
         "公共大类培养课程块（首个专业代码行之前）已并入首个专业块",
+        "第二外语课程（FRA/GER/JAP/ESP 系列）因 PDF 多语言行合并导致数据行提取缺失，本培养方案为 PARTIAL，不声明完整通过验收",
         "复杂先修 AND/OR 条件当前语料未出现；无法准确结构化时将保留原始规则并标 PENDING"
       ]
     },
@@ -11653,7 +11661,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 24,
             "excerpt": "ENG183",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2390
@@ -11677,7 +11685,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 24,
             "excerpt": "ENG184",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2396
@@ -11710,7 +11718,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 24,
             "excerpt": "ENG185",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2403
@@ -11744,7 +11752,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 24,
             "excerpt": "ENG186",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2410
@@ -11779,7 +11787,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 24,
             "excerpt": "ENG786",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2417
@@ -11803,7 +11811,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 24,
             "excerpt": "ENG360",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2424
@@ -11827,7 +11835,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 24,
             "excerpt": "ENG361",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2430
@@ -11899,7 +11907,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 26,
             "excerpt": "ENG549",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2741
@@ -11923,7 +11931,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 8,
+            "page": 26,
             "excerpt": "ENG847",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2746
@@ -11947,7 +11955,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 15,
+            "page": 26,
             "excerpt": "ENG855",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2751
@@ -11971,7 +11979,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 15,
+            "page": 26,
             "excerpt": "ENG495",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2756
@@ -11995,7 +12003,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 15,
+            "page": 26,
             "excerpt": "ENG838",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2764
@@ -12019,7 +12027,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 15,
+            "page": 26,
             "excerpt": "ENG839",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2769
@@ -12043,7 +12051,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 15,
+            "page": 26,
             "excerpt": "ENG740",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2774
@@ -12067,7 +12075,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 27,
             "excerpt": "ENG775",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2801
@@ -12091,7 +12099,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 27,
             "excerpt": "ENG777",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2807
@@ -12115,7 +12123,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 27,
             "excerpt": "ENG779",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2813
@@ -12139,7 +12147,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 27,
             "excerpt": "ENG778",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2826
@@ -12172,7 +12180,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 27,
             "excerpt": "ENG780",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2833
@@ -12196,7 +12204,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 27,
             "excerpt": "ENG782",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2839
@@ -12220,7 +12228,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 27,
             "excerpt": "ENG781",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2852
@@ -12254,7 +12262,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 27,
             "excerpt": "ENG783",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2858
@@ -12278,7 +12286,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 27,
             "excerpt": "ESP320",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2864
@@ -12302,7 +12310,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 27,
             "excerpt": "ENG787",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2890
@@ -12326,7 +12334,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 16,
+            "page": 27,
             "excerpt": "ESP321",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2896
@@ -12350,7 +12358,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 16,
+            "page": 27,
             "excerpt": "ENG493",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2908
@@ -12374,7 +12382,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 20,
+            "page": 28,
             "excerpt": "ENG823",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2932
@@ -12398,7 +12406,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 28,
             "excerpt": "ENG827",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 2950
@@ -12422,7 +12430,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 29,
             "excerpt": "ENG795",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3109
@@ -12446,7 +12454,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 29,
             "excerpt": "ENG526",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3116
@@ -12518,7 +12526,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 29,
             "excerpt": "ENG491",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3131
@@ -12542,7 +12550,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 29,
             "excerpt": "ENT307",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3136
@@ -12566,7 +12574,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 29,
             "excerpt": "ENG465",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3141
@@ -12590,7 +12598,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 15,
+            "page": 29,
             "excerpt": "ENG598",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3146
@@ -12614,7 +12622,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 8,
+            "page": 29,
             "excerpt": "ENG484",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3151
@@ -12638,7 +12646,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 8,
+            "page": 29,
             "excerpt": "ENG792",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3159
@@ -12662,7 +12670,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 8,
+            "page": 29,
             "excerpt": "ENG301",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3164
@@ -12686,7 +12694,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 29,
             "excerpt": "ENG187",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3169
@@ -12710,7 +12718,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 29,
             "excerpt": "ENG794",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3174
@@ -12734,7 +12742,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 29,
             "excerpt": "ENG807",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3179
@@ -12758,7 +12766,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 29,
             "excerpt": "ENG188",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3184
@@ -12782,7 +12790,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 29,
             "excerpt": "ENG323",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3189
@@ -12806,7 +12814,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 29,
             "excerpt": "ENG645",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3194
@@ -12830,7 +12838,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 29,
             "excerpt": "ENG796",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3199
@@ -12854,7 +12862,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 29,
             "excerpt": "ESP322",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3204
@@ -12878,7 +12886,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 29,
             "excerpt": "ESP323",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3215
@@ -12902,7 +12910,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 17,
+            "page": 29,
             "excerpt": "ENG821",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3226
@@ -12926,7 +12934,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 8,
+            "page": 30,
             "excerpt": "ENG599",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3244
@@ -12950,7 +12958,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 8,
+            "page": 30,
             "excerpt": "ENG799",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3252
@@ -12974,7 +12982,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 8,
+            "page": 30,
             "excerpt": "ENG800",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3257
@@ -12998,7 +13006,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 30,
             "excerpt": "ENG357",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3262
@@ -13022,7 +13030,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG631",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3267
@@ -13046,7 +13054,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG808",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3272
@@ -13070,7 +13078,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG809",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3277
@@ -13094,7 +13102,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG633",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3282
@@ -13118,7 +13126,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 17,
+            "page": 30,
             "excerpt": "ENG765",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3287
@@ -13142,7 +13150,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG810",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3292
@@ -13166,7 +13174,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 30,
             "excerpt": "ENG831",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3297
@@ -13190,7 +13198,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG194",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3302
@@ -13214,7 +13222,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 30,
             "excerpt": "ENG833",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3307
@@ -13238,7 +13246,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 30,
             "excerpt": "ENG834",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3312
@@ -13262,7 +13270,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 17,
+            "page": 30,
             "excerpt": "ENG836",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3317
@@ -13286,7 +13294,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG784",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3322
@@ -13310,7 +13318,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG817",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3330
@@ -13334,7 +13342,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG850",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3335
@@ -13358,7 +13366,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG263",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3340
@@ -13382,7 +13390,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG299",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3345
@@ -13406,7 +13414,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG356",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3350
@@ -13430,7 +13438,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG359",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3355
@@ -13454,7 +13462,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG813",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3360
@@ -13478,7 +13486,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG819",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3365
@@ -13502,7 +13510,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG463",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3370
@@ -13526,7 +13534,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG470",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3375
@@ -13550,7 +13558,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG487",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3380
@@ -13574,7 +13582,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG628",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3385
@@ -13607,7 +13615,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 30,
             "excerpt": "ENG815",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3391
@@ -13631,7 +13639,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 8,
+            "page": 30,
             "excerpt": "ENG766",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3396
@@ -13655,7 +13663,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 8,
+            "page": 30,
             "excerpt": "ENG648",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3405
@@ -13679,7 +13687,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 20,
+            "page": 30,
             "excerpt": "ENG540",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3410
@@ -13703,7 +13711,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 20,
+            "page": 30,
             "excerpt": "ENG814",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3415
@@ -13727,7 +13735,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 17,
+            "page": 30,
             "excerpt": "ENG824",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3420
@@ -13751,7 +13759,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 30,
             "excerpt": "ENG837",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3425
@@ -13775,7 +13783,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 31,
             "excerpt": "ENG519",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3444
@@ -13799,7 +13807,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 20,
+            "page": 31,
             "excerpt": "ENG772",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3453
@@ -13823,7 +13831,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 31,
             "excerpt": "ENG797",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3458
@@ -13847,7 +13855,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 31,
             "excerpt": "ENG798",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3463
@@ -13871,7 +13879,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 20,
+            "page": 31,
             "excerpt": "ENG818",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3468
@@ -13895,7 +13903,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 17,
+            "page": 31,
             "excerpt": "ENG366",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3473
@@ -13919,7 +13927,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 20,
+            "page": 31,
             "excerpt": "ENG773",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3478
@@ -13943,7 +13951,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 20,
+            "page": 31,
             "excerpt": "ENG811",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3483
@@ -13967,7 +13975,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 31,
             "excerpt": "ENG820",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3488
@@ -13991,7 +13999,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 17,
+            "page": 31,
             "excerpt": "ENG822",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3493
@@ -14107,9 +14115,11 @@
       ],
       "rules": [],
       "gaps": [
-        "curriculum_id/curriculum_version 为 provisional 规则（uibe-{cohort}-{major}-{track} / 1），待组员3 确认或覆盖",
+        "curriculum_id=uibe-{cohort}-{major}-{track}、curriculum_version=1 已获组员3 确认（内部数据版本，非官方版本号）",
+        "证据页码搜索限定在当前专业块（专业代码锚点划分），不跨专业串码；引用的是当前培养方案对应的课程记录",
         "培养方案未提及先修的课程保持 prereq_evidence_state=PENDING、required_courses=null，未冒充无先修",
         "公共大类培养课程块（首个专业代码行之前）已并入首个专业块",
+        "第二外语课程（FRA/GER/JAP/ESP 系列）因 PDF 多语言行合并导致数据行提取缺失，本培养方案为 PARTIAL，不声明完整通过验收",
         "复杂先修 AND/OR 条件当前语料未出现；无法准确结构化时将保留原始规则并标 PENDING"
       ]
     },
@@ -14145,7 +14155,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 35,
             "excerpt": "ENG183",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3789
@@ -14169,7 +14179,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 35,
             "excerpt": "ENG184",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3795
@@ -14202,7 +14212,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 35,
             "excerpt": "ENG185",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3802
@@ -14236,7 +14246,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 35,
             "excerpt": "ENG186",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3809
@@ -14271,7 +14281,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 35,
             "excerpt": "ENG786",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3816
@@ -14295,7 +14305,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 35,
             "excerpt": "ENG784",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3823
@@ -14319,7 +14329,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 35,
             "excerpt": "ENG817",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3829
@@ -14343,7 +14353,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 35,
             "excerpt": "ENG819",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3835
@@ -14367,7 +14377,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 15,
+            "page": 35,
             "excerpt": "ENG495",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 3842
@@ -14391,7 +14401,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 37,
             "excerpt": "ENG549",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4165
@@ -14415,7 +14425,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 8,
+            "page": 37,
             "excerpt": "ENG847",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4170
@@ -14439,7 +14449,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 15,
+            "page": 37,
             "excerpt": "ENG838",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4180
@@ -14463,7 +14473,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 15,
+            "page": 37,
             "excerpt": "ENG839",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4188
@@ -14487,7 +14497,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 15,
+            "page": 37,
             "excerpt": "ENG598",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4193
@@ -14511,7 +14521,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 15,
+            "page": 37,
             "excerpt": "ENG740",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4198
@@ -14535,7 +14545,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 15,
+            "page": 37,
             "excerpt": "ENG855",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4203
@@ -14559,7 +14569,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 38,
             "excerpt": "ENG775",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4230
@@ -14583,7 +14593,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 38,
             "excerpt": "ENG777",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4236
@@ -14607,7 +14617,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 38,
             "excerpt": "ENG779",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4242
@@ -14631,7 +14641,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 38,
             "excerpt": "ENG778",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4255
@@ -14664,7 +14674,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 38,
             "excerpt": "ENG780",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4262
@@ -14688,7 +14698,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 6,
+            "page": 38,
             "excerpt": "ENG782",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4268
@@ -14712,7 +14722,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 38,
             "excerpt": "ENG781",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4281
@@ -14746,7 +14756,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 38,
             "excerpt": "ENG783",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4288
@@ -14770,7 +14780,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 7,
+            "page": 38,
             "excerpt": "ESP320",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4294
@@ -14794,7 +14804,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 38,
             "excerpt": "ENG187",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4314
@@ -14818,7 +14828,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 16,
+            "page": 38,
             "excerpt": "ESP321",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4326
@@ -14842,7 +14852,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 16,
+            "page": 38,
             "excerpt": "ENG493",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4338
@@ -14866,7 +14876,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 39,
             "excerpt": "ENG470",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4383
@@ -14890,7 +14900,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 39,
             "excerpt": "ENG628",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4388
@@ -14914,7 +14924,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 39,
             "excerpt": "ENG820",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4394
@@ -14938,7 +14948,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 17,
+            "page": 39,
             "excerpt": "ENG822",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4400
@@ -14962,7 +14972,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 8,
+            "page": 40,
             "excerpt": "ENG484",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4548
@@ -14986,7 +14996,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 8,
+            "page": 40,
             "excerpt": "ENG792",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4556
@@ -15010,7 +15020,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 8,
+            "page": 40,
             "excerpt": "ENG301",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4561
@@ -15034,7 +15044,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ENG787",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4566
@@ -15058,7 +15068,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ENG794",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4571
@@ -15082,7 +15092,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ENG795",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4576
@@ -15106,7 +15116,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ENG807",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4581
@@ -15130,7 +15140,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ENG188",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4586
@@ -15154,7 +15164,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ENG323",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4591
@@ -15178,7 +15188,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ENG360",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4596
@@ -15202,7 +15212,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ENG526",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4601
@@ -15226,7 +15236,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ENG645",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4606
@@ -15250,7 +15260,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ENG796",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4611
@@ -15274,7 +15284,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 18,
+            "page": 40,
             "excerpt": "ESP322",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4616
@@ -15298,7 +15308,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 40,
             "excerpt": "ESP323",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4627
@@ -15322,7 +15332,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 40,
             "excerpt": "ENG361",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4638
@@ -15346,7 +15356,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 17,
+            "page": 40,
             "excerpt": "ENG821",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4643
@@ -15370,7 +15380,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 40,
             "excerpt": "ENG827",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4648
@@ -15394,7 +15404,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 40,
             "excerpt": "ENG465",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4653
@@ -15418,7 +15428,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 8,
+            "page": 40,
             "excerpt": "ENG599",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4658
@@ -15442,7 +15452,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 8,
+            "page": 40,
             "excerpt": "ENG799",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4666
@@ -15466,7 +15476,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 8,
+            "page": 40,
             "excerpt": "ENG800",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4671
@@ -15490,7 +15500,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 40,
             "excerpt": "ENG357",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4676
@@ -15514,7 +15524,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 40,
             "excerpt": "ENG631",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4681
@@ -15538,7 +15548,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 40,
             "excerpt": "ENG808",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4686
@@ -15562,7 +15572,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG809",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4704
@@ -15586,7 +15596,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG633",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4712
@@ -15610,7 +15620,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 17,
+            "page": 41,
             "excerpt": "ENG765",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4717
@@ -15634,7 +15644,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG810",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4722
@@ -15658,7 +15668,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 41,
             "excerpt": "ENG831",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4727
@@ -15682,7 +15692,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG194",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4732
@@ -15706,7 +15716,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG491",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4737
@@ -15730,7 +15740,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 41,
             "excerpt": "ENG833",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4742
@@ -15754,7 +15764,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 41,
             "excerpt": "ENG834",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4747
@@ -15778,7 +15788,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 17,
+            "page": 41,
             "excerpt": "ENG836",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4752
@@ -15802,7 +15812,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG850",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4757
@@ -15826,7 +15836,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG263",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4764
@@ -15850,7 +15860,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG299",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4769
@@ -15874,7 +15884,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG356",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4774
@@ -15898,7 +15908,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG359",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4779
@@ -15922,7 +15932,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG813",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4784
@@ -15946,7 +15956,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG463",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4789
@@ -15970,7 +15980,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG487",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4794
@@ -15994,7 +16004,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENG815",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4799
@@ -16018,7 +16028,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 19,
+            "page": 41,
             "excerpt": "ENT307",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4804
@@ -16042,7 +16052,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 8,
+            "page": 41,
             "excerpt": "ENG766",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4809
@@ -16066,7 +16076,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 8,
+            "page": 41,
             "excerpt": "ENG648",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4817
@@ -16090,7 +16100,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 20,
+            "page": 41,
             "excerpt": "ENG540",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4822
@@ -16114,7 +16124,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 20,
+            "page": 41,
             "excerpt": "ENG814",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4827
@@ -16138,7 +16148,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 20,
+            "page": 41,
             "excerpt": "ENG823",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4832
@@ -16162,7 +16172,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 17,
+            "page": 41,
             "excerpt": "ENG824",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4837
@@ -16186,7 +16196,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 41,
             "excerpt": "ENG837",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4842
@@ -16210,7 +16220,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 41,
             "excerpt": "ENG519",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4847
@@ -16234,7 +16244,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 20,
+            "page": 41,
             "excerpt": "ENG772",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4852
@@ -16258,7 +16268,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 41,
             "excerpt": "ENG797",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4857
@@ -16282,7 +16292,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 13,
+            "page": 41,
             "excerpt": "ENG798",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4862
@@ -16306,7 +16316,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 20,
+            "page": 41,
             "excerpt": "ENG818",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4867
@@ -16330,7 +16340,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 17,
+            "page": 41,
             "excerpt": "ENG366",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4872
@@ -16354,7 +16364,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 20,
+            "page": 41,
             "excerpt": "ENG773",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4877
@@ -16378,7 +16388,7 @@
           "catalog_evidence": {
             "source_id": "eng-2025",
             "file": "2025/06_英语学院本科培养方案.pdf",
-            "page": 20,
+            "page": 41,
             "excerpt": "ENG811",
             "txt_file": "2025/06_英语学院本科培养方案.txt",
             "txt_line": 4882
@@ -16478,9 +16488,11 @@
       ],
       "rules": [],
       "gaps": [
-        "curriculum_id/curriculum_version 为 provisional 规则（uibe-{cohort}-{major}-{track} / 1），待组员3 确认或覆盖",
+        "curriculum_id=uibe-{cohort}-{major}-{track}、curriculum_version=1 已获组员3 确认（内部数据版本，非官方版本号）",
+        "证据页码搜索限定在当前专业块（专业代码锚点划分），不跨专业串码；引用的是当前培养方案对应的课程记录",
         "培养方案未提及先修的课程保持 prereq_evidence_state=PENDING、required_courses=null，未冒充无先修",
         "公共大类培养课程块（首个专业代码行之前）已并入首个专业块",
+        "第二外语课程（FRA/GER/JAP/ESP 系列）因 PDF 多语言行合并导致数据行提取缺失，本培养方案为 PARTIAL，不声明完整通过验收",
         "复杂先修 AND/OR 条件当前语料未出现；无法准确结构化时将保留原始规则并标 PENDING"
       ]
     }
