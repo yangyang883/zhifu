@@ -73,6 +73,35 @@ LONG_TERM_KEYS: tuple[ConstraintKey, ...] = (
 #: 数值型长期偏好允许从 params 里读的字段名（按顺序取第一个可用值）。
 _NUMERIC_PARAM_NAMES = ("value", "max", "max_weekly_load", "weekly_load", "per_week")
 
+# ---------------------------------------------------------------- 换方案后的生效口径
+#
+# 组员3 的去重键含"方案作用域"，D5 的口径是"换专业不删除长期偏好"。两者本身不冲突，
+# 冲突发生在**新方案下查不查得到旧记录**：若一律按方案作用域去重，换完专业旧偏好
+# 就查不出来，用户体感等于"系统把我刚说过的话忘了"。
+#
+# 组员1 裁定（2026-12-07）：按偏好的**可携带性**分层，而不是一刀切。
+#   - 作息类偏好（早八、周五、下午空、均衡、每周上限）是个人生活约束，与培养方案
+#     没有因果关系 → 跨方案通用，换专业后继续生效，**不需要用户重新声明**；
+#   - 方案绑定型偏好（如"这学期别排某门课"）依赖具体方案 → 记录保留、但不自动
+#     生效，需用户在新方案下再确认一次。
+#
+# 落地方式刻意**不加契约字段**：`MemoryProposal` 结构不动（RC4 已冻结，加字段会让
+# 后端 `extra=forbid` 的解析器炸掉）。改为给出唯一的重化规则 `dedup_curriculum_
+# component()`，后端按 `(student_id, 方案分量, content)` 构造去重键即可。
+
+#: 去重键中"跨方案通用"的占位值。不要写成 `NULL`——`NULL` 在唯一索引里互不相等。
+PORTABLE_CURRICULUM = "*"
+
+#: 可跨方案携带的长期键。当前 5 个长期键全部属于作息类，故与 `LONG_TERM_KEYS` 同集；
+#: 刻意分开写：将来出现方案绑定型偏好时，只把它登记进 `LONG_TERM_KEYS` 而不进这里。
+PORTABLE_KEYS: tuple[ConstraintKey, ...] = (
+    ConstraintKey.AVOID_EARLY_CLASS,
+    ConstraintKey.AVOID_FRIDAY,
+    ConstraintKey.FREE_WEEKDAY_AFTERNOON,
+    ConstraintKey.BALANCED_LOAD,
+    ConstraintKey.MAX_WEEKLY_LOAD,
+)
+
 _STRIP_RE = re.compile(r"[\s，。！？、,.!?；;：:“”\"'（）()【】\[\]]+")
 
 
@@ -140,6 +169,34 @@ def proposal_content(proposal: MemoryProposal) -> str:
     return f"{proposal.key}={proposal.value}"
 
 
+def is_portable(key: ConstraintKey | str) -> bool:
+    """这条偏好换专业后还该不该继续生效。
+
+    接受字符串是为了让调用方不必先把 `proposal.key` 反解成枚举。
+    """
+    try:
+        normalized = key if isinstance(key, ConstraintKey) else ConstraintKey(str(key))
+    except ValueError:
+        # 词表外的键一律按"方案绑定"处理：不认识的东西不许自作主张跨方案复用。
+        return False
+    return normalized in PORTABLE_KEYS
+
+
+def dedup_curriculum_component(
+    key: ConstraintKey | str, curriculum_scope: str | None = None,
+) -> str | None:
+    """去重键里的**方案分量**。`(student_id, 本函数返回值, content)` 即后端唯一键。
+
+    - 可携带偏好 → 固定返回 `"*"`，于是换专业后仍命中同一条记录（继续生效）；
+    - 方案绑定偏好 → 返回该方案的键，换专业后查不到（旧记录保留，但不自动生效）；
+    - 方案绑定偏好却没有方案键 → 返回 `None`：**不许**退化成 `"*"`，那会把它错误地
+      放大成全局偏好。调用方拿到 `None` 应转澄清。
+    """
+    if is_portable(key):
+        return PORTABLE_CURRICULUM
+    return curriculum_scope or None
+
+
 def normalize_text(text: str) -> str:
     """仅用于比较"是不是同一句话"，不用于入库。"""
     return _STRIP_RE.sub("", text or "")
@@ -169,13 +226,17 @@ __all__ = [
     "LONG_TERM_KEYS",
     "MEMORY_LABELS",
     "MEMORY_VALUES",
+    "PORTABLE_CURRICULUM",
+    "PORTABLE_KEYS",
     "REMEMBER_MARKERS",
     "SWITCH_MARKERS",
     "asks_about_old_facts",
     "canonical_content",
     "canonical_memory_key",
     "canonical_value",
+    "dedup_curriculum_component",
     "is_forget_request",
+    "is_portable",
     "is_remember_request",
     "is_switch_request",
     "memory_proposal_for",

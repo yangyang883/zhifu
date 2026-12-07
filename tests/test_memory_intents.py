@@ -19,11 +19,16 @@ from ai.adapters.to_v3 import context_to_v3, project_to_v3
 from ai.intent_parser import IntentParser, MockTable
 from ai.intent_schema import ConstraintKey, IntentOperation, IntentResult, Scope
 from ai.memory_keys import (
+    LONG_TERM_KEYS,
     MEMORY_LABELS,
+    PORTABLE_CURRICULUM,
+    PORTABLE_KEYS,
     canonical_content,
     canonical_memory_key,
     canonical_value,
+    dedup_curriculum_component,
     is_forget_request,
+    is_portable,
     normalize_text,
     proposal_content,
 )
@@ -291,3 +296,47 @@ def test_fact_question_is_not_treated_as_statement():
 
     result = parse("换成2025级数据科学，以前修的学分还算吗")
     assert result.fact_claims == []
+
+
+# ---------------------------------------------------------------- 8. 换专业后偏好是否继续生效
+
+
+def test_every_long_term_key_is_curriculum_portable():
+    """裁定：作息类偏好与培养方案没有因果关系，换专业后必须继续生效。
+
+    这条断言是「换专业不删除」的可执行形式：只保留记录但查不到，等于变相删除。
+    """
+
+    assert set(PORTABLE_KEYS) == set(LONG_TERM_KEYS)
+    for key in LONG_TERM_KEYS:
+        assert is_portable(key), key
+
+
+def test_portable_preference_dedups_across_curricula():
+    """同一偏好在新旧方案下必须落到同一个去重键，否则换专业就"忘了"。"""
+
+    for key in PORTABLE_KEYS:
+        before = dedup_curriculum_component(key, "fin-2024")
+        after = dedup_curriculum_component(key, "ds-2025")
+        assert before == after == PORTABLE_CURRICULUM, key
+
+
+def test_unknown_key_is_not_promoted_to_global_scope():
+    """词表外的键按方案绑定处理；没有方案键时宁可不给分量，也不许放大成全局。"""
+
+    assert is_portable("include_course") is False
+    assert dedup_curriculum_component("include_course", "fin-2024") == "fin-2024"
+    assert dedup_curriculum_component("include_course", None) is None
+
+
+def test_early_class_preference_survives_a_curriculum_switch():
+    """端到端：先声明偏好，再换专业，偏好仍可被同一去重键召回。"""
+
+    before = parse("以后都尽量别给我排早八")
+    assert before.memory is not None
+    switched = parse("换成2025级数据科学")
+    assert switched.operation is IntentOperation.SWITCH_CURRICULUM
+
+    key = before.memory.key
+    assert dedup_curriculum_component(key, "fin-2024") == dedup_curriculum_component(key, "ds-2025")
+    assert proposal_content(before.memory) == canonical_content(canonical_memory_key("以后别排早八"))
