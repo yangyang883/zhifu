@@ -137,6 +137,9 @@ class ClarifyReason(str, Enum):
     SCOPE_REQUIRED = "scope_required"
     CONFLICTING_CONSTRAINT = "conflicting_constraint"
     UNSUPPORTED_OPERATION = "unsupported_operation"
+    # D5：学业事实已识别、课程已定位，但聊天落库链路尚未接入（组员3 已确认待接）。
+    # 用澄清信道如实说明"我记下了但还写不进档案"，而不是假装已落库。
+    FACT_CHANNEL_PENDING = "fact_channel_pending"
     DATA_UNKNOWN = "data_unknown"                              # 缺开课/先修数据，只能 UNKNOWN
 
 
@@ -204,6 +207,25 @@ class MemoryProposal(_Strict):
     source_text: str | None = None
 
 
+class FactClaim(_Strict):
+    """学业事实自报（"我高数挂了"）：**只陈述，不落库**。
+
+    组员3 的口径（D5 反馈第 3 条）：学业事实由 AI 抽取用户自报，教务导入提供官方
+    成绩证据；"我高数挂了"应先**定位课程**，再生成 `FAILED` / `USER_DECLARED` 候选；
+    课程不明确就澄清。聊天落库链路目前待接，所以本结构只承载"候选长什么样"，
+    投影时不进入 v3 的 9 个公开字段，按 `UNMAPPED_FIELD:fact_claims` 声明降级。
+    """
+
+    course: CourseReference
+    #: 自报结论。取值对齐 v3 的 `CompletionStatus`，接入时无需转换。
+    status: Literal["PASSED", "FAILED", "IN_PROGRESS"]
+    #: 证据分级。取值对齐 v3 的 `CompletedSourceType`：用户自报 vs 官方核验。
+    #: 只有 `VERIFIED` 才能作为学分认定依据，`USER_DECLARED` 只能触发待确认。
+    source_type: Literal["VERIFIED", "USER_DECLARED", "SIMULATED"] = "USER_DECLARED"
+    scope: Scope = Scope.FACT
+    source_text: str | None = None
+
+
 class Clarification(_Strict):
     reason: ClarifyReason
     question: str = Field(min_length=1)
@@ -230,6 +252,8 @@ class IntentResult(_Strict):
     constraints: list[ConstraintDelta] = Field(default_factory=list)
     goal: GoalUpdate | None = None
     course_references: list[CourseReference] = Field(default_factory=list)
+    # D5：学业事实候选（用户自报）。只陈述；落库链路待后端接，投影时登记为未映射字段。
+    fact_claims: list[FactClaim] = Field(default_factory=list)
     memory: MemoryProposal | None = None
     plan_version: int | None = Field(default=None, ge=1)
     # D4（C13/RC4）：方案与记忆的类型化目标 ID。只给版本号时仍可解析，但投影无法生成
@@ -257,6 +281,8 @@ class IntentResult(_Strict):
                 raise ValueError("待澄清时不得锁定培养方案键，避免用错方案算学分")
 
         # 2b. 未达成 ok 的意图不得携带可执行变更（与 v3 的澄清/错误禁令保持一致）
+        #     `fact_claims` 是只读产物（学业事实候选），不是可执行变更，允许在澄清态
+        #     一并返回：链路接好前，它是"已识别但未落库"的唯一证据。
         if self.status is not IntentStatus.OK:
             if self.constraints or self.goal is not None or self.memory is not None:
                 raise ValueError("非 ok 状态不得携带约束、目标或记忆提案")

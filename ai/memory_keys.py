@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import re
 
-from .intent_schema import ConstraintKey
+from .intent_schema import ConstraintKey, MemoryProposal, Scope
 
 # ---------------------------------------------------------------- 词表（单一来源）
 
@@ -60,6 +60,19 @@ SWITCH_MARKERS = (
 #: 换专业句子里，一旦出现这些词，就说明用户在问旧方案事实如何处理。
 FACT_QUESTION_MARKERS = ("以前修的", "之前修的", "已修", "还算", "还算数", "算不算", "迁移")
 
+#: 允许沉淀成长期记忆的键。`target_credits` 走 goal、`include/exclude_course` 只对本轮
+#: 有意义，都不进长期记忆——否则"这学期想修 20 学分"会变成永久偏好。
+LONG_TERM_KEYS: tuple[ConstraintKey, ...] = (
+    ConstraintKey.AVOID_EARLY_CLASS,
+    ConstraintKey.AVOID_FRIDAY,
+    ConstraintKey.FREE_WEEKDAY_AFTERNOON,
+    ConstraintKey.BALANCED_LOAD,
+    ConstraintKey.MAX_WEEKLY_LOAD,
+)
+
+#: 数值型长期偏好允许从 params 里读的字段名（按顺序取第一个可用值）。
+_NUMERIC_PARAM_NAMES = ("value", "max", "max_weekly_load", "weekly_load", "per_week")
+
 _STRIP_RE = re.compile(r"[\s，。！？、,.!?；;：:“”\"'（）()【】\[\]]+")
 
 
@@ -82,6 +95,49 @@ def canonical_content(key: ConstraintKey) -> str:
     """去重用的稳定内容串。与原话语气、标点、词序无关。"""
     value = MEMORY_VALUES.get(key, "true")
     return f"{key.value}={value}"
+
+
+def _numeric_value(params: dict | None) -> str | None:
+    """从约束参数里取数值型偏好值；取不到或不合法就返回 None（宁可澄清，不猜）。"""
+    for name in _NUMERIC_PARAM_NAMES:
+        raw = (params or {}).get(name)
+        if isinstance(raw, bool):
+            continue
+        if isinstance(raw, (int, float)) and raw > 0:
+            return str(int(raw)) if float(raw).is_integer() else str(raw)
+        if isinstance(raw, str) and raw.strip().isdigit() and int(raw) > 0:
+            return str(int(raw))
+    return None
+
+
+def memory_proposal_for(
+    key: ConstraintKey,
+    params: dict | None = None,
+    *,
+    source_text: str | None = None,
+) -> MemoryProposal | None:
+    """把一条**长期**约束翻译成记忆提案。翻译不出来返回 None，由调用方决定澄清。
+
+    这是"提案长什么样"的唯一来源：后端拿 `key`+`value` 拼去重键、拿 `source_text`
+    给人看。三者必须同出一处，否则跨轮复述同一偏好会得出第二种写法。
+    """
+    if key not in LONG_TERM_KEYS:
+        return None
+    value = MEMORY_VALUES.get(key) or _numeric_value(params)
+    if value is None:
+        return None
+    return MemoryProposal(
+        key=key.value,
+        value=value,
+        scope=Scope.LONG_TERM,
+        confirm_required=True,
+        source_text=source_text,
+    )
+
+
+def proposal_content(proposal: MemoryProposal) -> str:
+    """记忆提案对应的去重内容串，与 `canonical_content` 同构（`key=value`）。"""
+    return f"{proposal.key}={proposal.value}"
 
 
 def normalize_text(text: str) -> str:
@@ -110,6 +166,7 @@ def asks_about_old_facts(text: str) -> bool:
 __all__ = [
     "FACT_QUESTION_MARKERS",
     "FORGET_MARKERS",
+    "LONG_TERM_KEYS",
     "MEMORY_LABELS",
     "MEMORY_VALUES",
     "REMEMBER_MARKERS",
@@ -121,5 +178,7 @@ __all__ = [
     "is_forget_request",
     "is_remember_request",
     "is_switch_request",
+    "memory_proposal_for",
     "normalize_text",
+    "proposal_content",
 ]

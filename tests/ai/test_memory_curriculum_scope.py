@@ -27,6 +27,10 @@ SCRIPT = json.loads((ROOT / "ai" / "fixtures" / "d05_memory.json").read_text(enc
 FIN = CurriculumKey(cohort=2024, major_code="DEMO-FIN", program_track="none",
                     curriculum_id="fin-2024", curriculum_version="mock-v1")
 LONG_TERM = {"key": "avoid_early_class", "action": "add", "scope": "long_term"}
+#: 组员3 的 MemoryGuard 在建候选后下发；AI 只指认，不生成
+PENDING_EARLY = {"memory_id": "mem-avoid-early-001", "key": "avoid_early_class",
+                 "value": "true", "scope": "long_term", "source": "user",
+                 "status": "pending", "curriculum_id": "fin-2024"}
 
 
 def context(session: str, *, turn: int = 1, **extra) -> TurnContext:
@@ -44,12 +48,23 @@ def parse(text: str, ctx: TurnContext):
 
 
 def test_cross_session_script_matches_expectations():
-    """会话 A 记偏好 → 会话 B 恢复：逐轮断言意图、作用域与待确认标志。"""
+    """会话 A 记偏好 → 确认 → 会话 B 恢复：逐轮断言意图、作用域与待确认标志。
+
+    每一轮的上下文都有**真实来源**，不再用一个 `index > 1` 的开关假装"偏好已生效"：
+    - 第 2 轮"确认"：ID 来自后端建完候选后下发的 `pending_memory`；
+    - 第 3~6 轮（会话 B）：已确认的偏好由后端恢复进 `effective_state`；
+    - 第 6 轮删除：`effective_state` 里没有记忆 ID，所以必须澄清——这正是不许拿
+      `key` 当身份的证据。
+    """
 
     parser = IntentParser(mode="mock")
     for index, turn in enumerate(SCRIPT["turns"], start=1):
-        ctx = context(turn["session"], turn=index,
-                      effective_state=[LONG_TERM] if index > 1 else [])
+        extra: dict = {}
+        if index == 2:
+            extra["pending_memory"] = PENDING_EARLY
+        if turn["session"] == "sess-b":
+            extra["effective_state"] = [LONG_TERM]
+        ctx = context(turn["session"], turn=index, **extra)
         result = parser.parse(turn["user"], ctx)
         expect = turn["expect"]
         where = f"{SCRIPT['script_id']} #{index} {turn['user']}"

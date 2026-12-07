@@ -25,6 +25,7 @@ from ai.memory_keys import (
     canonical_value,
     is_forget_request,
     normalize_text,
+    proposal_content,
 )
 from ai.prompts import PROMPT_VERSION
 from ai.turn_context import TurnContext
@@ -216,3 +217,77 @@ def test_canonical_value_covers_every_mapped_key():
 
 def test_normalize_text_ignores_punctuation_and_spacing():
     assert normalize_text(" 以后，都 别排早八！ ") == normalize_text("以后都别排早八")
+
+
+# ---------------------------------------------------------------- 6. memory 提案（D5 补接）
+
+
+def test_long_term_preference_produces_memory_proposal():
+    """只给 constraints 是不够的：后端建候选、按 "key=value" 去重都要这条提案。"""
+
+    result = parse("以后都尽量别给我排早八")
+    assert result.memory is not None
+    assert result.memory.key == "avoid_early_class"
+    assert result.memory.value == "true"
+    assert result.memory.scope is Scope.LONG_TERM
+    assert result.memory.confirm_required is True
+    assert result.memory.source_text == "以后都尽量别给我排早八"
+
+
+def test_current_plan_scope_never_becomes_memory():
+    """"这周先别排早八"只对当前方案有效，升成长期记忆就是越权。"""
+
+    result = parse("这周先别排早八")
+    assert result.memory is None
+    assert result.requires_confirmation is False
+
+
+def test_memory_value_matches_canonical_content():
+    """提案里的 key/value 与去重用的 content 必须同出一处，否则后端拼不出唯一键。"""
+
+    result = parse("以后都尽量别给我排早八")
+    assert proposal_content(result.memory) == "avoid_early_class=true"
+    assert proposal_content(result.memory) == canonical_content(ConstraintKey.AVOID_EARLY_CLASS)
+
+
+
+# ---------------------------------------------------------------- 7. 学业事实（D5 补接）
+
+
+def test_failed_course_with_code_produces_user_declared_candidate():
+    """组员3 口径：先定位课程，再生成 FAILED / USER_DECLARED 候选。"""
+
+    result = parse("我 DS201 挂了")
+    assert len(result.fact_claims) == 1
+    claim = result.fact_claims[0]
+    assert claim.course.resolution == "resolved"
+    assert claim.course.course_code == "DS201"
+    assert claim.status == "FAILED"
+    assert claim.source_type == "USER_DECLARED"
+    assert claim.scope is Scope.FACT
+
+
+def test_failed_fact_without_course_clarifies_and_keeps_no_claim():
+    """课程不明确就澄清，不许拿猜测的课程名当代码，也不许先造一条候选。"""
+
+    result = parse("我高数挂了")
+    assert result.operation is IntentOperation.CLARIFY
+    assert result.clarification.reason.value == "ambiguous_course_reference"
+    assert result.clarification.missing_fields == ["course_code"]
+    assert result.fact_claims == []
+
+
+def test_fact_claim_is_declared_as_pending_channel_not_silently_dropped():
+    """链路未接必须记账：有候选却进不了 v3，就是一条显式 loss，不是静默丢弃。"""
+
+    result = parse("我 DS201 挂了")
+    projection = project_to_v3(result)
+    assert "FACT_CHANNEL_PENDING" in projection.losses
+    assert "fact_claims" not in projection.payload["entities"]
+
+
+def test_fact_question_is_not_treated_as_statement():
+    """"以前修的还算吗"是在问规则，不是自报事实——不能被记成一条 FAILED/PASSED。"""
+
+    result = parse("换成2025级数据科学，以前修的学分还算吗")
+    assert result.fact_claims == []

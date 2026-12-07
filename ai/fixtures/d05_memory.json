@@ -112,6 +112,36 @@
         }
       },
       "expect": {"clarify_reason": "missing_field", "missing": "identity"}
+    },
+    {
+      "case_id": "fact-failed-with-code",
+      "text": "我 DS201 挂了",
+      "match": ["DS201", "挂了"],
+      "intent": {
+        "operation": "CLARIFY",
+        "status": "needs_clarification",
+        "clarification": {
+          "reason": "fact_channel_pending",
+          "question": "记下了这门课的状态，但学业事实暂时写不进档案（落库链路待接）。",
+          "missing_fields": []
+        }
+      },
+      "expect": {"clarify_reason": "fact_channel_pending", "fact_status": "FAILED", "fact_source": "USER_DECLARED"}
+    },
+    {
+      "case_id": "fact-failed-no-course",
+      "text": "我高数挂了",
+      "match": ["高数", "挂了"],
+      "intent": {
+        "operation": "CLARIFY",
+        "status": "needs_clarification",
+        "clarification": {
+          "reason": "ambiguous_course_reference",
+          "question": "你指的是哪一门课？给我课程名或课程代码。",
+          "missing_fields": ["course_code"]
+        }
+      },
+      "expect": {"clarify_reason": "ambiguous_course_reference", "missing": "course_code"}
     }
   ],
   "scripts": [

@@ -52,6 +52,28 @@ class PendingClarification(_Strict):
     turn_index: int = Field(strict=True, ge=0)
 
 
+class PendingMemory(_Strict):
+    """后端已入库、尚未确认（或已确认）的一条长期记忆。
+
+    为什么必须由上下文提供 `memory_id`
+    ----------------------------------
+    "确认那条早八偏好"这句话里没有任何 ID，模型无从猜起。D5 早期样例表把
+    `memory_id` 写死在 Mock 条目里（`mem-avoid-early-001`），等于把"身份来自后端"
+    这条要求掩盖掉了——真实链路里模型永远给不出这个值。因此 ID 只能由后端在
+    建立候选后随上下文下发，AI 只负责**指认**（key/value 与记忆内容对上就用它）。
+    """
+
+    memory_id: str = Field(min_length=1)
+    key: str = Field(min_length=1)
+    value: str = Field(min_length=1)
+    scope: Scope = Scope.LONG_TERM
+    #: 证据来源：`user` 表示用户在受信任入口显式声明，可跨会话生效；
+    #: `mock` 仅供联调，不得确认为生效偏好。
+    source: Literal["user", "mock"] = "mock"
+    status: Literal["pending", "confirmed"] = "pending"
+    curriculum_id: str | None = None
+
+
 class TurnContext(_Strict):
     """一轮对话的输入上下文。
 
@@ -71,6 +93,8 @@ class TurnContext(_Strict):
     turn_index: int = Field(default=0, strict=True, ge=0)
     recent_turns: list[TurnRecord] = Field(default_factory=list, max_length=MAX_RECENT_TURNS)
     pending_clarification: PendingClarification | None = None
+    #: D5：后端已建候选、等待用户确认的长期记忆。AI 据此指认目标，不凭 key 猜 ID。
+    pending_memory: PendingMemory | None = None
     effective_state: list[ConstraintDelta] = Field(default_factory=list)
     state_version: int | None = Field(default=None, strict=True, ge=0)
 
@@ -168,4 +192,5 @@ class TurnContext(_Strict):
         return bool(self.recent_turns)
 
 
-__all__ = ["MAX_RECENT_TURNS", "PendingClarification", "TurnContext", "TurnRecord"]
+__all__ = ["MAX_RECENT_TURNS", "PendingClarification", "PendingMemory", "TurnContext",
+           "TurnRecord"]
