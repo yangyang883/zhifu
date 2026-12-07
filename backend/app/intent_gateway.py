@@ -35,6 +35,10 @@ class MockIntentGateway:
                  else item.params["value"])
             for item in context.effective_state if item.key in NATIVE_KEYS
         ]
+        fields["effective_state"].extend(
+            item.model_dump(mode="json", exclude_none=True)
+            for item in context.effective_state if item.scope == "long_term"
+        )
         native = self.parser.parse(message, TurnContext.model_validate(fields))
         projection = project_to_v3(native, context=context)
         intent = IntentResult.model_validate(projection.payload)

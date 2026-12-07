@@ -1,0 +1,23 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.4, pytest-8.4.2, pluggy-1.7.0 -- C:\Users\y1878\AppData\Local\Temp\pathpilot-0230002168114b358c9517635448f1aa\venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\y1878\.codex\worktrees\member3-d05\zhifu
+plugins: anyio-4.14.2
+collecting ... collected 14 items
+
+tests/test_d05_memory_lifecycle.py::test_mock_candidate_is_deduplicated_and_cannot_be_confirmed PASSED [  7%]
+tests/test_d05_memory_lifecycle.py::test_six_turns_with_mock_proposals_and_trusted_record PASSED [ 14%]
+tests/test_d05_memory_lifecycle.py::test_conflict_stays_pending_and_failed_history_write_rolls_back PASSED [ 21%]
+tests/test_d05_memory_lifecycle.py::test_stale_object_and_unissued_token_rejected PASSED [ 28%]
+tests/test_d05_memory_lifecycle.py::test_d04_six_turn_matrix[local_state] PASSED [ 35%]
+tests/test_d05_memory_lifecycle.py::test_d04_six_turn_matrix[memory_simulation] PASSED [ 42%]
+tests/test_d05_memory_lifecycle.py::test_d04_six_turn_matrix[two_students] PASSED [ 50%]
+tests/test_d05_memory_lifecycle.py::test_two_connections_deduplicate_same_preference PASSED [ 57%]
+tests/test_d05_memory_lifecycle.py::test_expired_authorization_and_student_scope PASSED [ 64%]
+tests/test_d04_orchestrator.py::test_switch_recovers_from_sqlite_without_changing_student PASSED [ 71%]
+tests/test_d04_orchestrator.py::test_six_persisted_turns_and_version_guard PASSED [ 78%]
+tests/test_d04_orchestrator.py::test_six_turns_with_member1_mock_parser PASSED [ 85%]
+tests/test_d04_orchestrator.py::test_second_connection_conflict_rolls_back_entire_turn PASSED [ 92%]
+tests/test_d04_orchestrator.py::test_cancel_switch_uses_server_command PASSED [100%]
+
+============================= 14 passed in 2.30s ==============================

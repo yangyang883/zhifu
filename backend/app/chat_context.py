@@ -4,6 +4,8 @@ from .contracts.v3 import (
     ChatContext, CurriculumKey, IntentConstraint, PendingClarification, RecentTurn, StudentProfile,
 )
 from .conversation import ConversationRepository
+from .memory.service import MemoryService
+from .memory.preferences import preference
 from .db.connection import ConflictError, PersistenceError, ScopeError
 from .db.repository import PlanRepository, SessionRepository, StudentRepository
 
@@ -50,13 +52,31 @@ class ChatContextBuilder:
             if curriculum is not None:
                 effective_state = [IntentConstraint(key=key, action="add", scope="current_plan",
                                                     params={"value": value}) for key, value in state.items()]
-        return ChatContext(
+        context = ChatContext(
             request_id=request_id, student_id=trusted_student_id, session_id=session_id,
             profile=profile, curriculum=curriculum, state_version=student["state_version"],
             current_plan=current, previous_plan=previous, recent_turns=recent_turns,
             pending_clarification=pending_clarification, turn_index=turn_index,
             effective_state=effective_state,
         )
+
+        if curriculum is None:
+            return context
+        active = {}
+        for memory in MemoryService(self.db).effective_preferences(context):
+            normalized = preference(memory.content)
+            if normalized is None:
+                continue
+            key, params = normalized
+            priority = (memory.curriculum is not None, memory.created_at, memory.memory_id)
+            if key not in active or priority > active[key][0]:
+                active[key] = (priority, IntentConstraint(key=key, action="add",
+                                                         scope="long_term", params=params))
+        for item in effective_state:
+            active.pop(item.key.removeprefix("constraints."), None)
+        return context.model_copy(update={
+            "effective_state": [item for _, item in active.values()] + effective_state,
+        })
 
     def validate_plan_proposal(self, action, *, trusted_student_id, session_id, expected_state_version):
         """Read again inside the caller's transaction before any future authorized write."""

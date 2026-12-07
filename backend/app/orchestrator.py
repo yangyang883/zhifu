@@ -17,6 +17,7 @@ from .db.repository import SessionRepository
 from .db.transactions import transaction
 from .memory.classifier import classify_memory
 from .memory.service import MemoryService
+from .memory.lifecycle import ACTIONS as MEMORY_ACTIONS, MemoryLifecycle
 
 WRITABLE = {
     "goal.target_credits", "goal.horizon", "constraints.credit_bounds",
@@ -58,6 +59,7 @@ class AgentOrchestrator:
         self.conversations = ConversationRepository(db)
         self.contexts = ChatContextBuilder(db)
         self.resolver = CurriculumResolver(db)
+        self.lifecycle = MemoryLifecycle(db)
 
     def _switch(self, intent, context, pending):
         allowed_reasons = {None, "CURRICULUM_TARGET_UNRESOLVED", "TARGET_CONFIRMATION_REQUIRED"}
@@ -118,6 +120,10 @@ class AgentOrchestrator:
             raise ValueError("Turn text must contain 1 to 4000 characters")
         identity = dict(trusted_student_id=trusted_student_id, session_id=session_id)
         context = self.contexts.build(**identity, request_id=uuid4().hex)
+        words = message.strip().split()
+        token = words[1] if len(words) == 2 and words[0] == "确认" else None
+        if token and self.lifecycle.enabled() and self.lifecycle.receipt(context, token):
+            return self._memory_response(context, "该记忆操作已处理。")
         if context.state_version != expected_state_version:
             raise ConflictError("Student state version changed")
         session = SessionRepository(self.db).get(trusted_student_id, session_id)
@@ -125,10 +131,24 @@ class AgentOrchestrator:
         revision, state, history, pending = self.conversations.get(trusted_student_id, session_id, key_id)
         if revision != context.turn_index:
             raise ConflictError("Conversation revision changed")
+        if token and self.lifecycle.enabled():
+            with transaction(self.db, immediate=True):
+                current = self.contexts.build(**identity, request_id=context.request_id)
+                if self.lifecycle.receipt(current, token):
+                    return self._memory_response(current, "该记忆操作已处理。")
+                if (current.state_version != context.state_version or current.curriculum != context.curriculum
+                        or current.turn_index != revision):
+                    raise ConflictError("Memory authorization context changed")
+                self.lifecycle.execute(current, key_id, pending, token)
+                note = "记忆已确认。" if pending["operation"] == "CONFIRM_MEMORY" else "记忆已删除。"
+                history.extend([{"role": "user", "text": "确认记忆操作", "turn_index": revision},
+                                {"role": "assistant", "text": note, "turn_index": revision}])
+                self.conversations.save(trusted_student_id, session_id, key_id, revision, state, history, None)
+            return self._memory_response(context, note)
         if pending and pending["state_version"] != context.state_version:
             pending = None
         if pending and message.strip() in {"取消", "取消切换", "取消操作"}:
-            note = "已取消待澄清的培养方案切换。"
+            note = ("已取消记忆操作。" if pending.get("operation") else "已取消待澄清的培养方案切换。")
             history.extend([{"role": "user", "text": message, "turn_index": revision},
                             {"role": "assistant", "text": note, "turn_index": revision}])
             with transaction(self.db, immediate=True):
@@ -151,6 +171,8 @@ class AgentOrchestrator:
         classification = None
         if native is not None and context.curriculum is not None:
             classification = classify_memory(native, context, datetime.now(timezone.utc))
+        if pending and pending.get("operation"):
+            pending = None
         if intent.intent_type == "SWITCH_CURRICULUM" or (
             pending and pending["field"] in intent.entities and intent.intent_type in {"CLARIFY", "PROFILE_SETUP"}
         ):
@@ -181,14 +203,22 @@ class AgentOrchestrator:
                 message=question, clarification=question, intent=public_intent,
                 error=ErrorDetail(code="INTENT_CLARIFICATION_REQUIRED", message=question))
         else:
+            if (self.lifecycle.enabled() and intent.business_action is not None
+                    and intent.business_action.action in MEMORY_ACTIONS):
+                pending = self.lifecycle.propose(intent.business_action, context, key_id)
             message_out = ("请确认操作提案。" if intent.business_action else
                            "已更新规划条件。" if deltas else "已记录本轮请求。")
             response = ChatTurnResponse(**common, status="ok", curriculum=context.curriculum,
                 student_id=trusted_student_id, session_id=session_id, message=message_out,
                 intent=intent, state_delta=deltas)
 
+        if pending and pending.get("operation"):
+            response = response.model_copy(update={
+                "message": f"请回复「确认 {pending['token']}」授权本次记忆操作。",
+            })
+        history_note = ("已生成记忆操作提案。" if pending and pending.get("operation") else response.message)
         history.extend([{"role": "user", "text": message, "turn_index": revision},
-                        {"role": "assistant", "text": response.message, "turn_index": revision}])
+                        {"role": "assistant", "text": history_note, "turn_index": revision}])
         with transaction(self.db, immediate=True):
             current = self.contexts.build(**identity, request_id=context.request_id)
             if current.state_version != context.state_version or current.curriculum != context.curriculum:
@@ -201,6 +231,23 @@ class AgentOrchestrator:
                 if changed.rowcount != 1:
                     raise ConflictError("Student state version changed")
             if classification and response.status == "ok" and intent.intent_type not in ACTION_TYPES:
-                MemoryService(self.db).persist_candidates(context, classification)
+                service = MemoryService(self.db)
+                service.persist_candidates(context, classification)
+                if self.lifecycle.enabled():
+                    saved = [candidate.memory for candidate in classification.candidates
+                             if candidate.memory.category in {"long_term", "fact"}
+                             and service.memories.get(trusted_student_id, candidate.memory.memory_id,
+                                                      key=candidate.memory.curriculum) is not None]
+                    if saved:
+                        response = ChatTurnResponse.model_validate(
+                            response.model_dump() | {"memory_candidates": saved}
+                        )
             self.conversations.save(trusted_student_id, session_id, key_id, revision, updated, history, pending)
         return response
+
+
+    @staticmethod
+    def _memory_response(context, note):
+        return ChatTurnResponse(request_id=context.request_id, source="system", coverage="PENDING",
+                                status="ok", curriculum=context.curriculum, student_id=context.student_id,
+                                session_id=context.session_id, message=note)

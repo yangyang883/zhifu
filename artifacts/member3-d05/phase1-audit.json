@@ -1,0 +1,332 @@
+{
+  "source_sha": "4ad6fde555f115810cbb1176dc06f3ed0c4ab76d",
+  "groups": [
+    {
+      "key": {
+        "cohort": 2024,
+        "major_code": "050201",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-050201-none",
+        "curriculum_version": "1"
+      },
+      "courses": 102,
+      "prerequisites": 6,
+      "source_records": 102,
+      "credits": 102,
+      "hours": 102,
+      "suggested_term": 95,
+      "explicit_none": 0,
+      "unmentioned": 96,
+      "gaps": [
+        "curriculum_id/curriculum_version 为 provisional 规则（uibe-{cohort}-{major}-{track} / 1），待组员3 确认或覆盖",
+        "培养方案未提及先修的课程保持 prereq_evidence_state=PENDING、required_courses=null，未冒充无先修",
+        "公共大类培养课程块（首个专业代码行之前）已并入首个专业块",
+        "复杂先修 AND/OR 条件当前语料未出现；无法准确结构化时将保留原始规则并标 PENDING"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "major_code": "050261",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-050261-none",
+        "curriculum_version": "1"
+      },
+      "courses": 99,
+      "prerequisites": 6,
+      "source_records": 99,
+      "credits": 99,
+      "hours": 99,
+      "suggested_term": 92,
+      "explicit_none": 0,
+      "unmentioned": 93,
+      "gaps": [
+        "curriculum_id/curriculum_version 为 provisional 规则（uibe-{cohort}-{major}-{track} / 1），待组员3 确认或覆盖",
+        "培养方案未提及先修的课程保持 prereq_evidence_state=PENDING、required_courses=null，未冒充无先修",
+        "公共大类培养课程块（首个专业代码行之前）已并入首个专业块",
+        "复杂先修 AND/OR 条件当前语料未出现；无法准确结构化时将保留原始规则并标 PENDING"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "major_code": "050262",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-050262-none",
+        "curriculum_version": "1"
+      },
+      "courses": 154,
+      "prerequisites": 5,
+      "source_records": 154,
+      "credits": 154,
+      "hours": 154,
+      "suggested_term": 147,
+      "explicit_none": 0,
+      "unmentioned": 149,
+      "gaps": [
+        "curriculum_id/curriculum_version 为 provisional 规则（uibe-{cohort}-{major}-{track} / 1），待组员3 确认或覆盖",
+        "培养方案未提及先修的课程保持 prereq_evidence_state=PENDING、required_courses=null，未冒充无先修",
+        "公共大类培养课程块（首个专业代码行之前）已并入首个专业块",
+        "复杂先修 AND/OR 条件当前语料未出现；无法准确结构化时将保留原始规则并标 PENDING"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "major_code": "050201",
+        "program_track": "none",
+        "curriculum_id": "uibe-2025-050201-none",
+        "curriculum_version": "1"
+      },
+      "courses": 98,
+      "prerequisites": 6,
+      "source_records": 98,
+      "credits": 98,
+      "hours": 98,
+      "suggested_term": 91,
+      "explicit_none": 0,
+      "unmentioned": 92,
+      "gaps": [
+        "curriculum_id/curriculum_version 为 provisional 规则（uibe-{cohort}-{major}-{track} / 1），待组员3 确认或覆盖",
+        "培养方案未提及先修的课程保持 prereq_evidence_state=PENDING、required_courses=null，未冒充无先修",
+        "公共大类培养课程块（首个专业代码行之前）已并入首个专业块",
+        "复杂先修 AND/OR 条件当前语料未出现；无法准确结构化时将保留原始规则并标 PENDING"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "major_code": "050261",
+        "program_track": "none",
+        "curriculum_id": "uibe-2025-050261-none",
+        "curriculum_version": "1"
+      },
+      "courses": 96,
+      "prerequisites": 6,
+      "source_records": 96,
+      "credits": 96,
+      "hours": 96,
+      "suggested_term": 89,
+      "explicit_none": 0,
+      "unmentioned": 90,
+      "gaps": [
+        "curriculum_id/curriculum_version 为 provisional 规则（uibe-{cohort}-{major}-{track} / 1），待组员3 确认或覆盖",
+        "培养方案未提及先修的课程保持 prereq_evidence_state=PENDING、required_courses=null，未冒充无先修",
+        "公共大类培养课程块（首个专业代码行之前）已并入首个专业块",
+        "复杂先修 AND/OR 条件当前语料未出现；无法准确结构化时将保留原始规则并标 PENDING"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "major_code": "050262",
+        "program_track": "none",
+        "curriculum_id": "uibe-2025-050262-none",
+        "curriculum_version": "1"
+      },
+      "courses": 92,
+      "prerequisites": 5,
+      "source_records": 92,
+      "credits": 92,
+      "hours": 92,
+      "suggested_term": 85,
+      "explicit_none": 0,
+      "unmentioned": 87,
+      "gaps": [
+        "curriculum_id/curriculum_version 为 provisional 规则（uibe-{cohort}-{major}-{track} / 1），待组员3 确认或覆盖",
+        "培养方案未提及先修的课程保持 prereq_evidence_state=PENDING、required_courses=null，未冒充无先修",
+        "公共大类培养课程块（首个专业代码行之前）已并入首个专业块",
+        "复杂先修 AND/OR 条件当前语料未出现；无法准确结构化时将保留原始规则并标 PENDING"
+      ]
+    }
+  ],
+  "total_courses": 641,
+  "total_prerequisites": 34,
+  "database_rows_written": 0,
+  "direct_import_error_count": 10495,
+  "direct_import_errors_by_type": {
+    "literal_error": 1,
+    "missing": 2032,
+    "extra_forbidden": 8462
+  },
+  "direct_import_error_examples": [
+    {
+      "location": [
+        "schema_version"
+      ],
+      "type": "literal_error"
+    },
+    {
+      "location": [
+        "kind"
+      ],
+      "type": "missing"
+    },
+    {
+      "location": [
+        "sources",
+        0,
+        "source_id"
+      ],
+      "type": "extra_forbidden"
+    },
+    {
+      "location": [
+        "sources",
+        0,
+        "txt_file"
+      ],
+      "type": "extra_forbidden"
+    },
+    {
+      "location": [
+        "sources",
+        0,
+        "cohort"
+      ],
+      "type": "extra_forbidden"
+    },
+    {
+      "location": [
+        "sources",
+        1,
+        "source_id"
+      ],
+      "type": "extra_forbidden"
+    },
+    {
+      "location": [
+        "sources",
+        1,
+        "txt_file"
+      ],
+      "type": "extra_forbidden"
+    },
+    {
+      "location": [
+        "sources",
+        1,
+        "cohort"
+      ],
+      "type": "extra_forbidden"
+    },
+    {
+      "location": [
+        "curricula",
+        0,
+        "evidence"
+      ],
+      "type": "missing"
+    },
+    {
+      "location": [
+        "curricula",
+        0,
+        "courses",
+        0,
+        "code"
+      ],
+      "type": "missing"
+    },
+    {
+      "location": [
+        "curricula",
+        0,
+        "courses",
+        0,
+        "name"
+      ],
+      "type": "missing"
+    },
+    {
+      "location": [
+        "curricula",
+        0,
+        "courses",
+        0,
+        "evidence"
+      ],
+      "type": "missing"
+    },
+    {
+      "location": [
+        "curricula",
+        0,
+        "courses",
+        0,
+        "course_code"
+      ],
+      "type": "extra_forbidden"
+    },
+    {
+      "location": [
+        "curricula",
+        0,
+        "courses",
+        0,
+        "course_name"
+      ],
+      "type": "extra_forbidden"
+    },
+    {
+      "location": [
+        "curricula",
+        0,
+        "courses",
+        0,
+        "hours"
+      ],
+      "type": "extra_forbidden"
+    },
+    {
+      "location": [
+        "curricula",
+        0,
+        "courses",
+        0,
+        "course_group"
+      ],
+      "type": "extra_forbidden"
+    },
+    {
+      "location": [
+        "curricula",
+        0,
+        "courses",
+        0,
+        "course_note"
+      ],
+      "type": "extra_forbidden"
+    },
+    {
+      "location": [
+        "curricula",
+        0,
+        "courses",
+        0,
+        "is_simulated"
+      ],
+      "type": "extra_forbidden"
+    },
+    {
+      "location": [
+        "curricula",
+        0,
+        "courses",
+        0,
+        "catalog_evidence_state"
+      ],
+      "type": "extra_forbidden"
+    },
+    {
+      "location": [
+        "curricula",
+        0,
+        "courses",
+        0,
+        "catalog_evidence"
+      ],
+      "type": "extra_forbidden"
+    }
+  ]
+}

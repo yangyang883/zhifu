@@ -3,10 +3,12 @@ from ..db.connection import ScopeError
 from ..db.repository import CurriculumRepository, MemoryRepository, SessionRepository, StudentRepository
 from .classifier import Classification
 from .scope import is_effective
+from .preferences import preference
 
 
 class MemoryService:
     def __init__(self, connection):
+        self.db = connection
         self.curricula = CurriculumRepository(connection)
         self.students = StudentRepository(connection)
         self.sessions = SessionRepository(connection)
@@ -36,6 +38,18 @@ class MemoryService:
                     or memory.student_id != student_id or memory.status != "pending"):
                 raise ScopeError("Invalid candidate scope or lifecycle status")
             if memory.category in ("long_term", "fact"):
+                normalized = preference(memory.content) if memory.category == "long_term" else None
+                if normalized is not None and self.db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE name='memory_action_receipts'"
+                ).fetchone():
+                    key_id = self.curricula.find(memory.curriculum)["id"] if memory.curriculum else None
+                    rows = self.db.execute(
+                        """SELECT content FROM student_memory WHERE student_id=? AND curriculum_fk IS ?
+                           AND category='long_term' AND simulated=? AND status IN ('pending','confirmed')""",
+                        (student_id, key_id, simulated or item.simulated),
+                    )
+                    if any(preference(row["content"]) == normalized for row in rows):
+                        continue
                 self.memories.add(student_id, context.session_id, memory,
                                   simulated=simulated or item.simulated)
                 persisted += 1

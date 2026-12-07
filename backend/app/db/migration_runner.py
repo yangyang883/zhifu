@@ -80,3 +80,8 @@ def migrate_conversation(connection):
     """Enable D04 after initializing the D02 database."""
     path = ROOT / "db/demo_migrations/004_chat_turn_state.sql"
     return apply_migration(connection, 4, "chat_turn_state", path.read_text(encoding="utf-8"))
+
+def migrate_memory_lifecycle(connection):
+    """Enable D05 on an initialized D04 database."""
+    path = ROOT / "db/demo_migrations/005_memory_lifecycle.sql"
+    return apply_migration(connection, 5, "memory_lifecycle", path.read_text(encoding="utf-8"))
