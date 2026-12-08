@@ -110,6 +110,10 @@ class IntentParser:
     # ---------------------------------------------------------------- 公共入口
 
     def parse(self, text: str, context: TurnContext) -> IntentResult:
+        result, _ = self.parse_with_execution(text, context)
+        return result
+
+    def parse_with_execution(self, text: str, context: TurnContext) -> tuple[IntentResult, ModelResponse | None]:
         if not text or not text.strip():
             raise errors.AIError(errors.INTENT_UNPARSEABLE, "输入为空。", {})
         if self.mode == "mock":
@@ -118,7 +122,7 @@ class IntentParser:
             payload, execution = self._from_qwen(text, context)
         merged = apply_resolution(payload, text, context)
         result = self._validate(merged.payload, execution)
-        return result
+        return result, execution
 
     def describe(self) -> dict[str, Any]:
         info = describe_prompt()

@@ -7,16 +7,16 @@ TARGET = "constraints.credit_bounds"
 NUMBER = r"(\d{1,2}(?:\.\d{1,2})?)"
 SINGLE = rf"(最少|至少|最低|最多|至多|不超过|最高)\s*{NUMBER}\s*学分"
 PAIR = rf"{SINGLE}\s*[、，,]\s*{SINGLE}"
-FIXED = rf"(?:改成|改为)?必须修\s*{NUMBER}(?:\s*(?:到|至|[-–])\s*{NUMBER})?\s*学分"
+FIXED = rf"(?:下学期|改成|改为)?必须修\s*{NUMBER}(?:\s*(?:到|至|[-–])\s*{NUMBER})?\s*个?学分"
 REMOVE = r"(?:撤销|取消)(?:刚才的)?(?:学分)?(上限|下限|限制)"
 
 
-def credit_limit_intent(message, context, source):
-    text = message.strip().rstrip("。！")
+def credit_limit_intent(message, context, source, *, model=None, prompt_version="credit-limits-v1"):
+    text = re.sub(r"[，,]其他条件保持不变$", "", message.strip().rstrip("。！"))
     if match := re.fullmatch(r"(?:如果|假设)下学期少修" + NUMBER + r"学分", text):
         target = next((item.params["value"] for item in context.effective_state
                        if item.key == "goal.target_credits"), None)
-        fields = dict(source=source, request_id=context.request_id, prompt_version="credit-limits-v1")
+        fields = dict(source=source, request_id=context.request_id, prompt_version=prompt_version, model=model)
         if target is not None and float(match[1]) <= target:
             return IntentResult(**fields, intent_type="SCENARIO_SIMULATION", read_only=True,
                                 entities={"goal": {"target_credits": target - float(match[1])}})
@@ -42,7 +42,7 @@ def credit_limit_intent(message, context, source):
     else:
         return None
 
-    fields = dict(intent_type="PLAN_UPDATE", source=source, request_id=context.request_id, prompt_version="credit-limits-v1")
+    fields = dict(intent_type="PLAN_UPDATE", source=source, request_id=context.request_id, prompt_version=prompt_version, model=model)
     if bounds.get("min_credits", 0) > bounds.get("max_credits", float("inf")):
         question = "最低学分不能高于最高学分。请重新提供区间。"
         return IntentResult(**fields, needs_clarification=True, clarification_question=question,

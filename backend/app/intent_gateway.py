@@ -23,7 +23,7 @@ class IntentGateway:
         self.db = db
 
     def __call__(self, message, context):
-        limits = credit_limit_intent(message, context, "mock" if self.parser.mode == "mock" else "system")
+        limits = credit_limit_intent(message, context, "mock") if self.parser.mode == "mock" else None
         if limits is not None:
             return None, limits
         fields = context.model_dump(mode="json", exclude={"profile"}, exclude_none=True)
@@ -63,10 +63,15 @@ class IntentGateway:
                     if item is not None:
                         fields["pending_memory"] = dict(memory_id=row["memory_id"], key=item.key,
                                                         value=item.value, source=row["source"], status=row["status"])
-        native = self.parser.parse(message, TurnContext.model_validate(fields))
-        projection = project_to_v3(native, context=context)
+        native, execution = self.parser.parse_with_execution(message, TurnContext.model_validate(fields))
+        projection = project_to_v3(native, context=context, execution=execution, prompt_version=native.prompt_version)
         intent = IntentResult.model_validate(projection.payload)
-        if intent.needs_clarification or intent.error_code or intent.read_only:
+        if execution is not None and intent.business_action is None and not intent.error_code:
+            limits = credit_limit_intent(message, context, "qwen", model=execution.model,
+                                         prompt_version=native.prompt_version)
+            if limits is not None:
+                return None, limits
+        if intent.needs_clarification or intent.error_code or intent.read_only or intent.requires_confirmation:
             return native, intent
         if intent.intent_type not in ("PLAN_CREATE", "PLAN_UPDATE", "PREFERENCE_UPDATE"):
             return native, intent
