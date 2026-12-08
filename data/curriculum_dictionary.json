@@ -9,6 +9,14 @@
         "label": "经济学",
         "tracks": [
           "实验班"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "实验班",
+            "curriculum_id": "uibe-2024-020101-实验班",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -18,6 +26,24 @@
           "none",
           "海关管理与大数据应用创新拔尖人才培养实验班",
           "数字贸易实验班"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-020102-none",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "海关管理与大数据应用创新拔尖人才培养实验班",
+            "curriculum_id": "uibe-2024-020102-海关管理与大数据应用创新拔尖人才培养实验班",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "数字贸易实验班",
+            "curriculum_id": "uibe-2024-020102-数字贸易实验班",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -25,6 +51,14 @@
         "label": "数字经济",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-020109T-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -32,6 +66,14 @@
         "label": "财政学",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-020201K-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -39,6 +81,14 @@
         "label": "税收学",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-020202-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -49,6 +99,29 @@
           "none",
           "鸿儒金融人才培养实验班",
           "来华留学生"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "国际金融与市场方向",
+            "curriculum_id": "uibe-2024-020301K-国际金融与市场方向",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-020301K-none",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "鸿儒金融人才培养实验班",
+            "curriculum_id": "uibe-2024-020301K-鸿儒金融人才培养实验班",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "来华留学生",
+            "curriculum_id": "uibe-2024-020301K-来华留学生",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -57,6 +130,19 @@
         "tracks": [
           "none",
           "量化金融实验班"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-020302-none",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "量化金融实验班",
+            "curriculum_id": "uibe-2024-020302-量化金融实验班",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -66,6 +152,24 @@
           "none",
           "特许金融分析师CFA方向",
           "来华留学生"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-020304-none",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "特许金融分析师CFA方向",
+            "curriculum_id": "uibe-2024-020304-特许金融分析师CFA方向",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "来华留学生",
+            "curriculum_id": "uibe-2024-020304-来华留学生",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -73,6 +177,14 @@
         "label": "金融数学",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-020305T-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -80,6 +192,14 @@
         "label": "经济与金融",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-020307T-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -89,6 +209,24 @@
           "none",
           "精算与风险管理实验班",
           "中外联合培养“2+2”项目"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-020308T-none",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "精算与风险管理实验班",
+            "curriculum_id": "uibe-2024-020308T-精算与风险管理实验班",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "中外联合培养“2+2”项目",
+            "curriculum_id": "uibe-2024-020308T-中外联合培养“2+2”项目",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -96,6 +234,14 @@
         "label": "金融科技",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-020310T-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -103,6 +249,14 @@
         "label": "国际经济与贸易",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-020401-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -110,6 +264,14 @@
         "label": "国际经济发展合作",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-020403T-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -118,6 +280,19 @@
         "tracks": [
           "none",
           "涉外型卓越经贸法律人才实验班"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-030101K-none",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "涉外型卓越经贸法律人才实验班",
+            "curriculum_id": "uibe-2024-030101K-涉外型卓越经贸法律人才实验班",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -125,6 +300,14 @@
         "label": "政治学与行政学",
         "tracks": [
           "政治经济管理通才实验班"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "政治经济管理通才实验班",
+            "curriculum_id": "uibe-2024-030201-政治经济管理通才实验班",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -132,6 +315,14 @@
         "label": "国际政治",
         "tracks": [
           "经济外交方向"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "经济外交方向",
+            "curriculum_id": "uibe-2024-030202-经济外交方向",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -139,6 +330,14 @@
         "label": "思想政治教育",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-030503-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -146,6 +345,14 @@
         "label": "汉语言文学",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-050101-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -153,6 +360,14 @@
         "label": "英语",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-050201-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -160,6 +375,14 @@
         "label": "俄语",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-050202-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -168,6 +391,19 @@
         "tracks": [
           "none",
           "企业管理方向"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-050203-none",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "企业管理方向",
+            "curriculum_id": "uibe-2024-050203-企业管理方向",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -175,6 +411,14 @@
         "label": "法语",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-050204-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -183,6 +427,19 @@
         "tracks": [
           "none",
           "维戈商学院MBA项目"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-050205-none",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "维戈商学院MBA项目",
+            "curriculum_id": "uibe-2024-050205-维戈商学院MBA项目",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -190,6 +447,14 @@
         "label": "阿拉伯语",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-050206-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -197,6 +462,14 @@
         "label": "日语",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-050207-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -204,6 +477,14 @@
         "label": "朝鲜语",
         "tracks": [
           "韩"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "韩",
+            "curriculum_id": "uibe-2024-050209-韩",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -211,6 +492,14 @@
         "label": "葡萄牙语",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-050232-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -219,6 +508,19 @@
         "tracks": [
           "none",
           "企业管理班"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-050238-none",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "企业管理班",
+            "curriculum_id": "uibe-2024-050238-企业管理班",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -226,6 +528,14 @@
         "label": "翻译",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-050261-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -233,6 +543,14 @@
         "label": "商务英语",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-050262-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -240,6 +558,14 @@
         "label": "网络与新媒体",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-050306T-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -247,6 +573,14 @@
         "label": "统计学",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-071201-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -254,6 +588,14 @@
         "label": "数据科学",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-071203T-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -261,6 +603,14 @@
         "label": "人工智能",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-080717T-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -269,6 +619,19 @@
         "tracks": [
           "none",
           "数字贸易实验班"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-080910T-none",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "数字贸易实验班",
+            "curriculum_id": "uibe-2024-080910T-数字贸易实验班",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -276,6 +639,14 @@
         "label": "电子商务",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-110209W-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -283,6 +654,14 @@
         "label": "信息管理与信息系统",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-120102-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -290,6 +669,14 @@
         "label": "工商管理",
         "tracks": [
           "全球管理实验班"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "全球管理实验班",
+            "curriculum_id": "uibe-2024-120201K-全球管理实验班",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -297,6 +684,14 @@
         "label": "市场营销",
         "tracks": [
           "数智化全球营销方向"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "数智化全球营销方向",
+            "curriculum_id": "uibe-2024-120202-数智化全球营销方向",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -305,6 +700,19 @@
         "tracks": [
           "none",
           "智能会计方向"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-120203K-none",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "智能会计方向",
+            "curriculum_id": "uibe-2024-120203K-智能会计方向",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -312,6 +720,14 @@
         "label": "财务管理",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-120204-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -319,6 +735,14 @@
         "label": "国际商务",
         "tracks": [
           "数字贸易实验班"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "数字贸易实验班",
+            "curriculum_id": "uibe-2024-120205-数字贸易实验班",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -326,6 +750,14 @@
         "label": "人力资源管理",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-120206-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -333,6 +765,14 @@
         "label": "文化产业管理",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-120210-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -340,6 +780,14 @@
         "label": "创业管理",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-120216T-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -347,6 +795,14 @@
         "label": "公共事业管理",
         "tracks": [
           "公共经济管理方向"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "公共经济管理方向",
+            "curriculum_id": "uibe-2024-120401-公共经济管理方向",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -355,6 +811,19 @@
         "tracks": [
           "none",
           "金融监管与全球治理拔尖人才培养实验班"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-120402-none",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "金融监管与全球治理拔尖人才培养实验班",
+            "curriculum_id": "uibe-2024-120402-金融监管与全球治理拔尖人才培养实验班",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -362,6 +831,14 @@
         "label": "劳动与社会保障",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-120403-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -370,6 +847,49 @@
         "tracks": [
           "none",
           "海关管理与大数据应用拔尖人才实验班"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-120406TK-none",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "海关管理与大数据应用拔尖人才实验班",
+            "curriculum_id": "uibe-2024-120406TK-海关管理与大数据应用拔尖人才实验班",
+            "curriculum_version": "1"
+          }
+        ]
+      },
+      {
+        "major_code": "030101T+080910T",
+        "label": "法学、数据科学与大数据技术（双学士学位项目）",
+        "tracks": [
+          "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-030101T+080910T-none",
+            "curriculum_version": "1"
+          }
+        ]
+      },
+      {
+        "major_code": "080910T+020303",
+        "label": "数据科学与大数据技术、保险学（双学士学位项目）",
+        "tracks": [
+          "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2024-080910T+020303-none",
+            "curriculum_version": "1"
+          }
         ]
       }
     ],
@@ -379,6 +899,14 @@
         "label": "经济学",
         "tracks": [
           "实验班"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "实验班",
+            "curriculum_id": "uibe-2025-020101-实验班",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -388,6 +916,24 @@
           "none",
           "数字贸易实验班",
           "海关管理与大数据应用拔尖人才实验班"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-020102-none",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "数字贸易实验班",
+            "curriculum_id": "uibe-2025-020102-数字贸易实验班",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "海关管理与大数据应用拔尖人才实验班",
+            "curriculum_id": "uibe-2025-020102-海关管理与大数据应用拔尖人才实验班",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -395,6 +941,14 @@
         "label": "数字经济",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-020109T-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -402,6 +956,14 @@
         "label": "财政学",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-020201K-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -409,6 +971,14 @@
         "label": "税收学",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-020202-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -418,6 +988,24 @@
           "国际金融与市场方向",
           "none",
           "鸿儒金融人才培养实验班"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "国际金融与市场方向",
+            "curriculum_id": "uibe-2025-020301K-国际金融与市场方向",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-020301K-none",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "鸿儒金融人才培养实验班",
+            "curriculum_id": "uibe-2025-020301K-鸿儒金融人才培养实验班",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -426,6 +1014,19 @@
         "tracks": [
           "none",
           "量化金融实验班"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-020302-none",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "量化金融实验班",
+            "curriculum_id": "uibe-2025-020302-量化金融实验班",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -433,6 +1034,14 @@
         "label": "保险学",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-020303-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -441,6 +1050,19 @@
         "tracks": [
           "none",
           "特许金融分析师CFA方向"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-020304-none",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "特许金融分析师CFA方向",
+            "curriculum_id": "uibe-2025-020304-特许金融分析师CFA方向",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -448,6 +1070,14 @@
         "label": "金融数学",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-020305T-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -455,6 +1085,14 @@
         "label": "经济与金融",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-020307T-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -465,6 +1103,29 @@
           "精算与风险管理实验班",
           "养老金融实验班",
           "“2+2”项目"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-020308T-none",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "精算与风险管理实验班",
+            "curriculum_id": "uibe-2025-020308T-精算与风险管理实验班",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "养老金融实验班",
+            "curriculum_id": "uibe-2025-020308T-养老金融实验班",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "“2+2”项目",
+            "curriculum_id": "uibe-2025-020308T-“2+2”项目",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -472,6 +1133,14 @@
         "label": "金融科技",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-020310T-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -479,6 +1148,14 @@
         "label": "国际经济与贸易",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-020401-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -486,6 +1163,14 @@
         "label": "国际经济发展合作",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-020403T-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -494,6 +1179,19 @@
         "tracks": [
           "none",
           "涉外型卓越经贸法律人才实验班"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-030101K-none",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "涉外型卓越经贸法律人才实验班",
+            "curriculum_id": "uibe-2025-030101K-涉外型卓越经贸法律人才实验班",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -501,6 +1199,14 @@
         "label": "政治学与行政学",
         "tracks": [
           "政治经济管理通才实验班"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "政治经济管理通才实验班",
+            "curriculum_id": "uibe-2025-030201-政治经济管理通才实验班",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -508,6 +1214,14 @@
         "label": "国际政治",
         "tracks": [
           "经济外交方向"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "经济外交方向",
+            "curriculum_id": "uibe-2025-030202-经济外交方向",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -515,6 +1229,14 @@
         "label": "思想政治教育",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-030503-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -522,6 +1244,14 @@
         "label": "汉语言文学",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-050101-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -529,6 +1259,14 @@
         "label": "英语",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-050201-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -536,6 +1274,14 @@
         "label": "俄语",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-050202-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -544,6 +1290,19 @@
         "tracks": [
           "none",
           "企业管理方向"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-050203-none",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "企业管理方向",
+            "curriculum_id": "uibe-2025-050203-企业管理方向",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -551,6 +1310,14 @@
         "label": "法语",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-050204-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -558,6 +1325,14 @@
         "label": "西班牙语",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-050205-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -565,6 +1340,14 @@
         "label": "阿拉伯语",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-050206-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -572,6 +1355,14 @@
         "label": "日语",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-050207-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -579,6 +1370,14 @@
         "label": "朝鲜语",
         "tracks": [
           "韩"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "韩",
+            "curriculum_id": "uibe-2025-050209-韩",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -586,6 +1385,14 @@
         "label": "越南语",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-050223-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -593,6 +1400,14 @@
         "label": "希腊语",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-050236-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -600,6 +1415,14 @@
         "label": "意大利语",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-050238-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -607,6 +1430,14 @@
         "label": "翻译",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-050261-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -614,6 +1445,14 @@
         "label": "商务英语",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-050262-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -621,6 +1460,14 @@
         "label": "网络与新媒体",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-050306T-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -628,6 +1475,14 @@
         "label": "统计学",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-071201-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -635,6 +1490,14 @@
         "label": "数据科学",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-071203T-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -642,6 +1505,14 @@
         "label": "人工智能",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-080717T-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -649,6 +1520,14 @@
         "label": "智能科学与技术",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-080907T-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -657,6 +1536,19 @@
         "tracks": [
           "none",
           "数字贸易实验班"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-080910T-none",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "数字贸易实验班",
+            "curriculum_id": "uibe-2025-080910T-数字贸易实验班",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -664,6 +1556,14 @@
         "label": "信息管理与信息系统",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-120102-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -671,6 +1571,14 @@
         "label": "工商管理",
         "tracks": [
           "全球管理实验班"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "全球管理实验班",
+            "curriculum_id": "uibe-2025-120201K-全球管理实验班",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -678,6 +1586,14 @@
         "label": "市场营销",
         "tracks": [
           "数智化全球营销方向"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "数智化全球营销方向",
+            "curriculum_id": "uibe-2025-120202-数智化全球营销方向",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -686,6 +1602,19 @@
         "tracks": [
           "none",
           "智能会计方向"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-120203K-none",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "智能会计方向",
+            "curriculum_id": "uibe-2025-120203K-智能会计方向",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -693,6 +1622,14 @@
         "label": "财务管理",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-120204-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -700,6 +1637,14 @@
         "label": "国际商务",
         "tracks": [
           "数字贸易实验班"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "数字贸易实验班",
+            "curriculum_id": "uibe-2025-120205-数字贸易实验班",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -707,6 +1652,14 @@
         "label": "人力资源管理",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-120206-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -714,6 +1667,14 @@
         "label": "文化产业管理",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-120210-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -721,6 +1682,14 @@
         "label": "创业管理",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-120216T-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -728,6 +1697,14 @@
         "label": "公共事业管理",
         "tracks": [
           "公共经济管理方向"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "公共经济管理方向",
+            "curriculum_id": "uibe-2025-120401-公共经济管理方向",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -736,6 +1713,19 @@
         "tracks": [
           "市场监管方向",
           "金融监管与全球治理拔尖人才培养实验班"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "市场监管方向",
+            "curriculum_id": "uibe-2025-120402-市场监管方向",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "金融监管与全球治理拔尖人才培养实验班",
+            "curriculum_id": "uibe-2025-120402-金融监管与全球治理拔尖人才培养实验班",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -743,6 +1733,14 @@
         "label": "劳动与社会保障",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-120403-none",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -751,6 +1749,19 @@
         "tracks": [
           "none",
           "海关管理与大数据应用拔尖人才实验班"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-120406TK-none",
+            "curriculum_version": "1"
+          },
+          {
+            "program_track": "海关管理与大数据应用拔尖人才实验班",
+            "curriculum_id": "uibe-2025-120406TK-海关管理与大数据应用拔尖人才实验班",
+            "curriculum_version": "1"
+          }
         ]
       },
       {
@@ -758,6 +1769,44 @@
         "label": "电子商务",
         "tracks": [
           "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-120801-none",
+            "curriculum_version": "1"
+          }
+        ]
+      },
+      {
+        "major_code": "030101T+080910T",
+        "label": "法学、数据科学与大数据技术（双学士学位项目）",
+        "tracks": [
+          "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-030101T+080910T-none",
+            "curriculum_version": "1"
+          }
+        ]
+      },
+      {
+        "major_code": "080910T+020303",
+        "label": "数据科学与大数据技术、保险学（双学士学位项目）",
+        "tracks": [
+          "none"
+        ],
+        "curriculum_version": "1",
+        "curricula": [
+          {
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-080910T+020303-none",
+            "curriculum_version": "1"
+          }
         ]
       }
     ]

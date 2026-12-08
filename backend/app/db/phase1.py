@@ -37,7 +37,8 @@ def phase1_bundle(raw):
                 required_courses=row["required_courses"], evidence_state=row["prereq_evidence_state"],
                 evidence=evidence(row["prereq_evidence"], row["prereq_evidence_state"]),
             ))
-        listed = {rule["rule_id"]: rule for rule in group["prerequisites"]}
+        listed = {rule["rule_id"]: {k: v for k, v in rule.items() if k != "curriculum"}
+                  for rule in group["prerequisites"]}
         stated = {
             row["rule_id"]: dict(
                 rule_id=row["rule_id"], course_code=row["course_code"],
