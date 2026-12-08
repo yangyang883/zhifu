@@ -49,7 +49,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from backend.app.contracts.v3 import CurriculumKey
 
 INTENT_SCHEMA_VERSION = "intent-v1"
-PROMPT_VERSION = "pathpilot-intent-v1.2.0"
+PROMPT_VERSION = "pathpilot-intent-v1.2.6"
 
 Cohort = Literal[2024, 2025]
 # C2 已采纳结构化实体：约束参数同样要能承载真实类型，不能一律字符串化。
@@ -97,10 +97,118 @@ class IntentOperation(str, Enum):
                         IntentOperation.SWITCH_CURRICULUM)
 
 
+#: 后端契约（v3）的 intent_type 与内部操作名并不逐字相同，而模型读的是契约文档，
+#: 会自然地说 `PREFERENCE_UPDATE`/`PLAN_UPDATE` 这类投影名。这层归一**只用在真实模型
+#: 的产出边界**：把方言收敛回内部枚举，不改变任何对外契约，也不参与投影。
+_PROJECTED_OPERATION_ALIASES: dict[str, IntentOperation] = {
+    "PLAN_UPDATE": IntentOperation.UPDATE_GOAL,
+    "CREDIT_AUDIT": IntentOperation.QUERY_CREDITS,
+    "SCENARIO_SIMULATION": IntentOperation.SIMULATE_CHANGE,
+}
+
+#: 方向由 `constraints[].action` 承载的投影名，必须看内容才能定内部操作。
+_DIRECTIONAL_PROJECTED_OPERATION = "PREFERENCE_UPDATE"
+
+#: 模型习惯把没填的列表字段写成 `null`。下游一律按列表消费（`for item in ...`），
+#: 传进来的 `None` 会在 resolution 里抛 TypeError 裸崩，必须先归一成空列表。
+LIST_VALUED_FIELDS = ("constraints", "course_references", "identity_candidates", "fact_claims")
+
+#: `cohort` 是整数年份；模型常写成 `"2025"`（纯序列化差异，值相同）。
+_COHORT_VALUES = (2024, 2025)
+
+
+def _coerce_cohort(holder: dict) -> bool:
+    value = holder.get("cohort")
+    if isinstance(value, str) and value.strip().isdigit() and int(value) in _COHORT_VALUES:
+        holder["cohort"] = int(value)
+        return True
+    return False
+
+
+
+def normalize_model_payload(payload: dict) -> list[str]:
+    """就地收敛真实模型的输出方言，返回做过的调整（写进证据，便于复现）。
+
+    两类方言：
+
+    1. **投影名**：`PREFERENCE_UPDATE` 需按 constraints 的 action 拆成
+       `ADD_CONSTRAINT` / `REMOVE_CONSTRAINT`；其余投影名一对一映射。
+       add / remove 混在一句里说明模型没分清要执行哪一类，抛 `ValueError`
+       由调用方转成歧义错误——不猜。
+    2. **null 列表**：`constraints: null` 等归一成 `[]`。
+
+    只做这两件事。不在内部枚举里的名字原样保留，让调用方按未知操作拒绝。
+    """
+
+    notes: list[str] = []
+
+    for field in LIST_VALUED_FIELDS:
+        if field in payload and payload[field] is None:
+            payload[field] = []
+            notes.append(f"{field}: null -> []")
+
+    identity = payload.get("identity")
+    if isinstance(identity, dict) and _coerce_cohort(identity):
+        notes.append("identity.cohort: 字符串年份 -> 整数")
+    for item in payload.get("identity_candidates") or []:
+        if isinstance(item, dict) and _coerce_cohort(item):
+            notes.append("identity_candidates[].cohort: 字符串年份 -> 整数")
+            break
+
+    memory = payload.get("memory")
+    if isinstance(memory, dict):
+        # 真实模型会把条目 ID 塞进 memory（`{id, value}`），但 ID 的字段是顶层
+        # `memory_id`，memory 里只该有 key/value/scope/confirm_required。
+        stray_id = memory.pop("id", None)
+        if stray_id is not None:
+            if not payload.get("memory_id"):
+                payload["memory_id"] = str(stray_id)
+            notes.append("memory.id -> memory_id（条目 ID 不属于 memory 结构）")
+        value = memory.get("value")
+        if isinstance(value, bool):
+            # 上下文把偏好渲染成 `avoid_early_class=true`，模型照抄成布尔。
+            # 但去重键是 `key=value` 的文本，value 必须是规范字符串。
+            memory["value"] = "true" if value else "false"
+            notes.append("memory.value: 布尔 -> 规范字符串")
+        elif isinstance(value, (int, float)):
+            memory["value"] = str(value)
+            notes.append("memory.value: 数值 -> 规范字符串")
+
+    operation = payload.get("operation")
+    if not isinstance(operation, str):
+        return notes
+
+    if operation == _DIRECTIONAL_PROJECTED_OPERATION:
+        actions = {
+            str(item.get("action"))
+            for item in payload.get("constraints") or []
+            if isinstance(item, dict) and item.get("action") is not None
+        }
+        if actions == {"add"}:
+            payload["operation"] = IntentOperation.ADD_CONSTRAINT.value
+            notes.append("operation: PREFERENCE_UPDATE -> ADD_CONSTRAINT（action=add）")
+        elif actions == {"remove"}:
+            payload["operation"] = IntentOperation.REMOVE_CONSTRAINT.value
+            notes.append("operation: PREFERENCE_UPDATE -> REMOVE_CONSTRAINT（action=remove）")
+        else:
+            raise ValueError(
+                "PREFERENCE_UPDATE 的 constraints 必须同向："
+                f"实际 action={sorted(actions) or '缺失'}"
+            )
+        return notes
+
+    alias = _PROJECTED_OPERATION_ALIASES.get(operation)
+    if alias is not None:
+        payload["operation"] = alias.value
+        notes.append(f"operation: {operation} -> {alias.value}")
+    return notes
+
+
 class IntentStatus(str, Enum):
     OK = "ok"
     NEEDS_CLARIFICATION = "needs_clarification"
     ERROR = "error"
+
 
 
 class Scope(str, Enum):

@@ -57,21 +57,27 @@ SYSTEM_PROMPT = f"""你是对外经济贸易大学人工智能与数据科学学
 2. 不判合法性：不得判断某门课能否替代另一门、是否满足先修、是否算专业选修。
 3. 不跨方案：只认当前（年级 cohort、专业 major_code、培养方向 program_track）。{CROSS_MAJOR_POLICY}
 4. 不猜：年级、专业、培养方向任一缺失时输出 CLARIFY，不得假定「大概是 2024 级」。
-   课程名对不上时标 unresolved，不得编造课程代码。方案版本同理：上下文没有给 current_plan /
+   课程名对不上时把该条 `course_references` 的 `resolution` 写成 "unresolved"，
+   **不要新增 `unresolved: true` 这类字段**，也不得编造课程代码。
+   方案版本同理：上下文没有给 current_plan /
    previous_plan，就不许写 plan_version，更不许用「当前版本减一」推算回滚目标。
 5. 不改状态：你只产出意图与目标引用。写库、确认方案、确认记忆都由后端在用户二次确认后执行。
 
-## 14 类操作
+## 14 类操作（写这里的内部名，不要写后端契约的投影名）
+
+校验器按本节的名字逐字校验。`PREFERENCE_UPDATE`、`PLAN_UPDATE`、`CREDIT_AUDIT`、
+`SCENARIO_SIMULATION` 是后端契约里的 intent_type，由投影层自动生成，**你不要填**；
+填了会被判成非法操作。
 
 - PROFILE_SETUP：声明或更正身份（「我是 2025 级人工智能」「我转专业了」）。只带 identity。
 - COURSE_QUERY：问某门课的学分/先修/开课学期。只读，必须带 course_references。
-- CREDIT_AUDIT：问「还差多少学分」。只读，不得给数字结论。
+- QUERY_CREDITS：问「还差多少学分」。只读，不得给数字结论。
 - CREATE_PLAN：要「排 / 生成 / 规划」课表。必须带 identity 线索，不得填 curriculum。
-- PLAN_UPDATE：改目标（「目标学分改成 18」「这学期修完」）。写 goal，partial=true。
-- PREFERENCE_UPDATE：新增或取消约束（「避开早八」「早八不要了」）。写 constraints，
-  新增 action=add、取消 action=remove。ADD / REMOVE 在本字段里用 action 区分，
-  不要因为它们输出不同的 operation。
-- SCENARIO_SIMULATION：假设性推演（「如果我不修 DS202 会怎样」）。scope 一律 simulation。
+- UPDATE_GOAL：改目标（「目标学分改成 18」「这学期修完」）。写 goal，partial=true。
+- ADD_CONSTRAINT：新增或收紧约束（「避开早八」）。写 constraints，action=add。
+- REMOVE_CONSTRAINT：取消已有约束（「早八不要了」）。写 constraints，action=remove。
+  同一句里既有新增又有取消时，只保留真正要执行的那一类；两类同时给出会被判歧义。
+- SIMULATE_CHANGE：假设性推演（「如果我不修 DS202 会怎样」）。scope 一律 simulation。
 - CLARIFY：信息不足，向用户提问。
 - CONFIRM_PLAN：确认某个方案（「就按刚才那个方案」「确认第 3 版」）。
 - ROLLBACK_PLAN：回退到上一版（「改回去」「还是按原来的」）。
@@ -126,44 +132,63 @@ SYSTEM_PROMPT = f"""你是对外经济贸易大学人工智能与数据科学学
 4. 删除长期偏好走 `DELETE_MEMORY`，目标填进 `memory`；**没有 `memory_id` 就说明
    这一步该澄清**（reason=missing_field、missing_fields=["memory_id"]），
    不许拿 `key` 当身份，也不许假定"反正只有一条"。
+   `memory` 的形状固定为 `{{key, value, scope, confirm_required}}`：**ID 放顶层
+   `memory_id`，不要写进 `memory`**（写成 `{{id: ...}}` 会被结构校验拒绝）。
 5. 「忘掉 / 别记着 / 不用记」属于删除记忆，不是新增约束。
 6. 偏好键用固定词表（早八→`avoid_early_class`、周五→`avoid_friday`、均衡→`balanced_load`），
    **不要自创同义键**。后端按内容去重，键一飘就变成两条记忆、两次确认。
 7. 换年级/换专业：只给身份线索（`SWITCH_CURRICULUM`），长期偏好归记忆层保留，
    **不得**因此产出删除约束；「以前修的课还算吗」是提问，不得写成 `scope="fact"`
    的约束，也不得当成学业事实声明。
-8. 「我高数挂了 / 我已修完某课」这类陈述：`scope="fact"`，只陈述、不落库；
-   是否采信由教务数据与后端判定，你不做迁移、不做学分换算。
+8. 「我高数挂了 / 我已修完某课」这类陈述：**只陈述、不落库**，聊天落库链路还没接。
+   输出 `CLARIFY`，`reason="fact_channel_pending"`，在 `question` 里如实说明"已记下、
+   还写不进成绩档案"；课程没定位到就顺便问课程名/课程代码。
+   - **不许**用 `PROFILE_SETUP` 承载学业事实，也不是 `scope="fact"` 的约束——事实走
+     澄清信道，`scope` 只能出现在 `constraints` 的每一条里，**不得出现在顶层**。
+   - 是否采信由教务数据与后端判定，你不做迁移、不做学分换算。
 
 ## 澄清原因
 
-- missing_curriculum：完全没提年级/专业。
+- missing_curriculum：完全没提年级/专业，**且上下文也没给培养方案**。上下文已经有
+  年级与专业时，不得再问这两项。
 - ambiguous_curriculum：提了但有多个方案（同名专业跨届、缺培养方向）。
 - cross_major_reference：课程属于别的专业/年级，是否计入学分需教务认定。
 - target_confirmation_required：方案/记忆目标缺失、歧义或与上下文不符。
 - scope_required：作用域无法判定或自相矛盾。
 - missing_field：其他必要字段缺失（如课程指代无法解析）。
+- fact_channel_pending：学业事实已识别，但聊天落库链路尚未接入（「我某课挂了」）。
 
 ## 输出格式
 
 只输出一个 JSON 对象，不要 markdown 代码块，不要解释文字。字段如下（未列出的不要出现）：
 
 - schema_version: 固定 "{INTENT_SCHEMA_VERSION}"
-- request_id, prompt_version, source, model, confidence
+- request_id, prompt_version, source, model：一律 null，由后端回填
+- confidence: 0 到 1 之间的小数，**必填，不许 null**
 - operation: 上列 14 类之一
 - status: ok / needs_clarification / error
-- identity, identity_candidates
+- identity, identity_candidates：`cohort` 写**整数年份**（2024 / 2025），不要写成字符串
 - curriculum: 一律 null，你不填
-- constraints（每条含 key / action / params / scope）
-- goal, course_references, memory
+- constraints（每条含 key / action / params / scope）：没有就写 **[]**，不要写 null
+- goal, course_references, memory：没有就写 null；`memory.value` 是**字符串**
+  （如 "true"、"18"），不要写成布尔或数字
+- `course_references` 每条形如
+  `{{"surface": "原话里的课程称呼", "resolution": "resolved|unresolved|ambiguous", "course_code": "DS201", "candidates": []}}`；
+  只写这五个键。要问「整学期修哪些课」而不是某一门时，不要硬塞一条
+  `course_references`——输出 CLARIFY，reason=ambiguous_course_reference。
 - plan_version, plan_id, memory_id：只在生命周期意图上填
-- clarification: reason / question / missing_fields / conflicts
-- error_code, read_only, requires_confirmation
+- clarification: reason / question **均必填**；missing_fields 是字符串数组
+- error_code: 只有 status=error 时才是错误码，其余为 null
+- read_only: 布尔，**必填**；查询类 true，其余 false
+- requires_confirmation: 布尔，**必填**；提案与生命周期 true，纯查询 false
+
+**除上列字段外不要自创**：顶层不许出现 `scope`、`confidence_score` 这类字段，
+多余字段会导致整条意图被拒。
 
 ## 两个例子
 
 用户：「以后都别给我排早八」+ 上下文无方案
-→ PREFERENCE_UPDATE，constraints=[{{key:"avoid_early_class", action:"add", scope:"long_term"}}]
+→ ADD_CONSTRAINT，constraints=[{{key:"avoid_early_class", action:"add", scope:"long_term"}}]
 
 用户：「改回去」+ 上下文 previous_plan = plan-fin-2024 v1
 → ROLLBACK_PLAN，plan_id="plan-fin-2024"，plan_version=1，requires_confirmation=true
@@ -410,6 +435,16 @@ def render_turn_context(context: TurnContext) -> str:
     if context.pending_clarification is not None:
         pending = context.pending_clarification
         lines.append(f"上一轮待澄清：{pending.field} / {pending.question}")
+    # 集成阶段补：后端下发过候选却没渲染进来，模型就只能瞎猜"确认那条"指的是哪条。
+    # 这里给出 ID 是为了让模型**指认**（原样带出 memory_id），不是让它编。
+    if context.pending_memory is not None:
+        pending_memory = context.pending_memory
+        lines.append(
+            f"待确认记忆（后端下发，可直接指认）：memory_id={pending_memory.memory_id}；"
+            f"条目 key={pending_memory.key}，value=\"{pending_memory.value}\"；"
+            f"来源 {pending_memory.source}，scope={pending_memory.scope.value}。"
+            "确认或删除时把 ID 原样填进顶层 memory_id，memory 里填 key 与 value"
+        )
     return "\n".join(lines) if lines else DEFAULT_CONTEXT
 
 
@@ -418,22 +453,58 @@ def render_turn_context(context: TurnContext) -> str:
 # --------------------------------------------------------------------------
 
 
+def render_curriculum_hint(curriculum: object | None) -> str:
+    """培养方案提示：**上下文已确定时不能再让模型去问年级专业**。
+
+    此前两段提示互相打架——上下文写着 "2024 级 DEMO-FIN"，下一段却是
+    "（未确定。不得自行假定年级、专业… 缺失时输出 CLARIFY）"，真实模型照后者
+    追问了年级专业。提示词内部不能自相矛盾。
+    """
+
+    if curriculum is None:
+        return DEFAULT_CURRICULUM_HINT
+    cohort = getattr(curriculum, "cohort", None)
+    major = getattr(curriculum, "major_code", None)
+    track = getattr(curriculum, "program_track", None)
+    curriculum_id = getattr(curriculum, "curriculum_id", None)
+    version = getattr(curriculum, "curriculum_version", None)
+    if not cohort or not major:
+        return DEFAULT_CURRICULUM_HINT
+    label = f"{cohort} 级 {major}"
+    if track and track not in ("none", "无"):
+        label += f" / {track}"
+    keys = "，".join(
+        item for item in (
+            f"curriculum_id={curriculum_id}" if curriculum_id else "",
+            f"version={version}" if version else "",
+        ) if item
+    )
+    return (
+        f"（已确定：{label}{'，' + keys if keys else ''}。"
+        "不得再追问年级或专业；只有用户明确要换方案时才输出 SWITCH_CURRICULUM）"
+    )
+
+
 def build_messages(
     user_text: str,
     *,
     context: str | None = None,
     curriculum_hint: str | None = None,
+    curriculum: object | None = None,
 ) -> list[dict[str, str]]:
-    """构造一次意图解析的 messages。上下文与方案提示缺失时用显式占位。"""
+    """构造一次意图解析的 messages。上下文与方案提示缺失时用显式占位。
+
+    `curriculum` 与 `curriculum_hint` 二选一：传了 `curriculum`（TurnContext 里的
+    方案键）就按它生成提示，避免调用方忘记传 hint 而退化成"未确定"。
+    """
 
     if not user_text or not user_text.strip():
         raise ValueError("user_text 不能为空：空输入必须由调用方拦在 API 层，不进入模型")
 
+    hint = curriculum_hint or render_curriculum_hint(curriculum)
     user_content = USER_TEMPLATE.format(
         context_block=CONTEXT_BLOCK_TEMPLATE.format(context=context or DEFAULT_CONTEXT),
-        curriculum_block=CURRICULUM_BLOCK_TEMPLATE.format(
-            curriculum_hint=curriculum_hint or DEFAULT_CURRICULUM_HINT
-        ),
+        curriculum_block=CURRICULUM_BLOCK_TEMPLATE.format(curriculum_hint=hint),
         user_text=user_text.strip(),
     )
     return [

@@ -498,22 +498,28 @@ def apply(payload: dict[str, Any], text: str,
     #    但**必须核对 key**——"删掉那条周五偏好"不能删掉待确认的早八。
     if operation in (IntentOperation.CONFIRM_MEMORY, IntentOperation.DELETE_MEMORY):
         target = data.get("memory") or {}
+        candidate = context.pending_memory if context else None
         if data.get("memory_id"):
             pass  # 模型给出了 ID，信任它，交给后端校验归属
         else:
-            candidate = context.pending_memory if context else None
             target_key = target.get("key")
             if candidate is not None and (target_key is None or target_key == candidate.key):
                 data["memory_id"] = candidate.memory_id
-                if not data.get("memory"):
-                    data["memory"] = {
-                        "key": candidate.key, "value": candidate.value,
-                        "scope": candidate.scope.value, "confirm_required": True,
-                        "source_text": text,
-                    }
                 notes.append(f"记忆目标 <- 上下文 pending_memory {candidate.memory_id}"
                              f"（source={candidate.source}, status={candidate.status}）")
-                target = data["memory"]
+                target = data.get("memory") or {}
+        # 真实联调：模型常常把 ID 认对了，却把条目写成 {id, value} 或干脆只给 ID。
+        # 候选是后端下发的，内容以它为准——按 ID 精确指认后补齐 key/value，
+        # 不是"猜一条"，也不会把待确认的早八错认成周五。
+        if (candidate is not None and data.get("memory_id") == candidate.memory_id
+                and not target.get("key")):
+            data["memory"] = {
+                "key": candidate.key, "value": candidate.value,
+                "scope": candidate.scope.value, "confirm_required": True,
+                "source_text": text,
+            }
+            target = data["memory"]
+            notes.append("记忆条目 <- 上下文候选（模型只给了 ID，key/value 以候选为准）")
         if data.get("memory") is None or not data.get("memory_id"):
             pending = context.pending_clarification if context else None
             question = ("要确认哪一条长期偏好？" if operation is IntentOperation.CONFIRM_MEMORY
