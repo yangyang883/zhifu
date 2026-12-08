@@ -205,7 +205,19 @@
         {
           "turn_index": 2,
           "user": "确认这条早八偏好",
-          "context": {"state_version": 4, "current_plan_version": 1},
+          "context": {
+            "state_version": 4,
+            "current_plan_version": 1,
+            "pending_memory": {
+              "memory_id": "mem-avoid-early-001",
+              "key": "avoid_early_class",
+              "value": "true",
+              "scope": "long_term",
+              "source": "user",
+              "status": "pending",
+              "curriculum_id": "ds-2024"
+            }
+          },
           "expect": {
             "operation": "CONFIRM_MEMORY",
             "status": "ok",
@@ -216,7 +228,19 @@
         {
           "turn_index": 3,
           "user": "把那条早八偏好删掉",
-          "context": {"state_version": 5, "current_plan_version": 1},
+          "context": {
+            "state_version": 5,
+            "current_plan_version": 1,
+            "pending_memory": {
+              "memory_id": "mem-avoid-early-001",
+              "key": "avoid_early_class",
+              "value": "true",
+              "scope": "long_term",
+              "source": "user",
+              "status": "confirmed",
+              "curriculum_id": "ds-2024"
+            }
+          },
           "expect": {
             "operation": "DELETE_MEMORY",
             "status": "ok",

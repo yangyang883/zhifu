@@ -58,11 +58,13 @@ def build(**overrides) -> IntentResult:
 
 
 def test_prompt_version_has_single_source():
-    """当前版本只能有一处定义；历史版本冻结在自己的文件里，不跟着漂。"""
+    """当前版本只跟随 schema；历史版本冻结在自己的文件里，不跟着漂。"""
 
-    from ai.prompts import pathpilot_v1_1
+    from ai.prompts import LATEST, pathpilot_v1_1
 
-    assert pathpilot_v1_1.PROMPT_VERSION is SCHEMA_PROMPT_VERSION
+    assert LATEST.PROMPT_VERSION is SCHEMA_PROMPT_VERSION
+    assert pathpilot_v1_1.PROMPT_VERSION == "pathpilot-intent-v1.1.0", \
+        "v1.1 升为历史版本后必须冻结，否则 D4 的复验证据会对不上"
     assert pathpilot_v1.PROMPT_VERSION == "pathpilot-intent-v1.0.0", \
         "v1 是历史版本，版本号不得随当前版本漂移，否则复现证据会对不上"
 

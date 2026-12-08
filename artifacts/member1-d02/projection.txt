@@ -1,0 +1,30 @@
+D2 样例 → v3 投影（基线 f36376e 契约）
+case_id                          operation          v3 intent_type       losses
+op-01-create-plan                CREATE_PLAN        PLAN_CREATE          1
+    - [C4] request_id、model、confidence、status 在 v3 IntentResult 中无字段，无法回带
+op-02-add-constraint             ADD_CONSTRAINT     PREFERENCE_UPDATE    3
+    - [C3] 约束 avoid_early_class 的 scope=current_plan 与 params 结构在 v3 constraints(list[str]) 中不可表达
+    - [C3] 约束 avoid_friday 的 scope=current_plan 与 params 结构在 v3 constraints(list[str]) 中不可表达
+    - [C4] request_id、model、confidence、status 在 v3 IntentResult 中无字段，无法回带
+op-03-remove-constraint          REMOVE_CONSTRAINT  PREFERENCE_UPDATE    2
+    - [C3] 约束 avoid_early_class 的 scope=current_plan 与 params 结构在 v3 constraints(list[str]) 中不可表达
+    - [C4] request_id、model、confidence、status 在 v3 IntentResult 中无字段，无法回带
+op-04-update-goal                UPDATE_GOAL        PLAN_UPDATE          2
+    - [C6] goal 变更（学分目标）在 v3 StateDelta 的路径白名单（constraints./preferences.）之外，无法表达
+    - [C4] request_id、model、confidence、status 在 v3 IntentResult 中无字段，无法回带
+cross-01-foreign-course-credit   CLARIFY            CLARIFY              2
+    - [C5] course_references（这门课/刚才那门）只能塞进 entities 字符串，v3 无结构化指代字段
+    - [C4] request_id、model、confidence、status 在 v3 IntentResult 中无字段，无法回带
+cross-02-cross-cohort-query      CLARIFY            CLARIFY              1
+    - [C4] request_id、model、confidence、status 在 v3 IntentResult 中无字段，无法回带
+cross-03-course-not-in-plan      CLARIFY            CLARIFY              2
+    - [C5] course_references（这门课/刚才那门）只能塞进 entities 字符串，v3 无结构化指代字段
+    - [C4] request_id、model、confidence、status 在 v3 IntentResult 中无字段，无法回带
+cross-04-ambiguous-course        CLARIFY            CLARIFY              2
+    - [C5] course_references（这门课/刚才那门）只能塞进 entities 字符串，v3 无结构化指代字段
+    - [C4] request_id、model、confidence、status 在 v3 IntentResult 中无字段，无法回带
+cross-05-substitution            CLARIFY            CLARIFY              2
+    - [C5] course_references（这门课/刚才那门）只能塞进 entities 字符串，v3 无结构化指代字段
+    - [C4] request_id、model、confidence、status 在 v3 IntentResult 中无字段，无法回带
+
+全部样例 foreign_course_codes == []，无跨专业课程代码

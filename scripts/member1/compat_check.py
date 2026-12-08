@@ -143,7 +143,7 @@ ctx = TurnContext.model_validate({"request_id": "compat", "student_id": "s", "se
                                   "current_plan": plan.model_dump(mode="json"),
                                   "previous_plan": prev.model_dump(mode="json")})
 parser = IntentParser(mode="mock")
-WHITELIST = {"CURRICULUM_TARGET_UNRESOLVED"}
+WHITELIST = {"CURRICULUM_TARGET_UNRESOLVED", "FACT_CHANNEL_PENDING"}
 problems, ok, declared = [], 0, 0
 files = sorted(pathlib.Path("ai/fixtures").glob("*.json"))
 texts = []

@@ -46,8 +46,13 @@ def test_all_fourteen_operations_have_specs():
     assert len(OPERATION_SPECS) == 14
 
 
-def test_version_is_single_sourced_and_traceable():
-    assert pathpilot_v1_1.PROMPT_VERSION is SCHEMA_PROMPT_VERSION
+def test_version_is_frozen_and_latest_follows_schema():
+    """v1.1 是 D4 的冻结证据：版本号写死；当前最新版才跟随 schema。"""
+
+    from ai.prompts import LATEST
+
+    assert pathpilot_v1_1.PROMPT_VERSION == "pathpilot-intent-v1.1.0"
+    assert LATEST.PROMPT_VERSION is SCHEMA_PROMPT_VERSION
     assert PROMPT_FINGERPRINT == compute_fingerprint()
     assert len(PROMPT_FINGERPRINT) == 12
     int(PROMPT_FINGERPRINT, 16)
@@ -66,7 +71,7 @@ def test_fingerprint_changes_with_content(monkeypatch):
 
 def test_describe_reports_fourteen_operations_and_six_clarifications():
     info = describe()
-    assert info["prompt_version"] == SCHEMA_PROMPT_VERSION
+    assert info["prompt_version"] == pathpilot_v1_1.PROMPT_VERSION
     assert set(info["operations"]) == {op.value for op in IntentOperation}
     assert set(info["clarifications"]) >= {
         ClarifyReason.TARGET_CONFIRMATION_REQUIRED.value,

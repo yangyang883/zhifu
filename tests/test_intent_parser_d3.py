@@ -75,6 +75,10 @@ def parse(text: str, curriculum: dict | None = FIN_2024, **extra):
 ACTIVE_EARLY = [{"key": "avoid_early_class", "action": "add", "scope": "current_plan"}]
 ACTIVE_DS201 = [{"key": "include_course", "action": "add", "scope": "current_plan",
                  "params": {"course_code": "DS201"}}]
+#: 后端建完候选后下发的记忆引用（D5）：value 用规范值 "true"，与去重键一致
+PENDING_EARLY = {"memory_id": "mem-avoid-early-001", "key": "avoid_early_class",
+                 "value": "true", "scope": "long_term", "source": "user",
+                 "status": "pending", "curriculum_id": "ds-2024"}
 
 # 单轮样例需要的上下文：版本号与生效约束决定"能不能定位目标"，必须在样例侧显式声明
 CONTEXT_BY_CASE = {
@@ -85,6 +89,10 @@ CONTEXT_BY_CASE = {
     "remove-early": {"effective_state": ACTIVE_EARLY},
     "revise-weekday": {"effective_state": ACTIVE_EARLY},
     "add-long-term": {"effective_state": ACTIVE_EARLY},
+    # D5：记忆的 ID 只能由后端下发。"确认/删除那条早八偏好"这句话不含 ID，
+    # 没有 pending_memory 就必须澄清，不能靠样例表写死一个 ID 蒙过去。
+    "confirm-memory": {"pending_memory": PENDING_EARLY},
+    "delete-memory": {"pending_memory": {**PENDING_EARLY, "status": "confirmed"}},
 }
 
 

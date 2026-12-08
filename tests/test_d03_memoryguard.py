@@ -37,10 +37,13 @@ def context(key=OLD, *, student="sim-a", session="sim-s1", request="d03"):
 
 
 def intent(**fields):
-    return IntentResult.model_validate(
-        {"request_id": "d03", "operation": "CREATE_PLAN", "source": "mock",
-         "prompt_version": PROMPT_VERSION, **fields},
-    )
+    data = {"request_id": "d03", "operation": "CREATE_PLAN", "source": "mock",
+            "prompt_version": PROMPT_VERSION, **fields}
+    # D5 起 schema 强制：scope=long_term 的偏好必须 requires_confirmation=True（只提案）。
+    # 分类器走 candidate_only，不因该标志改变判定，所以这里补上不影响断言口径。
+    if any(item.get("scope") == "long_term" for item in data.get("constraints", [])):
+        data.setdefault("requires_confirmation", True)
+    return IntentResult.model_validate(data)
 
 
 @pytest.mark.parametrize("key,student", [(OLD, "sim-a"), (NEW, "sim-a"), (OTHER, "sim-a"),

@@ -33,6 +33,8 @@ from .resolution import apply as apply_resolution
 from .turn_context import TurnContext
 
 DEFAULT_TABLE = Path(__file__).with_name("fixtures") / "d03_intents.json"
+#: 按天追加的样例表。合并顺序即优先级：精确文本永远先命中，关键词匹配取最长文本。
+EXTRA_TABLES = (Path(__file__).with_name("fixtures") / "d05_memory.json",)
 
 
 class MockTable:
@@ -46,28 +48,40 @@ class MockTable:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
         return cls(data["entries"])
 
+    @classmethod
+    def load_all(cls, paths: tuple[Path | str, ...] | None = None) -> "MockTable":
+        """合并多天的样例表。旧的表不动，新的一天只追加自己的文件。"""
+        entries: list[dict[str, Any]] = []
+        for path in (DEFAULT_TABLE, *(paths if paths is not None else EXTRA_TABLES)):
+            file = Path(path)
+            if not file.exists():
+                continue
+            entries.extend(json.loads(file.read_text(encoding="utf-8"))["entries"])
+        return cls(entries)
+
     def lookup(self, text: str) -> dict[str, Any] | None:
         normalized = " ".join(text.split())
         for entry in self._entries:
             if " ".join(entry["text"].split()) == normalized:
                 return entry
-        best: dict[str, Any] | None = None
-        for entry in self._entries:
-            keys = entry.get("match") or []
-            if keys and all(key in normalized for key in keys):
-                if best is None or len(entry["text"]) > len(best["text"]):
-                    best = entry
-        # 同一句命中多条不同操作时视为歧义，宁可报错也不替用户选
-        if best is not None:
-            rivals = [e for e in self._entries
-                      if (e.get("match") or []) and all(k in normalized for k in e["match"])
-                      and e["intent"]["operation"] != best["intent"]["operation"]]
-            if rivals:
-                raise errors.AIError(
-                    errors.AMBIGUOUS_INPUT,
-                    "这句话可能对应多个操作，需要澄清。",
-                    {"operations": sorted({e["intent"]["operation"] for e in [best, *rivals]})},
-                )
+        matches = [entry for entry in self._entries
+                   if (entry.get("match") or [])
+                   and all(key in normalized for key in entry["match"])]
+        if not matches:
+            return None
+        # 命中越具体越优先：关键词多的压过关键词少的。
+        # D5 起"早八"这类泛词只算 1 个关键词，不再把"确认那条早八偏好"误判成歧义。
+        best = max(matches, key=lambda entry: (len(entry["match"]), len(entry["text"])))
+        # 只有**同等具体**却指向不同操作时才算歧义，宁可报错也不替用户选
+        rivals = [entry for entry in matches
+                  if entry["intent"]["operation"] != best["intent"]["operation"]
+                  and len(entry["match"]) == len(best["match"])]
+        if rivals:
+            raise errors.AIError(
+                errors.AMBIGUOUS_INPUT,
+                "这句话可能对应多个操作，需要澄清。",
+                {"operations": sorted({e["intent"]["operation"] for e in [best, *rivals]})},
+            )
         return best
 
 
@@ -85,7 +99,7 @@ class IntentParser:
             raise ValueError("qwen 模式需要注入 QwenProvider（避免测试意外联网）")
         self.mode = mode
         self.provider = provider
-        self.table = table if table is not None else MockTable.load()
+        self.table = table if table is not None else MockTable.load_all()
 
     # ---------------------------------------------------------------- 公共入口
 

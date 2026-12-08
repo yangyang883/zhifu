@@ -46,6 +46,9 @@ PROJECTED_FIELDS = {
     "read_only", "requires_confirmation", "error_code",
     "identity_candidates", "goal", "course_references", "plan_version", "plan_id",
     "curriculum", "memory", "memory_id",
+    # D5：`fact_claims` 不投影到 v3 的 entities（v3 没有事实键位），但它已被显式处理：
+    # 有候选时记 FACT_CHANNEL_PENDING，而不是含糊的 UNMAPPED_FIELD。
+    "fact_claims",
 }
 # plan_id / memory_id 只用于生成 business_action，不作为 entities 键
 ENTITY_FIELDS = ("identity_candidates", "goal", "course_references", "plan_version",
@@ -139,6 +142,11 @@ def project_to_v3(
     if kind == "SCENARIO_SIMULATION":
         constraints = [{**item, "original_scope": item["scope"], "scope": "simulation"}
                        for item in constraints]
+    if result.fact_claims:
+        # 学业事实候选已抽好并定位，但 v3 的 entities 没有对应键、也没有事实通道。
+        # 明确记账而不是静默丢弃：下游看到这条 loss 就知道"有事实没进去"，
+        # 等组员3 接好链路后，这里才会变成一条真实的 entities 投影。
+        losses.append("FACT_CHANNEL_PENDING")
     public = PublicIntent(
         intent_type=kind, request_id=request_id, source=result.source,
         prompt_version=prompt_version or result.prompt_version,
