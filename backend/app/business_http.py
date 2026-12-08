@@ -11,7 +11,9 @@ from fastapi.responses import JSONResponse
 from ai.errors import AIError
 from ai.intent_parser import IntentParser, MockTable
 
-from .contracts.v3 import ChatTurnRequest, ChatTurnResponse, ErrorDetail, StudentProfile
+from .audit_workflow import DATA, load_supplement
+from .contracts.v3 import ChatTurnRequest, ChatTurnResponse, CurriculumKey, ErrorDetail, StudentProfile
+from .db.importer import import_bundle
 from .db.connection import ConflictError, ScopeError, connect
 from .db.migration_runner import migrate, migrate_conversation, migrate_memory_lifecycle
 from .db.repository import CurriculumRepository, SessionRepository, StudentRepository
@@ -34,19 +36,29 @@ def development_identity(request):
     return Path(database), "workflow-demo"
 
 
-def initialize_dev(database):
-    key = demo_catalog().curriculum
+TARGET_KEY = CurriculumKey(cohort=2024, major_code="080910T", program_track="none",
+                           curriculum_id="uibe-2024-080910T-none", curriculum_version="1")
+
+
+def initialize_dev(database, *, phase2=False):
+    key = TARGET_KEY if phase2 else demo_catalog().curriculum
     with connect(database) as db:
         migrate(db, demo=True)
         migrate_conversation(db)
         migrate_memory_lifecycle(db)
+        if phase2:
+            load_supplement()
+            import_bundle(db, DATA / "curriculum_target.json", DATA / "curriculum-source", apply=True)
         with transaction(db, immediate=True):
             curricula = CurriculumRepository(db)
             if curricula.find(key) is None:
                 curricula.register_demo_track(key.major_code, key.program_track)
                 curricula.add(key)
             students = StudentRepository(db)
-            if students.get("workflow-demo") is None:
+            existing = students.get("workflow-demo")
+            if existing is not None and existing["curriculum_fk"] != curricula.find(key)["id"]:
+                raise ScopeError("Use a different development database for this curriculum")
+            if existing is None:
                 students.add(StudentProfile(student_id="workflow-demo", cohort=key.cohort,
                                             major_code=key.major_code, program_track=key.program_track,
                                             curriculum=key))
@@ -59,8 +71,13 @@ def health():
 
 @app.get("/curricula")
 def curricula(request: Request):
-    development_identity(request)
-    return [demo_catalog().curriculum]
+    database, student = development_identity(request)
+    with connect(database) as db:
+        row = db.execute("""SELECT c.* FROM curricula c JOIN students s
+                            ON c.id=s.curriculum_fk WHERE s.student_id=?""", (student,)).fetchone()
+    if row is None:
+        raise HTTPException(503, "Development database is not initialized")
+    return [CurriculumKey.model_validate({field: row[field] for field in CurriculumKey.model_fields})]
 
 
 @app.post("/sessions", status_code=201)
@@ -90,8 +107,9 @@ def chat_turn(turn: ChatTurnRequest, request: Request):
     if not turn.session_id or not version.isascii() or not version.isdecimal() or len(version) > 18:
         raise HTTPException(422, "session_id and X-State-Version are required")
     catalog = demo_catalog()
+    key, = curricula(request)
     if turn.curriculum is not None and any(
-        getattr(catalog.curriculum, field) != value
+        getattr(key, field) != value
         for field, value in turn.curriculum.model_dump(exclude_none=True).items()
     ):
         raise HTTPException(403, "Requested curriculum does not match this session")
@@ -120,4 +138,6 @@ if __name__ == "__main__":
 
     args = argparse.ArgumentParser(description="Initialize a synthetic workflow database")
     args.add_argument("--db", type=Path, required=True)
-    initialize_dev(args.parse_args().db)
+    args.add_argument("--phase2", action="store_true")
+    config = args.parse_args()
+    initialize_dev(config.db, phase2=config.phase2)

@@ -14,7 +14,7 @@ from backend.app.business_http import initialize_dev
 def main():
     with tempfile.TemporaryDirectory() as folder:
         db = Path(folder) / "workflow.sqlite"
-        initialize_dev(db)
+        initialize_dev(db, phase2="--phase2" in sys.argv)
         token = os.urandom(32).hex()
         env = os.environ | {"PATHPILOT_IDENTITY_MODE": "isolated-dev",
                             "PATHPILOT_DEV_DB": str(db), "PATHPILOT_DEV_TOKEN": token}

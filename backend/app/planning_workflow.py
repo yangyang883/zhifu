@@ -11,7 +11,7 @@ from .contracts.v3 import RuleIssue
 from .db.repository import CourseRecordRepository, StagedCurriculumRepository
 
 
-def planning_workflow(db, context, intent, state, *, synthetic_catalog=None):
+def planning_workflow(db, context, intent, state, *, synthetic_catalog=None, audit=None):
     key = context.curriculum
     repo = StagedCurriculumRepository(db)
     staged = repo.payload(key)
@@ -51,6 +51,11 @@ def planning_workflow(db, context, intent, state, *, synthetic_catalog=None):
     records = CourseRecordRepository(db).completed(context.student_id, key, include_simulated=simulation)
     request = request.model_copy(update={"completed_courses": completed_input(records, request)})
     result = solve(request, catalog)
+    if audit is not None:
+        if audit.curriculum != request.curriculum:
+            raise ValueError("Audit belongs to a different curriculum")
+        if audit.unknown_reason:
+            result = result.model_copy(update={"warnings": [*result.warnings, audit.unknown_reason]})
     relaxations = suggest_relaxations(request, catalog) if result.status == "UNSAT" else []
     return planning_payload(result, request, relaxations=relaxations)
 

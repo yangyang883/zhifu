@@ -1,0 +1,146 @@
+{
+  "curriculum": {
+    "cohort": 2024,
+    "major_code": "080910T",
+    "program_track": "none",
+    "curriculum_id": "uibe-2024-080910T-none",
+    "curriculum_version": "1"
+  },
+  "rule_issues": [
+    {
+      "rule_id": "audit-completed-courses",
+      "status": "UNKNOWN",
+      "message": "��������ɿγ̲��ڸ����������γ�Ŀ¼�У�δ����ѧ�֣�UNMAPPED",
+      "code": "UNKNOWN_COURSE",
+      "course_codes": [
+        "UNMAPPED"
+      ],
+      "evidence_level": "UNKNOWN",
+      "source_ref": null,
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "080910T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-080910T-none",
+        "curriculum_version": "1"
+      },
+      "verified_at": null,
+      "unknown_reason": "����δӳ��γ̣�ѧ�ֺϼƲ�����"
+    },
+    {
+      "rule_id": "grad-course_credits-2024-080910T-none",
+      "status": "FAIL",
+      "message": "�ѻ�γ�ѧ�� 4��Ҫ�� 142���в� 138",
+      "code": null,
+      "course_codes": [],
+      "evidence_level": "SOURCE_BACKED",
+      "source_ref": "2024/09_��ϢѧԺ������������.pdf",
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "080910T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-080910T-none",
+        "curriculum_version": "1"
+      },
+      "verified_at": null,
+      "unknown_reason": null
+    },
+    {
+      "rule_id": "grad-min_total_credits-2024-080910T-none",
+      "status": "UNKNOWN",
+      "message": "��ҵ�����ѧ����Ҫ�γ�ѧ�֡�ʵ����ѧѧ������δӳ��γ̲��ܺ˶�",
+      "code": null,
+      "course_codes": [],
+      "evidence_level": "UNKNOWN",
+      "source_ref": null,
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "080910T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-080910T-none",
+        "curriculum_version": "1"
+      },
+      "verified_at": null,
+      "unknown_reason": "ʵ��ѧ��ȱʧ�����δӳ��γ�"
+    },
+    {
+      "rule_id": "grad-practice_credits-2024-080910T-none",
+      "status": "UNKNOWN",
+      "message": "δ�ṩʵ����ѧѧ�֣��޷��˶�ʵ��ѧ��Ҫ��",
+      "code": null,
+      "course_codes": [],
+      "evidence_level": "UNKNOWN",
+      "source_ref": null,
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "080910T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-080910T-none",
+        "curriculum_version": "1"
+      },
+      "verified_at": null,
+      "unknown_reason": "ȱ��ʵ����ѧѧ��"
+    },
+    {
+      "rule_id": "cat-ͨʶ�γ�-2024-080910T-none",
+      "status": "UNKNOWN",
+      "message": "���������γ�Ŀ¼�С�ͨʶ�γ̡��γ�ѧ�ֺϼƲ��� 14���γ�Ŀ¼����δ�����г���������ṩ�ⲿ����ķ���ѧ��",
+      "code": null,
+      "course_codes": [],
+      "evidence_level": "UNKNOWN",
+      "source_ref": null,
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "080910T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-080910T-none",
+        "curriculum_version": "1"
+      },
+      "verified_at": null,
+      "unknown_reason": "ͨʶ�γ̿γ�Ŀ¼������"
+    },
+    {
+      "rule_id": "cat-ͨ�޿γ�-2024-080910T-none",
+      "status": "UNKNOWN",
+      "message": "���������γ�Ŀ¼�С�ͨ�޿γ̡��γ�ѧ�ֺϼƲ��� 70���γ�Ŀ¼����δ�����г���������ṩ�ⲿ����ķ���ѧ��",
+      "code": null,
+      "course_codes": [],
+      "evidence_level": "UNKNOWN",
+      "source_ref": null,
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "080910T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-080910T-none",
+        "curriculum_version": "1"
+      },
+      "verified_at": null,
+      "unknown_reason": "ͨ�޿γ̿γ�Ŀ¼������"
+    },
+    {
+      "rule_id": "cat-רҵ�γ�-2024-080910T-none",
+      "status": "FAIL",
+      "message": "רҵ�γ��ѻ� 4 ѧ�֣�Ҫ�� 58���в� 54",
+      "code": null,
+      "course_codes": [],
+      "evidence_level": "SOURCE_BACKED",
+      "source_ref": "2024/09_��ϢѧԺ������������.pdf",
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "080910T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-080910T-none",
+        "curriculum_version": "1"
+      },
+      "verified_at": null,
+      "unknown_reason": null
+    }
+  ],
+  "coverage": "PARTIAL",
+  "unknown_reason": "����δӳ��γ̣�ѧ�ֺϼƲ�����",
+  "evidence_refs": [
+    "2024/09_��ϢѧԺ������������.pdf"
+  ],
+  "audited_at": "2026-12-08T06:39:55.494165Z",
+  "simulated": true
+}

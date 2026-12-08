@@ -219,12 +219,16 @@ class AgentOrchestrator:
             })
         if (self.planning is not None and response.status == "ok"
                 and intent.intent_type in {"PLAN_CREATE", "PLAN_UPDATE", "SCENARIO_SIMULATION", "CREDIT_AUDIT"}):
+            from .audit_workflow import audit_workflow
             from .planning_workflow import audit_unavailable
 
-            payload = (self.planning(self.db, context, intent, updated)
+            audit = audit_workflow(self.db, context, intent)
+            payload = (self.planning(self.db, context, intent, updated, audit=audit)
                        if intent.intent_type != "CREDIT_AUDIT" else None)
             response = ChatTurnResponse.model_validate(response.model_dump() | {
-                "planning": payload, "issues": [audit_unavailable(context.curriculum)],
+                "planning": payload, "audit": audit,
+                "coverage": audit.coverage if audit else "PENDING",
+                "issues": [] if audit else [audit_unavailable(context.curriculum)],
                 "message": "规划求解已运行，毕业审核待核验。" if payload else "毕业审核待核验。",
             })
 

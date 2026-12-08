@@ -1,0 +1,295 @@
+{
+  "curricula": [
+    {
+      "key": {
+        "cohort": 2024,
+        "major_code": "080910T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-080910T-none",
+        "curriculum_version": "1"
+      },
+      "dictionary_match": true,
+      "courses": 34,
+      "coverage": "PARTIAL",
+      "source": "2024/09_信息学院本科培养方案.pdf",
+      "missing_pages": 0,
+      "gaps": [
+        "教学计划表课程学分合计 91 低于培养方案课程学分要求 142，差额可能来自未列出的通识通修课程或合并单元格课程行，未补齐",
+        "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "major_code": "080910T",
+        "program_track": "数字贸易实验班",
+        "curriculum_id": "uibe-2024-080910T-数字贸易实验班",
+        "curriculum_version": "1"
+      },
+      "dictionary_match": true,
+      "courses": 120,
+      "coverage": "PARTIAL",
+      "source": "2024/09_信息学院本科培养方案.pdf",
+      "missing_pages": 0,
+      "gaps": [
+        "培养方案未找到「毕业最低总学分」表述，该项保持 PENDING，未推算",
+        "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "major_code": "080717T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-080717T-none",
+        "curriculum_version": "1"
+      },
+      "dictionary_match": true,
+      "courses": 37,
+      "coverage": "PARTIAL",
+      "source": "2024/09_信息学院本科培养方案.pdf",
+      "missing_pages": 0,
+      "gaps": [
+        "教学计划表课程学分合计 102 低于培养方案课程学分要求 142，差额可能来自未列出的通识通修课程或合并单元格课程行，未补齐",
+        "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "major_code": "110209W",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-110209W-none",
+        "curriculum_version": "1"
+      },
+      "dictionary_match": true,
+      "courses": 53,
+      "coverage": "PARTIAL",
+      "source": "2024/09_信息学院本科培养方案.pdf",
+      "missing_pages": 0,
+      "gaps": [
+        "教学计划《电子商务大类专业教学计划（2024）》：电子商务大类共享教学计划，同时归属电子商务与信息管理与信息系统",
+        "教学计划表课程学分合计 131 低于培养方案课程学分要求 143，差额可能来自未列出的通识通修课程或合并单元格课程行，未补齐",
+        "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "major_code": "120102",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-120102-none",
+        "curriculum_version": "1"
+      },
+      "dictionary_match": true,
+      "courses": 141,
+      "coverage": "PARTIAL",
+      "source": "2024/09_信息学院本科培养方案.pdf",
+      "missing_pages": 0,
+      "gaps": [
+        "教学计划《九、教学计划表（2022 年）》：原始标题标注为 2022 年，非 2024 级口径，按文档归属记录；该教学计划无独立标题，按前一专业块归属",
+        "教学计划《电子商务大类专业教学计划（2024）》：电子商务大类共享教学计划，同时归属电子商务与信息管理与信息系统",
+        "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "major_code": "120102",
+        "program_track": "none",
+        "curriculum_id": "uibe-2025-120102-none",
+        "curriculum_version": "1"
+      },
+      "dictionary_match": true,
+      "courses": 48,
+      "coverage": "PARTIAL",
+      "source": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+      "missing_pages": 0,
+      "gaps": [
+        "存在未归属到任何专业方向的教学计划，未计入课程目录：表7  对外经济贸易大学与美国乔治梅森大学合作数据科学与大数据技术本科教育项目教学计划表",
+        "教学计划《十、教学计划表（2025 年）》：该教学计划无独立标题，按前一专业块归属",
+        "教学计划《大数据专业大类专业教学计划（2025）》：大数据专业大类共享教学计划，同时归属数据科学与大数据技术、信息管理与信息系统",
+        "教学计划表课程学分合计 132 低于培养方案课程学分要求 145，差额可能来自未列出的通识通修课程或合并单元格课程行，未补齐",
+        "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "major_code": "080910T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2025-080910T-none",
+        "curriculum_version": "1"
+      },
+      "dictionary_match": true,
+      "courses": 47,
+      "coverage": "PARTIAL",
+      "source": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+      "missing_pages": 0,
+      "gaps": [
+        "教学计划《大数据专业大类专业教学计划（2025）》：大数据专业大类共享教学计划，同时归属数据科学与大数据技术、信息管理与信息系统",
+        "教学计划表课程学分合计 134 低于培养方案课程学分要求 142，差额可能来自未列出的通识通修课程或合并单元格课程行，未补齐",
+        "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "major_code": "080910T",
+        "program_track": "数字贸易实验班",
+        "curriculum_id": "uibe-2025-080910T-数字贸易实验班",
+        "curriculum_version": "1"
+      },
+      "dictionary_match": true,
+      "courses": 155,
+      "coverage": "PARTIAL",
+      "source": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+      "missing_pages": 0,
+      "gaps": [
+        "以下课程原始学分为 0（含「N 学分实验」备注），未推算补全：CMP330",
+        "培养方案未找到「毕业最低总学分」表述，该项保持 PENDING，未推算",
+        "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "major_code": "080717T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2025-080717T-none",
+        "curriculum_version": "1"
+      },
+      "dictionary_match": true,
+      "courses": 34,
+      "coverage": "PARTIAL",
+      "source": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+      "missing_pages": 0,
+      "gaps": [
+        "教学计划表课程学分合计 96 低于培养方案课程学分要求 143，差额可能来自未列出的通识通修课程或合并单元格课程行，未补齐",
+        "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "major_code": "080907T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2025-080907T-none",
+        "curriculum_version": "1"
+      },
+      "dictionary_match": true,
+      "courses": 34,
+      "coverage": "PARTIAL",
+      "source": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+      "missing_pages": 0,
+      "gaps": [
+        "教学计划表课程学分合计 90 低于培养方案课程学分要求 142，差额可能来自未列出的通识通修课程或合并单元格课程行，未补齐",
+        "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "major_code": "030101T+080910T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-030101T+080910T-none",
+        "curriculum_version": "1"
+      },
+      "dictionary_match": false,
+      "courses": 93,
+      "coverage": "PARTIAL",
+      "source": "2024/19_双学士学位项目教学计划.pdf",
+      "missing_pages": 0,
+      "gaps": [
+        "双学士项目为跨学院联合培养，仅提取与数据科学与大数据技术相关的教学内容",
+        "教学计划《九、教学计划表》：该教学计划无独立标题，按前一专业块归属",
+        "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "major_code": "080910T+020303",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-080910T+020303-none",
+        "curriculum_version": "1"
+      },
+      "dictionary_match": false,
+      "courses": 28,
+      "coverage": "PARTIAL",
+      "source": "2024/19_双学士学位项目教学计划.pdf",
+      "missing_pages": 0,
+      "gaps": [
+        "双学士项目为跨学院联合培养，仅提取与数据科学与大数据技术相关的教学内容",
+        "培养方案未找到「毕业最低总学分」表述，该项保持 PENDING，未推算",
+        "教学计划《九、教学计划表》：该教学计划无独立标题，按前一专业块归属",
+        "教学计划《大数据保险复合人才培养教学计划》：该教学计划无独立标题，按前一专业块归属",
+        "教学计划表课程学分合计 77 低于培养方案课程学分要求 172，差额可能来自未列出的通识通修课程或合并单元格课程行，未补齐",
+        "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "major_code": "080910T+020303",
+        "program_track": "none",
+        "curriculum_id": "uibe-2025-080910T+020303-none",
+        "curriculum_version": "1"
+      },
+      "dictionary_match": false,
+      "courses": 68,
+      "coverage": "PARTIAL",
+      "source": "2025/20_双学士学位项目培养方案.pdf",
+      "missing_pages": 0,
+      "gaps": [
+        "双学士项目为跨学院联合培养，仅提取与数据科学与大数据技术相关的教学内容",
+        "培养方案未找到「毕业最低总学分」表述，该项保持 PENDING，未推算",
+        "教学计划《十、教学计划表》：该教学计划无独立标题，按前一专业块归属",
+        "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "major_code": "030101T+080910T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2025-030101T+080910T-none",
+        "curriculum_version": "1"
+      },
+      "dictionary_match": false,
+      "courses": 93,
+      "coverage": "PARTIAL",
+      "source": "2025/20_双学士学位项目培养方案.pdf",
+      "missing_pages": 0,
+      "gaps": [
+        "双学士项目为跨学院联合培养，仅提取与数据科学与大数据技术相关的教学内容",
+        "教学计划《十、教学计划表》：该教学计划无独立标题，按前一专业块归属",
+        "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修"
+      ]
+    }
+  ],
+  "general": [
+    {
+      "cohort": 2024,
+      "courses": 330,
+      "ungrouped": 330
+    },
+    {
+      "cohort": 2025,
+      "courses": 305,
+      "ungrouped": 305
+    }
+  ],
+  "audits": {
+    "pass": {
+      "PASS": 2,
+      "FAIL": 2,
+      "UNKNOWN": 2
+    },
+    "gaps": {
+      "PASS": 0,
+      "FAIL": 2,
+      "UNKNOWN": 5
+    }
+  }
+}
