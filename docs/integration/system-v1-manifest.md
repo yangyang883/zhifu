@@ -16,3 +16,7 @@
 
 需要回退时，在集成分支按逆序执行 git revert。回退合并提交使用 git revert -m 1 并重新运行对应测试。可引用 D05 原提交复现合并前状态。
 
+
+## 业务入口阶段记录
+
+隔离开发身份及实际编排入口见 [业务 API 联调说明](system-v1-api-handoff.md)。锁定依赖继续使用 constraints-contracts.txt，RC4 标签保持原 SHA。

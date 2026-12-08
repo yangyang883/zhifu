@@ -2,7 +2,7 @@ import { computed, ref, watch } from 'vue'
 import type { ChatTurnResponse, CurriculumKey } from '../types/contracts'
 import { acceptsResponse, sameCurriculum, type LocalPreference, type Message, type Mode, type Snapshot } from '../domain'
 import { curricula as demoCurricula, makeResponse } from '../mocks/chat'
-import { ApiError, chatTurn, getCurricula } from '../api/client'
+import { ApiError, chatTurn, getCurricula, getSession } from '../api/client'
 
 export function createWorkbench() {
   const mode=ref<Mode>(import.meta.env.VITE_API_MODE==='api'?'api':'mock')
@@ -13,6 +13,7 @@ export function createWorkbench() {
   const preferences=ref<LocalPreference[]>([]), snapshots=ref<Snapshot[]>([]), activeCandidate=ref(0)
   const viewedSnapshot=ref<string|null>(null)
   let generation=0, turn=0
+  let sessionId:string|undefined
   const uid=()=>crypto.randomUUID()
   try {
     const stored=JSON.parse(localStorage.getItem('pathpilot-ui-v1') || '{}')
@@ -27,7 +28,7 @@ export function createWorkbench() {
     const all=[...(shown.value?.issues || []),...(shown.value?.audit?.rule_issues || []),...(shown.value?.planning?.errors || []),...(candidate.value?.hard_issues || [])]
     return [...new Map(all.map(r=>[r.rule_id,r])).values()]
   })
-  function clear() {generation++;pending.value=false;loading.value=false;messages.value=[];response.value=null;scenario.value=null;activeCandidate.value=0;error.value='';viewedSnapshot.value=null}
+  function clear() {generation++;sessionId=undefined;pending.value=false;loading.value=false;messages.value=[];response.value=null;scenario.value=null;activeCandidate.value=0;error.value='';viewedSnapshot.value=null}
   function select(c:CurriculumKey|null) {
     clear();selected.value=c
     preferences.value=preferences.value.filter(p=>p.scope==='long_term')
@@ -54,7 +55,12 @@ export function createWorkbench() {
           if(ticket===generation)preferences.value.push({id:uid(),content:value,scope:'long_term',status:'pending'})
           result.message='已提取一条待确认偏好，请在“我的记忆”卡片中选择保存或取消。它只保存在本机演示区，不会写入正式后端。'
         }
-      } else result=await chatTurn({message:value,curriculum,session_id:response.value?.session_id || null})
+      } else {
+        const session=await getSession(sessionId)
+        if(ticket!==generation)return
+        sessionId=session.session_id
+        result=await chatTurn({message:value,curriculum,session_id:sessionId},session.state_version)
+      }
       if(ticket!==generation)return
       if(!acceptsResponse(result,curriculum,ticket,generation))throw new ApiError('返回结果与当前培养方案不一致，已阻止显示。',result.request_id,'CURRICULUM_MISMATCH')
       messages.value.push({id:uid(),role:'assistant',text:result.clarification || result.message,requestId:result.request_id,source:result.source || 'mock'})

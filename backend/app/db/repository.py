@@ -198,21 +198,25 @@ class PlanRepository(_Repository):
 
 
 class StagedCurriculumRepository(_Repository):
-    def prerequisites(self, key, *, kind="official"):
+    def payload(self, key, *, kind="official"):
         if self._one(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='curriculum_import_stage'", (),
         ) is None:
-            return []
+            return None
         from .importer import _canonical
 
         row = self._one(
             "SELECT payload FROM curriculum_import_stage WHERE kind=? AND curriculum_key=?",
             (kind, _canonical(key.model_dump(mode="json"))),
         )
-        if row is None:
+        return json.loads(row[0])["curriculum"] if row is not None else None
+
+    def prerequisites(self, key, *, kind="official"):
+        data = self.payload(key, kind=kind)
+        if data is None:
             return []
         rules = [Prerequisite.model_validate(rule)
-                 for rule in json.loads(row[0])["curriculum"].get("prerequisites", [])]
+                 for rule in data.get("prerequisites", [])]
         if any(rule.curriculum != key for rule in rules):
             raise ScopeError("Staged prerequisite has another curriculum")
         return rules

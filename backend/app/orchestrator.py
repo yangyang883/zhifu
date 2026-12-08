@@ -52,9 +52,10 @@ def apply_deltas(state, deltas, version):
 
 
 class AgentOrchestrator:
-    def __init__(self, db, parse, *, major_aliases=None):
+    def __init__(self, db, parse, *, major_aliases=None, planning=None):
         self.db = db
         self.parse = parse
+        self.planning = planning
         self.aliases = major_aliases or {}
         self.conversations = ConversationRepository(db)
         self.contexts = ChatContextBuilder(db)
@@ -216,6 +217,17 @@ class AgentOrchestrator:
             response = response.model_copy(update={
                 "message": f"请回复「确认 {pending['token']}」授权本次记忆操作。",
             })
+        if (self.planning is not None and response.status == "ok"
+                and intent.intent_type in {"PLAN_CREATE", "PLAN_UPDATE", "SCENARIO_SIMULATION", "CREDIT_AUDIT"}):
+            from .planning_workflow import audit_unavailable
+
+            payload = (self.planning(self.db, context, intent, updated)
+                       if intent.intent_type != "CREDIT_AUDIT" else None)
+            response = ChatTurnResponse.model_validate(response.model_dump() | {
+                "planning": payload, "issues": [audit_unavailable(context.curriculum)],
+                "message": "规划求解已运行，毕业审核待核验。" if payload else "毕业审核待核验。",
+            })
+
         history_note = ("已生成记忆操作提案。" if pending and pending.get("operation") else response.message)
         history.extend([{"role": "user", "text": message, "turn_index": revision},
                         {"role": "assistant", "text": history_note, "turn_index": revision}])

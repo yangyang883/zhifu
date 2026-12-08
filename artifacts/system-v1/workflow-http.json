@@ -1,0 +1,262 @@
+{
+  "health": [
+    200,
+    {
+      "status": "ok",
+      "contract_version": "v3",
+      "service": "PathPilot"
+    }
+  ],
+  "unauthenticated": [
+    401,
+    {
+      "detail": "Development bearer token required"
+    }
+  ],
+  "create_session": [
+    201,
+    {
+      "session_id": "4c73d9e589844a93a262da8dcff5c9fd",
+      "state_version": 0
+    }
+  ],
+  "unowned_session": [
+    403,
+    {
+      "request_id": "9acdf3bfcaf04604bec180c9356870fd",
+      "session_id": null,
+      "student_id": null,
+      "status": "error",
+      "curriculum": null,
+      "coverage": "PENDING",
+      "message": "\u8bf7\u6c42\u4f5c\u7528\u57df\u6216\u7248\u672c\u51b2\u7a81\u3002",
+      "plans": [],
+      "issues": [],
+      "intent": null,
+      "state_delta": [],
+      "profile": null,
+      "memory_candidates": [],
+      "plan": null,
+      "clarification": null,
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "\u8bf7\u786e\u8ba4\u4f1a\u8bdd\u548c\u72b6\u6001\u7248\u672c\u3002"
+      },
+      "source": "system",
+      "audit": null,
+      "planning": null
+    }
+  ],
+  "request": {
+    "message": "\u8bf7\u89c4\u5212\u4e0b\u5b66\u671f",
+    "session_id": "4c73d9e589844a93a262da8dcff5c9fd"
+  },
+  "response": [
+    200,
+    {
+      "request_id": "a83e844a13eb4fdb873124e2ed05cd4c",
+      "session_id": "4c73d9e589844a93a262da8dcff5c9fd",
+      "student_id": "workflow-demo",
+      "status": "ok",
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "SIM-CS",
+        "program_track": "standard",
+        "curriculum_id": "sim-cs-2024",
+        "curriculum_version": "sim-v1"
+      },
+      "coverage": "PENDING",
+      "message": "\u89c4\u5212\u6c42\u89e3\u5df2\u8fd0\u884c\uff0c\u6bd5\u4e1a\u5ba1\u6838\u5f85\u6838\u9a8c\u3002",
+      "plans": [],
+      "issues": [
+        {
+          "rule_id": "graduation-audit",
+          "status": "UNKNOWN",
+          "message": "\u7f3a\u5c11\u9002\u7528\u7684\u6bd5\u4e1a\u89c4\u5219\u5ba1\u6838\u670d\u52a1\uff0c\u65e0\u6cd5\u6838\u5b9a\u6bd5\u4e1a\u6761\u4ef6\u3002",
+          "code": "AUDIT_UNAVAILABLE",
+          "course_codes": [],
+          "evidence_level": "UNKNOWN",
+          "source_ref": null,
+          "curriculum": {
+            "cohort": 2024,
+            "major_code": "SIM-CS",
+            "program_track": "standard",
+            "curriculum_id": "sim-cs-2024",
+            "curriculum_version": "sim-v1"
+          },
+          "verified_at": null,
+          "unknown_reason": "CREDIT_AUDIT_SERVICE_MISSING"
+        }
+      ],
+      "intent": {
+        "intent_type": "PLAN_CREATE",
+        "entities": {
+          "identity_candidates": [],
+          "course_references": []
+        },
+        "constraints": [],
+        "state_delta": [],
+        "business_action": null,
+        "needs_clarification": false,
+        "clarification_question": null,
+        "clarification_info": null,
+        "source": "mock",
+        "prompt_version": "pathpilot-intent-v1.2.0",
+        "request_id": "a83e844a13eb4fdb873124e2ed05cd4c",
+        "model": null,
+        "confidence": null,
+        "read_only": false,
+        "requires_confirmation": false,
+        "error_code": null
+      },
+      "state_delta": [],
+      "profile": null,
+      "memory_candidates": [],
+      "plan": null,
+      "clarification": null,
+      "error": null,
+      "source": "mock",
+      "audit": null,
+      "planning": {
+        "request_id": "a83e844a13eb4fdb873124e2ed05cd4c",
+        "student_id": "workflow-demo",
+        "curriculum": {
+          "cohort": 2024,
+          "major_code": "SIM-CS",
+          "program_track": "standard",
+          "curriculum_id": "sim-cs-2024",
+          "curriculum_version": "sim-v1"
+        },
+        "plan_version": null,
+        "is_simulated": true,
+        "plan_candidates": [
+          {
+            "candidate_id": "a83e844a13eb4fdb873124e2ed05cd4c-PLAN-A",
+            "course_codes": [
+              "SIM-CS101"
+            ],
+            "total_credits": 3.0,
+            "valid": true,
+            "has_unknown": true,
+            "unknown_count": 1,
+            "hard_issues": [
+              {
+                "rule_id": "hard-course-exists",
+                "status": "PASS",
+                "message": "\u5168\u90e8 1 \u95e8\u5019\u9009\u8bfe\u7a0b\u5747\u5b58\u5728\u4e8e\u5f53\u524d\u57f9\u517b\u65b9\u6848 sim-cs-2024 \u76ee\u5f55\u4e2d\u3002",
+                "code": "COURSE_EXISTS",
+                "course_codes": [
+                  "SIM-CS101"
+                ],
+                "evidence_level": "SOURCE_BACKED",
+                "source_ref": "sim-doc:cs-2024#catalog",
+                "curriculum": {
+                  "cohort": 2024,
+                  "major_code": "SIM-CS",
+                  "program_track": "standard",
+                  "curriculum_id": "sim-cs-2024",
+                  "curriculum_version": "sim-v1"
+                },
+                "verified_at": null,
+                "unknown_reason": null
+              },
+              {
+                "rule_id": "hard-already-completed",
+                "status": "PASS",
+                "message": "\u5019\u9009\u8bfe\u7a0b\u4e2d\u672a\u5305\u542b\u5df2\u4fee\u8bfe\u7a0b\u3002",
+                "code": "ALREADY_COMPLETED",
+                "course_codes": [
+                  "SIM-CS101"
+                ],
+                "evidence_level": "COMPUTED",
+                "source_ref": "completed_courses:workflow-demo",
+                "curriculum": {
+                  "cohort": 2024,
+                  "major_code": "SIM-CS",
+                  "program_track": "standard",
+                  "curriculum_id": "sim-cs-2024",
+                  "curriculum_version": "sim-v1"
+                },
+                "verified_at": null,
+                "unknown_reason": null
+              },
+              {
+                "rule_id": "hard-prerequisite-met",
+                "status": "PASS",
+                "message": "\u5019\u9009\u8bfe\u7a0b\u5bf9\u5e94\u7684\u5df2\u6838\u5b9e\u5148\u4fee\u89c4\u5219\u5747\u5df2\u6ee1\u8db3\u3002",
+                "code": "PREREQUISITE_MET",
+                "course_codes": [
+                  "SIM-CS101"
+                ],
+                "evidence_level": "SOURCE_BACKED",
+                "source_ref": "sim-doc:cs-2024#prereq",
+                "curriculum": {
+                  "cohort": 2024,
+                  "major_code": "SIM-CS",
+                  "program_track": "standard",
+                  "curriculum_id": "sim-cs-2024",
+                  "curriculum_version": "sim-v1"
+                },
+                "verified_at": null,
+                "unknown_reason": null
+              },
+              {
+                "rule_id": "hard-time-conflict",
+                "status": "UNKNOWN",
+                "message": "\u8bfe\u7a0b SIM-CS101 \u7f3a\u5c11\u5df2\u6838\u5b9e\u7684\u6559\u5b66\u73ed\u4e0a\u8bfe\u65f6\u95f4\uff0c\u5f53\u524d\u65e0\u6cd5\u5224\u5b9a\u662f\u5426\u5b58\u5728\u6392\u8bfe\u91cd\u53e0\uff08\u672a\u8865\u5168\u4efb\u4f55\u9ed8\u8ba4\u65f6\u95f4\uff09\u3002",
+                "code": "TIME_CONFLICT",
+                "course_codes": [
+                  "SIM-CS101"
+                ],
+                "evidence_level": "UNKNOWN",
+                "source_ref": null,
+                "curriculum": {
+                  "cohort": 2024,
+                  "major_code": "SIM-CS",
+                  "program_track": "standard",
+                  "curriculum_id": "sim-cs-2024",
+                  "curriculum_version": "sim-v1"
+                },
+                "verified_at": null,
+                "unknown_reason": "\u8bfe\u7a0b SIM-CS101 \u7f3a\u5c11\u5df2\u6838\u5b9e\u7684\u6559\u5b66\u73ed\u4e0a\u8bfe\u65f6\u95f4\uff0c\u5f53\u524d\u65e0\u6cd5\u5224\u5b9a\u662f\u5426\u5b58\u5728\u6392\u8bfe\u91cd\u53e0\uff08\u672a\u8865\u5168\u4efb\u4f55\u9ed8\u8ba4\u65f6\u95f4\uff09\u3002"
+              }
+            ],
+            "soft_score": {
+              "total": 0.0
+            },
+            "soft_score_detail": {
+              "total_score": 0.0,
+              "item_scores": {},
+              "neutral_scored_items": {},
+              "weights": {},
+              "unknown_items": [],
+              "unmet_preferences": [],
+              "summary": "\u672a\u542f\u7528\u53ef\u8ba1\u5206\u7684\u8f6f\u504f\u597d\u9879\uff0c\u603b\u5206\u4e3a 0.0\u3002",
+              "based_on_simulated_schedule": false
+            },
+            "selected_offerings": {},
+            "diff_summary": "\u4ec5\u627e\u5230 1 \u4e2a\u6709\u6548\u5019\u9009\u65b9\u6848\uff0c\u65e0\u65b9\u6848 B \u53ef\u5bf9\u6bd4\u3002",
+            "unmet_preferences": [],
+            "evidence_refs": [
+              "completed_courses:workflow-demo",
+              "sim-doc:cs-2024#catalog",
+              "sim-doc:cs-2024#prereq"
+            ],
+            "label": "PLAN-A",
+            "is_simulated": true
+          }
+        ],
+        "planning_status": "INSUFFICIENT_CANDIDATES",
+        "truncated": false,
+        "enumerated_count": 31,
+        "infeasibility": null,
+        "relaxations": [],
+        "scenario_diff": null,
+        "errors": [],
+        "warnings": [
+          "\u4ee5\u4e0b\u8bfe\u7a0b\u7f3a\u5c11\u5df2\u6838\u5b9e\u7684\u6559\u5b66\u73ed\u6216\u4e0a\u8bfe\u65f6\u95f4\uff0c\u65f6\u95f4\u51b2\u7a81\u9879\u5c06\u6807\u8bb0\u4e3a UNKNOWN\uff08\u672a\u8865\u9ed8\u8ba4\u65f6\u95f4\uff09\uff1aSIM-CS101\u3002"
+        ]
+      }
+    }
+  ]
+}
