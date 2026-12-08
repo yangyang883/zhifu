@@ -1,3 +1,7 @@
 fastapi>=0.115,<1
 pydantic>=2,<3
 uvicorn>=0.34,<1
+# 真实 Qwen 调用经 httpx 发出（ai/provider.py 顶层 import），不装这条连 mock 模式
+# 都起不来——ai/intent_parser.py 会连带 import provider。此前只写在
+# requirements-dev.txt 里，按本文件部署的环境会直接 ImportError。
+httpx>=0.28,<1

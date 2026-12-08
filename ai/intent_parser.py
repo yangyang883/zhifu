@@ -27,7 +27,7 @@ from pydantic import ValidationError
 
 from . import errors
 from .intent_schema import PROMPT_VERSION, IntentOperation, IntentResult, IntentStatus
-from .prompts import build_messages, describe as describe_prompt
+from .prompts import build_messages, describe as describe_prompt, render_turn_context
 from .provider import QwenProvider, ModelResponse, extract_json_object
 from .resolution import apply as apply_resolution
 from .turn_context import TurnContext
@@ -144,7 +144,10 @@ class IntentParser:
     def _from_qwen(self, text: str,
                    context: TurnContext) -> tuple[dict[str, Any], ModelResponse]:
         assert self.provider is not None  # 构造时已校验
-        messages = build_messages(text)
+        # 集成阶段修：此前只传 text，模型看不到培养方案、生效偏好、上一轮待澄清
+        # 与后端下发的 pending_memory。真实模式下"确认那条早八偏好"因此无从指认，
+        # 多轮局部修改也无从续接——mock 路径靠 apply_resolution 兜住了，真实路径没有。
+        messages = build_messages(text, context=render_turn_context(context))
         execution = self.provider.chat_json(
             messages, source="qwen", request_id=context.request_id,
         )

@@ -49,7 +49,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from backend.app.contracts.v3 import CurriculumKey
 
 INTENT_SCHEMA_VERSION = "intent-v1"
-PROMPT_VERSION = "pathpilot-intent-v1.2.0"
+PROMPT_VERSION = "pathpilot-intent-v1.2.1"
 
 Cohort = Literal[2024, 2025]
 # C2 已采纳结构化实体：约束参数同样要能承载真实类型，不能一律字符串化。

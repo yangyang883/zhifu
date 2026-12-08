@@ -410,6 +410,15 @@ def render_turn_context(context: TurnContext) -> str:
     if context.pending_clarification is not None:
         pending = context.pending_clarification
         lines.append(f"上一轮待澄清：{pending.field} / {pending.question}")
+    # 集成阶段补：后端下发过候选却没渲染进来，模型就只能瞎猜"确认那条"指的是哪条。
+    # 这里给出 ID 是为了让模型**指认**（原样带出 memory_id），不是让它编。
+    if context.pending_memory is not None:
+        pending_memory = context.pending_memory
+        lines.append(
+            f"待确认记忆：memory_id={pending_memory.memory_id}，"
+            f"{pending_memory.key}={pending_memory.value}"
+            f"（来源 {pending_memory.source}，scope={pending_memory.scope.value}）"
+        )
     return "\n".join(lines) if lines else DEFAULT_CONTEXT
 
 
