@@ -14,7 +14,7 @@ OPERATION_TO_V3 = {
     IntentOperation.QUERY_CREDITS: "CREDIT_AUDIT",
     IntentOperation.SIMULATE_CHANGE: "SCENARIO_SIMULATION",
     IntentOperation.CLARIFY: "CLARIFY",
-    **{operation: operation.value for operation in IntentOperation if operation.value in ACTION_TYPES},
+    **{operation: operation.value for operation in IntentOperation if operation.value in ACTION_TYPES | {"PROFILE_SETUP", "COURSE_QUERY"}},
 }
 
 
@@ -48,13 +48,36 @@ def project_to_v3(
         if name in native:
             entities[name] = native[name]
     kind = OPERATION_TO_V3[result.operation]
+    losses = []
+    mapped = {
+        "schema_version", "operation", "status", "identity", "clarification", "constraints",
+        "source", "model", "request_id", "prompt_version", "confidence",
+        "read_only", "requires_confirmation", "error_code",
+        "identity_candidates", "goal", "course_references", "plan_version", "curriculum", "memory",
+    }
+    losses.extend(f"UNMAPPED_FIELD:{name}" for name in sorted((native.keys() | vars(result).keys()) - mapped))
+    business_action = None
     clarification = native.get("clarification")
     if clarification is None and kind in ACTION_TYPES and result.status is IntentStatus.OK:
-        clarification = {"reason": "TARGET_CONFIRMATION_REQUIRED", "question": "请确认操作对象及其版本。"}
+        target = None
+        if context and kind in ("CONFIRM_PLAN", "ROLLBACK_PLAN"):
+            target = context.current_plan if kind == "CONFIRM_PLAN" else context.previous_plan
+        if (target is not None and not result.read_only and target.version == result.plan_version
+                and (result.curriculum is None or result.curriculum.model_dump() == target.curriculum.model_dump())):
+            business_action = {
+                "action": kind, "target_id": target.plan_id,
+                "target_version": target.version, "curriculum": target.curriculum,
+            }
+        else:
+            clarification = {"reason": "TARGET_CONFIRMATION_REQUIRED", "question": "请确认操作对象及其版本。"}
+            if kind in ("CONFIRM_PLAN", "ROLLBACK_PLAN"):
+                losses.append("PLAN_TARGET_UNRESOLVED")
     constraints = native["constraints"]
     if clarification is None and result.status is IntentStatus.OK and any(
         "scope" not in delta.model_fields_set for delta in result.constraints
     ):
+        business_action = None
+        losses.append("SCOPE_REQUIRED")
         clarification = {"reason": "SCOPE_REQUIRED", "question": "请确认约束的适用范围。"}
     if kind == "SCENARIO_SIMULATION":
         constraints = [{**item, "original_scope": item["scope"], "scope": "simulation"}
@@ -64,14 +87,17 @@ def project_to_v3(
         prompt_version=prompt_version or result.prompt_version,
         model=execution.model if execution is not None and result.source == "qwen" else None,
         confidence=result.confidence if "confidence" in result.model_fields_set else None,
-        entities=entities, constraints=constraints,
+        entities=entities, constraints=constraints, business_action=business_action,
         needs_clarification=clarification is not None,
         clarification_question=clarification["question"] if clarification else None,
         clarification_info=clarification, error_code=result.error_code,
         read_only=result.read_only, requires_confirmation=result.requires_confirmation,
     )
-    return V3Projection(payload=public.model_dump(mode="json"))
+    return V3Projection(payload=public.model_dump(mode="json"), losses=losses)
 
 
 def assert_v3_compatible(result: IntentResult, **kwargs) -> V3Projection:
-    return project_to_v3(result, **kwargs)
+    projection = project_to_v3(result, **kwargs)
+    if projection.losses:
+        raise ValueError(", ".join(projection.losses))
+    return projection

@@ -2,10 +2,10 @@ name: D01 integration
 
 on:
   push:
-    branches: [integration/d01, 'release/contracts-v3-*']
+    branches: [integration/d01, 'release/contracts-v3-*', 'codex/contracts-v3-*']
     tags: ['contracts-v3.*-rc*']
   pull_request:
-    branches: [integration/d01, 'release/contracts-v3-*']
+    branches: [integration/d01, 'release/contracts-v3-*', 'codex/contracts-v3-*']
   workflow_dispatch:
 
 permissions:

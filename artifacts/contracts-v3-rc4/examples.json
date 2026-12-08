@@ -1,0 +1,51 @@
+{
+  "intent": {
+    "intent_type": "PREFERENCE_UPDATE",
+    "entities": {
+      "course_references": [
+        {
+          "text": "SIM-101",
+          "course_code": "SIM-101"
+        }
+      ]
+    },
+    "constraints": [
+      {
+        "key": "avoid_friday",
+        "action": "add",
+        "params": {
+          "day": 5
+        },
+        "scope": "current_plan",
+        "source_text": "Avoid Friday",
+        "original_scope": null
+      }
+    ],
+    "state_delta": [],
+    "business_action": null,
+    "needs_clarification": false,
+    "clarification_question": null,
+    "clarification_info": null,
+    "source": "mock",
+    "prompt_version": "rc4-example",
+    "request_id": null,
+    "model": null,
+    "confidence": null,
+    "read_only": false,
+    "requires_confirmation": false,
+    "error_code": null
+  },
+  "business_action": {
+    "action": "CONFIRM_PLAN",
+    "target_id": "sim-plan",
+    "target_version": 4,
+    "curriculum": {
+      "cohort": 2024,
+      "major_code": "SIM-A",
+      "program_track": "none",
+      "curriculum_id": "sim-a",
+      "curriculum_version": "v1"
+    },
+    "requires_confirmation": true
+  }
+}

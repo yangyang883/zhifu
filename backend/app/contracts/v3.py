@@ -289,7 +289,7 @@ class PlanVersion(ContractModel):
 class TurnScope(ContractModel):
     student_id: Identifier
     session_id: Identifier
-    curriculum: CurriculumKey
+    curriculum: Optional[CurriculumKey] = None
     turn_index: int = Field(strict=True, ge=0)
 
 
@@ -305,6 +305,9 @@ class PendingClarification(TurnScope):
 
 class ChatContext(ContractModel):
     request_id: Identifier
+    student_id: Optional[Identifier] = None
+    current_plan: Optional[PlanVersion] = None
+    previous_plan: Optional[PlanVersion] = None
     session_id: Optional[Identifier] = None
     profile: Optional[StudentProfile] = None
     curriculum: Optional[CurriculumKey] = None
@@ -319,7 +322,25 @@ class ChatContext(ContractModel):
         if self.profile is not None and self.curriculum is not None:
             if self.profile.curriculum != self.curriculum:
                 raise ValueError("Context curriculum must match the bound profile")
-        expected = (self.profile.student_id if self.profile else None, self.session_id, self.curriculum)
+        if self.profile and self.student_id and self.profile.student_id != self.student_id:
+            raise ValueError("Context identity must match the profile")
+        student_id = self.student_id or (self.profile.student_id if self.profile else None)
+        expected = (student_id, self.session_id, self.curriculum)
+        for plan, statuses in (
+            (self.current_plan, ("draft", "confirmed")),
+            (self.previous_plan, ("superseded",)),
+        ):
+            if plan is not None and (
+                plan.student_id != student_id or plan.curriculum != self.curriculum
+                or plan.status not in statuses
+            ):
+                raise ValueError("Plan reference is outside the context or has an invalid status")
+        if self.previous_plan is not None and (
+            self.current_plan is None
+            or self.previous_plan.plan_id != self.current_plan.plan_id
+            or self.previous_plan.version >= self.current_plan.version
+        ):
+            raise ValueError("Previous plan must precede the current version of the same plan")
         scoped = list(self.recent_turns)
         if self.pending_clarification is not None:
             scoped.append(self.pending_clarification)

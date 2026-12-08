@@ -161,8 +161,8 @@ def test_generated_schemas_and_http_examples_match_models():
         return json.loads(path.read_text(encoding="utf-8"))
 
     schema = domain_schema()
-    assert load(evidence / "contracts-schema.json") == schema
-    assert load(evidence / "openapi.json") == app.openapi()
+    assert load(ROOT / "artifacts/contracts-v3-rc4/contracts-schema.json") == schema
+    assert load(ROOT / "artifacts/contracts-v3-rc4/openapi.json") == app.openapi()
     for request_file in (ROOT / "artifacts/d01").glob("mock-*-request.json"):
         response_file = request_file.with_name(request_file.name.replace("-request", "-response"))
         if "error" in request_file.name:
