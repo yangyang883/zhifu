@@ -1,0 +1,431 @@
+{
+  "schema_version": 1,
+  "kind": "official-supplement",
+  "note": "审核用数值扩展，不属于 ImportBundle；课程目录与规则见 curriculum_target.json",
+  "curricula": [
+    {
+      "key": {
+        "cohort": 2024,
+        "major_code": "080910T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-080910T-none",
+        "curriculum_version": "1"
+      },
+      "audit": {
+        "course_credits": 142.0,
+        "min_total_credits": 170.0,
+        "practice_credits": 28.0,
+        "categories": [
+          {
+            "name": "通识课程",
+            "credits": 14.0,
+            "line": 104
+          },
+          {
+            "name": "通修课程",
+            "credits": 70.0,
+            "line": 135
+          },
+          {
+            "name": "专业课程",
+            "credits": 58.0,
+            "line": 168
+          }
+        ]
+      }
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "major_code": "080910T",
+        "program_track": "数字贸易实验班",
+        "curriculum_id": "uibe-2024-080910T-数字贸易实验班",
+        "curriculum_version": "1"
+      },
+      "audit": {
+        "course_credits": 144.0,
+        "min_total_credits": null,
+        "practice_credits": 28.0,
+        "categories": [
+          {
+            "name": "通识课程",
+            "credits": 14.0,
+            "line": 1114
+          },
+          {
+            "name": "通修课程",
+            "credits": 68.0,
+            "line": 1139
+          },
+          {
+            "name": "专业课程",
+            "credits": 62.0,
+            "line": 1169
+          }
+        ]
+      }
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "major_code": "080717T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-080717T-none",
+        "curriculum_version": "1"
+      },
+      "audit": {
+        "course_credits": 142.0,
+        "min_total_credits": 174.0,
+        "practice_credits": 28.0,
+        "categories": [
+          {
+            "name": "通识课程",
+            "credits": 14.0,
+            "line": 2643
+          },
+          {
+            "name": "通修课程",
+            "credits": 60.0,
+            "line": 2671
+          },
+          {
+            "name": "专业课程",
+            "credits": 68.0,
+            "line": 2702
+          }
+        ]
+      }
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "major_code": "110209W",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-110209W-none",
+        "curriculum_version": "1"
+      },
+      "audit": {
+        "course_credits": 143.0,
+        "min_total_credits": 171.0,
+        "practice_credits": 28.0,
+        "categories": [
+          {
+            "name": "通识课程",
+            "credits": 14.0,
+            "line": 3910
+          },
+          {
+            "name": "通修课程",
+            "credits": 66.0,
+            "line": 3928
+          }
+        ]
+      }
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "major_code": "120102",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-120102-none",
+        "curriculum_version": "1"
+      },
+      "audit": {
+        "course_credits": 145.0,
+        "min_total_credits": 171.0,
+        "practice_credits": 28.0,
+        "categories": [
+          {
+            "name": "通识课程",
+            "credits": 14.0,
+            "line": 4845
+          },
+          {
+            "name": "通修课程",
+            "credits": 70.0,
+            "line": 4868
+          }
+        ]
+      }
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "major_code": "120102",
+        "program_track": "none",
+        "curriculum_id": "uibe-2025-120102-none",
+        "curriculum_version": "1"
+      },
+      "audit": {
+        "course_credits": 145.0,
+        "min_total_credits": 171.0,
+        "practice_credits": 28.0,
+        "categories": [
+          {
+            "name": "通识课程",
+            "credits": 14.0,
+            "line": 271
+          },
+          {
+            "name": "通修课程",
+            "credits": 70.0,
+            "line": 299
+          },
+          {
+            "name": "专业课程",
+            "credits": 61.0,
+            "line": 326
+          }
+        ]
+      }
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "major_code": "080910T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2025-080910T-none",
+        "curriculum_version": "1"
+      },
+      "audit": {
+        "course_credits": 142.0,
+        "min_total_credits": 170.0,
+        "practice_credits": 28.0,
+        "categories": [
+          {
+            "name": "通识课程",
+            "credits": 14.0,
+            "line": 1385
+          },
+          {
+            "name": "通修课程",
+            "credits": 64.0,
+            "line": 1414
+          },
+          {
+            "name": "专业课程",
+            "credits": 64.0,
+            "line": 1443
+          }
+        ]
+      }
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "major_code": "080910T",
+        "program_track": "数字贸易实验班",
+        "curriculum_id": "uibe-2025-080910T-数字贸易实验班",
+        "curriculum_version": "1"
+      },
+      "audit": {
+        "course_credits": 146.0,
+        "min_total_credits": null,
+        "practice_credits": 28.0,
+        "categories": [
+          {
+            "name": "通识课程",
+            "credits": 14.0,
+            "line": 2399
+          },
+          {
+            "name": "通修课程",
+            "credits": 67.0,
+            "line": 2429
+          },
+          {
+            "name": "专业课程",
+            "credits": 65.0,
+            "line": 2456
+          }
+        ]
+      }
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "major_code": "080717T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2025-080717T-none",
+        "curriculum_version": "1"
+      },
+      "audit": {
+        "course_credits": 143.0,
+        "min_total_credits": 171.0,
+        "practice_credits": 28.0,
+        "categories": [
+          {
+            "name": "通识课程",
+            "credits": 14.0,
+            "line": 5576
+          },
+          {
+            "name": "通修课程",
+            "credits": 64.0,
+            "line": 5599
+          },
+          {
+            "name": "专业课程",
+            "credits": 65.0,
+            "line": 5628
+          }
+        ]
+      }
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "major_code": "080907T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2025-080907T-none",
+        "curriculum_version": "1"
+      },
+      "audit": {
+        "course_credits": 142.0,
+        "min_total_credits": 170.0,
+        "practice_credits": 28.0,
+        "categories": [
+          {
+            "name": "通识课程",
+            "credits": 14.0,
+            "line": 6645
+          },
+          {
+            "name": "通修课程",
+            "credits": 66.0,
+            "line": 6676
+          },
+          {
+            "name": "专业课程",
+            "credits": 62.0,
+            "line": 6704
+          }
+        ]
+      }
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "major_code": "030101T+080910T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-030101T+080910T-none",
+        "curriculum_version": "1"
+      },
+      "audit": {
+        "course_credits": 141.0,
+        "min_total_credits": 167.0,
+        "practice_credits": 26.0,
+        "categories": [
+          {
+            "name": "通识课程",
+            "credits": 12.0,
+            "line": 1277
+          },
+          {
+            "name": "通修课程",
+            "credits": 67.0,
+            "line": 1297
+          },
+          {
+            "name": "专业课程",
+            "credits": 62.0,
+            "line": 1325
+          }
+        ]
+      }
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "major_code": "080910T+020303",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-080910T+020303-none",
+        "curriculum_version": "1"
+      },
+      "audit": {
+        "course_credits": 172.0,
+        "min_total_credits": null,
+        "practice_credits": 28.0,
+        "categories": [
+          {
+            "name": "通识课程",
+            "credits": 14.0,
+            "line": 8408
+          },
+          {
+            "name": "通修课程",
+            "credits": 64.0,
+            "line": 8434
+          },
+          {
+            "name": "专业课程",
+            "credits": 94.0,
+            "line": 8461
+          }
+        ]
+      }
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "major_code": "080910T+020303",
+        "program_track": "none",
+        "curriculum_id": "uibe-2025-080910T+020303-none",
+        "curriculum_version": "1"
+      },
+      "audit": {
+        "course_credits": 171.0,
+        "min_total_credits": null,
+        "practice_credits": 28.0,
+        "categories": [
+          {
+            "name": "通识课程",
+            "credits": 14.0,
+            "line": 6840
+          },
+          {
+            "name": "通修课程",
+            "credits": 64.0,
+            "line": 6861
+          },
+          {
+            "name": "专业课程",
+            "credits": 93.0,
+            "line": 6880
+          }
+        ]
+      }
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "major_code": "030101T+080910T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2025-030101T+080910T-none",
+        "curriculum_version": "1"
+      },
+      "audit": {
+        "course_credits": 141.0,
+        "min_total_credits": 167.0,
+        "practice_credits": 26.0,
+        "categories": [
+          {
+            "name": "通识课程",
+            "credits": 12.0,
+            "line": 31845
+          },
+          {
+            "name": "通修课程",
+            "credits": 67.0,
+            "line": 31865
+          },
+          {
+            "name": "专业课程",
+            "credits": 62.0,
+            "line": 31889
+          }
+        ]
+      }
+    }
+  ]
+}
