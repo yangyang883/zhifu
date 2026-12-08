@@ -114,8 +114,10 @@ def chat_turn(turn: ChatTurnRequest, request: Request):
     version = request.headers.get("x-state-version", "")
     if not turn.session_id or not version.isascii() or not version.isdecimal() or len(version) > 18:
         raise HTTPException(422, "session_id and X-State-Version are required")
-    catalog = demo_catalog()
     key, = curricula(request)
+    demo = demo_catalog()
+    # 仅 SIM-CS 开发目录使用合成数据；Phase 2 培养方案必须读取 staged 真实目录。
+    catalog = demo if demo.curriculum == key else None
     if turn.curriculum is not None and any(
         getattr(key, field) != value
         for field, value in turn.curriculum.model_dump(exclude_none=True).items()
