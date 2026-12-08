@@ -1,17 +1,4 @@
-"""智辅（PathPilot）软约束评分模块（D5 并在 ISSUE-02 中修正缺失时间中性分计分）。
-
-第一版实现三项软偏好评分，仅用于候选排序，绝不用于淘汰候选方案：
-1. TARGET_CREDITS（学分接近目标）
-2. AVOID_EARLY_MORNING（避开早八）
-3. FREE_FRIDAY_AFTERNOON（周五下午空闲）
-
-核心原则：
-- 仅在所有候选课程均具备已核实（VERIFIED）且非空的上课时间时，才按实际排课对早八和周五下午计分；
-- 任一课程缺少已核实上课时间时，已启用的时间偏好项记入 unknown_items，并按中性分 NEUTRAL_UNKNOWN_SCORE（50.0）
-  计入总分，避免数据缺失的候选通过缩小分母获得隐性高分优势；
-- 评分结果明确区分实际得分（item_scores）与中性分计入项（neutral_scored_items），
-  说明文字写明按中性分计入且待核实，绝不输出“无早八”或“无时间冲突”。
-"""
+"""智辅（PathPilot）软约束评分模块（D5 并在 ISSUE-02 中修正缺失时间中性分计分）。"""
 
 from __future__ import annotations
 
@@ -42,7 +29,6 @@ SOFT_SCORE_WEIGHTS: dict[str, float] = {
     "FREE_FRIDAY_AFTERNOON": 1.0,
 }
 
-# 单项扣分步长常量（分值越高表示偏好满足度越好，满分 100.0）
 CREDIT_DIFF_PENALTY_PER_CREDIT: float = 15.0
 EARLY_MORNING_PENALTY_PER_PERIOD: float = 25.0
 FRIDAY_AFTERNOON_PENALTY_PER_PERIOD: float = 25.0
@@ -126,7 +112,6 @@ def score_candidate(
     prefs = request.soft_preferences
     target_cid = request.curriculum.curriculum_id
 
-    # item_scores 仅放实际可计算得分项；neutral_scored_items 放因缺少已核实时间按中性分计入的启用项
     item_scores: dict[str, float] = {}
     neutral_scored_items: dict[str, float] = {}
     active_weights: dict[str, float] = {}
@@ -134,7 +119,6 @@ def score_candidate(
     unmet_preferences: list[str] = []
     summary_parts: list[str] = []
 
-    # 1. 学分接近目标（请求未给出目标学分时，该项未启用不计分）
     if prefs.target_credits is not None:
         credit_diff = abs(candidate.total_credits - prefs.target_credits)
         credit_score = max(0.0, round(100.0 - credit_diff * CREDIT_DIFF_PENALTY_PER_CREDIT, 2))
@@ -152,7 +136,6 @@ def score_candidate(
                 f"学分接近度 {credit_score} 分（正好达到目标学分 {prefs.target_credits}）"
             )
 
-    # 2 & 3. 避开早八与周五下午空闲：依赖已核实上课时间
     verified_offerings, missing_time_codes, any_simulated = _resolve_verified_offerings(
         candidate,
         target_cid,
@@ -162,13 +145,15 @@ def score_candidate(
     scored_with_schedule = False
 
     if not schedule_verified:
-        unknown_items.extend(["AVOID_EARLY_MORNING", "FREE_FRIDAY_AFTERNOON"])
+        # NEW-01：仅当学生启用了某项时间偏好且缺少已核实上课时间时，才记入 unknown_items 并按中性分计入
         enabled_unknown: list[str] = []
         if prefs.avoid_early_morning:
+            unknown_items.append("AVOID_EARLY_MORNING")
             neutral_scored_items["AVOID_EARLY_MORNING"] = NEUTRAL_UNKNOWN_SCORE
             active_weights["AVOID_EARLY_MORNING"] = SOFT_SCORE_WEIGHTS["AVOID_EARLY_MORNING"]
             enabled_unknown.append("AVOID_EARLY_MORNING")
         if prefs.prefer_free_friday:
+            unknown_items.append("FREE_FRIDAY_AFTERNOON")
             neutral_scored_items["FREE_FRIDAY_AFTERNOON"] = NEUTRAL_UNKNOWN_SCORE
             active_weights["FREE_FRIDAY_AFTERNOON"] = SOFT_SCORE_WEIGHTS["FREE_FRIDAY_AFTERNOON"]
             enabled_unknown.append("FREE_FRIDAY_AFTERNOON")
@@ -178,8 +163,6 @@ def score_candidate(
                 f"有 {len(enabled_unknown)} 项偏好（{', '.join(enabled_unknown)}）因缺少已核实的上课时间无法判断，"
                 f"已按中性分 {NEUTRAL_UNKNOWN_SCORE} 计入（待核实）"
             )
-        else:
-            summary_parts.append("早八与周五下午偏好待核实（部分或全部课程缺少已核实上课时间）")
     else:
         if prefs.avoid_early_morning:
             early_periods = _count_early_morning_periods(verified_offerings)
@@ -211,7 +194,6 @@ def score_candidate(
             else:
                 summary_parts.append(f"周五下午空闲 {friday_score} 分（周五下午第 5-10 节无排课）")
 
-    # 按全部启用的评分项（实际得分项 + 中性分项）加权归一化计算总分
     combined_scores = {**item_scores, **neutral_scored_items}
     weight_sum = sum(active_weights.values())
     if weight_sum > 0:

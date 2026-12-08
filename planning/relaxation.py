@@ -20,7 +20,7 @@ from planning.hard_rules import (
 from planning.solver import MAX_ENUMERATED_COMBINATIONS, solve
 from planning.validators import validate_plan_input
 
-# 两步放宽组合试探上限常量：避免待选课程较多时反复求解导致耗时过大
+# 两步放宽组合试探上限常量
 MAX_TWO_STEP_RELAXATION_TRIALS: int = 30
 
 
@@ -81,16 +81,10 @@ def explain_infeasible(
             enumerated += 1
             combo = list(combo_tuple)
             selected_offerings, _ = select_non_conflicting_offerings(
-                combo,
-                target_cid,
-                context,
-                soft_preferences=request.soft_preferences,
+                combo, target_cid, context, soft_preferences=request.soft_preferences
             )
             issues = check_hard_constraints(
-                combo,
-                request,
-                context,
-                selected_offerings=selected_offerings,
+                combo, request, context, selected_offerings=selected_offerings
             )
             for issue in issues:
                 if issue.status != "FAIL":
@@ -163,9 +157,7 @@ def suggest_relaxations(
 
     target_cid = request.curriculum.curriculum_id
     catalog_by_code = {
-        c.course_code: c
-        for c in context.courses
-        if c.curriculum_id == target_cid
+        c.course_code: c for c in context.courses if c.curriculum_id == target_cid
     }
     filtered = sorted(validation.filtered_candidates)
     hc = request.hard_constraints
@@ -185,7 +177,6 @@ def suggest_relaxations(
         new_min_credits: float | None = None,
         new_max_credits: float | None = None,
     ) -> bool:
-        """在副本上重新求解，只有验证产出至少 1 个有效候选时才输出建议。"""
         re_solved = solve(modified_req, context, max_combinations=max_combinations)
         if re_solved.valid_candidate_count >= 1 and len(re_solved.candidates) >= 1:
             target_list.append(
@@ -207,7 +198,6 @@ def suggest_relaxations(
             return True
         return False
 
-    # === 阶段一：单步放宽搜索 ===
     if hc.credit_bounds_is_hard:
         candidate_credits = sorted(
             {catalog_by_code[c].credits for c in filtered if c in catalog_by_code}
@@ -310,7 +300,6 @@ def suggest_relaxations(
         )
         return single_step_suggestions
 
-    # === 阶段二：单步为空时尝试两步组合放宽（受上限常量限制） ===
     two_step_suggestions: list[RelaxationSuggestion] = []
     trials = 0
 
@@ -319,8 +308,7 @@ def suggest_relaxations(
         for code in removable_pool:
             if trials >= max_two_step_trials:
                 break
-            remaining_after = [c for c in filtered if c != code]
-            if not remaining_after:
+            if not [c for c in filtered if c != code]:
                 continue
 
             if hc.min_credits is not None and hc.min_credits > 0:

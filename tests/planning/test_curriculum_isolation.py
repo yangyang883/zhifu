@@ -123,7 +123,7 @@ def test_shared_course_code_across_two_curricula_isolated_by_curriculum_id() -> 
     prereq_b = PrerequisiteRule(
         rule_id="pr-math-2025",
         course_code=shared_code,
-        required_courses=["SIM-DS999"],  # 方案 B 对同名课设置了不同先修
+        required_courses=["SIM-DS999"],
         curriculum_id="sim-ds-2025",
         evidence_state="VERIFIED",
     )
@@ -147,12 +147,10 @@ def test_shared_course_code_across_two_curricula_isolated_by_curriculum_id() -> 
     res_a = solve(req_a_shared, ctx_a_with_shared)
     assert res_a.status == "OK"
     assert any(shared_code in c.course_codes for c in res_a.candidates)
-    # 方案 A 只使用方案 A 自己的教学班与规则
     for cand in res_a.candidates:
         if shared_code in cand.course_codes:
             assert cand.selected_offerings[shared_code] == "SIM-OFF-MATH-2024"
 
-    # 若方案 B 的同名课程先修或教学班被混入方案 A 上下文，必须拒绝
     polluted_ctx = ctx_a_with_shared.model_copy(
         update={"prerequisites": [*ctx_a_with_shared.prerequisites, prereq_b]}
     )
@@ -160,7 +158,6 @@ def test_shared_course_code_across_two_curricula_isolated_by_curriculum_id() -> 
     assert res_polluted.status == "INVALID"
     assert any(err.code == "CROSS_CURRICULUM" for err in res_polluted.errors)
 
-    # 方案 B 单独运行时使用方案 B 自己的规则（因缺 SIM-DS999 先修而无法选修）
     ctx_b_with_shared = ctx_b.model_copy(
         update={
             "courses": [*ctx_b.courses, course_b],

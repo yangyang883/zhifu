@@ -10,32 +10,32 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from backend.app.contracts.v3 import (
-    CompletedSourceType, CompletionStatus, CurriculumKey, CoverageStatus, EvidenceLevel,
-)
+from backend.app.contracts.v3 import CurriculumKey
 from backend.app.contracts.v3 import RuleIssue as V3RuleIssue
 
 # 非空且去除首尾空白的字符串类型，用于标识类字段的结构校验
 NonEmptyStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 # 培养方案与规则证据状态：只有 VERIFIED 数据可作为硬约束依据
-EvidenceState = CoverageStatus
+EvidenceState = Literal["VERIFIED", "PARTIAL", "PENDING"]
 
 # 硬约束检查结论：数据不足时必须返回 UNKNOWN，禁止默认 PASS 或 FAIL
 CheckStatus = Literal["PASS", "FAIL", "UNKNOWN"]
 
 # 规则检查结果的证据层级
-
+EvidenceLevel = Literal["COMPUTED", "SOURCE_BACKED", "USER_DECLARED", "UNKNOWN"]
 
 # 已修课程记录来源：USER_DECLARED 且未确认时在已修检查中判为 UNKNOWN
-
+CompletedSourceType = Literal["VERIFIED", "USER_DECLARED", "SIMULATED"]
 
 # 修读状态（ISSUE-05）：仅 PASSED 算满足先修并从待选剔除；FAILED 允许重修；IN_PROGRESS 先修待核实
-
+CompletionStatus = Literal["PASSED", "FAILED", "IN_PROGRESS"]
 
 
 class PlanningModel(BaseModel):
@@ -45,16 +45,49 @@ class PlanningModel(BaseModel):
 
 
 class CompletedCourse(PlanningModel):
-    """学生已修课程记录。"""
+    """学生已修课程记录。
+
+    重要提示（NEW-02）：completion_status 默认值 "PASSED"（通过）仅用于兼容原有调用；
+    联调时调用方必须传入真实的修读状态（PASSED / FAILED / IN_PROGRESS），
+    否则挂科或在修的课程会被当成已经通过。
+    """
 
     course_code: NonEmptyStr
     source_type: CompletedSourceType = "USER_DECLARED"
     # 当 source_type 为 USER_DECLARED 时，confirmed=False 表示未经系统/教务核实
     confirmed: bool = False
-    # 修读状态，默认 PASSED 以保持原有调用兼容；不新增成绩字段
+    # 修读状态：默认值 "PASSED"（通过）仅用于兼容原有调用；联调时调用方必须传入真实修读状态，
+    # 否则挂科（FAILED）或在修（IN_PROGRESS）课程会被当成已经通过（不新增成绩字段）
     completion_status: CompletionStatus = "PASSED"
     # 可选归属方案编号；若显式携带且与请求方案不一致，将触发跨方案拒绝
     curriculum_id: NonEmptyStr | None = None
+
+
+def _completed_course_priority(record: CompletedCourse) -> tuple[int, int]:
+    """同一课程存在多条修读记录时的归并优先级：已通过优先于在修与未通过，已核实优先于未确认。"""
+    if record.completion_status == "PASSED":
+        if record.source_type == "VERIFIED":
+            return (3, 3)
+        if record.source_type == "USER_DECLARED" and record.confirmed:
+            return (3, 2)
+        if record.source_type == "SIMULATED":
+            return (3, 1)
+        return (3, 0)
+    if record.completion_status == "IN_PROGRESS":
+        return (2, 1 if record.confirmed else 0)
+    return (1, 1 if record.confirmed else 0)
+
+
+def resolve_completed_course_map(
+    completed_courses: Iterable[CompletedCourse],
+) -> dict[str, CompletedCourse]:
+    """按优先级归并同一课程的多条修读记录（如先挂科后重修通过），避免后项覆盖前项。"""
+    resolved: dict[str, CompletedCourse] = {}
+    for comp in completed_courses:
+        existing = resolved.get(comp.course_code)
+        if existing is None or _completed_course_priority(comp) > _completed_course_priority(existing):
+            resolved[comp.course_code] = comp
+    return resolved
 
 
 class HardConstraints(PlanningModel):
@@ -178,19 +211,39 @@ class RuleIssue(PlanningModel):
     source_ref: str | None = None
     curriculum_id: NonEmptyStr
 
-    def to_v3_rule_issue(self, curriculum: CurriculumKey | None = None) -> V3RuleIssue:
-        """Project rule evidence without claiming it was verified."""
+    def to_v3_rule_issue(
+        self,
+        curriculum: CurriculumKey | None = None,
+        verified_at: datetime | str | None = None,
+    ) -> V3RuleIssue:
+        """转换为 backend/app/contracts/v3.py 定义的公共 RuleIssue（兼容无参调用与传入外层方案键）。"""
         if curriculum is not None and curriculum.curriculum_id != self.curriculum_id:
             raise ValueError("Planning rule belongs to another curriculum")
+        source_ref = (
+            self.source_ref.strip()
+            if isinstance(self.source_ref, str) and self.source_ref.strip()
+            else None
+        )
+        formatted_verified_at: datetime | str | None = (
+            verified_at
+            if (
+                verified_at is not None
+                and curriculum is not None
+                and source_ref is not None
+                and self.status != "UNKNOWN"
+            )
+            else None
+        )
         return V3RuleIssue(
             rule_id=self.rule_id,
+            code=self.code,
             status=self.status,
             message=self.message,
-            code=self.code,
-            course_codes=self.course_codes,
+            course_codes=list(self.course_codes),
             evidence_level=self.evidence_level,
-            source_ref=self.source_ref,
+            source_ref=source_ref,
             curriculum=curriculum,
+            verified_at=formatted_verified_at,
             unknown_reason=self.message if self.status == "UNKNOWN" else None,
         )
 
@@ -376,4 +429,5 @@ __all__ = [
     "TimeSlot",
     "V3RuleIssue",
     "ValidationResult",
+    "resolve_completed_course_map",
 ]

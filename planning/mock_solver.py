@@ -14,6 +14,7 @@ from planning.contracts import (
     PlanCandidate,
     PlanRequest,
     PlanResult,
+    resolve_completed_course_map,
 )
 from planning.hard_rules import check_hard_constraints, summarize_hard_issues
 from planning.validators import validate_plan_input
@@ -67,6 +68,7 @@ def solve_mock(
             request_id=request.request_id,
             student_id=request.student_id,
             curriculum=request.curriculum,
+            status="INVALID",
             candidates=[],
             errors=validation.errors,
             warnings=validation.warnings,
@@ -78,7 +80,12 @@ def solve_mock(
         for c in context.courses
         if c.curriculum_id == context.curriculum.curriculum_id
     }
-    completed_codes = {comp.course_code for comp in request.completed_courses}
+    completed_codes = {
+        code
+        for code, comp in resolve_completed_course_map(request.completed_courses).items()
+        if comp.completion_status == "PASSED"
+        and not (comp.source_type == "USER_DECLARED" and not comp.confirmed)
+    }
 
     combo_a, combo_b = _build_two_distinct_combos(
         validation.filtered_candidates,

@@ -62,8 +62,6 @@ def test_ab_candidates_are_distinct_and_diff_summary_matches() -> None:
     cand_a, cand_b = res.candidates
     assert cand_a.label == "PLAN-A"
     assert cand_b.label == "PLAN-B"
-    # 手推预期：plan_2024_cs.json 目标 9.0 学分且避开早八，SIM-CS201 与 SIM-CS203 冲突，
-    # 7 学分的 [SIM-CS201, SIM-CS202]（85.0分）为 A，6 学分的 [SIM-CS202, SIM-CS203]（77.5分）为 B
     assert cand_a.course_codes == ["SIM-CS201", "SIM-CS202"]
     assert cand_b.course_codes == ["SIM-CS202", "SIM-CS203"]
     assert set(cand_a.course_codes) != set(cand_b.course_codes)
@@ -354,7 +352,6 @@ def test_hard_credit_pruning_excludes_out_of_range_when_over_limit() -> None:
 
     res = solve(req, ctx)
     assert res.truncated is False
-    # C(16, 2) = 120，超出范围的组合不生成也不计入枚举数量
     assert res.enumerated_count == 120
     assert res.valid_candidate_count == 120
     assert all(res.size_completion.values())
@@ -406,7 +403,7 @@ def test_multi_offering_prefers_non_early_morning_and_order_independent() -> Non
             offering_id="SIM-OFF-M1-01",
             course_code="SIM-M1",
             curriculum_id="sim-mo-2025",
-            time_slots=[TimeSlot(day_of_week=1, start_period=1, end_period=2)],  # 早八
+            time_slots=[TimeSlot(day_of_week=1, start_period=1, end_period=2)],
             evidence_state="VERIFIED",
             is_simulated=True,
         ),
@@ -414,7 +411,7 @@ def test_multi_offering_prefers_non_early_morning_and_order_independent() -> Non
             offering_id="SIM-OFF-M1-02",
             course_code="SIM-M1",
             curriculum_id="sim-mo-2025",
-            time_slots=[TimeSlot(day_of_week=2, start_period=3, end_period=4)],  # 周二非早八
+            time_slots=[TimeSlot(day_of_week=2, start_period=3, end_period=4)],
             evidence_state="VERIFIED",
             is_simulated=True,
         ),
@@ -436,7 +433,6 @@ def test_multi_offering_prefers_non_early_morning_and_order_independent() -> Non
         is_simulated=True,
     )
 
-    # 1. 开启避开早八 -> 选中周二的非早八教学班 SIM-OFF-M1-02
     req_avoid = PlanRequest(
         request_id="req-mo-avoid",
         student_id="sim-stu-mo",
@@ -450,14 +446,12 @@ def test_multi_offering_prefers_non_early_morning_and_order_independent() -> Non
     assert res_avoid.candidates[0].soft_score_detail is not None
     assert res_avoid.candidates[0].soft_score_detail.total_score == 100.0
 
-    # 2. 不开启偏好 -> 保持按编号选择最小的 SIM-OFF-M1-01
     req_no_pref = req_avoid.model_copy(
         update={"soft_preferences": SoftPreferences(target_credits=3.0, avoid_early_morning=False)}
     )
     res_no_pref = solve(req_no_pref, ctx)
     assert res_no_pref.candidates[0].selected_offerings["SIM-M1"] == "SIM-OFF-M1-01"
 
-    # 3. 调换课程传入顺序，select_non_conflicting_offerings 结果完全一致
     sel_ab, ok_ab = select_non_conflicting_offerings(
         ["SIM-M1", "SIM-M2"], "sim-mo-2025", ctx, soft_preferences=req_avoid.soft_preferences
     )
@@ -466,3 +460,112 @@ def test_multi_offering_prefers_non_early_morning_and_order_independent() -> Non
     )
     assert ok_ab is True and ok_ba is True
     assert sel_ab == sel_ba
+
+
+def test_required_and_excluded_pruned_before_enumeration_avoids_false_truncation() -> None:
+    """必选与排除课程在枚举前剪枝固定，避免大候选池下无效组合耗尽截断配额或误判无解。"""
+    key = CurriculumKey(
+        cohort=2025,
+        major_code="SIM-REQ",
+        program_track="standard",
+        curriculum_id="sim-req-2025",
+        curriculum_version="sim-v1",
+    )
+    courses = [
+        Course(
+            course_code=f"SIM-R{i:02d}",
+            course_name=f"模拟课程：必选剪枝测试{i}",
+            credits=3.0,
+            course_group="专业选修",
+            curriculum_id="sim-req-2025",
+            evidence_state="VERIFIED",
+            is_simulated=True,
+        )
+        for i in range(1, 21)
+    ]
+    prereqs = [
+        PrerequisiteRule(
+            rule_id=f"pr-r{i:02d}",
+            course_code=f"SIM-R{i:02d}",
+            required_courses=[],
+            curriculum_id="sim-req-2025",
+            evidence_state="VERIFIED",
+        )
+        for i in range(1, 21)
+    ]
+    ctx = CurriculumContext(
+        curriculum=key,
+        catalog_evidence_state="VERIFIED",
+        courses=courses,
+        prerequisites=prereqs,
+        offerings=[],
+        is_simulated=True,
+    )
+    required = ["SIM-R19", "SIM-R20"]
+    excluded = [f"SIM-R{i:02d}" for i in range(1, 7)]
+
+    # 1) 硬性学分 [12, 12] + 2 门必选 + 6 门排除 -> 剩余 12 门中任选 2 门，共 C(12, 2)=66 个组合，不触发截断
+    req_hard = PlanRequest(
+        request_id="req-prune-hard",
+        student_id="sim-stu-req",
+        curriculum=key,
+        candidate_courses=[c.course_code for c in courses],
+        hard_constraints=HardConstraints(
+            min_credits=12.0,
+            max_credits=12.0,
+            credit_bounds_is_hard=True,
+            required_courses=required,
+            excluded_courses=excluded,
+        ),
+        is_simulated=True,
+    )
+    res_hard = solve(req_hard, ctx, max_combinations=100)
+    assert res_hard.status == "OK"
+    assert res_hard.truncated is False
+    assert res_hard.enumerated_count == 66
+    assert res_hard.valid_candidate_count == 66
+    for cand in res_hard.candidates:
+        assert set(required).issubset(cand.course_codes)
+        assert not (set(excluded) & set(cand.course_codes))
+        assert cand.total_credits == 12.0
+
+    # 2) 目标学分 12 + 小截断上限 50 -> 仍应全部枚举到合法必选组合，不会因先枚举到不含 R19/R20 的组合而误判 UNSAT
+    req_target = PlanRequest(
+        request_id="req-prune-target",
+        student_id="sim-stu-req",
+        curriculum=key,
+        candidate_courses=[c.course_code for c in courses],
+        hard_constraints=HardConstraints(
+            required_courses=required,
+            excluded_courses=excluded,
+        ),
+        soft_preferences=SoftPreferences(target_credits=12.0),
+        is_simulated=True,
+    )
+    res_target = solve(req_target, ctx, max_combinations=50)
+    assert res_target.status == "OK"
+    assert res_target.truncated is True
+    assert res_target.enumerated_count == 50
+    assert res_target.valid_candidate_count == 50
+    assert res_target.candidates[0].total_credits == 12.0
+    for cand in res_target.candidates:
+        assert set(required).issubset(cand.course_codes)
+        assert not (set(excluded) & set(cand.course_codes))
+
+    # 3) 未截断 UNSAT 时不混填 insufficiency_reason（缩小待选池确保无解解释可完整穷举、不触发截断）
+    req_unsat = req_hard.model_copy(
+        update={
+            "candidate_courses": ["SIM-R01", "SIM-R02", *required],
+            "hard_constraints": HardConstraints(
+                min_credits=3.0,
+                max_credits=3.0,
+                credit_bounds_is_hard=True,
+                required_courses=required,
+            ),
+        }
+    )
+    res_unsat = solve(req_unsat, ctx)
+    assert res_unsat.truncated is False
+    assert res_unsat.status == "UNSAT"
+    assert res_unsat.insufficiency_reason is None
+    assert res_unsat.infeasibility_reason is not None

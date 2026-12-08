@@ -26,6 +26,7 @@ from planning.contracts import (
     RuleIssue,
     SoftPreferences,
     TimeSlot,
+    resolve_completed_course_map,
 )
 
 
@@ -78,13 +79,7 @@ def select_non_conflicting_offerings(
     context: CurriculumContext,
     soft_preferences: SoftPreferences | None = None,
 ) -> tuple[dict[str, str], bool]:
-    """为候选课程选择互不冲突的已核实教学班（ISSUE-04：按课程代码排序并兼顾软偏好）。
-
-    - 内部先按课程代码升序遍历，消除课程传入顺序对选择结果的影响；
-    - 传入 soft_preferences 时，同一门课的已核实教学班按“避开早八 -> 周五下午空闲 -> offering_id”优先排序；
-      不传时保持按 offering_id 升序的原有行为；
-    - 偏好仅影响教学班尝试顺序，绝不改变是否存在时间冲突的硬约束判定。
-    """
+    """为候选课程选择互不冲突的已核实教学班（ISSUE-04：按课程代码排序并兼顾软偏好）。"""
     verified_by_course: dict[str, list[Offering]] = {}
     for offering in context.offerings:
         if (
@@ -94,7 +89,6 @@ def select_non_conflicting_offerings(
         ):
             verified_by_course.setdefault(offering.course_code, []).append(offering)
 
-    # 先按课程代码去重排序，确保调换 candidate_courses 传入顺序不影响选择结果
     courses_with_verified: list[str] = []
     for code in sorted(set(candidate_courses)):
         if code in verified_by_course:
@@ -191,7 +185,7 @@ def _check_course_exists(
             curriculum_id=target_cid,
         )
 
-    # ISSUE-01：目录为 PARTIAL 或任一候选课程自身证据状态不是 VERIFIED 时，必须返回 UNKNOWN
+    # ISSUE-01：目录为 PARTIAL 或任一候选课程证据状态不是 VERIFIED 时，必须返回 UNKNOWN
     unverified_courses = [
         f"{code}（{current_catalog[code].evidence_state}）"
         for code in candidate_courses
@@ -244,11 +238,23 @@ def _check_already_completed(
     request: PlanRequest,
 ) -> RuleIssue:
     """检查项 2：ALREADY_COMPLETED（已修课程排除）。"""
-    completed_map: dict[str, CompletedCourse] = {
-        comp.course_code: comp for comp in request.completed_courses
-    }
-
+    candidate_set = set(candidate_courses)
     cross_completed: list[str] = []
+    cross_completed_codes: list[str] = []
+    for comp in request.completed_courses:
+        if (
+            comp.course_code in candidate_set
+            and comp.curriculum_id is not None
+            and comp.curriculum_id != target_cid
+        ):
+            cross_completed.append(f"{comp.course_code}（已修记录所属方案 {comp.curriculum_id}）")
+            if comp.course_code not in cross_completed_codes:
+                cross_completed_codes.append(comp.course_code)
+
+    completed_map: dict[str, CompletedCourse] = resolve_completed_course_map(
+        request.completed_courses
+    )
+
     confirmed_duplicates: list[str] = []
     unconfirmed_declared: list[str] = []
 
@@ -257,11 +263,10 @@ def _check_already_completed(
         if comp is None:
             continue
         if comp.curriculum_id is not None and comp.curriculum_id != target_cid:
-            cross_completed.append(f"{code}（已修记录所属方案 {comp.curriculum_id}）")
-        elif comp.completion_status in ("FAILED", "IN_PROGRESS"):
-            # FAILED 允许重修，IN_PROGRESS 正在修读，均不按已通过重复选修拦截
             continue
-        elif comp.source_type == "USER_DECLARED" and not comp.confirmed:
+        if comp.completion_status in ("FAILED", "IN_PROGRESS"):
+            continue
+        if comp.source_type == "USER_DECLARED" and not comp.confirmed:
             unconfirmed_declared.append(code)
         else:
             confirmed_duplicates.append(code)
@@ -275,7 +280,7 @@ def _check_already_completed(
                 f"已修课程记录存在跨方案引用：{', '.join(cross_completed)}，"
                 f"与当前培养方案 {target_cid} 不一致。"
             ),
-            course_codes=[c for c in candidate_courses if c in completed_map],
+            course_codes=cross_completed_codes,
             evidence_level="COMPUTED",
             source_ref=f"student:{request.student_id}",
             curriculum_id=target_cid,
@@ -330,9 +335,9 @@ def _check_prerequisite_met(
     context: CurriculumContext,
 ) -> RuleIssue:
     """检查项 3：PREREQUISITE_MET（先修课程已满足）。"""
-    completed_map: dict[str, CompletedCourse] = {
-        comp.course_code: comp for comp in request.completed_courses
-    }
+    completed_map: dict[str, CompletedCourse] = resolve_completed_course_map(
+        request.completed_courses
+    )
 
     rules_by_course: dict[str, list[PrerequisiteRule]] = {}
     for rule in context.prerequisites:
@@ -377,10 +382,8 @@ def _check_prerequisite_met(
             for req_code in rule.required_courses:
                 comp = completed_map.get(req_code)
                 if comp is None or comp.completion_status == "FAILED":
-                    # 未修读或修读未通过（FAILED）均不算满足先修
                     missing_reqs.append(req_code)
                 elif comp.completion_status == "IN_PROGRESS":
-                    # 正在修读能否作为先修依据属于校方未核实规则，判 UNKNOWN
                     in_progress_reqs.append(req_code)
                 elif comp.source_type == "USER_DECLARED" and not comp.confirmed:
                     unconfirmed_reqs.append(req_code)
@@ -474,7 +477,7 @@ def _check_time_conflict(
         same_curriculum = [o for o in course_offerings if o.curriculum_id == target_cid]
         other_curriculum = [o for o in course_offerings if o.curriculum_id != target_cid]
 
-        if other_curriculum and not same_curriculum:
+        if other_curriculum:
             cross_codes.append(code)
             cross_msgs.append(
                 f"{code} 的教学班 {other_curriculum[0].offering_id} 属于方案 "

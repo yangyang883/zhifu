@@ -10,8 +10,10 @@ from planning.contracts import (
     CompletedCourse,
     Course,
     CurriculumContext,
+    Offering,
     PlanRequest,
     PrerequisiteRule,
+    TimeSlot,
 )
 from planning.hard_rules import check_hard_constraints, summarize_hard_issues
 
@@ -220,11 +222,9 @@ def test_completed_course_completion_status_passed_failed_in_progress() -> None:
 
     req, ctx = _load_plan_fixture("plan_2024_cs.json")
 
-    # 1. 不填 completion_status 时默认 PASSED，行为与修复前一致
     default_comp = CompletedCourse(course_code="SIM-CS101", source_type="VERIFIED", confirmed=True)
     assert default_comp.completion_status == "PASSED"
 
-    # 2. FAILED（挂科）：先修不满足（FAIL），且允许重修不从待选课程中剔除并给出提示
     req_failed = req.model_copy(
         update={
             "completed_courses": [
@@ -248,7 +248,6 @@ def test_completed_course_completion_status_passed_failed_in_progress() -> None:
     issues_failed_retake = check_hard_constraints(["SIM-CS101"], req_failed, ctx)
     assert _issue_by_code(issues_failed_retake, "ALREADY_COMPLETED").status == "PASS"
 
-    # 3. IN_PROGRESS（在修）：先修返回 UNKNOWN（待核实），且不从待选课程中剔除并给出正在修读提示
     req_prog = req.model_copy(
         update={
             "completed_courses": [
@@ -272,3 +271,51 @@ def test_completed_course_completion_status_passed_failed_in_progress() -> None:
     assert prereq_prog.status == "UNKNOWN"
     assert "正在修读" in prereq_prog.message
     assert "待核实" in prereq_prog.message
+
+
+def test_retake_passed_satisfies_prerequisite_even_if_failed_record_comes_later() -> None:
+    """同课号既有 PASSED 又有 FAILED（且 FAILED 在后）时，应归并为 PASSED：满足先修且不可重复选修。"""
+    req, ctx = _load_plan_fixture("plan_2024_cs.json")
+    retake_req = req.model_copy(
+        update={
+            "completed_courses": [
+                CompletedCourse(
+                    course_code="SIM-CS101",
+                    source_type="VERIFIED",
+                    confirmed=True,
+                    completion_status="PASSED",
+                ),
+                CompletedCourse(
+                    course_code="SIM-CS101",
+                    source_type="VERIFIED",
+                    confirmed=True,
+                    completion_status="FAILED",
+                ),
+            ]
+        }
+    )
+
+    issues_prereq = check_hard_constraints(["SIM-CS201"], retake_req, ctx)
+    assert _issue_by_code(issues_prereq, "PREREQUISITE_MET").status == "PASS"
+
+    issues_dup = check_hard_constraints(["SIM-CS101"], retake_req, ctx)
+    assert _issue_by_code(issues_dup, "ALREADY_COMPLETED").status == "FAIL"
+
+
+def test_mixed_same_and_cross_curriculum_offerings_still_fails_time_conflict() -> None:
+    """同一门候选课程同时存在本方案与跨方案教学班时，TIME_CONFLICT 仍必须判为 FAIL。"""
+    req, ctx = _load_plan_fixture("plan_2024_cs.json")
+    foreign_offering = Offering(
+        offering_id="SIM-OFF-FOREIGN-01",
+        course_code="SIM-CS201",
+        curriculum_id="sim-ds-2025",
+        time_slots=[TimeSlot(day_of_week=3, start_period=3, end_period=4)],
+        evidence_state="VERIFIED",
+        is_simulated=True,
+    )
+    polluted_ctx = ctx.model_copy(update={"offerings": [*ctx.offerings, foreign_offering]})
+
+    issues = check_hard_constraints(["SIM-CS201"], req, polluted_ctx)
+    time_issue = _issue_by_code(issues, "TIME_CONFLICT")
+    assert time_issue.status == "FAIL"
+    assert "sim-ds-2025" in time_issue.message
