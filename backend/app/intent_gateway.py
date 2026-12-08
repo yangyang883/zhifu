@@ -1,7 +1,10 @@
-"""Bind the member 1 Mock parser to server-owned RC4 context."""
+"""Bind member 1 parsers to server-owned RC4 context."""
 from ai.adapters.to_v3 import project_to_v3
 from ai.intent_parser import IntentParser
 from ai.turn_context import TurnContext
+from ai.intent_schema import ConstraintKey
+from ai.memory_keys import memory_proposal_for
+from .memory.preferences import preference
 
 from .contracts.v3 import IntentResult, StateDelta
 
@@ -13,11 +16,10 @@ NATIVE_KEYS = {
 }
 
 
-class MockIntentGateway:
-    def __init__(self, parser=None):
+class IntentGateway:
+    def __init__(self, parser=None, *, db=None):
         self.parser = parser if parser is not None else IntentParser(mode="mock")
-        if self.parser.mode != "mock":
-            raise ValueError("This gateway requires the Mock parser")
+        self.db = db
 
     def __call__(self, message, context):
         fields = context.model_dump(mode="json", exclude={"profile"}, exclude_none=True)
@@ -39,6 +41,24 @@ class MockIntentGateway:
             item.model_dump(mode="json", exclude_none=True)
             for item in context.effective_state if item.scope == "long_term"
         )
+        if self.db is not None and context.curriculum is not None:
+            candidates = self.db.execute(
+                """SELECT m.memory_id, m.content, m.source, m.status
+                   FROM student_memory m JOIN chat_sessions s ON s.student_id=m.student_id
+                   WHERE s.student_id=? AND s.session_id=?
+                   AND (m.curriculum_fk IS NULL OR m.curriculum_fk=s.curriculum_fk)
+                   AND m.simulated=0 AND m.category='long_term'
+                   AND m.source IN ('user','qwen') AND m.status IN ('pending','confirmed')
+                   LIMIT 2""", (context.student_id, context.session_id),
+            ).fetchall()
+            if len(candidates) == 1:
+                row = candidates[0]
+                normalized = preference(row["content"])
+                if normalized is not None:
+                    item = memory_proposal_for(ConstraintKey(normalized[0]), normalized[1])
+                    if item is not None:
+                        fields["pending_memory"] = dict(memory_id=row["memory_id"], key=item.key,
+                                                        value=item.value, source=row["source"], status=row["status"])
         native = self.parser.parse(message, TurnContext.model_validate(fields))
         projection = project_to_v3(native, context=context)
         intent = IntentResult.model_validate(projection.payload)
@@ -72,3 +92,10 @@ class MockIntentGateway:
                                       value=None if item.action == "remove" else value,
                                       expected_version=context.state_version))
         return native, IntentResult.model_validate(intent.model_dump() | {"state_delta": changes})
+
+
+class MockIntentGateway(IntentGateway):
+    def __init__(self, parser=None):
+        super().__init__(parser)
+        if self.parser.mode != "mock":
+            raise ValueError("This gateway requires the Mock parser")

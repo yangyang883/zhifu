@@ -60,5 +60,11 @@ def test_phase2_http_audit_and_planning(tmp_path, monkeypatch):
         assert planning["is_simulated"]
         assert planning["enumerated_count"] > 0
         assert audit.unknown_reason in planning["warnings"]
+        updated = client.post("/chat/turn", headers=headers,
+                              json={"session_id": session, "message": "改为12学分"})
+        assert updated.status_code == 200, updated.text
+        assert updated.json()["planning"]["enumerated_count"] > 0
+        assert updated.json()["state_delta"][0]["value"] == 12
+        assert client.get(f"/sessions/{session}", headers=headers).json()["state_version"] == 1
     with connect(db_path) as db:
-        assert db.execute("SELECT revision FROM chat_turn_state WHERE session_id=?", (session,)).fetchone()[0] == 1
+        assert db.execute("SELECT revision FROM chat_turn_state WHERE session_id=?", (session,)).fetchone()[0] == 2

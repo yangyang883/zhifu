@@ -169,6 +169,10 @@ class AgentOrchestrator:
         intent = IntentResult.model_validate(intent)
         if intent.request_id not in (None, context.request_id):
             raise ScopeError("Intent belongs to a different request")
+        if self.planning is not None and intent.business_action is not None and intent.business_action.action in {
+            "CONFIRM_PLAN", "ROLLBACK_PLAN",
+        }:
+            raise ScopeError("No authorized persisted planner candidate is available for this action")
         classification = None
         if native is not None and context.curriculum is not None:
             classification = classify_memory(native, context, datetime.now(timezone.utc))

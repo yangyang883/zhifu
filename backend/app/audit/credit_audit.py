@@ -171,7 +171,8 @@ def audit_credit(
                     + ("" if ok else f"，尚差 {target - got:g}"),
                     level="SOURCE_BACKED", source_ref=ref,
                 ))
-            elif any(courses[c].get("category") == cat for c in known) and (
+            elif (curriculum.get("coverage") == "VERIFIED"
+                  or any(courses[c].get("category") == cat for c in known)) and (
                 sum(float(x.get("credits") or 0) for x in courses.values()
                     if x.get("category") == cat) + 1e-9 >= target
             ):
@@ -229,17 +230,23 @@ def _audit_prereq(curriculum: dict, key: CurriculumKey, completed: list[str],
     issues = []
     done = set(completed)
     for p in curriculum.get("prerequisites", []):
-        target = (p.get("target_course") or {}).get("code")
+        target = p.get("course_code") or (p.get("target_course") or {}).get("code")
         if not target or target not in done:
             continue
-        required = [c.get("code") for c in p.get("required_courses", []) if c.get("code")]
+        required = [c if isinstance(c, str) else c.get("code")
+                    for c in (p.get("required_courses") or [])]
         missing = [c for c in required if c not in done]
         rid = p.get("rule_id") or f"prereq-{target}"
         state = p.get("evidence_state", "PENDING")
         ref = (p.get("evidence") or {}).get("file")
         if ref:
             evidence_refs.add(ref)
-        if not required:
+        if p.get("curriculum") is not None and CurriculumKey.model_validate(p["curriculum"]) != key:
+            raise ValueError("Prerequisite belongs to a different curriculum")
+        if p.get("prereq_status") == "EXPLICIT_NONE" and state == "VERIFIED" and not required and ref:
+            issues.append(_issue(key, rid, "PASS", f"{target} 的来源明确标注无先修要求",
+                                 level="SOURCE_BACKED", source_ref=ref))
+        elif not required:
             issues.append(_issue(
                 key, rid, "UNKNOWN", f"{target} 的先修规则没有可核验的课程列表",
                 level="UNKNOWN", unknown_reason="先修课程为空",

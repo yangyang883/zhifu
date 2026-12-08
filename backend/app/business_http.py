@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 
 from ai.errors import AIError
 from ai.intent_parser import IntentParser, MockTable
+from ai.provider import ProviderConfig, QwenProvider
 
 from .audit_workflow import DATA, load_supplement
 from .contracts.v3 import ChatTurnRequest, ChatTurnResponse, CurriculumKey, ErrorDetail, StudentProfile
@@ -19,7 +20,7 @@ from .db.migration_runner import migrate, migrate_conversation, migrate_memory_l
 from .db.repository import CurriculumRepository, SessionRepository, StudentRepository
 from .db.transactions import transaction
 from .error_mapping import public_failure
-from .intent_gateway import MockIntentGateway
+from .intent_gateway import IntentGateway
 from .orchestrator import AgentOrchestrator
 from .planning_workflow import demo_catalog, planning_workflow
 
@@ -116,10 +117,18 @@ def chat_turn(turn: ChatTurnRequest, request: Request):
     parser = IntentParser(mode="mock", table=MockTable([
         {"text": "请规划下学期", "intent": {"operation": "CREATE_PLAN"}},
         {"text": "查学分", "intent": {"operation": "QUERY_CREDITS"}},
+        {"text": "改为12学分", "intent": {"operation": "UPDATE_GOAL", "goal": {"target_credits": 12}}},
     ]))
     try:
         with connect(database) as db:
-            service = AgentOrchestrator(db, MockIntentGateway(parser),
+            mode = os.environ.get("PATHPILOT_AI_MODE", "mock")
+            if mode == "qwen":
+                config = ProviderConfig.from_env()
+                config.check_real_call()
+                parser = IntentParser(mode="qwen", provider=QwenProvider(config))
+            elif mode != "mock":
+                raise HTTPException(503, "Unsupported AI mode")
+            service = AgentOrchestrator(db, IntentGateway(parser, db=db),
                                        planning=partial(planning_workflow, synthetic_catalog=catalog))
             return service.turn(trusted_student_id=student, session_id=turn.session_id,
                                 message=turn.message, expected_state_version=int(version))

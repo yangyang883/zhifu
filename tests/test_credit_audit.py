@@ -120,3 +120,17 @@ def test_prereq_rules():
 
     untouched = audit_credit(c, ["ENG184"])
     assert not [i for i in untouched.rule_issues if i.rule_id.startswith("prereq-")]
+
+    staged = c["prerequisites"][0]
+    staged.update(course_code="ENG186", curriculum=c["key"], required_courses=["ENG184"],
+                  prereq_status="HAS_PREREQ")
+    del staged["target_course"]
+    assert _issue(audit_credit(c, ["ENG186", "ENG184"]), "prereq-ENG186").status == "PASS"
+    assert _issue(audit_credit(c, ["ENG186"]), "prereq-ENG186").status == "FAIL"
+    staged.update(required_courses=[], prereq_status="EXPLICIT_NONE")
+    assert _issue(audit_credit(c, ["ENG186"]), "prereq-ENG186").status == "PASS"
+    staged.update(required_courses=None, prereq_status="UNMENTIONED", evidence_state="PENDING", evidence=None)
+    assert _issue(audit_credit(c, ["ENG186"]), "prereq-ENG186").status == "UNKNOWN"
+    staged["curriculum"] = c["key"] | {"curriculum_version": "other"}
+    with pytest.raises(ValueError, match="different curriculum"):
+        audit_credit(c, ["ENG186"])

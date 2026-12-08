@@ -69,7 +69,7 @@ class PendingMemory(_Strict):
     scope: Scope = Scope.LONG_TERM
     #: 证据来源：`user` 表示用户在受信任入口显式声明，可跨会话生效；
     #: `mock` 仅供联调，不得确认为生效偏好。
-    source: Literal["user", "mock"] = "mock"
+    source: Literal["user", "mock", "qwen"] = "mock"
     status: Literal["pending", "confirmed"] = "pending"
     curriculum_id: str | None = None
 
