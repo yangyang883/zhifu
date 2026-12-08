@@ -1,0 +1,246 @@
+{
+  "prompt_version": "pathpilot-intent-v1.2.7",
+  "prompt_fingerprint": "1123ea1bd853",
+  "ai_mode": "qwen",
+  "base_url": "http://127.0.0.1:59268",
+  "rounds": [
+    {
+      "turn": 1,
+      "user_text": "这学期尽量修 18 学分",
+      "note": "软目标：应落 goal.target_credits",
+      "http_status": 200,
+      "latency_ms": 5186.5,
+      "status": "ok",
+      "intent_type": "PLAN_UPDATE",
+      "requires_confirmation": false,
+      "clarification": {},
+      "intent_constraints": [],
+      "entities_goal": {
+        "target_credits": 18,
+        "horizon": "next_term",
+        "partial": true
+      },
+      "state_delta": [
+        {
+          "operation": "ADD",
+          "target": "goal.target_credits",
+          "value": 18,
+          "expected_version": 0
+        },
+        {
+          "operation": "ADD",
+          "target": "goal.horizon",
+          "value": "next_term",
+          "expected_version": 0
+        }
+      ],
+      "bounds_written_to_state": false,
+      "planning_status": "INSUFFICIENT_CANDIDATES",
+      "error": null,
+      "source": "qwen",
+      "prompt_version": "pathpilot-intent-v1.2.7"
+    },
+    {
+      "turn": 2,
+      "user_text": "这学期至少得修 18 学分",
+      "note": "硬下限：应落 constraints.credit_bounds 的 min_credits",
+      "http_status": 200,
+      "latency_ms": 5887.3,
+      "status": "ok",
+      "intent_type": "PREFERENCE_UPDATE",
+      "requires_confirmation": false,
+      "clarification": {},
+      "intent_constraints": [
+        {
+          "key": "credit_bounds",
+          "action": "add",
+          "params": {
+            "hard": true,
+            "min_credits": 18,
+            "partial": true
+          },
+          "scope": "current_plan",
+          "source_text": null,
+          "original_scope": null
+        }
+      ],
+      "entities_goal": null,
+      "state_delta": [
+        {
+          "operation": "ADD",
+          "target": "constraints.credit_bounds",
+          "value": {
+            "hard": true,
+            "min_credits": 18
+          },
+          "expected_version": 1
+        }
+      ],
+      "bounds_written_to_state": true,
+      "planning_status": null,
+      "error": null,
+      "source": "qwen",
+      "prompt_version": "pathpilot-intent-v1.2.7"
+    },
+    {
+      "turn": 3,
+      "user_text": "最多别超过 22 学分",
+      "note": "局部修改：只改上限",
+      "http_status": 200,
+      "latency_ms": 5668.0,
+      "status": "ok",
+      "intent_type": "PREFERENCE_UPDATE",
+      "requires_confirmation": false,
+      "clarification": {},
+      "intent_constraints": [
+        {
+          "key": "credit_bounds",
+          "action": "add",
+          "params": {
+            "hard": true,
+            "max_credits": 22,
+            "partial": true
+          },
+          "scope": "current_plan",
+          "source_text": null,
+          "original_scope": null
+        }
+      ],
+      "entities_goal": null,
+      "state_delta": [
+        {
+          "operation": "UPDATE",
+          "target": "constraints.credit_bounds",
+          "value": {
+            "hard": true,
+            "min_credits": 18,
+            "max_credits": 22
+          },
+          "expected_version": 2
+        }
+      ],
+      "bounds_written_to_state": true,
+      "planning_status": null,
+      "error": null,
+      "source": "qwen",
+      "prompt_version": "pathpilot-intent-v1.2.7"
+    },
+    {
+      "turn": 4,
+      "user_text": "就把学分固定在 18 学分吧",
+      "note": "固定学分：min == max",
+      "http_status": 200,
+      "latency_ms": 6028.9,
+      "status": "ok",
+      "intent_type": "PREFERENCE_UPDATE",
+      "requires_confirmation": false,
+      "clarification": {},
+      "intent_constraints": [
+        {
+          "key": "credit_bounds",
+          "action": "add",
+          "params": {
+            "hard": true,
+            "min_credits": 18,
+            "max_credits": 18
+          },
+          "scope": "current_plan",
+          "source_text": null,
+          "original_scope": null
+        }
+      ],
+      "entities_goal": null,
+      "state_delta": [
+        {
+          "operation": "UPDATE",
+          "target": "constraints.credit_bounds",
+          "value": {
+            "hard": true,
+            "min_credits": 18,
+            "max_credits": 18
+          },
+          "expected_version": 3
+        }
+      ],
+      "bounds_written_to_state": true,
+      "planning_status": null,
+      "error": null,
+      "source": "qwen",
+      "prompt_version": "pathpilot-intent-v1.2.7"
+    },
+    {
+      "turn": 5,
+      "user_text": "取消学分限制",
+      "note": "撤销：应产生 REMOVE 的 StateDelta",
+      "http_status": 200,
+      "latency_ms": 4797.0,
+      "status": "ok",
+      "intent_type": "PREFERENCE_UPDATE",
+      "requires_confirmation": false,
+      "clarification": {},
+      "intent_constraints": [
+        {
+          "key": "credit_bounds",
+          "action": "remove",
+          "params": {},
+          "scope": "current_plan",
+          "source_text": null,
+          "original_scope": null
+        }
+      ],
+      "entities_goal": null,
+      "state_delta": [
+        {
+          "operation": "REMOVE",
+          "target": "constraints.credit_bounds",
+          "value": null,
+          "expected_version": 4
+        }
+      ],
+      "bounds_written_to_state": true,
+      "planning_status": null,
+      "error": null,
+      "source": "qwen",
+      "prompt_version": "pathpilot-intent-v1.2.7"
+    },
+    {
+      "turn": 6,
+      "user_text": "这学期最少 20 最多 10 学分",
+      "note": "非法区间：应转澄清，不产生 delta",
+      "http_status": 200,
+      "latency_ms": 5328.2,
+      "status": "clarify",
+      "intent_type": "CLARIFY",
+      "requires_confirmation": false,
+      "clarification": {
+        "reason": "invalid_credit_bounds",
+        "question": "您提到‘最少 20 最多 10 学分’，下限不能大于上限。请问哪个是本学期学分下限？哪个是上限？",
+        "missing_fields": [],
+        "conflicts": []
+      },
+      "intent_constraints": [],
+      "entities_goal": null,
+      "state_delta": [],
+      "bounds_written_to_state": false,
+      "planning_status": null,
+      "error": {
+        "code": "INTENT_CLARIFICATION_REQUIRED",
+        "message": "您提到‘最少 20 最多 10 学分’，下限不能大于上限。请问哪个是本学期学分下限？哪个是上限？"
+      },
+      "source": "qwen",
+      "prompt_version": "pathpilot-intent-v1.2.7"
+    }
+  ],
+  "health": {
+    "status": "ok",
+    "contract_version": "v3",
+    "service": "PathPilot"
+  },
+  "session": [
+    201,
+    {
+      "session_id": "d93a56c6742043d094aaa08437c16443",
+      "state_version": 0
+    }
+  ]
+}

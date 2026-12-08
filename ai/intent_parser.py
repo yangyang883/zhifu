@@ -106,16 +106,23 @@ class IntentParser:
         self.mode = mode
         self.provider = provider
         self.table = table if table is not None else MockTable.load_all()
+        #: 最近一次真实调用的原始响应。投影层要求它的 provenance（request_id / source /
+        #: model），而 `parse()` 原先把 execution 吞在内部——HTTP 侧因此拿不到，
+        #: qwen 模式下 `project_to_v3` 会直接拒绝。集成接线需要这个出口。
+        self.last_execution: ModelResponse | None = None
 
     # ---------------------------------------------------------------- 公共入口
 
     def parse(self, text: str, context: TurnContext) -> IntentResult:
         if not text or not text.strip():
             raise errors.AIError(errors.INTENT_UNPARSEABLE, "输入为空。", {})
+        # 先清空：失败轮不能残留上一轮的 execution，否则投影会拿错 provenance
+        self.last_execution = None
         if self.mode == "mock":
             payload, execution = self._from_mock(text, context)
         else:
             payload, execution = self._from_qwen(text, context)
+        self.last_execution = execution
         merged = apply_resolution(payload, text, context)
         result = self._validate(merged.payload, execution)
         return result

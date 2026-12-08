@@ -57,6 +57,18 @@ from ai.provider import (  # noqa: E402
 from ai.turn_context import PendingMemory, TurnContext  # noqa: E402
 
 OUT_DIR = REPO_ROOT / "artifacts" / "member1-real-qwen"
+#: 各剧本的证据目录：学分剧本单独放，免得覆盖掉 D6 那份 8 轮记录。
+OUT_DIRS = {
+    "default": OUT_DIR,
+    "credit": REPO_ROOT / "artifacts" / "member1-d07-credit-bounds",
+}
+
+
+def use_script(name: str) -> None:
+    """把落盘目录切到对应剧本。"""
+
+    global OUT_DIR
+    OUT_DIR = OUT_DIRS.get(name, OUT_DIR)
 
 
 class RecordingProvider(QwenProvider):
@@ -81,7 +93,7 @@ CURRICULUM = {
 
 #: 8 轮真实对话。第 4 轮的输入在运行时生成（依赖第 2 轮模型真实产出的提案），
 #: 不是预置记录——组员3 明确要求「不能中途替换为预置记录」。
-SCRIPT: list[tuple[str | None, str]] = [
+DEFAULT_SCRIPT: list[tuple[str | None, str]] = [
     ("我们专业大二下要修哪些课", "整学期课程清单：只读，不得产生任何变更"),
     ("以后都尽量别给我排早八", "长期偏好：只提案 + 待确认"),
     ("这周先别排早八", "本轮约束：不得升长期"),
@@ -91,6 +103,22 @@ SCRIPT: list[tuple[str | None, str]] = [
     ("早八和周五都不行", "多约束：同句两条本轮约束可并存（与 mock 一致，不强制澄清）"),
     ("把那条早八偏好删掉", "删除：无 ID 必须澄清"),
 ]
+
+#: D7 学分剧本。组员3 要的"实际解析样例"就在这份 turns.jsonl 里：每轮都记录
+#: 模型产出的 operation / goal / constraints，而不只是"成功或失败"。
+CREDIT_SCRIPT: list[tuple[str, str]] = [
+    ("这学期尽量修 18 学分", "软目标：走 goal.target_credits，不产 credit_bounds"),
+    ("不对，这学期必须修满 18 学分", "硬下限：credit_bounds.min_credits=18, hard=true"),
+    ("最多别超过 22 学分", "只给上限：partial=true，不得自己补下限"),
+    ("就把学分固定在 18 学分吧", "固定学分：min == max == 18"),
+    ("这学期学分控制在 18 到 20 之间", "闭区间：两端都要给"),
+    ("取消学分限制", "撤销：action=remove、params 空，且不得转 ROLLBACK_PLAN"),
+    ("这学期最少 20 最多 10 学分", "非法区间：必须澄清 invalid_credit_bounds，不许自动调序"),
+]
+
+SCRIPT = DEFAULT_SCRIPT
+
+SCRIPT_NOTES = {"default": "D6 八轮对话", "credit": "D7 学分上下限七轮"}
 
 
 # ---------------------------------------------------------------- 配置
@@ -192,6 +220,10 @@ def run_turn(parser: IntentParser, provider: QwenProvider, turn: int, text: str,
             "clarify_reason": result.clarification.reason.value if result.clarification else None,
             "memory_proposal": result.memory.model_dump(mode="json") if result.memory else None,
             "fact_claims": [c.model_dump(mode="json") for c in result.fact_claims] or None,
+            # D7：学分剧本要证明"模型说了什么、我们解析成了什么字段"。
+            # 只记成功与否拿不出解析样例，后端也无从核对字段映射。
+            "goal": result.goal.model_dump(mode="json") if result.goal else None,
+            "constraints": [item.model_dump(mode="json") for item in result.constraints] or None,
         })
     except errors.AIError as exc:
         row.update({"error_code": exc.code, "error_detail": exc.public_dict()["detail"]})
@@ -211,12 +243,14 @@ def run_turn(parser: IntentParser, provider: QwenProvider, turn: int, text: str,
 
 # ---------------------------------------------------------------- 主流程
 
-def run_script(cfg: ProviderConfig, turns: int) -> list[dict[str, Any]]:
+def run_script(cfg: ProviderConfig, turns: int,
+               script: list[tuple[str | None, str]] | None = None) -> list[dict[str, Any]]:
+    script = SCRIPT if script is None else script
     out: list[dict[str, Any]] = []
     memory_id_from_backend: str | None = None
     with RecordingProvider(cfg) as provider:
         parser = IntentParser(mode="qwen", provider=provider)
-        for index, (text, note) in enumerate(SCRIPT[:turns], start=1):
+        for index, (text, note) in enumerate(script[:turns], start=1):
             if text is None:
                 if memory_id_from_backend is None:
                     print(f"  #{index} [SKIP] 第 2 轮没有产出 memory 提案，确认轮无法构造")
@@ -304,6 +338,28 @@ def _load_rows(name: str) -> list[dict[str, Any]]:
         return [json.loads(line) for line in handle if line.strip()]
 
 
+def outcome_summary(row: dict[str, Any]) -> str:
+    """把一轮的 goal / constraints 压成一行，供报告表格与人工核对。"""
+
+    parts: list[str] = []
+    goal = row.get("goal") or {}
+    if goal.get("target_credits") is not None:
+        parts.append(f"target_credits={goal['target_credits']}")
+    if goal.get("horizon"):
+        parts.append(f"horizon={goal['horizon']}")
+    for item in row.get("constraints") or []:
+        if not isinstance(item, dict):
+            continue
+        key = item.get("key")
+        if key == "credit_bounds":
+            params = item.get("params") or {}
+            detail = ", ".join(f"{k}={v}" for k, v in params.items())
+            parts.append(f"credit_bounds[{item.get('action')}]: {detail or '—'}")
+        else:
+            parts.append(f"{key}[{item.get('action')}]")
+    return "; ".join(parts) or "—"
+
+
 def write_report(cfg: ProviderConfig, turns: list[dict[str, Any]],
                  errs: list[dict[str, Any]]) -> Path:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -343,6 +399,24 @@ def write_report(cfg: ProviderConfig, turns: list[dict[str, Any]],
                 f"| {row['model'] or '—'} | {row['latency_ms'] or '—'} "
                 f"| {row['error_code'] or '—'} |"
             )
+    detailed = [row for row in turns if row.get("goal") or row.get("constraints")]
+    if detailed:
+        lines += [
+            "",
+            "## 约束与目标解析明细",
+            "",
+            "| # | 输入 | goal | constraints | 澄清 |",
+            "| --- | --- | --- | --- | --- |",
+        ]
+        for row in detailed:
+            goal = row.get("goal") or {}
+            goal_text = (f"target_credits={goal['target_credits']}"
+                         if goal.get("target_credits") is not None else "—")
+            lines.append(
+                f"| {row['turn']} | {row['user_text']} | {goal_text} "
+                f"| {outcome_summary({'constraints': row.get('constraints')})} "
+                f"| {row.get('clarify_reason') or '—'} |"
+            )
     if errs:
         lines += ["", "## 异常联调", "",
                   "| 场景 | 期望 | 实际 | 符合 | 耗时 ms |", "| --- | --- | --- | --- | --- |"]
@@ -368,8 +442,15 @@ def main() -> int:
     ap.add_argument("--check", action="store_true", help="只检查配置，不联网")
     ap.add_argument("--dry-run", action="store_true", help="打印将发送的 messages（脱敏）")
     ap.add_argument("--errors", action="store_true", help="只跑异常场景")
-    ap.add_argument("--turns", type=int, default=len(SCRIPT), help="对话轮数，默认全部")
+    ap.add_argument("--script", choices=sorted(OUT_DIRS), default="default",
+                    help="剧本：default=D6 八轮对话，credit=D7 学分上下限七轮")
+    ap.add_argument("--turns", type=int, default=None, help="对话轮数，默认跑完整个剧本")
     args = ap.parse_args()
+
+    use_script(args.script)
+    script = CREDIT_SCRIPT if args.script == "credit" else DEFAULT_SCRIPT
+    if args.turns is None:
+        args.turns = len(script)
 
     cfg = load_config()
     if args.check:
@@ -394,7 +475,7 @@ def main() -> int:
     errs: list[dict[str, Any]] = []
     if not args.errors:
         print("\n对话轮次：")
-        turns = run_script(cfg, args.turns)
+        turns = run_script(cfg, args.turns, script)
     else:
         print("\n异常联调：")
         errs = run_errors(cfg)

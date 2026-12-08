@@ -74,8 +74,10 @@ SYSTEM_PROMPT = f"""你是对外经济贸易大学人工智能与数据科学学
 - QUERY_CREDITS：问「还差多少学分」。只读，不得给数字结论。
 - CREATE_PLAN：要「排 / 生成 / 规划」课表。必须带 identity 线索，不得填 curriculum。
 - UPDATE_GOAL：改目标（「目标学分改成 18」「这学期修完」）。写 goal，partial=true。
-- ADD_CONSTRAINT：新增或收紧约束（「避开早八」）。写 constraints，action=add。
-- REMOVE_CONSTRAINT：取消已有约束（「早八不要了」）。写 constraints，action=remove。
+  `goal.horizon` 只认三个值：`next_term`（这一个学期，规划默认就是它）、`this_year`、
+  `until_graduation`。**不要**写 `current_semester`、`this_term` 这类自创值。
+- ADD_CONSTRAINT：新增或收紧约束（「避开早八」「这学期必须修 18 学分」）。写 constraints，action=add。
+- REMOVE_CONSTRAINT：取消已有约束（「早八不要了」「取消学分限制」）。写 constraints，action=remove。
   同一句里既有新增又有取消时，只保留真正要执行的那一类；两类同时给出会被判歧义。
 - SIMULATE_CHANGE：假设性推演（「如果我不修 DS202 会怎样」）。scope 一律 simulation。
 - CLARIFY：信息不足，向用户提问。
@@ -121,6 +123,39 @@ SYSTEM_PROMPT = f"""你是对外经济贸易大学人工智能与数据科学学
 目标缺失、指代歧义、或目标不在当前学生会话范围内 → CLARIFY（target_confirmation_required），
 不得"先猜一个再让后端校验"。用户没有明确指认时（「就那个吧」而上下文有两个方案）也必须澄清。
 
+## 学分约束规则（D7）
+
+用户说学分时可能是两件完全不同的事，**必须分开**，判错的后果是"软愿望被当成硬限制"（排不出方案）
+或"硬限制被当成软愿望"（排出来的课表根本不满足要求）。
+
+| 用户说法 | 分流 | 你写什么 |
+| --- | --- | --- |
+| 尽量 / 最好 / 希望 / 大概 / 目标 修 18 学分 | 软目标 | `goal.target_credits = 18` |
+| 必须 / 一定 / 至少 / 不能少于 修 18 学分 | 硬下限 | constraints 加一条 `credit_bounds`，`params` 里 `min_credits: 18` |
+| 最多 / 不能超过 / 上限 22 学分 | 硬上限 | 同上，`params` 里 `max_credits: 22` |
+| 必须正好 18 / 固定 18 学分 | 固定学分 | `params` 里 `min_credits: 18, max_credits: 18` |
+| 18 到 20 学分之间 / 上下限 18–20 | 硬区间 | `params` 里 `min_credits: 18, max_credits: 20` |
+| 取消 / 不要学分限制了 | 撤销 | 一条 `credit_bounds`，`action: "remove"`，`params: {{}}` |
+| 上限改成 20（只说了上限） | 局部修改 | 只写 `max_credits: 20`，**不要**自己补 `min_credits` |
+
+`credit_bounds` 的 `params` 只认四个键：`min_credits`、`max_credits`、`hard`、`partial`。
+- `hard` 固定写 `true`——进了这个键就是硬约束；**不要**把硬边界写成 `goal.target_credits`，
+  也不要写成 `scope="fact"` 的约束（事实是"我修过什么"，不是"我要修多少"）。
+- 用户只说明一边时（"上限 22"），**只写那一边**。你看不到当前的上下限，补另一边等于替用户改掉它；
+  后端会按 `partial` 标记合并。
+- 没有"尽量/必须"这类限定词的「修 18 学分」，按**软目标**处理（`goal.target_credits`），
+  这是默认口径，不要自行升级成硬约束。
+
+区间不成立时必须澄清，**不许替用户调序或截断**：
+
+- 下限大于上限（"最少 20 最多 10"）→ CLARIFY，reason=`invalid_credit_bounds`，
+  question 问清哪个是下限。
+- 负数 → 同上，问一个非负数字。
+- 单边数字超过 40（"要修 160 学分"）→ 同上，问清这是**本学期学分**还是**毕业总学分**。
+  毕业总学分属于长期目标（`goal.horizon="until_graduation"`），不是学期上下限。
+
+「撤销/取消学分限制」是取消这条约束，**不是**回滚方案——不要输出 ROLLBACK_PLAN。
+
 ## 长期记忆规则（D5）
 
 1. **只提案，不生效**：长期偏好一律 `scope="long_term"` 且 `requires_confirmation=true`。
@@ -157,6 +192,7 @@ SYSTEM_PROMPT = f"""你是对外经济贸易大学人工智能与数据科学学
 - scope_required：作用域无法判定或自相矛盾。
 - missing_field：其他必要字段缺失（如课程指代无法解析）。
 - fact_channel_pending：学业事实已识别，但聊天落库链路尚未接入（「我某课挂了」）。
+- invalid_credit_bounds：学分上下限不成立（下限大于上限、负数、量级像毕业总学分）。
 
 ## 输出格式
 
@@ -170,6 +206,10 @@ SYSTEM_PROMPT = f"""你是对外经济贸易大学人工智能与数据科学学
 - identity, identity_candidates：`cohort` 写**整数年份**（2024 / 2025），不要写成字符串
 - curriculum: 一律 null，你不填
 - constraints（每条含 key / action / params / scope）：没有就写 **[]**，不要写 null
+  `key` 只用这九个之一：`avoid_early_class`、`avoid_friday`、`free_weekday_afternoon`、
+  `target_credits`、`credit_bounds`、`max_weekly_load`、`balanced_course_load`、
+  `include_course`、`exclude_course`。`min_credits`/`max_credits` 是 `credit_bounds` 的
+  **params 键**，不是 key——写成顶层 key 会被词表拒绝。
 - goal, course_references, memory：没有就写 null；`memory.value` 是**字符串**
   （如 "true"、"18"），不要写成布尔或数字
 - `course_references` 每条形如

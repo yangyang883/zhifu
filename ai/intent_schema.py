@@ -49,7 +49,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from backend.app.contracts.v3 import CurriculumKey
 
 INTENT_SCHEMA_VERSION = "intent-v1"
-PROMPT_VERSION = "pathpilot-intent-v1.2.6"
+PROMPT_VERSION = "pathpilot-intent-v1.2.7"
 
 Cohort = Literal[2024, 2025]
 # C2 已采纳结构化实体：约束参数同样要能承载真实类型，不能一律字符串化。
@@ -117,6 +117,35 @@ LIST_VALUED_FIELDS = ("constraints", "course_references", "identity_candidates",
 _COHORT_VALUES = (2024, 2025)
 
 
+#: `goal.horizon` 是封闭三值，模型却爱说 "current_semester"/"graduation" 这类更自然的说法。
+#: 「这学期」在规划语境里就是"下一个要排的学期"（规划总是提前排），所以并到 next_term。
+_HORIZON_ALIASES = {
+    "current_semester": "next_term", "this_semester": "next_term",
+    "current_term": "next_term", "this_term": "next_term",
+    "next_semester": "next_term", "semester": "next_term", "term": "next_term",
+    "this_academic_year": "this_year", "current_year": "this_year",
+    "academic_year": "this_year", "year": "this_year", "this_year": "this_year",
+    "graduation": "until_graduation", "until_graduation": "until_graduation",
+    "whole_program": "until_graduation", "all": "until_graduation",
+}
+
+
+def _coerce_horizon(holder: dict) -> str | None:
+    """把 horizon 的口语说法并回三值之一；返回原始写法供证据记录。"""
+
+    goal = holder.get("goal")
+    if not isinstance(goal, dict):
+        return None
+    value = goal.get("horizon")
+    if not isinstance(value, str):
+        return None
+    mapped = _HORIZON_ALIASES.get(value.strip().lower())
+    if mapped is None or mapped == value:
+        return None
+    goal["horizon"] = mapped
+    return value
+
+
 def _coerce_cohort(holder: dict) -> bool:
     value = holder.get("cohort")
     if isinstance(value, str) and value.strip().isdigit() and int(value) in _COHORT_VALUES:
@@ -154,6 +183,9 @@ def normalize_model_payload(payload: dict) -> list[str]:
         if isinstance(item, dict) and _coerce_cohort(item):
             notes.append("identity_candidates[].cohort: 字符串年份 -> 整数")
             break
+
+    if _coerce_horizon(payload) is not None:
+        notes.append("goal.horizon: 口语说法 -> 三值之一")
 
     memory = payload.get("memory")
     if isinstance(memory, dict):
@@ -226,6 +258,10 @@ class ConstraintKey(str, Enum):
     AVOID_FRIDAY = "avoid_friday"
     FREE_WEEKDAY_AFTERNOON = "free_weekday_afternoon"
     TARGET_CREDITS = "target_credits"
+    # D7：硬性学分上下限（含"固定学分" min==max）。键名与 `orchestrator.WRITABLE` 及
+    # 规划模块 `constraints.credit_bounds` 完全一致，不自造别名——同名才不会被 WRITABLE
+    # 以 `ScopeError` 拒绝。
+    CREDIT_BOUNDS = "credit_bounds"
     MAX_WEEKLY_LOAD = "max_weekly_load"
     BALANCED_LOAD = "balanced_course_load"
     INCLUDE_COURSE = "include_course"
@@ -244,6 +280,9 @@ class ClarifyReason(str, Enum):
     # RC4：约束没有显式作用域，无法判断是长期偏好还是本轮条件
     SCOPE_REQUIRED = "scope_required"
     CONFLICTING_CONSTRAINT = "conflicting_constraint"
+    # D7：学分上下限不成立（下限大于上限、负数、或量级像"毕业总学分"而非学期学分）。
+    # 用独立原因而不是塞进 conflicting_constraint——这条要问的是口径，不是"你想保留哪条"。
+    INVALID_CREDIT_BOUNDS = "invalid_credit_bounds"
     UNSUPPORTED_OPERATION = "unsupported_operation"
     # D5：学业事实已识别、课程已定位，但聊天落库链路尚未接入（组员3 已确认待接）。
     # 用澄清信道如实说明"我记下了但还写不进档案"，而不是假装已落库。

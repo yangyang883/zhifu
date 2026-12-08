@@ -1,0 +1,18 @@
+INFO:     Started server process [3192]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:59268 (Press CTRL+C to quit)
+INFO:     127.0.0.1:59269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59278 - "POST /sessions HTTP/1.1" 201 Created
+INFO:     127.0.0.1:59279 - "GET /sessions/d93a56c6742043d094aaa08437c16443 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59280 - "POST /chat/turn HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59289 - "GET /sessions/d93a56c6742043d094aaa08437c16443 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59290 - "POST /chat/turn HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57854 - "GET /sessions/d93a56c6742043d094aaa08437c16443 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57855 - "POST /chat/turn HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57881 - "GET /sessions/d93a56c6742043d094aaa08437c16443 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57882 - "POST /chat/turn HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57890 - "GET /sessions/d93a56c6742043d094aaa08437c16443 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57891 - "POST /chat/turn HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57899 - "GET /sessions/d93a56c6742043d094aaa08437c16443 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57900 - "POST /chat/turn HTTP/1.1" 200 OK

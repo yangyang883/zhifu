@@ -78,6 +78,9 @@ KEY_LABELS = {
     ConstraintKey.AVOID_FRIDAY: ("周五", "星期五"),
     ConstraintKey.FREE_WEEKDAY_AFTERNOON: ("下午没课", "下午空着"),
     ConstraintKey.TARGET_CREDITS: ("学分目标", "目标学分"),
+    # D7：只认"上下限/限制/区间"这类限定词，避免与"学分目标"（软目标）混为一谈
+    ConstraintKey.CREDIT_BOUNDS: ("学分上下限", "学分限制", "学分区间", "学分范围",
+                                 "学分上限", "学分下限"),
     ConstraintKey.MAX_WEEKLY_LOAD: ("每周上限", "每周课时"),
     ConstraintKey.BALANCED_LOAD: ("均衡", "别太累"),
 }
@@ -243,7 +246,11 @@ def revise_constraints(text: str, context: TurnContext | None,
 
     # 情形 2：点名生效约束 + 取消语气
     if has_dismissal_marker(text) or has_correction_marker(text):
-        named = named_active_keys(text, context)
+        # D7：学分上下限不进这条。它有参数的"改"（「上限改成 22」）不能被改写成 remove，
+        # 否则新值随 params 一起丢掉，用户只得到一条"取消限制"。取消由模型给 action=remove，
+        # 局部修改由 normalize_credit_bounds 保留单边参数。
+        named = [key for key in named_active_keys(text, context)
+                 if key is not ConstraintKey.CREDIT_BOUNDS]
         if named:
             constraining = {item["key"]: item for item in constraints}
             revised = []
@@ -303,12 +310,186 @@ def _clarify(payload: dict[str, Any], reason: ClarifyReason, question: str,
     return data
 
 
+# ---------------------------------------------------------------- 学分上下限（D7）
+
+#: 学期学分口径。一学期常规上限约 30 学分；超过这个量级基本是把"毕业总学分"
+#: （160 之类）当成了学期上限，属于口径混淆——澄清，不照单全收。
+CREDIT_BOUND_CEILING = 40.0
+
+#: 模型/用户对上下限的称呼不统一，这里统一收敛到两个规范键 + 一个"固定值"语义。
+CREDIT_KEY_ALIASES = {
+    "min_credits": "min_credits", "minimum_credits": "min_credits",
+    "min_credit": "min_credits", "min": "min_credits",
+    "lower": "min_credits", "lower_bound": "min_credits", "lowerbound": "min_credits",
+    "max_credits": "max_credits", "maximum_credits": "max_credits",
+    "max_credit": "max_credits", "max": "max_credits",
+    "upper": "max_credits", "upper_bound": "max_credits", "upperbound": "max_credits",
+    # "固定学分"：min == max == N，不新增字段，用同一对键表达
+    "fixed": "fixed", "exact": "fixed", "fixed_credits": "fixed",
+    "exact_credits": "fixed", "total_credits_fixed": "fixed",
+}
+
+_CREDIT_NUMBER_RE = re.compile(r"-?\d+(?:\.\d+)?")
+
+
+def _as_credit_number(value: Any) -> float | None:
+    """把 18 / "18" / "18 学分" / 18.0 统一成数值；布尔与不可解析值返回 None。"""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        match = _CREDIT_NUMBER_RE.search(value)
+        if match is not None:
+            return float(match.group())
+    return None
+
+
+def _tidy_credit(number: float) -> int | float:
+    """整数就写整数：StateDelta.value 走 JsonValue，18.0 与 18 虽等价，
+    但证据与后端日志里混着两种写法不好读。"""
+    return int(number) if float(number).is_integer() else number
+
+
+def normalize_credit_bounds(items: list[dict[str, Any]], text: str, notes: list[str],
+                            base: dict[str, Any]) -> tuple[list[dict[str, Any]], dict | None]:
+    """收敛 `credit_bounds` 参数并校验区间合法性。
+
+    三件事：
+
+    1. **别名归一**：`min`/`lower_bound`/`min_credit` 等一律并到 `min_credits`，
+       `fixed`/`exact_credits` 展开成 `min_credits == max_credits`（"固定 18 学分"）。
+    2. **局部修改**：只给了单边时标 `partial=True`。没有这个标记，后端会把
+       "只改下限"当成整值覆盖，静默丢掉原来的上限。
+    3. **非法区间**：下限大于上限、负数、或量级像毕业总学分 → `invalid_credit_bounds`
+       澄清，**不**替用户调序（把 20/10 悄悄改成 10/20 是替用户做决定）。
+
+    返回 (新约束列表, 澄清 payload 或 None)。
+    """
+
+    targets = [item for item in items
+               if item.get("key") == ConstraintKey.CREDIT_BOUNDS.value]
+    if not targets:
+        return items, None
+
+    actions = {item.get("action") for item in targets}
+    if len(targets) > 1 and len(actions) > 1:
+        return items, _clarify(
+            base, ClarifyReason.CONFLICTING_CONSTRAINT,
+            "这句里同时要加和要取消学分上下限，请确认是设新的还是取消原来的？",
+            ["constraints.credit_bounds"],
+        )
+
+    action = targets[0].get("action")
+    merged: dict[str, Any] = {}
+
+    for item in targets:
+        params = dict(item.get("params") or {})
+        for raw_key, raw_value in params.items():
+            key = CREDIT_KEY_ALIASES.get(str(raw_key).lower())
+            if key is None:
+                continue
+            number = _as_credit_number(raw_value)
+            if number is None:
+                return items, _clarify(
+                    base,
+                    ClarifyReason.INVALID_CREDIT_BOUNDS,
+                    f"学分上下限需要一个具体数字，{raw_key}={raw_value!r} 读不出来，请说一个数字。",
+                    [f"constraints.credit_bounds.{raw_key}"],
+                )
+            if key == "fixed":
+                merged["min_credits"] = number
+                merged["max_credits"] = number
+                continue
+            merged[key] = number
+
+    if action == "remove":
+        # 撤销不该带值：StateDelta 的 REMOVE 只接受 target，带 value 会被契约拒绝
+        for item in targets:
+            item["params"] = {}
+        notes.append("学分上下限：remove，参数清空")
+        return items, None
+
+    hard = True
+    for item in targets:
+        raw_hard = (item.get("params") or {}).get("hard")
+        if isinstance(raw_hard, bool):
+            hard = raw_hard
+    merged["hard"] = hard
+
+    low = merged.get("min_credits")
+    high = merged.get("max_credits")
+    for name, value in (("下限", low), ("上限", high)):
+        if value is not None and value < 0:
+            return items, _clarify(
+                base,
+                ClarifyReason.INVALID_CREDIT_BOUNDS,
+                f"学分{name}不能是负数（读到 {_tidy_credit(value)}），请给一个非负数字。",
+                [f"constraints.credit_bounds.{'min_credits' if value is low else 'max_credits'}"],
+            )
+    if low is not None and high is not None and low > high:
+        return items, _clarify(
+            base,
+            ClarifyReason.INVALID_CREDIT_BOUNDS,
+            f"下限 {_tidy_credit(low)} 大于上限 {_tidy_credit(high)}，这个区间取不出任何方案。"
+            "请确认哪个是下限、哪个是上限。",
+            ["constraints.credit_bounds"],
+        )
+    ceiling = max([v for v in (low, high) if v is not None] or [0.0])
+    if ceiling > CREDIT_BOUND_CEILING:
+        return items, _clarify(
+            base,
+            ClarifyReason.INVALID_CREDIT_BOUNDS,
+            f"{_tidy_credit(ceiling)} 学分不像一学期的学分上限（毕业总学分通常在 160 左右）。"
+            "请确认这是本学期要修的学分，还是整个培养方案的总学分要求。",
+            ["constraints.credit_bounds"],
+        )
+
+    # 单边 = 局部修改；双边齐全 = 整值设置。固定学分（min == max）也算整值。
+    single_sided = (low is None) != (high is None)
+    if single_sided:
+        merged["partial"] = True
+
+    # 只写给出的一端：`ConstraintValue` 不含 None，写 null 会让整条意图被 schema 拒绝
+    clean: dict[str, Any] = {"hard": hard}
+    if low is not None:
+        clean["min_credits"] = _tidy_credit(low)
+    if high is not None:
+        clean["max_credits"] = _tidy_credit(high)
+    if single_sided:
+        clean["partial"] = True
+
+    # 多条 credit_bounds 合并成一条：后端按 state 键取值，重复条目只会互相覆盖
+    template = dict(targets[0])
+    template["params"] = clean
+    if len(targets) > 1:
+        template["source_text"] = template.get("source_text") or text
+    kept = [item for item in items
+            if item.get("key") != ConstraintKey.CREDIT_BOUNDS.value]
+    insert_at = next((index for index, item in enumerate(items)
+                      if item.get("key") == ConstraintKey.CREDIT_BOUNDS.value), len(kept))
+    result = kept[:insert_at] + [template] + kept[insert_at:]
+
+    described = []
+    if low is not None:
+        described.append(f"下限 {_tidy_credit(low)}")
+    if high is not None:
+        described.append(f"上限 {_tidy_credit(high)}")
+    if low is not None and high is not None and low == high:
+        described.append("固定学分")
+    notes.append("学分上下限：" + ("、".join(described) or "未给数值")
+                 + f"（hard={hard}" + ("，局部修改" if single_sided else "") + "）")
+    return result, None
+
+
 def apply(payload: dict[str, Any], text: str,
           context: TurnContext | None) -> ResolutionResult:
     """在已解析出的结构上做上下文相关消解，返回可校验的 payload。"""
     notes: list[str] = []
     data = dict(payload)
     operation = IntentOperation(data["operation"])
+    #: 本句是否在撤销学分上下限。"撤销"同时是方案回滚词，靠这个标志把它挡回去。
+    bounds_removal = False
     constraints = [dict(item) for item in data.get("constraints", [])]
 
     # 0) 记忆生命周期：先说"忘掉/别记着"，那是删记忆，不是改本轮约束。
@@ -339,6 +520,31 @@ def apply(payload: dict[str, Any], text: str,
     if revised is not None:
         constraints = [dict(item) for item in revised]
         notes.append("修订：" + ", ".join(f"{i['key']}:{i['action']}" for i in constraints))
+
+    # 1b) 学分上下限（D7）：别名归一、固定学分展开、局部修改标记、非法区间澄清。
+    #     只有 credit_bounds 这一条时，顺手把 ADD/REMOVE 操作名与 action 对齐——
+    #     真实模型常把"取消学分限制"写成 ADD_CONSTRAINT + action=remove，
+    #     不校正就会投影成"新增一条取消了的约束"。
+    if any(item.get("key") == ConstraintKey.CREDIT_BOUNDS.value for item in constraints):
+        constraints, credit_clarify = normalize_credit_bounds(constraints, text, notes, data)
+        if credit_clarify is not None:
+            notes.append("学分上下限不成立 -> 澄清")
+            return ResolutionResult(credit_clarify, notes)
+        data["constraints"] = constraints
+        only_bounds = ([item for item in constraints
+                        if item.get("key") == ConstraintKey.CREDIT_BOUNDS.value])
+        bounds_removal = bool(only_bounds) and all(
+            item.get("action") == "remove" for item in only_bounds)
+        if len(constraints) == 1 and only_bounds:
+            action = only_bounds[0].get("action")
+            if action == "remove" and operation is IntentOperation.ADD_CONSTRAINT:
+                data["operation"] = IntentOperation.REMOVE_CONSTRAINT.value
+                operation = IntentOperation.REMOVE_CONSTRAINT
+                notes.append("学分上下限：ADD_CONSTRAINT -> REMOVE_CONSTRAINT（按 action 校正）")
+            elif action == "add" and operation is IntentOperation.REMOVE_CONSTRAINT:
+                data["operation"] = IntentOperation.ADD_CONSTRAINT.value
+                operation = IntentOperation.ADD_CONSTRAINT
+                notes.append("学分上下限：REMOVE_CONSTRAINT -> ADD_CONSTRAINT（按 action 校正）")
 
     # 2) 作用域：只在调用方没显式给 scope 时按措辞判定
     for item in constraints:
@@ -374,6 +580,17 @@ def apply(payload: dict[str, Any], text: str,
         elif len(long_term) > 1:
             # 一条提案只能承载一件事：多键同时出现时不做合并，留给澄清
             notes.append(f"长期偏好含 {len(long_term)} 个键，不合并为单条提案")
+
+    # 2b-2) 硬性学分上下限是**本轮硬限制**，不是待确认的偏好：不落状态就排不出课表。
+    #       模型常把「必须」读成「需要确认」，一旦 requires_confirmation=True，
+    #       v3 契约就禁止携带 state_delta（"Unconfirmed intent cannot supply executable
+    #       state deltas"），整轮直接 500。这里按"只有 credit_bounds 且作用域是本轮"回正。
+    if (constraints and data.get("memory") is None
+            and all(item.get("key") == ConstraintKey.CREDIT_BOUNDS.value
+                    and item.get("scope") == Scope.CURRENT_PLAN.value for item in constraints)
+            and data.get("requires_confirmation")):
+        data["requires_confirmation"] = False
+        notes.append("学分上下限（current_plan）-> requires_confirmation=False")
 
     # 2c) 换专业：长期偏好归记忆层（后端按 student 保留），**不随本次切换产生删除**；
     #     "以前修的课还算吗"是提问，不是学业事实声明，不得转成 scope=fact 的约束。
@@ -473,7 +690,7 @@ def apply(payload: dict[str, Any], text: str,
                 ), notes + ["缺版本号，转澄清"])
 
     # 5) "改回去"但原操作不是回滚：纠正方向（模型常把撤销判成新建/改约束）
-    if has_rollback_marker(text) and operation not in (
+    if has_rollback_marker(text) and not bounds_removal and operation not in (
             IntentOperation.ROLLBACK_PLAN, IntentOperation.CONFIRM_PLAN):
         plan = context.previous_plan if context else None
         version = context.effective_previous_version if context else None
