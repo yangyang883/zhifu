@@ -2353,7 +2353,8 @@
       ],
       "prerequisites": [],
       "gaps": [
-        "培养方案未找到「毕业最低总学分」表述，该项保持 PENDING，未推算",
+        "以下课程原始教学计划表未列开课学期，suggested_term 置 null 未推测：BDT203",
+        "培养方案未找到「毕业最低总学分」直接表述；原文仅见「课程学分为144 学分」（PDF p.12），为避免把条件句/单学位路径数值当成要求，该项保持 PENDING",
         "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修"
       ]
     },
@@ -3231,10 +3232,10 @@
           "name": "Web 应用程序设计",
           "credits": 2.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 6,
           "evidence": {
             "file": "2024/09_信息学院本科培养方案.pdf",
-            "page": 38,
+            "page": 39,
             "excerpt": "CMP338",
             "extraction": "extracted",
             "verification": "verified"
@@ -3245,7 +3246,7 @@
           "name": "大数据分析技术基础",
           "credits": 3.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 4,
           "evidence": {
             "file": "2024/09_信息学院本科培养方案.pdf",
             "page": 38,
@@ -3259,10 +3260,10 @@
           "name": "电子商务安全与管理",
           "credits": 2.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 5,
           "evidence": {
             "file": "2024/09_信息学院本科培养方案.pdf",
-            "page": 38,
+            "page": 39,
             "excerpt": "EBU402",
             "extraction": "extracted",
             "verification": "verified"
@@ -3273,10 +3274,10 @@
           "name": "文本挖掘与自然语言理解",
           "credits": 3.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 5,
           "evidence": {
             "file": "2024/09_信息学院本科培养方案.pdf",
-            "page": 38,
+            "page": 39,
             "excerpt": "CMP354",
             "extraction": "extracted",
             "verification": "verified"
@@ -3287,7 +3288,7 @@
           "name": "供应链管理与实践",
           "credits": 2.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 3,
           "evidence": {
             "file": "2024/09_信息学院本科培养方案.pdf",
             "page": 38,
@@ -3301,10 +3302,10 @@
           "name": "微信小程序与云开发",
           "credits": 2.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 2,
           "evidence": {
             "file": "2024/09_信息学院本科培养方案.pdf",
-            "page": 38,
+            "page": 40,
             "excerpt": "CMP138",
             "extraction": "extracted",
             "verification": "verified"
@@ -3315,7 +3316,7 @@
           "name": "数据可视化原理及应用",
           "credits": 2.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 5,
           "evidence": {
             "file": "2024/09_信息学院本科培养方案.pdf",
             "page": 38,
@@ -3329,7 +3330,7 @@
           "name": "数据库设计与实践",
           "credits": 2.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 5,
           "evidence": {
             "file": "2024/09_信息学院本科培养方案.pdf",
             "page": 38,
@@ -3343,10 +3344,10 @@
           "name": "商务智能",
           "credits": 2.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 5,
           "evidence": {
             "file": "2024/09_信息学院本科培养方案.pdf",
-            "page": 38,
+            "page": 40,
             "excerpt": "HON209",
             "extraction": "extracted",
             "verification": "verified"
@@ -4057,10 +4058,10 @@
           "name": "Web 应用程序设计",
           "credits": 2.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 6,
           "evidence": {
             "file": "2024/09_信息学院本科培养方案.pdf",
-            "page": 38,
+            "page": 47,
             "excerpt": "CMP338",
             "extraction": "extracted",
             "verification": "verified"
@@ -4071,7 +4072,7 @@
           "name": "大数据分析技术基础",
           "credits": 3.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 4,
           "evidence": {
             "file": "2024/09_信息学院本科培养方案.pdf",
             "page": 38,
@@ -4085,10 +4086,10 @@
           "name": "电子商务安全与管理",
           "credits": 2.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 6,
           "evidence": {
             "file": "2024/09_信息学院本科培养方案.pdf",
-            "page": 38,
+            "page": 47,
             "excerpt": "EBU402",
             "extraction": "extracted",
             "verification": "verified"
@@ -4099,7 +4100,7 @@
           "name": "文本挖掘与自然语言理解",
           "credits": 3.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 5,
           "evidence": {
             "file": "2024/09_信息学院本科培养方案.pdf",
             "page": 38,
@@ -4113,7 +4114,7 @@
           "name": "供应链管理与实践",
           "credits": 2.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 3,
           "evidence": {
             "file": "2024/09_信息学院本科培养方案.pdf",
             "page": 38,
@@ -4127,10 +4128,10 @@
           "name": "微信小程序与云开发",
           "credits": 2.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 2,
           "evidence": {
             "file": "2024/09_信息学院本科培养方案.pdf",
-            "page": 38,
+            "page": 47,
             "excerpt": "CMP138",
             "extraction": "extracted",
             "verification": "verified"
@@ -4141,7 +4142,7 @@
           "name": "数据可视化原理及应用",
           "credits": 2.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 5,
           "evidence": {
             "file": "2024/09_信息学院本科培养方案.pdf",
             "page": 38,
@@ -4155,7 +4156,7 @@
           "name": "数据库设计与实践",
           "credits": 2.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 5,
           "evidence": {
             "file": "2024/09_信息学院本科培养方案.pdf",
             "page": 38,
@@ -4169,7 +4170,7 @@
           "name": "商务智能",
           "credits": 2.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 5,
           "evidence": {
             "file": "2024/09_信息学院本科培养方案.pdf",
             "page": 38,
@@ -5849,7 +5850,8 @@
       "prerequisites": [],
       "gaps": [
         "教学计划《电子商务大类专业教学计划（2024）》：电子商务大类共享教学计划，同时归属电子商务与信息管理与信息系统",
-        "教学计划《九、教学计划表（2022 年）》：原始标题标注为 2022 年，非 2024 级口径，按文档归属记录；该教学计划无独立标题，按前一专业块归属",
+        "教学计划《九、教学计划表（2022 年）》：原始标题标注为 2022 年；依据所在 2024 版培养方案文档收录，按文档归属认定适用于该届；该教学计划无独立标题，按前一专业块归属",
+        "2024 级适用教学计划《九、教学计划表（2022 年）》为 2022 版，见 PDF p.46；依据 2024 版培养方案文档收录，按文档归属认定适用于 2024 级",
         "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修"
       ]
     },
@@ -6143,7 +6145,7 @@
           "name": "大数据处理系统",
           "credits": 3.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 4,
           "evidence": {
             "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
             "page": 13,
@@ -6157,10 +6159,10 @@
           "name": "微信小程序与云开发",
           "credits": 2.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 4,
           "evidence": {
             "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
-            "page": 13,
+            "page": 15,
             "excerpt": "CMP138",
             "extraction": "extracted",
             "verification": "verified"
@@ -6169,12 +6171,12 @@
         {
           "code": "BDT308",
           "name": "数据可视化原理及应用",
-          "credits": 5.0,
+          "credits": 2.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 5,
           "evidence": {
             "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
-            "page": 13,
+            "page": 15,
             "excerpt": "BDT308",
             "extraction": "extracted",
             "verification": "verified"
@@ -6185,10 +6187,10 @@
           "name": "网络实用技术应用",
           "credits": 2.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 5,
           "evidence": {
             "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
-            "page": 13,
+            "page": 15,
             "excerpt": "CMP340",
             "extraction": "extracted",
             "verification": "verified"
@@ -6617,7 +6619,7 @@
       "gaps": [
         "教学计划《大数据专业大类专业教学计划（2025）》：大数据专业大类共享教学计划，同时归属数据科学与大数据技术、信息管理与信息系统",
         "教学计划《十、教学计划表（2025 年）》：该教学计划无独立标题，按前一专业块归属",
-        "教学计划表课程学分合计 132 低于培养方案课程学分要求 145，差额可能来自未列出的通识通修课程或合并单元格课程行，未补齐",
+        "教学计划表课程学分合计 129 低于培养方案课程学分要求 145，差额可能来自未列出的通识通修课程或合并单元格课程行，未补齐",
         "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修",
         "存在未归属到任何专业方向的教学计划，未计入课程目录：表7  对外经济贸易大学与美国乔治梅森大学合作数据科学与大数据技术本科教育项目教学计划表"
       ]
@@ -6912,7 +6914,7 @@
           "name": "大数据处理系统",
           "credits": 3.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 4,
           "evidence": {
             "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
             "page": 13,
@@ -6926,10 +6928,10 @@
           "name": "微信小程序与云开发",
           "credits": 2.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 2,
           "evidence": {
             "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
-            "page": 13,
+            "page": 22,
             "excerpt": "CMP138",
             "extraction": "extracted",
             "verification": "verified"
@@ -6938,12 +6940,12 @@
         {
           "code": "BDT308",
           "name": "数据可视化原理及应用",
-          "credits": 5.0,
+          "credits": 2.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 5,
           "evidence": {
             "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
-            "page": 13,
+            "page": 23,
             "excerpt": "BDT308",
             "extraction": "extracted",
             "verification": "verified"
@@ -6954,7 +6956,7 @@
           "name": "网络实用技术应用",
           "credits": 2.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 5,
           "evidence": {
             "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
             "page": 13,
@@ -7371,7 +7373,7 @@
       "prerequisites": [],
       "gaps": [
         "教学计划《大数据专业大类专业教学计划（2025）》：大数据专业大类共享教学计划，同时归属数据科学与大数据技术、信息管理与信息系统",
-        "教学计划表课程学分合计 134 低于培养方案课程学分要求 142，差额可能来自未列出的通识通修课程或合并单元格课程行，未补齐",
+        "教学计划表课程学分合计 131 低于培养方案课程学分要求 142，差额可能来自未列出的通识通修课程或合并单元格课程行，未补齐",
         "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修"
       ]
     },
@@ -9176,7 +9178,7 @@
           "code": "MAT109",
           "name": "高等数学（二）",
           "credits": 4.0,
-          "category": "专业课程",
+          "category": "通修课程",
           "suggested_term": 2,
           "evidence": {
             "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
@@ -9190,7 +9192,7 @@
           "code": "CMP104",
           "name": "线性代数",
           "credits": 4.0,
-          "category": "专业课程",
+          "category": "通修课程",
           "suggested_term": 2,
           "evidence": {
             "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
@@ -9204,7 +9206,7 @@
           "code": "CMP206",
           "name": "概率论与数理统计",
           "credits": 4.0,
-          "category": "专业课程",
+          "category": "通修课程",
           "suggested_term": 3,
           "evidence": {
             "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
@@ -9246,7 +9248,7 @@
           "code": "BDT108",
           "name": "英语强化写作I",
           "credits": 3.0,
-          "category": "专业课程",
+          "category": "通修课程",
           "suggested_term": 2,
           "evidence": {
             "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
@@ -9260,7 +9262,7 @@
           "code": "BDT230",
           "name": "英语强化写作II",
           "credits": 3.0,
-          "category": "专业课程",
+          "category": "通修课程",
           "suggested_term": 3,
           "evidence": {
             "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
@@ -9274,7 +9276,7 @@
           "code": "ENGH302",
           "name": "高级写作",
           "credits": 3.0,
-          "category": "专业课程",
+          "category": "通修课程",
           "suggested_term": 7,
           "evidence": {
             "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
@@ -9288,7 +9290,7 @@
           "code": "COMM101",
           "name": "公共演讲",
           "credits": 3.0,
-          "category": "专业课程",
+          "category": "通修课程",
           "suggested_term": 8,
           "evidence": {
             "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
@@ -9429,7 +9431,7 @@
           "name": "建模与仿真I",
           "credits": 3.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 3,
           "evidence": {
             "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
             "page": 41,
@@ -9443,7 +9445,7 @@
           "name": "交互性人群建模",
           "credits": 3.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 5,
           "evidence": {
             "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
             "page": 41,
@@ -9457,7 +9459,7 @@
           "name": "建模与仿真II",
           "credits": 3.0,
           "category": "专业课程",
-          "suggested_term": null,
+          "suggested_term": 7,
           "evidence": {
             "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
             "page": 41,
@@ -9625,7 +9627,7 @@
       "prerequisites": [],
       "gaps": [
         "以下课程原始学分为 0（含「N 学分实验」备注），未推算补全：CMP330",
-        "培养方案未找到「毕业最低总学分」表述，该项保持 PENDING，未推算",
+        "培养方案未找到「毕业最低总学分」直接表述；原文仅见「课程学分为146 学分」（PDF p.24），为避免把条件句/单学位路径数值当成要求，该项保持 PENDING",
         "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修"
       ]
     },
@@ -12641,7 +12643,7 @@
         "教学计划《九、教学计划表》：该教学计划无独立标题，按前一专业块归属",
         "教学计划《大数据保险复合人才培养教学计划》：该教学计划无独立标题，按前一专业块归属",
         "教学计划表课程学分合计 77 低于培养方案课程学分要求 172，差额可能来自未列出的通识通修课程或合并单元格课程行，未补齐",
-        "培养方案未找到「毕业最低总学分」表述，该项保持 PENDING，未推算",
+        "培养方案未找到「毕业最低总学分」直接表述；原文仅见「课程学分为172 学分」（PDF p.58），为避免把条件句/单学位路径数值当成要求，该项保持 PENDING",
         "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修"
       ]
     },
@@ -13678,7 +13680,7 @@
       "gaps": [
         "双学士项目为跨学院联合培养，仅提取与数据科学与大数据技术相关的教学内容",
         "教学计划《十、教学计划表》：该教学计划无独立标题，按前一专业块归属",
-        "培养方案未找到「毕业最低总学分」表述，该项保持 PENDING，未推算",
+        "培养方案未找到「毕业最低总学分」直接表述；原文仅见「课程学分为171 学分」（PDF p.49），为避免把条件句/单学位路径数值当成要求，该项保持 PENDING",
         "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修"
       ]
     },
