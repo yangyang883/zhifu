@@ -2,7 +2,7 @@
 
 > **角色**：组员 4（`planning/` 负责人）  
 > **被测统一集成基线**：`0b9321f1bcb5dc2aea081db73c0efba1cb2fad80`（`feat(workflow): wire Qwen provider and verify scoped audit inputs`）  
-> **我方规划分支头**：`c08a503bcb6891d6508be5d9cf35b0143fbcc238`（`feature/member4-planning`，全程只读）  
+> **我方规划分支头**：联验取证时为 `c08a503bcb6891d6508be5d9cf35b0143fbcc238`；取证后按第 3 项结论补齐课程组计分，更新为 `a2941ec01beecf6e5c37e4560dae497e9e6c374f`（`feature/member4-planning`，修复记录见 §3.3 末尾）  
 > **核验日期**：2026-12-08  
 > **运行环境**：Windows + `D:\anaconda3\python.exe`（`$env:PYTHONNOUSERSITE=''`），隔离临时工作树 `..\zhifu-integ-0b9`（分离头指针 `0b9321f`），零新增依赖、零修改业务代码。
 
@@ -21,7 +21,7 @@
 
 1. **解释器与依赖**：全部命令在 `$env:PYTHONNOUSERSITE=''` 下通过 `D:\anaconda3\python.exe` 执行，未安装新依赖。
 2. **真实 Qwen 模式声明**：本机环境变量检查 `QWEN_API_KEY=False`、`OPENAI_API_KEY=False`、`DASHSCOPE_API_KEY=False`，未发起真实 Qwen 外网调用（不重复组员 1 在 `eef1192`/`9939e81` 的 8/8 真实 Qwen 证据）。真实 HTTP 取证采用 `PATHPILOT_AI_MODE=mock`（`intent.source="mock"`），按 RC4 语义明确标注为**「真实目标学院数据 + Mock 意图 = 模拟轮次（`is_simulated=true`，`coverage="PENDING"`）」**。
-3. **只读保护**：主工作树 `feature/member4-planning`（`c08a503`）全程只读；英语学院 Phase 1（`11872a9`）仅作历史回归引用，不再作为业务取证主体。
+3. **只读保护**：联验取证阶段主工作树 `feature/member4-planning`（`c08a503`）只读；取证完成后按第 3 项结论补齐课程组计分（修复记录见 §3.3 末尾，属完善既有契约字段语义，非新增算法）。英语学院 Phase 1（`11872a9`）仅作历史回归引用，不再作为业务取证主体。
 
 ---
 
@@ -169,7 +169,7 @@
 | `target_credits` | 不进长期记忆（`ai/memory_keys.py:63-64` 组员 1 裁定） | `goal.target_credits` | `UPDATE_GOAL` | **已消费（L46）** | **已计分（`TARGET_CREDITS`）** |
 | `avoid_early_morning` | `avoid_early_class` | `preferences.avoid_early_morning` / `constraints.avoid_early_class` | 无 | **已消费（L36-40,47）** | **已计分（`AVOID_EARLY_MORNING`；无排课表记 50.0 中性分+`unknown_items`）** |
 | `prefer_free_friday` | `avoid_friday` | `preferences.prefer_free_friday` / `constraints.avoid_friday` | 无 | **已消费（L36-40,48）** | **已计分（`FREE_FRIDAY_AFTERNOON`；无排课表记 50.0 中性分+`unknown_items`）** |
-| `preferred_course_groups` | **无** | **无** | 无 | **无后端输入路径（缺口）** | **未实现计分**（`planning/score.py:26-30` 仅含上述 3 项，契约预留位） |
+| `preferred_course_groups` | **无** | **无** | 无 | **无后端输入路径（缺口，组员 1/3）** | **已实现计分**（修复提交 `a2941ec01beecf6e5c37e4560dae497e9e6c374f`：占比计分 + VERIFIED 门槛 + 缺证据中性分，见 §3.3 修复记录） |
 
 **另列 3 个「记忆层已识别/召回、评分层未消费」长期记忆键**（`ai/memory_keys.py:65-71`、`backend/app/memory/preferences.py:16`）：`free_weekday_afternoon`、`balanced_course_load`、`max_weekly_load`。
 
@@ -202,17 +202,31 @@
 ```
 
 **④ `preferred_course_groups` 引擎对照 + 未消费长期记忆键实证**：
-- 目标学院 `uibe-2024-110209W-none`（真实分组 `专业课程`/`通修课程`/`通识课程`）引擎级对照（因 `planning/score.py` 未实现该项计分，传入前后均 `total_score=0.0`、排序不变）：
+- 【修复前留档】目标学院 `uibe-2024-110209W-none`（真实分组 `专业课程`/`通修课程`/`通识课程`）引擎级对照（当时 `planning/score.py` 未实现该项计分，传入前后均 `total_score=0.0`、排序不变）：
 ```json
 {"curriculum":"uibe-2024-110209W-none","available_categories":["专业课程","通修课程","通识课程"],"picked_courses":[{"code":"EBU102","name":"电子商务与信息管理专业导论","credits":1.0,"group":"专业课程"},{"code":"CMP330","name":"程序设计基础","credits":4.0,"group":"专业课程"},{"code":"ECON104","name":"微观经济学","credits":3.0,"group":"专业课程"},{"code":"MAT108","name":"高等数学（一）","credits":4.0,"group":"通修课程"},{"code":"MAT109","name":"高等数学（二）","credits":4.0,"group":"通修课程"},{"code":"CMP104","name":"线性代数","credits":4.0,"group":"通修课程"}],"before_empty_groups":{"soft_preferences":{"target_credits":null,"avoid_early_morning":false,"prefer_free_friday":false,"preferred_course_groups":[]},"status":"OK","candidates":[{"label":"PLAN-A","course_codes":["CMP104","CMP330","EBU102","ECON104","MAT108","MAT109"],"total_credits":20.0,"soft_score":{"total":0.0},"soft_score_detail":{"total_score":0.0,"item_scores":{},"neutral_scored_items":{},"weights":{},"unknown_items":[],"unmet_preferences":[],"summary":"未启用可计分的软偏好项，总分为 0.0。","based_on_simulated_schedule":false},"diff_summary":"方案 B 相比方案 A：少了 EBU102。"},{"label":"PLAN-B","course_codes":["CMP104","CMP330","ECON104","MAT108","MAT109"],"total_credits":19.0,"soft_score":{"total":0.0},"soft_score_detail":{"total_score":0.0,"item_scores":{},"neutral_scored_items":{},"weights":{},"unknown_items":[],"unmet_preferences":[],"summary":"未启用可计分的软偏好项，总分为 0.0。","based_on_simulated_schedule":false},"diff_summary":"方案 B 相比方案 A：少了 EBU102。"}]},"after_prefer_cat0":{"soft_preferences":{"target_credits":null,"avoid_early_morning":false,"prefer_free_friday":false,"preferred_course_groups":["专业课程"]},"status":"OK","candidates":[{"label":"PLAN-A","course_codes":["CMP104","CMP330","EBU102","ECON104","MAT108","MAT109"],"total_credits":20.0,"soft_score":{"total":0.0},"soft_score_detail":{"total_score":0.0,"item_scores":{},"neutral_scored_items":{},"weights":{},"unknown_items":[],"unmet_preferences":[],"summary":"未启用可计分的软偏好项，总分为 0.0。","based_on_simulated_schedule":false},"diff_summary":"方案 B 相比方案 A：少了 EBU102。"},{"label":"PLAN-B","course_codes":["CMP104","CMP330","ECON104","MAT108","MAT109"],"total_credits":19.0,"soft_score":{"total":0.0},"soft_score_detail":{"total_score":0.0,"item_scores":{},"neutral_scored_items":{},"weights":{},"unknown_items":[],"unmet_preferences":[],"summary":"未启用可计分的软偏好项，总分为 0.0。","based_on_simulated_schedule":false},"diff_summary":"方案 B 相比方案 A：少了 EBU102。"}]},"after_prefer_cat1":{"soft_preferences":{"target_credits":null,"avoid_early_morning":false,"prefer_free_friday":false,"preferred_course_groups":["通修课程"]},"status":"OK","candidates":[{"label":"PLAN-A","course_codes":["CMP104","CMP330","EBU102","ECON104","MAT108","MAT109"],"total_credits":20.0,"soft_score":{"total":0.0},"soft_score_detail":{"total_score":0.0,"item_scores":{},"neutral_scored_items":{},"weights":{},"unknown_items":[],"unmet_preferences":[],"summary":"未启用可计分的软偏好项，总分为 0.0。","based_on_simulated_schedule":false},"diff_summary":"方案 B 相比方案 A：少了 EBU102。"},{"label":"PLAN-B","course_codes":["CMP104","CMP330","ECON104","MAT108","MAT109"],"total_credits":19.0,"soft_score":{"total":0.0},"soft_score_detail":{"total_score":0.0,"item_scores":{},"neutral_scored_items":{},"weights":{},"unknown_items":[],"unmet_preferences":[],"summary":"未启用可计分的软偏好项，总分为 0.0。","based_on_simulated_schedule":false},"diff_summary":"方案 B 相比方案 A：少了 EBU102。"}]}}
+```
+- 【修复后实证，提交 `a2941ec01beecf6e5c37e4560dae497e9e6c374f`】同一目标学院、同一 6 门真实课程重跑：偏好 `["专业课程"]` 时 PLAN-A 翻转为 `[CMP330, EBU102, ECON104]`（3/3 门命中，100 分）；偏好 `["通修课程"]` 时 PLAN-A 翻转为 `[CMP104, MAT108, MAT109]`（3/3 门命中，100 分）；空偏好保持原 6 门/5 门组合（0 分）。真实数据上的排序区分度成立：
+```json
+{"note":"修复后证据：preferred_course_groups 计分已实现（占比计分+VERIFIED门槛+缺证据中性分）。真实目标学院 uibe-2024-110209W-none 数据，非模拟。","curriculum":"uibe-2024-110209W-none","picked_courses":[{"code":"EBU102","name":"电子商务与信息管理专业导论","credits":1.0,"group":"专业课程","evidence_state":"VERIFIED"},{"code":"CMP330","name":"程序设计基础","credits":4.0,"group":"专业课程","evidence_state":"VERIFIED"},{"code":"ECON104","name":"微观经济学","credits":3.0,"group":"专业课程","evidence_state":"VERIFIED"},{"code":"MAT108","name":"高等数学（一）","credits":4.0,"group":"通修课程","evidence_state":"VERIFIED"},{"code":"MAT109","name":"高等数学（二）","credits":4.0,"group":"通修课程","evidence_state":"VERIFIED"},{"code":"CMP104","name":"线性代数","credits":4.0,"group":"通修课程","evidence_state":"VERIFIED"}],"before_empty_groups":{"soft_preferences":{"target_credits":null,"avoid_early_morning":false,"prefer_free_friday":false,"preferred_course_groups":[]},"status":"OK","candidates":[{"label":"PLAN-A","course_codes":["CMP104","CMP330","EBU102","ECON104","MAT108","MAT109"],"total_credits":20.0,"soft_score_detail":{"total_score":0.0,"item_scores":{},"neutral_scored_items":{},"weights":{},"unknown_items":[],"unmet_preferences":[],"summary":"未启用可计分的软偏好项，总分为 0.0。","based_on_simulated_schedule":false}},{"label":"PLAN-B","course_codes":["CMP104","CMP330","ECON104","MAT108","MAT109"],"total_credits":19.0,"soft_score_detail":{"total_score":0.0,"item_scores":{},"neutral_scored_items":{},"weights":{},"unknown_items":[],"unmet_preferences":[],"summary":"未启用可计分的软偏好项，总分为 0.0。","based_on_simulated_schedule":false}}]},"after_prefer_major":{"soft_preferences":{"target_credits":null,"avoid_early_morning":false,"prefer_free_friday":false,"preferred_course_groups":["专业课程"]},"status":"OK","candidates":[{"label":"PLAN-A","course_codes":["CMP330","EBU102","ECON104"],"total_credits":8.0,"soft_score_detail":{"total_score":100.0,"item_scores":{"PREFERRED_COURSE_GROUPS":100.0},"neutral_scored_items":{},"weights":{"PREFERRED_COURSE_GROUPS":1.0},"unknown_items":[],"unmet_preferences":[],"summary":"课程组偏好 100.0 分（3/3 门属于偏好课程组）","based_on_simulated_schedule":false}},{"label":"PLAN-B","course_codes":["CMP330","ECON104"],"total_credits":7.0,"soft_score_detail":{"total_score":100.0,"item_scores":{"PREFERRED_COURSE_GROUPS":100.0},"neutral_scored_items":{},"weights":{"PREFERRED_COURSE_GROUPS":1.0},"unknown_items":[],"unmet_preferences":[],"summary":"课程组偏好 100.0 分（2/2 门属于偏好课程组）","based_on_simulated_schedule":false}}]},"after_prefer_general":{"soft_preferences":{"target_credits":null,"avoid_early_morning":false,"prefer_free_friday":false,"preferred_course_groups":["通修课程"]},"status":"OK","candidates":[{"label":"PLAN-A","course_codes":["CMP104","MAT108","MAT109"],"total_credits":12.0,"soft_score_detail":{"total_score":100.0,"item_scores":{"PREFERRED_COURSE_GROUPS":100.0},"neutral_scored_items":{},"weights":{"PREFERRED_COURSE_GROUPS":1.0},"unknown_items":[],"unmet_preferences":[],"summary":"课程组偏好 100.0 分（3/3 门属于偏好课程组）","based_on_simulated_schedule":false}},{"label":"PLAN-B","course_codes":["CMP104","MAT108"],"total_credits":8.0,"soft_score_detail":{"total_score":100.0,"item_scores":{"PREFERRED_COURSE_GROUPS":100.0},"neutral_scored_items":{},"weights":{"PREFERRED_COURSE_GROUPS":1.0},"unknown_items":[],"unmet_preferences":[],"summary":"课程组偏好 100.0 分（2/2 门属于偏好课程组）","based_on_simulated_schedule":false}}]}}
 ```
 - 未消费长期记忆键代表（`free_weekday_afternoon` 已确认并跨会话召回进 `effective_state`，但评分层未消费，`total_score=0.0`）：
 ```json
 {"pref_key":"free_weekday_afternoon","memory_id":"mem-free_weekday_afternoon-001","memory_content":"{\"key\": \"free_weekday_afternoon\", \"params\": {\"value\": true}}","propose_message":"请回复「确认 55b1f097ebb24506976f57bbba900ac9」授权本次记忆操作。","token_issued":true,"confirm_message":"记忆已确认。","state_version_after_confirm":1,"sess2_recalled_effective_state":[{"key":"free_weekday_afternoon","action":"add","params":{"value":true},"scope":"long_term","source_text":null,"original_scope":null}],"sess2_planning_status":"OK","sess2_candidate_a_soft_score_detail":{"total_score":0.0,"item_scores":{},"neutral_scored_items":{},"weights":{},"unknown_items":[],"unmet_preferences":[],"summary":"未启用可计分的软偏好项，总分为 0.0。","based_on_simulated_schedule":false},"sess2_candidate_a_courses":["AIT202","BDT209","BDT211","BDT214"],"sess2_candidate_b_courses":["AIT202","BDT209","BDT211","BDT215"]}
 ```
 
-**结论**：**部分通过**（`target_credits` 真实 HTTP 区分度实证通过；`avoid_early_morning`/`prefer_free_friday` 跨会话记忆闭环与构造排课区分度实证通过；`preferred_course_groups` 后端无输入路径且评分层暂未实现，另 3 记忆键评分层未消费）。  
-**缺口与责任方**：`preferred_course_groups` 后端输入路径缺口（**组员 1 / 组员 3**）及评分维度未实现（**组员 4**，视需求决定是否扩展）；3 个作息记忆键未消费（**组长统筹 / 组员 3、4**）；目标学院无排课时间表（**组员 2**，PDF 固有边界）。
+**结论**：**引擎侧四项偏好全部可计分**（`target_credits` 真实 HTTP 区分度实证通过；`avoid_early_morning`/`prefer_free_friday` 跨会话记忆闭环与构造排课区分度实证通过；`preferred_course_groups` 计分已于修复提交 `a2941ec01beecf6e5c37e4560dae497e9e6c374f` 补齐并在真实目标学院数据上实证排序翻转；剩余缺口为后端输入路径与另 3 记忆键评分层未消费）。  
+**缺口与责任方**：`preferred_course_groups` 后端输入路径缺口（**组员 1 / 组员 3**，评分层我方已补齐）；3 个作息记忆键未消费（**组长统筹 / 组员 3、4**）；目标学院无排课时间表（**组员 2**，PDF 固有边界）。
+
+---
+
+#### 修复记录：preferred_course_groups 计分补齐（2026-12-08）
+
+- **修复提交**：`a2941ec01beecf6e5c37e4560dae497e9e6c374f`（`feature/member4-planning`，父提交 `c08a503`）。改动仅 2 个文件（`planning/score.py`、`tests/planning/test_soft_preferences.py`，+192/-6）；契约字段本就存在，属完善既有字段语义，非新增算法。
+- **计分语义**：启用条件为 `preferred_course_groups` 非空；按候选中属于偏好课程组的课程占比计分（全属于=100、全不属于=0）；与时间偏好同一保守口径——目录缺课或任一门课分组证据非 VERIFIED 时整项按中性分 50 计入 `unknown_items`，不脑补分组；模拟目录/模拟课程计分如实标注 `based_on_simulated_schedule` 与摘要注记；权重表扩为四项等权，总分按启用项归一化。
+- **测试**：新增 7 项测试（满分/占比/零分/空列表不计分/PENDING 与缺课中性分/真实排序翻转/双项归一化）；既有`权重精确核验`用例改为按启用项子集核对（权重表扩项的伴随调整，断言语义不变）。回归：`tests/planning` **84 passed**、全量（除 qwen 联网用例）**283 passed**、评测 **14/14**。
+- **真实数据区分度**：见上文④修复后实证（`uibe-2024-110209W-none`，偏好指向不同课程组时 PLAN-A 真实翻转）。
+- **仍缺**：后端输入路径（记忆键/会话 state/goal 均无 `preferred_course_groups`），需组员 1 补 Schema 键、组员 3 接 `planning_workflow` 映射后方可走真实 HTTP 通路。
 
 ---
 
@@ -303,7 +317,7 @@
 {"planning_workflow_imports":"from planning.adapter import completed_input, planning_payload, prerequisite_input","scope_error_bridges":{"completed_input_cross_student":"Completed course does not belong to the planning request","prerequisite_input_cross_curriculum":"Prerequisite does not belong to the planning context","planning_payload_cross_student":"规划结果学生标识（stu-h）与外层上下文学生标识（other-stu）不一致，已拒绝导出。"}}
 ```
 
-- **Q4**：本地 Git 解析确认 `0278d48`（12-04 ISSUE-07，非祖先）、`3ef5049`（历史规划头，祖先）、`c08a503`（当前规划头，祖先）、`contracts-v3.0-rc4` → `d0a0d4f`（祖先）。
+- **Q4**：本地 Git 解析确认 `0278d48`（12-04 ISSUE-07，非祖先）、`3ef5049`（历史规划头，祖先）、`c08a503`（联验时规划头，祖先；课程组计分修复后规划头更新为 `a2941ec01beecf6e5c37e4560dae497e9e6c374f`）、`contracts-v3.0-rc4` → `d0a0d4f`（祖先）。
 - **Q5**：见第 6 项实证（门禁生效；合法写入流程待组长/组员 3）。
 
 ---
@@ -328,11 +342,11 @@
 | **组员 1（AI）** | 1. `ai/intent_schema.py` `ConstraintKey` 增加 `credit_bounds`；2. 若启用 `preferred_course_groups` 补充对应键。 | 第 3、4 项 | **P1** |
 | **组员 2（数据）** | 1. 补齐目标学院 14 方案先修规则（当前 0 条）；2. 补齐 2024/2025 通识通修目录 `group` 映射（当前 330/305 全空）；3. 明确开课时间表边界。 | 第 1、2、3 项 | **P1** |
 | **组员 3（后端）** | 1. 落地合法 `PlanVersion` 持久化与确认/回滚验收；2. 脱离 `002_demo_persistence.sql` `course_records` `CHECK (simulated = 1)` 限制并接入实践/通识/官方成绩事实写入；3. 更新组员 3 基线核验文档至 `0b9321f`；4. 调宽 `verify_system_workflow_http.py:32` 超时（建议 ≥10s）。 | 第 1、2、6、7 项 | **P0** |
-| **组员 4（我方）** | 1. 待组长落地 `HardConstraints` 接线后执行端到端复验；2. 视项目范围决定是否为 `preferred_course_groups`（及 3 个作息键）扩展 `planning/score.py`（本次零改业务代码）。 | 第 3、4 项 | **P1** |
+| **组员 4（我方）** | 1. 待组长落地 `HardConstraints` 接线后执行端到端复验；2. `preferred_course_groups` 计分已补齐（`a2941ec01beecf6e5c37e4560dae497e9e6c374f`，见 §3.3 修复记录）；3 个作息键是否扩展待组长定范围。 | 第 3、4 项 | **P1** |
 | **组员 5（前端）** | 1. 基于 `initialize_dev --phase2` 完成浏览器端联调；2. 明确展示 `is_simulated`、`coverage`、`has_unknown` 与截断提示。 | 第 1、5、6 项 | **P1** |
 
 ---
 
 ## 6. 总体结论
 
-统一集成基线 `0b9321f` 全量回归 **467/467 通过**、规划评测 **14/14 通过**，`planning/adapter.py` 的 1 处 `+5/-1` 集成增量经评估与实测均保持保守语义。七项联验中：**第 1、2、5 项已取证通过**；**第 3、6 项部分通过**（明确登记了 `preferred_course_groups`、3 个未消费作息键及合法写入/回滚缺口）；**第 4 项待组长落地后复验**（引擎层已就绪并给出接线规格）；**第 7 项我方 RC4 半边条件项（Q1–Q4 与 Q5 门禁）具备关闭条件**，剩余挂起项均为组长/组员 3 侧正式持久化、合法写入验收与基线文档更新。
+统一集成基线 `0b9321f` 全量回归 **467/467 通过**、规划评测 **14/14 通过**，`planning/adapter.py` 的 1 处 `+5/-1` 集成增量经评估与实测均保持保守语义。七项联验中：**第 1、2、5 项已取证通过**；**第 3 项引擎侧四项偏好全部可计分**（`preferred_course_groups` 计分已补齐 `a2941ec01beecf6e5c37e4560dae497e9e6c374f` 并实证真实数据排序翻转，剩后端输入路径与 3 个未消费作息键缺口）、**第 6 项部分通过**（合法写入/回滚缺口）；**第 4 项待组长落地后复验**（引擎层已就绪并给出接线规格）；**第 7 项我方 RC4 半边条件项（Q1–Q4 与 Q5 门禁）具备关闭条件**，剩余挂起项均为组长/组员 3 侧正式持久化、合法写入验收与基线文档更新。
