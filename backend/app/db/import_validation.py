@@ -24,6 +24,9 @@ class Evidence(Record):
     file: Text
     page: int = Field(gt=0)
     excerpt: Text
+    source_id: Text | None = None
+    txt_file: Text | None = None
+    txt_line: int | None = Field(default=None, gt=0)
     extraction: Literal["extracted", "manual"]
     verification: Literal["pending", "verified"]
 
@@ -33,6 +36,8 @@ class Course(Record):
     name: Text
     credits: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
     category: Optional[Text] = None
+    hours: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    course_note: str | None = None
     suggested_term: Optional[int] = Field(default=None, gt=0)
     evidence: Evidence
 

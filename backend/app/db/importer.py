@@ -7,6 +7,7 @@ from pathlib import Path
 from .connection import ConflictError, connect
 from .import_validation import ImportBundle
 from .transactions import transaction
+from .phase1 import PHASE1, phase1_bundle
 
 TABLE = """
 CREATE TABLE IF NOT EXISTS curriculum_import_stage (
@@ -23,7 +24,10 @@ def _canonical(value):
 
 
 def import_bundle(connection, bundle_path, source_root, *, apply=False):
-    bundle = ImportBundle.model_validate_json(Path(bundle_path).read_bytes())
+    raw = Path(bundle_path).read_bytes()
+    decoded = json.loads(raw)
+    bundle = (phase1_bundle(decoded) if isinstance(decoded, dict) and decoded.get('schema_version') == PHASE1
+              else ImportBundle.model_validate_json(raw))
     root = Path(source_root).resolve()
     sources = {}
     for source in bundle.sources:
@@ -69,16 +73,28 @@ def import_bundle(connection, bundle_path, source_root, *, apply=False):
         ):
             raise ValueError("PARTIAL requires verified official evidence")
         data = curriculum.model_dump(mode="json")
+        for item in data["courses"]:
+            for field in ("hours", "course_note"):
+                if item[field] is None:
+                    del item[field]
+        evidence_rows = [data["evidence"]]
+        evidence_rows.extend(item["evidence"] for field in ("courses", "rules", "prerequisites")
+                             for item in data[field] if item["evidence"] is not None)
+        for item in evidence_rows:
+            for field in ("source_id", "txt_file", "txt_line"):
+                if item[field] is None:
+                    del item[field]
         data["courses"].sort(key=lambda course: course["code"])
         data["rules"].sort(key=lambda rule: rule["rule_id"])
         # Empty legacy bundles keep their existing canonical bytes and remain idempotent.
         if data["prerequisites"]:
             if bundle.schema_version == 1:
                 for rule in data["prerequisites"]:
-                    del rule["prereq_status"], rule["course_name"]
+                    rule.pop("prereq_status", None)
+                    rule.pop("course_name", None)
             data["prerequisites"].sort(key=lambda rule: rule["rule_id"])
         else:
-            del data["prerequisites"]
+            data.pop("prerequisites", None)
         data["gaps"].sort()
         records[key] = _canonical({"curriculum": data, "sources": used})
 
