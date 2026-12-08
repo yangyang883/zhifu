@@ -1,0 +1,21 @@
+{
+  "conflicts": [],
+  "source_fixes": [
+    {
+      "cohort": 2024,
+      "bad_code": "050205",
+      "good_code": "050207",
+      "major_label": "日语",
+      "raw_title": "日语专业人才培养方案",
+      "source_file": "2024/08_外语学院本科培养方案"
+    },
+    {
+      "cohort": 2025,
+      "bad_code": "050205",
+      "good_code": "050207",
+      "major_label": "日语",
+      "raw_title": "日语专业培养方案",
+      "source_file": "2025/07_外语学院本科培养方案"
+    }
+  ]
+}
