@@ -171,10 +171,12 @@ def audit_credit(
                     + ("" if ok else f"，尚差 {target - got:g}"),
                     level="SOURCE_BACKED", source_ref=ref,
                 ))
-            elif any(courses[c].get("category") == cat for c in known) and (
+            elif (
                 sum(float(x.get("credits") or 0) for x in courses.values()
                     if x.get("category") == cat) + 1e-9 >= target
             ):
+                # 目录中该类课程学分已足够：学生未修也应按实判 FAIL，
+                # 不能因「没修过任何一门」就误报目录不完整（UNKNOWN）。
                 got = cat_sum(cat)
                 ok = got + 1e-9 >= target
                 issues.append(_issue(
@@ -229,21 +231,42 @@ def _audit_prereq(curriculum: dict, key: CurriculumKey, completed: list[str],
     issues = []
     done = set(completed)
     for p in curriculum.get("prerequisites", []):
-        target = (p.get("target_course") or {}).get("code")
-        if not target or target not in done:
-            continue
-        required = [c.get("code") for c in p.get("required_courses", []) if c.get("code")]
-        missing = [c for c in required if c not in done]
-        rid = p.get("rule_id") or f"prereq-{target}"
-        state = p.get("evidence_state", "PENDING")
+        rid = p.get("rule_id") or "prereq-unknown"
+        # ImportBundle.Prerequisite 用 course_code + required_courses[str]；
+        # 兼容早期 {target_course:{code}, required_courses:[{code}]} 形态。
+        target = p.get("course_code") or (p.get("target_course") or {}).get("code")
+        required = [
+            c if isinstance(c, str) else (c or {}).get("code")
+            for c in p.get("required_courses") or []
+        ]
+        required = [c for c in required if c]
+        state = p.get("evidence_state") or p.get("verification_status") or "PENDING"
         ref = (p.get("evidence") or {}).get("file")
         if ref:
             evidence_refs.add(ref)
-        if not required:
+        if not target:
+            # 结构不完整时显式报 UNKNOWN，禁止静默跳过（否则先修语义被绕过）
             issues.append(_issue(
-                key, rid, "UNKNOWN", f"{target} 的先修规则没有可核验的课程列表",
-                level="UNKNOWN", unknown_reason="先修课程为空",
+                key, rid, "UNKNOWN", "先修规则缺少目标课程代码，无法判定",
+                level="UNKNOWN", unknown_reason="先修规则结构不完整",
             ))
+            continue
+        if target not in done:
+            continue
+        missing = [c for c in required if c not in done]
+        if not required:
+            # 空数组 + VERIFIED = 明确无先修（EXPLICIT_NONE），应判 PASS；
+            # 证据未核验的「空」才按 UNKNOWN 处理，不冒充无先修。
+            if state == "VERIFIED":
+                issues.append(_issue(
+                    key, rid, "PASS", f"{target} 已核实无先修要求",
+                    level="SOURCE_BACKED", source_ref=ref,
+                ))
+            else:
+                issues.append(_issue(
+                    key, rid, "UNKNOWN", f"{target} 的先修规则没有可核验的课程列表",
+                    level="UNKNOWN", unknown_reason="先修课程为空",
+                ))
         elif state != "VERIFIED":
             issues.append(_issue(
                 key, rid, "UNKNOWN",

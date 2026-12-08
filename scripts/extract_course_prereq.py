@@ -15,6 +15,11 @@ Phase 1 修复项（对照组员4 验收 P0/P1）：
   P1-5  先修规则补 rule_id；实现 EXPLICIT_NONE（明确无先修 -> [] + VERIFIED）识别。
   P1-6  区分「课程目录已核实」(catalog_evidence_state) 与「先修关系待核实」
         (prereq_evidence_state) 两层 evidence_state；课程目录条目带 catalog_evidence。
+  P1-7  无学时列表（如实验课程列表）的 学期|学分 两值行不再被误当作 学时|学分，
+        hours 置 null 而不是用学期冒充学时。
+  P1-8  分组标题拒绝 PDF 断行残片（备注/括号片段/带数字短行），且要求其后紧跟课程行。
+  P1-9  课程记录回填 curriculum_id/curriculum_version，先修规则补 curriculum 完整键；
+        EXPLICIT_NONE 也落成规则（空数组 + VERIFIED），避免消费方误判为 UNMENTIONED。
 
 字段来源（逐项可追溯，避免凭空定义）：
   - course_code   : 整行只有 字母+数字（PDF 表格提取后"列变行"的代码列）
@@ -139,13 +144,53 @@ def is_group_header(line: str) -> bool:
     return bool(re.search(r"课|模块|基础|方向|必修|选修|平台|通识|专业|实践|实验", s))
 
 
+def _next_is_table_row(lines, i, end):
+    """判断第 i 行之后是否紧跟课程数据行（跳过空行与「XX学院」开课单位行）。"""
+    j = i + 1
+    while j < end and not lines[j].strip():
+        j += 1
+    s = lines[j].strip() if j < end else ""
+    if s.endswith("学院") and len(s) <= 12:
+        j += 1
+        while j < end and not lines[j].strip():
+            j += 1
+    return j < end and bool(RX_CODE_LINE.match(lines[j].strip()))
+
+
+def clean_group_header(raw, lines, i, end):
+    """清洗分组标题，拒绝 PDF 断行残片。
+
+    实测残片形如「（实验学分）」「课程）」「其他方向选修」「必修2」：多来自
+    备注列或跨行标题，若直接写入 course_group 会污染后续整段课程。规则：
+    长度 >=3、不含数字、不含句读、首尾不是括号/标点，且其后确实紧跟课程行。"""
+    s = raw.strip()
+    if len(s) < 3:
+        return None
+    if re.search(r"\d", s):
+        return None
+    if re.search(r"[，,。；;：:]", s):
+        return None
+    if s[0] in "）)，,、" or s[-1] in "）)，,、":
+        return None
+    # 方向备注句（「文学方向必修，其他方向选修」「文学方向不可选」）不是课程组标题
+    if "不可选" in s or s.startswith("其他方向") or s.endswith(("方向选修", "方向必修")):
+        return None
+    if not _next_is_table_row(lines, i, end):
+        return None
+    return s
+
+
 def extract_courses_from_block(lines, start, end):
     """解析块内课程表，返回课程列表（按出现顺序，code 去重保留首次）。
 
     字段偏移不硬编码：PDF 提取会把序号列泄漏成裸数字行插在 name 与 hours 之间
     （2025 常见，如 31/32/33…），使每行课程行数不固定。改为先收集 name 之后的连续
     裸整数，取末尾 3 个为 hours/credits/term，前置多余裸整数视为泄漏序号丢弃；
-    带短横的学期（"3–4"）单独识别。（修复 Bug 2：2025 credits/hours 错位）"""
+    带短横的学期（"3–4"）单独识别。（修复 Bug 2：2025 credits/hours 错位）
+
+    两值行的列序判定：主课程表为 学时|学分|学期，但「实验课程列表」等表没有学时列，
+    列序是 开课学期|学分。学时正常 >=16，故首值 <16 时按 学期|学分 解释、hours 置
+    null（实测 2024/2025 学时最小值为 16，不会误伤正常行）。"""
     courses = []
     seen = set()
     current_group = "未分类"
@@ -183,7 +228,11 @@ def extract_courses_from_block(lines, start, end):
             elif len(ints) >= 3:
                 hours_raw, credits_raw, term_val = ints[-3], ints[-2], ints[-1]
             elif len(ints) == 2:
-                hours_raw, credits_raw, term_val = ints[0], ints[1], None
+                # 无学时列的表：开课学期|学分；首值 <16 视为学期，不冒充学时
+                if int(ints[0]) < 16:
+                    hours_raw, credits_raw, term_val = None, ints[1], ints[0]
+                else:
+                    hours_raw, credits_raw, term_val = ints[0], ints[1], None
             else:
                 i = j  # 数据不足，跳到扫描位置避免误判
                 continue
@@ -211,7 +260,9 @@ def extract_courses_from_block(lines, start, end):
             i = j  # 跳到本行扫描结束位置（行数不固定，不再固定 +6）
             continue
         if is_group_header(line):
-            current_group = line.strip()
+            g = clean_group_header(line, lines, i, end)
+            if g:
+                current_group = g
         i += 1
     return courses
 
@@ -424,6 +475,13 @@ def process_file(txt_path: Path, dictionary):
         tracks = info.get("tracks") or ["none"]
         track = tracks[0]  # 样例取首个 track；多方向拆分留待全量阶段
         curriculum_id = f"uibe-{cohort}-{code}-{track}"
+        curriculum_key = {
+            "cohort": int(cohort),
+            "major_code": code,
+            "program_track": track,
+            "curriculum_id": curriculum_id,
+            "curriculum_version": PROVISIONAL_VERSION,
+        }
         courses = extract_courses_from_block(lines, start, end)
         pairs, none_codes, evidence = extract_prereq_from_block(lines, start, end)
 
@@ -448,6 +506,16 @@ def process_file(txt_path: Path, dictionary):
                                    evidence[code_c]["line"], evidence[code_c]["excerpt"], lines,
                                    start=pdf_start, end=pdf_end)
                 rule_id = f"prereq-{cohort}-{code_c}"
+                # 明确无先修也必须落成规则：空数组 + VERIFIED，否则消费方会把该课
+                # 当成 UNMENTIONED，丢失「已核实无先修」这一确定的结论。
+                prereq_rules.append({
+                    "rule_id": rule_id,
+                    "curriculum": curriculum_key,
+                    "course_code": code_c,
+                    "required_courses": [],
+                    "evidence_state": pr_state,
+                    "evidence": ev,
+                })
             elif code_c in pairs:
                 status = "HAS_PREREQ"
                 required = pairs[code_c]
@@ -459,6 +527,7 @@ def process_file(txt_path: Path, dictionary):
                 rule_id = f"prereq-{cohort}-{code_c}"
                 prereq_rules.append({
                     "rule_id": rule_id,
+                    "curriculum": curriculum_key,
                     "course_code": code_c,
                     "required_courses": required,
                     "evidence_state": pr_state,
@@ -475,6 +544,8 @@ def process_file(txt_path: Path, dictionary):
             course_records.append({
                 "course_code": code_c,
                 "course_name": c["course_name"],
+                "curriculum_id": curriculum_id,
+                "curriculum_version": PROVISIONAL_VERSION,
                 "credits": c["credits"],
                 "hours": c["hours"],
                 "suggested_term": c["suggested_term"],
@@ -497,18 +568,13 @@ def process_file(txt_path: Path, dictionary):
             "公共大类培养课程块（首个专业代码行之前）已并入首个专业块",
             "第二外语课程（FRA/GER/JAP/ESP 系列）因 PDF 多语言行合并导致数据行提取缺失，本培养方案为 PARTIAL，不声明完整通过验收",
             "复杂先修 AND/OR 条件当前语料未出现；无法准确结构化时将保留原始规则并标 PENDING",
+            "「实验课程列表」等表未列学时，对应课程 hours=null（不推测），学期与学分已按 开课学期|学分 正确解析",
         ]
         if len(tracks) > 1:
             gaps.append(f"专业 {code} 字典含多个方向 {tracks}，样例暂取首个 '{track}'，方向级拆分留待全量阶段")
 
         curricula.append({
-            "key": {
-                "cohort": int(cohort),
-                "major_code": code,
-                "program_track": track,
-                "curriculum_id": curriculum_id,
-                "curriculum_version": PROVISIONAL_VERSION,
-            },
+            "key": curriculum_key,
             "major_name": info.get("label") or name or code,
             "coverage": "PARTIAL",
             "is_simulated": False,
