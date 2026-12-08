@@ -7,6 +7,7 @@ from uuid import NAMESPACE_URL, uuid5
 from pydantic import Field
 
 from ai.intent_schema import IntentResult, Scope
+from ai.memory_keys import memory_proposal_for, proposal_content
 
 from ..contracts.v3 import ChatContext, ContractModel, Identifier, Memory
 from ..intent_boundary import classify_intent
@@ -100,7 +101,14 @@ def classify_memory(intent: IntentResult, context: ChatContext, created_at: date
                 return Classification("CLARIFY", reason="GOAL_OUTSIDE_CURRENT_PLAN")
             results.append(candidate("current_plan", {"goal": intent.goal.model_dump()},
                                      "CURRENT_PLAN_GOAL"))
-        if intent.memory is not None:
+        represented = [
+            memory_proposal_for(delta.key, delta.params)
+            for (scope, _), delta in constraints.items() if scope is Scope.LONG_TERM
+        ]
+        if intent.memory is not None and not any(
+            proposal is not None and proposal_content(proposal) == proposal_content(intent.memory)
+            for proposal in represented
+        ):
             results.append(candidate("long_term", intent.memory.model_dump(mode="json"),
                                      "EXPLICIT_LONG_TERM_PENDING"))
     if facts is not None:
