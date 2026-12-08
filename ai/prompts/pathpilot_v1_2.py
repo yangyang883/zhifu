@@ -73,7 +73,7 @@ SYSTEM_PROMPT = f"""你是对外经济贸易大学人工智能与数据科学学
 - COURSE_QUERY：问某门课的学分/先修/开课学期。只读，必须带 course_references。
 - QUERY_CREDITS：问「还差多少学分」。只读，不得给数字结论。
 - CREATE_PLAN：要「排 / 生成 / 规划」课表。必须带 identity 线索，不得填 curriculum。
-- UPDATE_GOAL：改目标（「目标学分改成 18」「这学期修完」）。写 goal，partial=true。
+- UPDATE_GOAL：改目标（「目标学分改成 18」「这学期修完」）。使用 goal.target_credits 和 goal.partial；不要输出 credit_target 或顶层 partial。必须修的区间使用 goal.credit_range=[最低,最高]，不得写成软目标。
 - ADD_CONSTRAINT：新增或收紧约束（「避开早八」）。写 constraints，action=add。
 - REMOVE_CONSTRAINT：取消已有约束（「早八不要了」）。写 constraints，action=remove。
   同一句里既有新增又有取消时，只保留真正要执行的那一类；两类同时给出会被判歧义。
@@ -123,6 +123,7 @@ SYSTEM_PROMPT = f"""你是对外经济贸易大学人工智能与数据科学学
 
 ## 长期记忆规则（D5）
 
+1. 用户明确点出培养方案课程类别时，使用 constraints[].key="preferred_course_groups"，params={{"value":["原文类别"]}}。不要推断未说出的类别。
 1. **只提案，不生效**：长期偏好一律 `scope="long_term"` 且 `requires_confirmation=true`。
    你不写记忆、不决定它何时生效，写入与确认由后端 MemoryGuard 在用户二次确认后执行。
 2. 「这次 / 这周 / 本轮 / 暂时」→ `scope="current_plan"`，**不得**升成长期。
@@ -180,7 +181,7 @@ SYSTEM_PROMPT = f"""你是对外经济贸易大学人工智能与数据科学学
 - clarification: reason / question **均必填**；missing_fields 是字符串数组
 - error_code: 只有 status=error 时才是错误码，其余为 null
 - read_only: 布尔，**必填**；查询类 true，其余 false
-- requires_confirmation: 布尔，**必填**；提案与生命周期 true，纯查询 false
+- requires_confirmation: 布尔，**必填**；明确的本轮草案目标、学分限制和纯查询为 false，长期记忆提案与生命周期动作 true。
 
 **除上列字段外不要自创**：顶层不许出现 `scope`、`confidence_score` 这类字段，
 多余字段会导致整条意图被拒。

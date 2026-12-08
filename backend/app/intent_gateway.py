@@ -7,7 +7,8 @@ from ai.memory_keys import memory_proposal_for
 from .memory.preferences import preference
 from .credit_limits import credit_limit_intent
 
-from .contracts.v3 import IntentResult, StateDelta
+from .contracts.v3 import IntentClarification, IntentResult, StateDelta
+from .db.repository import StagedCurriculumRepository
 
 
 NATIVE_KEYS = {
@@ -71,6 +72,32 @@ class IntentGateway:
                                          prompt_version=native.prompt_version)
             if limits is not None:
                 return None, limits
+        if execution is not None and not intent.error_code:
+            text = message.strip().rstrip("。！")
+            requested_groups = [group for c in native.constraints if c.key.value == "preferred_course_groups"
+                                for group in (c.params.get("value") if isinstance(c.params.get("value"), list) else [""])]
+            staged = StagedCurriculumRepository(self.db).payload(context.curriculum) if (
+                requested_groups and self.db is not None and context.curriculum is not None) else None
+            groups = {row["category"] for row in (staged or {}).get("courses", [])}
+            if text == "随便看看" or (native.goal and native.goal.credit_range is not None) or any(
+                group not in groups or group not in text for group in requested_groups
+            ):
+                question = "请说明你想查询学分、规划课程，还是修改一项明确的规划条件。"
+                return None, IntentResult(intent_type="CLARIFY", source="qwen", model=execution.model,
+                    prompt_version=native.prompt_version, request_id=context.request_id,
+                    needs_clarification=True, clarification_question=question,
+                    clarification_info=IntentClarification(reason="missing_field", question=question))
+            known_goal = next((item for item in context.effective_state if item.key == "goal.target_credits"), None)
+            if text == "取消目标学分要求":
+                changes = [] if known_goal is None else [StateDelta(operation="REMOVE",
+                    target="goal.target_credits", expected_version=context.state_version)]
+                return None, IntentResult(intent_type="PLAN_UPDATE", source="qwen", model=execution.model,
+                    prompt_version=native.prompt_version, request_id=context.request_id, state_delta=changes)
+            if (intent.intent_type in {"PLAN_CREATE", "PLAN_UPDATE"} and not intent.needs_clarification
+                    and not intent.read_only and intent.business_action is None and not intent.constraints
+                    and native.goal and native.goal.target_credits is not None
+                    and str(native.goal.target_credits) in text):
+                intent = IntentResult.model_validate(intent.model_dump() | {"requires_confirmation": False})
         if intent.needs_clarification or intent.error_code or intent.read_only or intent.requires_confirmation:
             return native, intent
         if intent.intent_type not in ("PLAN_CREATE", "PLAN_UPDATE", "PREFERENCE_UPDATE"):

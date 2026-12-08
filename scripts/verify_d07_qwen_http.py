@@ -12,6 +12,7 @@ from pathlib import Path
 import httpx
 
 from ai import errors
+from ai.intent_parser import IntentParser
 from ai.prompts.pathpilot_v1_2 import PROMPT_VERSION, PROMPT_FINGERPRINT
 from ai.provider import ProviderConfig, QwenProvider
 from backend.app import business_http
@@ -30,11 +31,13 @@ def serve():
 
     workflow = import_module("backend.app.planning_workflow")
     provider, solve = QwenProvider.chat_json, workflow.solve
+    parse = IntentParser.parse_with_execution
+    secret = ProviderConfig.from_env().api_key
     evidence = Path(os.environ["D07_TRACE_FILE"])
 
     def save(event):
         with evidence.open("a", encoding="utf-8") as stream:
-            stream.write(json.dumps(event, ensure_ascii=True) + "\n")
+            stream.write(json.dumps(event, ensure_ascii=True).replace(secret, "[REDACTED]") + "\n")
 
     def traced_provider(self, messages, **kwargs):
         start = time.perf_counter()
@@ -44,7 +47,7 @@ def serve():
             save(dict(kind="model", error=exc.code, latency_ms=round((time.perf_counter()-start)*1000, 2)))
             raise
         save(dict(kind="model", request_id=response.request_id, model=response.model,
-                  latency_ms=response.latency_ms))
+                  latency_ms=response.latency_ms, raw_output=response.content))
         return response
 
     def traced_solve(request, context):
@@ -54,6 +57,17 @@ def serve():
                   offerings=len(context.offerings)))
         return result
 
+    def traced_parse(self, text, context):
+        try:
+            native, execution = parse(self, text, context)
+        except errors.AIError as exc:
+            save(dict(kind="parser_error", code=exc.code, request_id=context.request_id,
+                      detail=exc.detail))
+            raise
+        save(dict(kind="native_intent", value=native.model_dump(mode="json")))
+        return native, execution
+
+    IntentParser.parse_with_execution = traced_parse
     QwenProvider.chat_json = traced_provider
     workflow.solve = traced_solve
     uvicorn.run(business_http.app, host="127.0.0.1", port=int(sys.argv[2]), access_log=False)
@@ -139,7 +153,7 @@ def main():
                 serialized = json.dumps(output, ensure_ascii=True, indent=2)
                 for secret in (config.api_key, token):
                     serialized = serialized.replace(secret, "[REDACTED]")
-                Path("artifacts/system-v1/d07-real-qwen-http.json").write_text(serialized+"\n", encoding="utf-8")
+                Path(os.environ.get("D07_OUTPUT", "artifacts/system-v1/d07-real-qwen-http.json")).write_text(serialized+"\n", encoding="utf-8")
         finally:
             server.terminate()
             server.wait(timeout=10)

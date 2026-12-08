@@ -155,6 +155,25 @@ def normalize_model_payload(payload: dict) -> list[str]:
             notes.append("identity_candidates[].cohort: 字符串年份 -> 整数")
             break
 
+    goal = payload.get("goal")
+    if isinstance(goal, dict):
+        if "credit_target" in goal and "target_credits" not in goal:
+            goal["target_credits"] = goal.pop("credit_target")
+            notes.append("goal.credit_target -> target_credits")
+        if type(payload.get("partial")) is bool and "partial" not in goal:
+            goal["partial"] = payload.pop("partial")
+            notes.append("partial -> goal.partial")
+        if goal.get("scope") == "current_plan":
+            goal.pop("scope")
+    if payload.get("status") == "needs_clarification" and payload.get("operation") == "REMOVE_CONSTRAINT" and not payload.get("constraints"):
+        payload["operation"] = "CLARIFY"
+        notes.append("unresolved REMOVE_CONSTRAINT -> CLARIFY")
+    for constraint in payload.get("constraints") or []:
+        if isinstance(constraint, dict) and constraint.get("key") == "preference_general_education_first":
+            if constraint.get("scope") == "long_term" and constraint.get("action") == "add" and constraint.get("params") == {}:
+                constraint.update(key="preferred_course_groups", params={"value": ["通识课程"]})
+                notes.append("general education preference -> explicit course group")
+
     memory = payload.get("memory")
     if isinstance(memory, dict):
         # 真实模型会把条目 ID 塞进 memory（`{id, value}`），但 ID 的字段是顶层
@@ -226,6 +245,7 @@ class ConstraintKey(str, Enum):
     AVOID_FRIDAY = "avoid_friday"
     FREE_WEEKDAY_AFTERNOON = "free_weekday_afternoon"
     TARGET_CREDITS = "target_credits"
+    PREFERRED_COURSE_GROUPS = "preferred_course_groups"
     MAX_WEEKLY_LOAD = "max_weekly_load"
     BALANCED_LOAD = "balanced_course_load"
     INCLUDE_COURSE = "include_course"
@@ -292,6 +312,7 @@ class GoalUpdate(_Strict):
     """学分目标修改；partial=True 表示只改用户明说的字段，其余保持原值。"""
 
     target_credits: int | None = Field(default=None, ge=0, le=40)
+    credit_range: tuple[int, int] | None = None
     horizon: Literal["next_term", "this_year", "until_graduation"] | None = None
     partial: bool = True
 

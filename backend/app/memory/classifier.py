@@ -59,7 +59,8 @@ def classify_memory(intent: IntentResult, context: ChatContext, created_at: date
             memory_id=str(uuid5(NAMESPACE_URL, identity)), student_id=student_id,
             category=category, content=content, status="pending",
             source="user" if category == "fact" else intent.source, created_at=created_at,
-            curriculum=None if category == "long_term" else context.curriculum,
+            curriculum=None if category == "long_term" and payload.get("key") != "preferred_course_groups"
+            else context.curriculum,
         )
         return Candidate(memory, session_id, reason, simulated or intent.source == "mock")
 
