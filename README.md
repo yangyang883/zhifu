@@ -37,3 +37,15 @@ npm run dev
 候选发布与跨组验收见 [C1–C11 决策与验证](docs/contracts/C1-C11-decisions.md)。
 
 [初始 V3 契约](docs/contracts-v3.md)
+
+## 英语学院 Phase 1 数据暂存
+
+从仓库根目录运行。省略 --apply 可执行只读验证。指定本地 SQLite 文件，导入器会创建暂存表。
+
+```powershell
+python -m backend.app.db.importer data/course_prereq.sample.json --source-root data/curriculum-source --db local-phase1.sqlite --apply
+python -m pytest -q tests/test_phase1_import.py
+```
+
+遇到源文件哈希错误时，核对 --source-root 与分支上的 PDF 文件。遇到方案键冲突时，核对方案版本和证据变更。/chat/turn 当前仍为演示入口。阶段记录见 [system-v1 验收](docs/integration/system-v1-acceptance.md)。
+
