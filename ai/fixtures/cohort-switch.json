@@ -1,6 +1,6 @@
 {
   "schema_version": "intent-v1",
-  "prompt_version": "pathpilot-intent-v1.2.1",
+  "prompt_version": "pathpilot-intent-v1.2.6",
   "purpose": "D1 双届切换专项：验证『识别年级/专业/项目 + 保留身份候选 + 不自行挑培养方向』三条判据",
   "source": "mock",
   "model": null,
@@ -21,7 +21,7 @@
       "expected": {
         "schema_version": "intent-v1",
         "request_id": "mock-switch-0001",
-        "prompt_version": "pathpilot-intent-v1.2.1",
+        "prompt_version": "pathpilot-intent-v1.2.6",
         "source": "mock",
         "model": null,
         "operation": "SWITCH_CURRICULUM",
@@ -67,7 +67,7 @@
       "expected": {
         "schema_version": "intent-v1",
         "request_id": "mock-switch-0002",
-        "prompt_version": "pathpilot-intent-v1.2.1",
+        "prompt_version": "pathpilot-intent-v1.2.6",
         "source": "mock",
         "model": null,
         "operation": "QUERY_CREDITS",
@@ -131,7 +131,7 @@
       "expected": {
         "schema_version": "intent-v1",
         "request_id": "mock-switch-0003",
-        "prompt_version": "pathpilot-intent-v1.2.1",
+        "prompt_version": "pathpilot-intent-v1.2.6",
         "source": "mock",
         "model": null,
         "operation": "CLARIFY",
@@ -171,7 +171,7 @@
       "expected": {
         "schema_version": "intent-v1",
         "request_id": "mock-switch-0004",
-        "prompt_version": "pathpilot-intent-v1.2.1",
+        "prompt_version": "pathpilot-intent-v1.2.6",
         "source": "mock",
         "model": null,
         "operation": "SWITCH_CURRICULUM",
@@ -217,7 +217,7 @@
       "expected": {
         "schema_version": "intent-v1",
         "request_id": "mock-switch-0005",
-        "prompt_version": "pathpilot-intent-v1.2.1",
+        "prompt_version": "pathpilot-intent-v1.2.6",
         "source": "mock",
         "model": null,
         "operation": "CLARIFY",

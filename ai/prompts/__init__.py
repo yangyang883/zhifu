@@ -16,6 +16,7 @@ from ai.prompts.pathpilot_v1_2 import (
     build_messages,
     describe,
     render_clarification,
+    render_curriculum_hint,
     render_turn_context,
 )
 
@@ -33,5 +34,6 @@ __all__ = [
     "pathpilot_v1_1",
     "pathpilot_v1_2",
     "render_clarification",
+    "render_curriculum_hint",
     "render_turn_context",
 ]

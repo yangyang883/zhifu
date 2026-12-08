@@ -34,6 +34,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -47,6 +48,7 @@ from ai.intent_parser import IntentParser  # noqa: E402
 from ai.intent_schema import PROMPT_VERSION  # noqa: E402
 from ai.prompts import PROMPT_FINGERPRINT, build_messages, render_turn_context  # noqa: E402
 from ai.provider import (  # noqa: E402
+    ModelResponse,
     QwenProvider,
     ProviderConfig,
     mask_secret,
@@ -56,6 +58,22 @@ from ai.turn_context import PendingMemory, TurnContext  # noqa: E402
 
 OUT_DIR = REPO_ROOT / "artifacts" / "member1-real-qwen"
 
+
+class RecordingProvider(QwenProvider):
+    """留存最近一次响应，供证据落盘。
+
+    解析失败时 `AIError` 只带错误码与字段名，拿不到模型原话——而"模型到底返回了什么"
+    正是联调证据的核心。所以在这里留痕，不依赖 parse 成功与否。
+    """
+
+    last: "ModelResponse | None" = None
+
+    def chat_json(self, *args: Any, **kwargs: Any) -> Any:
+        response = super().chat_json(*args, **kwargs)
+        self.last = response
+        return response
+
+
 CURRICULUM = {
     "cohort": 2024, "major_code": "DEMO-FIN", "program_track": "none",
     "curriculum_id": "fin-2024", "curriculum_version": "mock-v1",
@@ -64,13 +82,13 @@ CURRICULUM = {
 #: 8 轮真实对话。第 4 轮的输入在运行时生成（依赖第 2 轮模型真实产出的提案），
 #: 不是预置记录——组员3 明确要求「不能中途替换为预置记录」。
 SCRIPT: list[tuple[str | None, str]] = [
-    ("我们专业大二下要修哪些课", "课程查询：不应产生任何变更"),
+    ("我们专业大二下要修哪些课", "整学期课程清单：只读，不得产生任何变更"),
     ("以后都尽量别给我排早八", "长期偏好：只提案 + 待确认"),
     ("这周先别排早八", "本轮约束：不得升长期"),
     (None, "确认上一轮提案：需要后端下发 memory_id"),
     ("换成2025级数据科学", "换方案：AI 只给身份线索，目标由 Resolver 回填"),
     ("我 DS201 挂了", "学业事实：_FAILED/USER_DECLARED 候选"),
-    ("早八和周五都不行", "歧义：两键同时命中，应转澄清"),
+    ("早八和周五都不行", "多约束：同句两条本轮约束可并存（与 mock 一致，不强制澄清）"),
     ("把那条早八偏好删掉", "删除：无 ID 必须澄清"),
 ]
 
@@ -161,7 +179,8 @@ def run_turn(parser: IntentParser, provider: QwenProvider, turn: int, text: str,
              note: str, *, pending_memory: PendingMemory | None = None,
              out: list[dict[str, Any]]) -> TurnContext:
     context = make_context(turn, pending_memory=pending_memory)
-    messages = build_messages(text, context=render_turn_context(context))
+    messages = build_messages(text, context=render_turn_context(context),
+                                  curriculum=context.curriculum)
     row = record_turn(turn, text, note, context, messages)
     try:
         result = parser.parse(text, context)
@@ -176,6 +195,12 @@ def run_turn(parser: IntentParser, provider: QwenProvider, turn: int, text: str,
         })
     except errors.AIError as exc:
         row.update({"error_code": exc.code, "error_detail": exc.public_dict()["detail"]})
+    # 无论成败都落盘模型原话与耗时：失败轮正是最需要证据的地方。
+    execution = getattr(provider, "last", None)
+    if execution is not None:
+        row["latency_ms"] = round(execution.latency_ms, 1)
+        row["response_masked"] = mask_secret(execution.content)
+        row["model"] = row["model"] or execution.model
     out.append(row)
     flag = "OK " if not row["error_code"] else "ERR"
     print(f"  #{turn} [{flag}] {text[:18]:<18s} -> "
@@ -189,7 +214,7 @@ def run_turn(parser: IntentParser, provider: QwenProvider, turn: int, text: str,
 def run_script(cfg: ProviderConfig, turns: int) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     memory_id_from_backend: str | None = None
-    with QwenProvider(cfg) as provider:
+    with RecordingProvider(cfg) as provider:
         parser = IntentParser(mode="qwen", provider=provider)
         for index, (text, note) in enumerate(SCRIPT[:turns], start=1):
             if text is None:
@@ -232,16 +257,26 @@ def run_errors(cfg: ProviderConfig) -> list[dict[str, Any]]:
     for index, (name, scoped, expected) in enumerate(scenarios, start=1):
         context = make_context(index)
         text = "以后都尽量别给我排早八"
-        messages = build_messages(text, context=render_turn_context(context))
+        messages = build_messages(text, context=render_turn_context(context),
+                                  curriculum=context.curriculum)
         row = record_turn(index, text, f"异常场景：{name}（期望 {expected}）", context, messages)
+        provider = RecordingProvider(scoped)
+        started = time.perf_counter()
         try:
-            with QwenProvider(scoped) as provider:
+            with provider:
                 result = IntentParser(mode="qwen", provider=provider).parse(text, context)
                 row.update({"operation": result.operation.value, "status": result.status.value,
                             "model": result.model})
         except errors.AIError as exc:
             row.update({"error_code": exc.code, "error_detail": exc.public_dict()["detail"],
                         "model": scoped.model})
+        execution = provider.last
+        if execution is not None:
+            row["latency_ms"] = round(execution.latency_ms, 1)
+            row["response_masked"] = mask_secret(execution.content)
+        else:
+            # 请求根本没拿到响应：耗时按墙钟记，否则异常记录里会缺这一项。
+            row["latency_ms"] = round((time.perf_counter() - started) * 1000, 1)
         row["expected_error"] = expected
         row["as_expected"] = row["error_code"] == expected
         out.append(row)
@@ -259,9 +294,22 @@ def write_outputs(rows: list[dict[str, Any]], name: str) -> Path:
     return path
 
 
+def _load_rows(name: str) -> list[dict[str, Any]]:
+    """回读已落盘的行：`--errors` 单独跑时不能让汇总丢掉对话轮次。"""
+
+    path = OUT_DIR / name
+    if not path.exists():
+        return []
+    with path.open(encoding="utf-8") as handle:
+        return [json.loads(line) for line in handle if line.strip()]
+
+
 def write_report(cfg: ProviderConfig, turns: list[dict[str, Any]],
                  errs: list[dict[str, Any]]) -> Path:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
+    # 两次运行（对话 / 异常）共用一份体检报告，缺哪边就读盘补哪边。
+    turns = turns or _load_rows("turns.jsonl")
+    errs = errs or _load_rows("errors.jsonl")
     lines = [
         "# 真实 Qwen 调用记录",
         "",
@@ -271,23 +319,29 @@ def write_report(cfg: ProviderConfig, turns: list[dict[str, Any]],
         "",
         "## 配置",
         "",
+        "| 项 | 值 |",
+        "| --- | --- |",
     ]
     for key, value in describe_config(cfg).items():
         lines.append(f"| {key} | `{value}` |")
     if turns:
         ok = sum(1 for row in turns if not row["error_code"])
+        latencies = [row["latency_ms"] for row in turns if row["latency_ms"]]
         lines += [
             "",
-            f"## 对话轮次（{ok}/{len(turns)} 无错误）",
+            f"## 对话轮次（{ok}/{len(turns)} 无错误"
+            + (f"，均耗时 {sum(latencies) / len(latencies):.0f} ms" if latencies else "")
+            + "）",
             "",
-            "| # | 输入 | operation | status | 澄清原因 | 耗时 ms | 错误 |",
-            "| --- | --- | --- | --- | --- | --- | --- |",
+            "| # | 输入 | operation | status | 澄清原因 | 模型 | 耗时 ms | 错误 |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- |",
         ]
         for row in turns:
             lines.append(
                 f"| {row['turn']} | {row['user_text']} | {row['operation'] or '—'} "
                 f"| {row['status'] or '—'} | {row['clarify_reason'] or '—'} "
-                f"| {row['latency_ms'] or '—'} | {row['error_code'] or '—'} |"
+                f"| {row['model'] or '—'} | {row['latency_ms'] or '—'} "
+                f"| {row['error_code'] or '—'} |"
             )
     if errs:
         lines += ["", "## 异常联调", "",
@@ -296,6 +350,14 @@ def write_report(cfg: ProviderConfig, turns: list[dict[str, Any]],
             lines.append(f"| {row['note']} | {row['expected_error']} | {row['error_code']} "
                          f"| {'是' if row['as_expected'] else '否'} | {row['latency_ms'] or '—'} |")
         lines += ["", f"异常场景符合预期：{sum(1 for r in errs if r['as_expected'])}/{len(errs)}"]
+    lines += [
+        "",
+        "## 证据文件",
+        "",
+        "- `turns.jsonl`：每轮一条，含脱敏请求 messages、模型原话、模型名、Prompt 版本、耗时、错误码",
+        "- `errors.jsonl`：三个异常场景同上",
+        "- 密钥只以 `sk-w…（长度）` 形式出现，`.env` 已被 gitignore",
+    ]
     path = OUT_DIR / "report.md"
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
@@ -318,7 +380,8 @@ def main() -> int:
         text = "以后都尽量别给我排早八"
         context = make_context(1)
         print(f"Prompt 版本：{PROMPT_VERSION}（指纹 {PROMPT_FINGERPRINT}）")
-        for message in build_messages(text, context=render_turn_context(context)):
+        for message in build_messages(text, context=render_turn_context(context),
+                                      curriculum=context.curriculum):
             print(f"\n--- {message['role']} ---")
             print(mask_secret(message["content"])[:1200])
         print("\n（dry-run：未发起网络请求）")
