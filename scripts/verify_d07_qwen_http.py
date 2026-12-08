@@ -59,6 +59,8 @@ def serve():
         return result
 
     def traced_parse(self, text, context):
+        if context.pending_memory is not None:
+            save(dict(kind="pending_context", value=context.pending_memory.model_dump(mode="json")))
         try:
             native, execution = parse(self, text, context)
         except errors.AIError as exc:

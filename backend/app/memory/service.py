@@ -1,4 +1,5 @@
 from ..contracts.v3 import ChatContext, Memory
+from ..catalog_activation import catalog_binding_status
 from ..db.connection import ScopeError
 from ..db.repository import CurriculumRepository, MemoryRepository, SessionRepository, StudentRepository
 from .classifier import Classification
@@ -25,18 +26,15 @@ class MemoryService:
                 or student["curriculum_fk"] != curriculum["id"]
                 or session["curriculum_fk"] != curriculum["id"]):
             raise ScopeError("Memory context is outside student, session or current curriculum")
-        return student_id, bool(curriculum["simulated"])
+        activation = catalog_binding_status(self.db, context.curriculum, curriculum["id"])
+        if activation is False:
+            raise ScopeError("Official catalog activation requires revalidation")
+        return student_id, bool(curriculum["simulated"]), activation is True
 
     def persist_candidates(self, context: ChatContext, result: Classification) -> int:
-        student_id, simulated = self._scope(context)
+        student_id, simulated, official_catalog = self._scope(context)
         if result.status != "CLASSIFIED":
             return 0
-        official_catalog = self.db.execute(
-            "SELECT 1 FROM sqlite_master WHERE name='official_catalog_bindings'"
-        ).fetchone() and self.db.execute(
-            """SELECT 1 FROM official_catalog_bindings b JOIN students s
-               ON s.curriculum_fk=b.curriculum_fk WHERE s.student_id=?""", (student_id,)
-        ).fetchone()
         persisted = 0
         for item in result.candidates:
             memory = item.memory
@@ -63,7 +61,7 @@ class MemoryService:
         return persisted
 
     def effective_preferences(self, context: ChatContext) -> tuple[Memory, ...]:
-        student_id, _ = self._scope(context)
+        student_id, _, _ = self._scope(context)
         effective = []
         for row in self.memories.confirmed_for_scope(student_id, context.curriculum):
             fields = {name: row[name] for name in Memory.model_fields if name != "curriculum"}

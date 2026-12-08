@@ -13,6 +13,7 @@ from ai.intent_parser import IntentParser, MockTable
 from ai.provider import ProviderConfig, QwenProvider
 
 from .audit_workflow import DATA, load_supplement
+from .catalog_activation import activate_catalog, migrate_catalog_activation
 from .contracts.v3 import ChatTurnRequest, ChatTurnResponse, CurriculumKey, ErrorDetail, StudentProfile
 from .db.importer import import_bundle
 from .db.connection import ConflictError, ScopeError, connect
@@ -50,6 +51,7 @@ def initialize_dev(database, *, phase2=False, cohort=2024):
         migrate_conversation(db)
         migrate_memory_lifecycle(db)
         migrate_candidates(db)
+        migrate_catalog_activation(db)
         if phase2:
             load_supplement()
             import_bundle(db, DATA / "curriculum_target.json", DATA / "curriculum-source", apply=True)
@@ -59,7 +61,7 @@ def initialize_dev(database, *, phase2=False, cohort=2024):
                 curricula.register_demo_track(key.major_code, key.program_track)
                 curricula.add(key)
             if phase2:
-                db.execute("INSERT OR IGNORE INTO official_catalog_bindings VALUES (?)", (curricula.find(key)["id"],))
+                activate_catalog(db, key)
             students = StudentRepository(db)
             existing = students.get("workflow-demo")
             if existing is not None and existing["curriculum_fk"] != curricula.find(key)["id"]:
