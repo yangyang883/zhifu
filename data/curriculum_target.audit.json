@@ -1,4 +1,7 @@
 {
+  "schema_version": 1,
+  "kind": "official-supplement",
+  "note": "审核用数值扩展，不属于 ImportBundle；课程目录与规则见 curriculum_target.json",
   "curricula": [
     {
       "key": {

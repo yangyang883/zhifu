@@ -750,7 +750,13 @@ def main():
     tmp.replace(out_path)
 
     audit_path = out_path.with_name(out_path.stem + ".audit.json")
-    audit_path.write_text(json.dumps({"curricula": audit}, ensure_ascii=False, indent=2), encoding="utf-8")
+    audit_doc = {
+        "schema_version": SCHEMA_VERSION,
+        "kind": "official-supplement",
+        "note": "审核用数值扩展，不属于 ImportBundle；课程目录与规则见 curriculum_target.json",
+        "curricula": audit,
+    }
+    audit_path.write_text(json.dumps(audit_doc, ensure_ascii=False, indent=2), encoding="utf-8")
 
     general = []
     for cohort, fname in (
