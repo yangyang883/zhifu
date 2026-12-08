@@ -6,3 +6,9 @@ __pycache__/
 node_modules/
 dist/
 *.sqlite*
+.npm-cache/
+playwright-report/
+test-results/
+artifacts/member5/local/
+.env.*
+!.env.example
