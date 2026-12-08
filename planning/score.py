@@ -1,4 +1,4 @@
-"""智辅（PathPilot）软约束评分模块（D5 并在 ISSUE-02 中修正缺失时间中性分计分）。"""
+"""智辅（PathPilot）软约束评分模块（D5；ISSUE-02 修正缺失时间中性分；补齐课程组偏好计分）。"""
 
 from __future__ import annotations
 
@@ -22,11 +22,12 @@ FRIDAY_AFTERNOON_PERIODS: tuple[int, ...] = (5, 6, 7, 8, 9, 10)
 # 无法判断的评分项默认中性分（ISSUE-02）：按全部启用评分项计算总分时使用，避免缺失数据反超已核实方案
 NEUTRAL_UNKNOWN_SCORE: float = 50.0
 
-# 三项软约束默认等权配置（按全部启用评分项的权重归一化计算总分，范围 0-100）
+# 四项软约束默认等权配置（按全部启用评分项的权重归一化计算总分，范围 0-100）
 SOFT_SCORE_WEIGHTS: dict[str, float] = {
     "TARGET_CREDITS": 1.0,
     "AVOID_EARLY_MORNING": 1.0,
     "FREE_FRIDAY_AFTERNOON": 1.0,
+    "PREFERRED_COURSE_GROUPS": 1.0,
 }
 
 CREDIT_DIFF_PENALTY_PER_CREDIT: float = 15.0
@@ -194,6 +195,50 @@ def score_candidate(
             else:
                 summary_parts.append(f"周五下午空闲 {friday_score} 分（周五下午第 5-10 节无排课）")
 
+    # 课程组偏好：按候选中属于偏好课程组的课程占比计分（全属于=100，全不属于=0）。
+    # 与时间偏好同一保守口径：目录缺课或分组证据未核实（非 VERIFIED）时整项按中性分待核验，
+    # 不让缺数据候选靠脑补的分组反超已核实方案。
+    group_on_simulated = False
+    if prefs.preferred_course_groups:
+        preferred_groups = set(prefs.preferred_course_groups)
+        catalog_by_code = {
+            course.course_code: course
+            for course in context.courses
+            if course.curriculum_id == target_cid
+        }
+        candidate_courses = [catalog_by_code.get(code) for code in candidate.course_codes]
+        groups_verified = len(candidate.course_codes) > 0 and all(
+            course is not None and course.evidence_state == "VERIFIED"
+            for course in candidate_courses
+        )
+        if not groups_verified:
+            unknown_items.append("PREFERRED_COURSE_GROUPS")
+            neutral_scored_items["PREFERRED_COURSE_GROUPS"] = NEUTRAL_UNKNOWN_SCORE
+            active_weights["PREFERRED_COURSE_GROUPS"] = SOFT_SCORE_WEIGHTS["PREFERRED_COURSE_GROUPS"]
+            summary_parts.append(
+                f"课程组偏好（PREFERRED_COURSE_GROUPS）因目录缺课或分组证据未核实无法判断，"
+                f"已按中性分 {NEUTRAL_UNKNOWN_SCORE} 计入（待核实）"
+            )
+        else:
+            hit_count = sum(
+                1 for course in candidate_courses if course.course_group in preferred_groups
+            )
+            total_count = len(candidate_courses)
+            group_score = round(100.0 * hit_count / total_count, 2)
+            item_scores["PREFERRED_COURSE_GROUPS"] = group_score
+            active_weights["PREFERRED_COURSE_GROUPS"] = SOFT_SCORE_WEIGHTS["PREFERRED_COURSE_GROUPS"]
+            group_on_simulated = context.is_simulated or any(
+                course.is_simulated for course in candidate_courses
+            )
+            if hit_count < total_count:
+                unmet_preferences.append(
+                    f"{total_count - hit_count}/{total_count} 门课程不属于偏好课程组"
+                    f"（{'、'.join(prefs.preferred_course_groups)}）"
+                )
+            summary_parts.append(
+                f"课程组偏好 {group_score} 分（{hit_count}/{total_count} 门属于偏好课程组）"
+            )
+
     combined_scores = {**item_scores, **neutral_scored_items}
     weight_sum = sum(active_weights.values())
     if weight_sum > 0:
@@ -204,9 +249,11 @@ def score_candidate(
     else:
         total_score = 0.0
 
-    based_on_simulated = bool(scored_with_schedule and any_simulated)
-    if based_on_simulated:
+    based_on_simulated = bool(scored_with_schedule and any_simulated) or group_on_simulated
+    if scored_with_schedule and any_simulated:
         summary_parts.append("注：时间偏好得分建立在模拟排课数据上")
+    if group_on_simulated:
+        summary_parts.append("注：课程组偏好得分建立在模拟课程目录数据上")
 
     summary = "；".join(summary_parts) if summary_parts else "未启用可计分的软偏好项，总分为 0.0。"
 
