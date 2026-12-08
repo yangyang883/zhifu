@@ -117,6 +117,7 @@ def chat_turn(turn: ChatTurnRequest, request: Request):
     parser = IntentParser(mode="mock", table=MockTable([
         {"text": "请规划下学期", "intent": {"operation": "CREATE_PLAN"}},
         {"text": "查学分", "intent": {"operation": "QUERY_CREDITS"}},
+        {"text": "尽量修18学分", "intent": {"operation": "UPDATE_GOAL", "goal": {"target_credits": 18}}},
         {"text": "改为12学分", "intent": {"operation": "UPDATE_GOAL", "goal": {"target_credits": 12}}},
     ]))
     try:

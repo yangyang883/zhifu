@@ -5,6 +5,7 @@ from ai.turn_context import TurnContext
 from ai.intent_schema import ConstraintKey
 from ai.memory_keys import memory_proposal_for
 from .memory.preferences import preference
+from .credit_limits import credit_limit_intent
 
 from .contracts.v3 import IntentResult, StateDelta
 
@@ -22,6 +23,9 @@ class IntentGateway:
         self.db = db
 
     def __call__(self, message, context):
+        limits = credit_limit_intent(message, context, "mock" if self.parser.mode == "mock" else "system")
+        if limits is not None:
+            return None, limits
         fields = context.model_dump(mode="json", exclude={"profile"}, exclude_none=True)
         scope = {"student_id", "session_id", "curriculum"}
         fields["recent_turns"] = [
