@@ -18,6 +18,7 @@ from .db.transactions import transaction
 from .memory.classifier import classify_memory
 from .memory.service import MemoryService
 from .memory.lifecycle import ACTIONS as MEMORY_ACTIONS, MemoryLifecycle
+from .plan_candidates import candidates_enabled, check_confirmation, store_candidates
 
 WRITABLE = {
     "goal.target_credits", "goal.horizon", "constraints.credit_bounds",
@@ -172,6 +173,8 @@ class AgentOrchestrator:
         if self.planning is not None and intent.business_action is not None and intent.business_action.action in {
             "CONFIRM_PLAN", "ROLLBACK_PLAN",
         }:
+            if intent.business_action.action == "CONFIRM_PLAN":
+                check_confirmation(self.db, context, key_id, intent.business_action)
             raise ScopeError("No authorized persisted planner candidate is available for this action")
         classification = None
         if native is not None and context.curriculum is not None:
@@ -229,6 +232,12 @@ class AgentOrchestrator:
             audit = audit_workflow(self.db, context, intent)
             payload = (self.planning(self.db, context, intent, updated, audit=audit)
                        if intent.intent_type != "CREDIT_AUDIT" else None)
+            if payload is not None and candidates_enabled(self.db):
+                payload = payload.model_copy(update={"plan_candidates": [
+                    candidate.model_copy(update={"candidate_id": f"{context.request_id}:{candidate.candidate_id}",
+                                                 "is_simulated": payload.is_simulated or candidate.is_simulated})
+                    for candidate in payload.plan_candidates
+                ]})
             response = ChatTurnResponse.model_validate(response.model_dump() | {
                 "planning": payload, "audit": audit,
                 "coverage": audit.coverage if audit else "PENDING",
@@ -262,6 +271,8 @@ class AgentOrchestrator:
                         response = ChatTurnResponse.model_validate(
                             response.model_dump() | {"memory_candidates": saved}
                         )
+            if response.planning is not None and candidates_enabled(self.db):
+                store_candidates(self.db, context, key_id, response.planning, context.state_version + bool(deltas))
             self.conversations.save(trusted_student_id, session_id, key_id, revision, updated, history, pending)
         return response
 

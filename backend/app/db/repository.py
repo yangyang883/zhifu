@@ -137,6 +137,18 @@ class CourseRecordRepository(_Repository):
 
 
 class MemoryRepository(_Repository):
+    def action_targets(self, student_id, session_id, *, status, memory_id=None):
+        return self.db.execute(
+            """SELECT m.memory_id, m.content, m.source, m.status
+               FROM student_memory m JOIN chat_sessions s ON s.student_id=m.student_id
+               WHERE s.student_id=? AND s.session_id=?
+               AND (m.curriculum_fk IS NULL OR m.curriculum_fk=s.curriculum_fk)
+               AND m.simulated=0 AND m.category='long_term'
+               AND m.source IN ('user','qwen') AND m.status=?
+               AND (? IS NULL OR m.memory_id=?) LIMIT 2""",
+            (student_id, session_id, status, memory_id, memory_id),
+        ).fetchall()
+
     def confirmed_for_scope(self, student_id, key):
         key_id = CurriculumRepository(self.db)._require(key) if key is not None else None
         return self.db.execute("""SELECT * FROM student_memory

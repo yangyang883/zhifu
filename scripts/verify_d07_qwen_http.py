@@ -1,6 +1,7 @@
 """Run the D07 business workflow through local Uvicorn and real Qwen."""
 import json
 import os
+import re
 import secrets
 import socket
 import subprocess
@@ -124,7 +125,22 @@ def main():
                     "请正式确认刚才那个规划。",
                 ]
                 turns, offset = [], 0
-                for message in messages:
+                lifecycle = "--memory-lifecycle" in sys.argv
+                if lifecycle:
+                    messages[4:4] = ["请按当前条件规划下学期课程。"]
+                    messages.extend(["@new-session", "请按我的已确认偏好规划下学期课程。",
+                                     "@delete", "请重新规划下学期课程。"])
+                memory_id = None
+                tokens = []
+                while messages:
+                    message = messages.pop(0)
+                    if message == "@new-session":
+                        session = http.post("/sessions").json()["session_id"]
+                        continue
+                    if message == "@delete":
+                        if memory_id is None:
+                            continue
+                        message = "删除记忆 " + memory_id
                     version = http.get(f"/sessions/{session}").json()["state_version"]
                     start = time.perf_counter()
                     request = {"session_id": session, "message": message}
@@ -143,6 +159,14 @@ def main():
                                       response=res.json() if "application/json" in res.headers.get("content-type", "") else {"error": "non-json response"}, events=[json.loads(e) for e in events[offset:]],
                                       conversation=dict(state) if state else None, memories=memories))
                     offset = len(events)
+                    response = turns[-1]["response"]
+                    if response.get("memory_candidates"):
+                        memory_id = response["memory_candidates"][0]["memory_id"]
+                    if lifecycle and message in ("确认刚才的长期偏好。", "删除记忆 " + str(memory_id)):
+                        authorization = re.search(r"确认 ([a-f0-9]{32})", response.get("message", ""))
+                        if authorization:
+                            tokens.append(authorization[1])
+                            messages.insert(0, "确认 " + authorization[1])
                 rejected = http.post("/chat/turn", headers={"X-State-Version": "0"},
                                      json={"session_id": "unowned-session", "message": "查学分"})
                 output = dict(integration_sha=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
@@ -151,7 +175,7 @@ def main():
                                        "record_source": "SIMULATED", "category": group},
                               turns=turns, unowned_session_status=rejected.status_code)
                 serialized = json.dumps(output, ensure_ascii=True, indent=2)
-                for secret in (config.api_key, token):
+                for secret in (config.api_key, token, *tokens):
                     serialized = serialized.replace(secret, "[REDACTED]")
                 Path(os.environ.get("D07_OUTPUT", "artifacts/system-v1/d07-real-qwen-http.json")).write_text(serialized+"\n", encoding="utf-8")
         finally:

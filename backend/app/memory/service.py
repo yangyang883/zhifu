@@ -31,6 +31,12 @@ class MemoryService:
         student_id, simulated = self._scope(context)
         if result.status != "CLASSIFIED":
             return 0
+        official_catalog = self.db.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='official_catalog_bindings'"
+        ).fetchone() and self.db.execute(
+            """SELECT 1 FROM official_catalog_bindings b JOIN students s
+               ON s.curriculum_fk=b.curriculum_fk WHERE s.student_id=?""", (student_id,)
+        ).fetchone()
         persisted = 0
         for item in result.candidates:
             memory = item.memory
@@ -38,6 +44,7 @@ class MemoryService:
                     or memory.student_id != student_id or memory.status != "pending"):
                 raise ScopeError("Invalid candidate scope or lifecycle status")
             if memory.category in ("long_term", "fact"):
+                scoped_simulated = simulated and not (official_catalog and memory.category == "long_term")
                 normalized = preference(memory.content) if memory.category == "long_term" else None
                 if normalized is not None and self.db.execute(
                     "SELECT 1 FROM sqlite_master WHERE name='memory_action_receipts'"
@@ -46,12 +53,12 @@ class MemoryService:
                     rows = self.db.execute(
                         """SELECT content FROM student_memory WHERE student_id=? AND curriculum_fk IS ?
                            AND category='long_term' AND simulated=? AND status IN ('pending','confirmed')""",
-                        (student_id, key_id, simulated or item.simulated),
+                        (student_id, key_id, scoped_simulated or item.simulated),
                     )
                     if any(preference(row["content"]) == normalized for row in rows):
                         continue
                 self.memories.add(student_id, context.session_id, memory,
-                                  simulated=simulated or item.simulated)
+                                  simulated=scoped_simulated or item.simulated)
                 persisted += 1
         return persisted
 

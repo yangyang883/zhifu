@@ -1,4 +1,5 @@
 """Bind member 1 parsers to server-owned RC4 context."""
+import re
 from ai.adapters.to_v3 import project_to_v3
 from ai.intent_parser import IntentParser
 from ai.turn_context import TurnContext
@@ -7,8 +8,8 @@ from ai.memory_keys import memory_proposal_for
 from .memory.preferences import preference
 from .credit_limits import credit_limit_intent
 
-from .contracts.v3 import IntentClarification, IntentResult, StateDelta
-from .db.repository import StagedCurriculumRepository
+from .contracts.v3 import BusinessAction, IntentClarification, IntentResult, StateDelta
+from .db.repository import MemoryRepository, StagedCurriculumRepository
 
 
 NATIVE_KEYS = {
@@ -46,16 +47,15 @@ class IntentGateway:
             item.model_dump(mode="json", exclude_none=True)
             for item in context.effective_state if item.scope == "long_term"
         )
+        text = message.strip().rstrip("。！")
+        confirm = text in {"确认刚才的长期偏好", "确认刚才的偏好"}
+        deletion = re.fullmatch(r"删除(?:偏好|记忆)\s+([a-f0-9-]{36})", text)
+        candidates = []
         if self.db is not None and context.curriculum is not None:
-            candidates = self.db.execute(
-                """SELECT m.memory_id, m.content, m.source, m.status
-                   FROM student_memory m JOIN chat_sessions s ON s.student_id=m.student_id
-                   WHERE s.student_id=? AND s.session_id=?
-                   AND (m.curriculum_fk IS NULL OR m.curriculum_fk=s.curriculum_fk)
-                   AND m.simulated=0 AND m.category='long_term'
-                   AND m.source IN ('user','qwen') AND m.status IN ('pending','confirmed')
-                   LIMIT 2""", (context.student_id, context.session_id),
-            ).fetchall()
+            candidates = MemoryRepository(self.db).action_targets(
+                context.student_id, context.session_id, status="confirmed" if deletion else "pending",
+                memory_id=deletion[1] if deletion else None,
+            )
             if len(candidates) == 1:
                 row = candidates[0]
                 normalized = preference(row["content"])
@@ -67,6 +67,19 @@ class IntentGateway:
         native, execution = self.parser.parse_with_execution(message, TurnContext.model_validate(fields))
         projection = project_to_v3(native, context=context, execution=execution, prompt_version=native.prompt_version)
         intent = IntentResult.model_validate(projection.payload)
+        if execution is not None and not intent.error_code and (confirm or deletion):
+            target = fields.get("pending_memory")
+            provenance = dict(source="qwen", model=execution.model, request_id=context.request_id,
+                              prompt_version=native.prompt_version)
+            if target is not None:
+                operation = "DELETE_MEMORY" if deletion else "CONFIRM_MEMORY"
+                return None, IntentResult(**provenance, intent_type=operation, requires_confirmation=True,
+                    business_action=BusinessAction(action=operation, target_id=target["memory_id"],
+                                                   curriculum=context.curriculum))
+            question = "请明确指定一条当前可操作的长期记忆。"
+            return None, IntentResult(**provenance, intent_type="CLARIFY", needs_clarification=True,
+                clarification_question=question,
+                clarification_info=IntentClarification(reason="missing_field", question=question))
         if execution is not None and intent.business_action is None and not intent.error_code:
             limits = credit_limit_intent(message, context, "qwen", model=execution.model,
                                          prompt_version=native.prompt_version)

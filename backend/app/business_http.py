@@ -23,6 +23,7 @@ from .error_mapping import public_failure
 from .intent_gateway import IntentGateway
 from .orchestrator import AgentOrchestrator
 from .planning_workflow import demo_catalog, planning_workflow
+from .plan_candidates import PlanIneligible, migrate_candidates
 
 app = FastAPI(title="PathPilot", version="3.0.0")
 
@@ -48,6 +49,7 @@ def initialize_dev(database, *, phase2=False, cohort=2024):
         migrate(db, demo=True)
         migrate_conversation(db)
         migrate_memory_lifecycle(db)
+        migrate_candidates(db)
         if phase2:
             load_supplement()
             import_bundle(db, DATA / "curriculum_target.json", DATA / "curriculum-source", apply=True)
@@ -56,6 +58,8 @@ def initialize_dev(database, *, phase2=False, cohort=2024):
             if curricula.find(key) is None:
                 curricula.register_demo_track(key.major_code, key.program_track)
                 curricula.add(key)
+            if phase2:
+                db.execute("INSERT OR IGNORE INTO official_catalog_bindings VALUES (?)", (curricula.find(key)["id"],))
             students = StudentRepository(db)
             existing = students.get("workflow-demo")
             if existing is not None and existing["curriculum_fk"] != curricula.find(key)["id"]:
@@ -134,6 +138,11 @@ def chat_turn(turn: ChatTurnRequest, request: Request):
                                        planning=partial(planning_workflow, synthetic_catalog=catalog))
             return service.turn(trusted_student_id=student, session_id=turn.session_id,
                                 message=turn.message, expected_state_version=int(version))
+    except PlanIneligible as exc:
+        status = 403
+        response = ChatTurnResponse(request_id=uuid4().hex, status="error", curriculum=None,
+                                    coverage="PENDING", source="system", message=str(exc),
+                                    error=ErrorDetail(code="FORBIDDEN", message=str(exc)))
     except (ScopeError, ConflictError) as exc:
         status, code = (403, "FORBIDDEN") if isinstance(exc, ScopeError) else (409, "STATE_VERSION_CONFLICT")
         response = ChatTurnResponse(request_id=uuid4().hex, status="error", curriculum=None,

@@ -22,13 +22,14 @@ FRIDAY_AFTERNOON_PERIODS: tuple[int, ...] = (5, 6, 7, 8, 9, 10)
 # 无法判断的评分项默认中性分（ISSUE-02）：按全部启用评分项计算总分时使用，避免缺失数据反超已核实方案
 NEUTRAL_UNKNOWN_SCORE: float = 50.0
 
-# 三项软约束默认等权配置（按全部启用评分项的权重归一化计算总分，范围 0-100）
+# 软约束默认等权配置（按全部启用评分项的权重归一化计算总分，范围 0-100）
 SOFT_SCORE_WEIGHTS: dict[str, float] = {
     "TARGET_CREDITS": 1.0,
     "AVOID_EARLY_MORNING": 1.0,
     "FREE_FRIDAY_AFTERNOON": 1.0,
 }
 
+COURSE_GROUP_WEIGHT: float = 1.0
 CREDIT_DIFF_PENALTY_PER_CREDIT: float = 15.0
 EARLY_MORNING_PENALTY_PER_PERIOD: float = 25.0
 FRIDAY_AFTERNOON_PENALTY_PER_PERIOD: float = 25.0
@@ -193,6 +194,20 @@ def score_candidate(
                 summary_parts.append(f"周五下午空闲 {friday_score} 分（含 {friday_periods} 节课程）")
             else:
                 summary_parts.append(f"周五下午空闲 {friday_score} 分（周五下午第 5-10 节无排课）")
+
+    if prefs.preferred_course_groups and candidate.course_codes:
+        verified_groups = {course.course_code: course.course_group for course in context.courses
+                           if course.curriculum_id == target_cid and course.evidence_state == "VERIFIED"}
+        key = "PREFERRED_COURSE_GROUPS"
+        active_weights[key] = COURSE_GROUP_WEIGHT
+        if not set(candidate.course_codes) <= verified_groups.keys():
+            unknown_items.append(key)
+            neutral_scored_items[key] = NEUTRAL_UNKNOWN_SCORE
+            summary_parts.append("部分候选课程缺少已核验类别")
+        else:
+            matches = sum(verified_groups[code] in prefs.preferred_course_groups for code in candidate.course_codes)
+            item_scores[key] = round(100 * matches / len(candidate.course_codes), 2)
+            summary_parts.append(f"偏好类别匹配 {matches}/{len(candidate.course_codes)} 门课程")
 
     combined_scores = {**item_scores, **neutral_scored_items}
     weight_sum = sum(active_weights.values())
