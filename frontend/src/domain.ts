@@ -5,6 +5,21 @@ export type LocalPreference = { id: string; content: string; scope: 'long_term' 
 export type Snapshot = { id: string; title: string; createdAt: string; curriculum: CurriculumKey; response: ChatTurnResponse; mode: Mode }
 export const keyOf = (c: CurriculumKey | null | undefined) => c ? JSON.stringify([c.cohort,c.major_code,c.program_track,c.curriculum_id,c.curriculum_version]) : ''
 export function sameCurriculum(a: CurriculumKey | null | undefined,b: CurriculumKey | null | undefined) { return !!a && !!b && keyOf(a) === keyOf(b) }
+export type TurnResponseState = {
+  response: ChatTurnResponse | null
+  latestTurn: ChatTurnResponse
+  stale: boolean
+}
+
+/** Keep the last successful result visible when the current turn only asks for
+ * clarification or returns a business error. A successful turn replaces it. */
+export function mergeTurnResponse(previous: ChatTurnResponse | null, incoming: ChatTurnResponse): TurnResponseState {
+  if (incoming.status === 'clarify' || incoming.status === 'error') {
+    return { response: previous, latestTurn: incoming, stale: Boolean(previous) }
+  }
+  return { response: incoming, latestTurn: incoming, stale: false }
+}
+
 export function acceptsResponse(response: ChatTurnResponse, selected: CurriculumKey, requestGeneration: number, currentGeneration: number) {
   if (requestGeneration !== currentGeneration) return false
   if (response.status === 'clarify' || response.status === 'error') return response.curriculum === null
