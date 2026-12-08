@@ -637,3 +637,167 @@ sample prerequisites[].evidence_state: ['VERIFIED'] -> subset=True
 - **我方代码零改动**：决定 1–5、7 均与我方现有实现一致（五字段键强校验、证据词表、`UNKNOWN` 诚实处理、`CurriculumKey` 隔离）。
 - **总体结论维持"有条件通过"**：放行仍待 (a) 字典回填与组员 3 数据适配器落地；(b) 组员 2 修复 3 项次生缺陷与 `EXPLICIT_NONE` 漏写；(c) 组员 3 实际导入验收通过并发出冻结 SHA 通知；(d) 智数学院覆盖（Phase 2 已可启动）。
 - **我方 rc4 契约验收的 5 项未决问题不在本次反馈覆盖范围**：Q1 来源映射、Q2 十二个辅助/情景字段、Q3 adapter 测试接口归属、`0278d48` 澄清、核验基线更新至 `c08a503`（见 `member3-contracts-rc4-acceptance.md` 第 7 节），待冻结 SHA 通知时逐条对账。
+
+---
+
+## 7. 增量验收：11872a9 串页修复复核（2026-12-08）
+
+### 7.1 增量范围与谱系
+
+- **远端分支校验（`git ls-remote origin`）**：
+  - `refs/heads/fix/course-prereq-p0` -> `11872a91943541a1bf6fa5642ea7d5b6d17412d9`
+  - `refs/heads/review/member4-acceptance` -> `d3db6c485ef73e3154845a50252b52edb5cff891`
+  - `refs/heads/data/uibe-curriculum-2024-2025` -> `c6e918b13664cbc208829839ad5c03077c6a7aeb`
+- **增量提交清单（`git log --oneline 4ad6fde..11872a9`）**：共 **1** 个提交，父提交严格为前次验收基线 `4ad6fde555f115810cbb1176dc06f3ed0c4ab76d`：
+  - `11872a91943541a1bf6fa5642ea7d5b6d17412d9`（`2026-12-07 23:59:12 +0800`，作者 `Pawprint-Lee <l19311908668@qq.com>`）：`fix(课程先修): 限定证据搜索到专业块范围，修复跨专业页码串码 (Phase 1)`
+- **改动范围（`git diff --stat 4ad6fde 11872a9`）**：仅涉及 2 个文件（`backend/app/contracts/`、`backend/` 其余代码、`planning/`、`tests/` 均为**零改动**）：
+  ```text
+   data/course_prereq.sample.json   | 774 ++++++++++++++++++++-------------------
+   scripts/extract_course_prereq.py |  88 ++++-
+   2 files changed, 461 insertions(+), 401 deletions(-)
+  ```
+- **JSON 叶子级精确差异统计（`4ad6fde` vs `11872a9`）**：共 **381** 处叶子差异，完全聚焦于页码修复与说明更新，课程总数（641）、先修规则数（34）、学分/学时/学期/课程名/先修课程列表等核心业务字段**零变动**：
+  - `curricula[*].courses[*].catalog_evidence.page`：**374** 处（全部集中在非首专业 `050261` 翻译与 `050262` 商务英语）
+  - `curricula[*].gaps`：**6** 处（补充已获组员 3 确认的键口径、证据块范围限定说明及第二外语 `PARTIAL` 缺口说明）
+  - 顶层 `note`：**1** 处
+- **脚本改动静态走查（`scripts/extract_course_prereq.py`）**：
+  - 新增 `find_major_anchor_idx(pdf_lines, code, start=0)`（L334-341），以正则 `r"专业代码\s*[:：]\s*" + re.escape(code) + r"\b"` 定位各专业块在 PDF 行序列中的起点；未命中时保守沿用 `prev_anchor` 不回退至 `0`，并保留首块公共前缀范围 `spans[0] = (0, spans[0][1])`（L400-417）。
+  - `find_page(pdf_lines, content, start=0, end=None)`（L311-331）与 `make_evidence(..., start=0, end=None)`（L352-364）新增 `[start, end)` 上界约束；`catalog_ev`（L439-440）、`EXPLICIT_NONE` 分支 `ev`（L447-449）与 `HAS_PREREQ` 分支 `ev`（L456-458）三处调用均已透传 `start=pdf_start, end=pdf_end`。
+  - 注：当前两届英语学院 PDF 每专业代码锚点唯一；后续 Phase 2 扩展至其他学院时，若存在目录页提前出现"专业代码：xxxx"等版式差异，仍需按学院抽检锚点命中。
+- **验收环境与未运行项声明**：
+  - 主工作树位于 `feature/member4-planning`（`c08a503`），全程只读未改动；所有实跑在分离头指针临时工作树 `..\zhifu-m2-increment`（`11872a9`，`sparse-checkout` 排除 `data/curriculum-source/2024/` 与 `2025/`）完成并于验后清理。
+  - 解释器为 `D:\anaconda3\python.exe`（每条命令前均执行 `$env:PYTHONNOUSERSITE=''`），未安装任何新依赖。
+  - 经核查本机 Python 环境 `{'pymupdf': False, 'fitz': False, 'pypdf': False, 'PyPDF2': False, 'pdfplumber': False, 'pdfminer': False, 'pypdfium2': False, 'pikepdf': False}`，故 `scripts/extract_course_prereq.py` **未实际运行重抽**（`ruff` 亦未安装未运行）；源 PDF 逐页文本核对使用本机既有 CLI 工具 `D:\texlive\2025\bin\windows\pdfinfo.exe` 与 `pdftotext.exe` 完成全量实测。
+
+---
+
+### 7.2 跨专业页码串页修复全量复核
+
+#### 7.2.1 源文件提取与 SHA256 校验
+
+从 `origin/data/uibe-curriculum-2024-2025` 通过 `git show` 只读提取两届英语学院源 PDF 与源 TXT 到临时目录（验后已清理），SHA256 与 `data/course_prereq.sample.json` 中 `sources[].sha256` **100% 字节一致**：
+
+| 源文件路径（`origin/data/uibe-curriculum-2024-2025`） | 字节数 | SHA256 | JSON `sources[].sha256` 一致性 |
+| --- | ---: | --- | --- |
+| `data/curriculum-source/2024/07_英语学院本科培养方案.pdf` | 660477 | `b9794cef9d97efdd190ed3ee7342ae183d0f29bac0da5460cbd00275f7ab89a9` | 一致（总页数 50） |
+| `data/curriculum-source/2025/06_英语学院本科培养方案.pdf` | 1166019 | `4662e95a476b7926eab6c93c17be5c3d985e233fee3250d32a97cd2d3d5e7d51` | 一致（总页数 42） |
+| `data/curriculum-source/text/2024/07_英语学院本科培养方案.txt` | 102574 | `ace4c2656cbf5717abbe84dfd7405cfe5fcf0a6fb5538d3961a935c7b1290420` | — |
+| `data/curriculum-source/text/2025/06_英语学院本科培养方案.txt` | 81565 | `3f164e076e55dd0676c0353e986cd0b5873f9e88624aed0c34e901c2b1b6cfea` | — |
+
+经 `pdftotext` 逐页扫描 `专业代码：<code>`，两届 PDF 各专业块真实互不相交页码区间如下（均精确单页锚定）：
+- **2024（50 页）**：`050201` 英语 `p.1–20`（含公共前缀 p.1–8，锚点 `p.9`）；`050261` 翻译 `p.21–31`（锚点 `p.21`）；`050262` 商务英语 `p.32–50`（锚点 `p.32`）。
+- **2025（42 页）**：`050201` 英语 `p.1–20`（含公共前缀 p.1–8，锚点 `p.9`）；`050261` 翻译 `p.21–31`（锚点 `p.21`）；`050262` 商务英语 `p.32–42`（锚点 `p.32`）。
+
+#### 7.2.2 全量重算结果（修复前 `4ad6fde` vs 修复后 `11872a9`）
+
+本次执行**全量 641 条课程 + 34 条先修规则**重算（非抽样），精确还原 Phase 1 原始 187 组口径并同步执行块边界与 PDF 原文双校验：
+
+| 核验口径（全量 6 套方案 / 641 条课程 / 34 条先修规则） | 修复前 (`4ad6fde`) | 修复后 (`11872a9`) | 结论 |
+| --- | ---: | ---: | --- |
+| **【原始口径】同届跨专业同名课 ≥2 专业共享同一 `catalog_evidence.page` 的 `(届, 课程)` 组数** | **187**（2024: 95，2025: 92） | **0**（2024: 0，2025: 0） | **彻底清零** |
+| 同届 3 专业共有课三专业 `catalog_evidence.page` 全相同组数 | 187（2024: 95，2025: 92） | **0**（2024: 0，2025: 0） | **彻底清零** |
+| 非首专业（`050261`/`050262`）`catalog_evidence.page` 等于首专业 `050201` 页码条数 | 374 | **0** | **彻底清零** |
+| `catalog_evidence.page` 落在所属专业块真实 PDF 页段外的课程条数 | 374 | **0** | **全量合规** |
+| `prereq_evidence.page` / `prerequisites[].evidence.page` 落在所属专业块页段外条数 | 0 / 0 | **0 / 0** | **全量合规** |
+| `catalog_evidence.page` 对应源 PDF 页文本中未命中 `course_code` 条数 | 0 | **0** | **641/641 命中** |
+| `catalog_evidence.page` 对应源 PDF 页文本中同时命中 `course_code` 与 `course_name` 前 4 字缺失数 | — | **0** | **641/641 命中** |
+
+各方案页码变更分布与修复后页码区间：
+- `uibe-2024-050201-none`：共 102 门，变更 0 门，页码区间 `[6, 20]`（所属块 `[1, 20]`）
+- `uibe-2024-050261-none`：共 99 门，变更 95 门，页码区间 `[24, 31]`（所属块 `[21, 31]`）
+- `uibe-2024-050262-none`：共 154 门，变更 95 门，页码区间 `[35, 48]`（所属块 `[32, 50]`）
+- `uibe-2025-050201-none`：共 98 门，变更 0 门，页码区间 `[6, 20]`（所属块 `[1, 20]`）
+- `uibe-2025-050261-none`：共 96 门，变更 92 门，页码区间 `[24, 31]`（所属块 `[21, 31]`）
+- `uibe-2025-050262-none`：共 92 门，变更 92 门，页码区间 `[35, 41]`（所属块 `[32, 42]`）
+
+#### 7.2.3 修复前后对照样例与源 PDF 逐字摘录（7 组，覆盖两届及两非首专业）
+
+| 培养方案（专业） | 课程代码 / 名称 | TXT 行号 | `catalog_evidence.page` 旧值 → 新值 | 修复前旧页源 PDF 原文摘录（串至 `050201` 块） | 修复后新页源 PDF 原文摘录（归属当前专业块） |
+| --- | --- | ---: | :---: | --- | --- |
+| `uibe-2024-050261-none`（翻译） | `ENG186` 综合商务英语（四） | `L2648` | `13` → **`24`** | `p.13`: `备注 \| ENG186 \| 综合商务英语（四）52 \| 96 \| 6`（脚注 52 属英语专业） | `p.24`: `必修课 \| ENG186 \| 综合商务英语（四）72 \| 96 \| 6`（脚注 72 与 `L2695` 先修句一致） |
+| `uibe-2024-050262-none`（商务英语） | `ENG186` 综合商务英语（四） | `L4084` | `13` → **`35`** | `p.13`: `备注 \| ENG186 \| 综合商务英语（四）52 \| 96 \| 6`（脚注 52 属英语专业） | `p.35`: `必修课 \| ENG186 \| 综合商务英语（四）89 \| 96 \| 6`（脚注 89 与 `L4132` 先修句一致） |
+| `uibe-2024-050261-none`（翻译） | `ENG778` 商务英语听说（二） | `L3061` | `6` → **`27`** | `p.6`: `必修课 \| ENG778 \| 商务英语听说（二）41 \| 32 \| 2`（脚注 41 属英语专业） | `p.27`: `必修课 \| ENG778 \| 商务英语听说（二）75 \| 32 \| 2`（脚注 75 属翻译专业） |
+| `uibe-2025-050261-none`（翻译） | `ENG186` 综合商务英语（四） | `L2410` | `13` → **`24`** | `p.13`: `综合商务英语（三） \| ENG186 \| 综合商务英语（四） \| 96 \| 6` | `p.24`: `必修课 \| ENG186 \| 综合商务英语（四） \| 63 \| 96`（脚注 63 与 `L2451` 一致） |
+| `uibe-2025-050262-none`（商务英语） | `ENG186` 综合商务英语（四） | `L3809` | `13` → **`35`** | `p.13`: `综合商务英语（三） \| ENG186 \| 综合商务英语（四） \| 96 \| 6` | `p.35`: `必修课 \| ENG186 \| 80 \| 综合商务英语（四） \| 96`（脚注 80 与 `L3851` 一致） |
+| `uibe-2025-050262-none`（商务英语） | `ENG784` 商学导论（英） | `L3823` | `19` → **`35`** | `p.19`: `6 \| ENG784 \| 商学导论（英） \| 32 \| 2` | `p.35`: `必修课 \| ENG784 \| 商学导论（英） \| 32 \| 2` |
+| `uibe-2025-050261-none`（翻译） | `ENG549` 英语语音与会话 | `L2741` | `7` → **`26`** | `p.7`: `第二外语（日）（一） \| ENG549 \| 英语语音与会话 \| 学时 \| 学分` | `p.26`: `英语学院 \| ENG549 \| 英语语音与会话 \| 1 \| 2`（落入 `050261` 实验课程表页） |
+
+#### 7.2.4 规划求解器端到端 `source_ref` 复核（全部 6 套方案）
+
+在临时工作树叠加我方 `c08a503` `planning/` 后，对全部 6 套方案输入"已修 `ENG183`/`ENG184`、必选 `ENG186`"运行 `planning.hard_rules.check_hard_constraints` + `planning.solver.solve`，所有方案的 `COURSE_EXISTS` 与 `PREREQUISITE_MET` 的 `source_ref` 页码均精确一致且归属当前专业块：
+
+```text
+uibe-2024-050201-none: solve=UNSAT | COURSE_EXISTS=(PASS, 2024/07_英语学院本科培养方案.pdf#page=13) | PREREQUISITE_MET=(FAIL, 2024/07_英语学院本科培养方案.pdf#page=13)
+uibe-2024-050261-none: solve=UNSAT | COURSE_EXISTS=(PASS, 2024/07_英语学院本科培养方案.pdf#page=24) | PREREQUISITE_MET=(FAIL, 2024/07_英语学院本科培养方案.pdf#page=24)
+uibe-2024-050262-none: solve=UNSAT | COURSE_EXISTS=(PASS, 2024/07_英语学院本科培养方案.pdf#page=35) | PREREQUISITE_MET=(FAIL, 2024/07_英语学院本科培养方案.pdf#page=35)
+uibe-2025-050201-none: solve=UNSAT | COURSE_EXISTS=(PASS, 2025/06_英语学院本科培养方案.pdf#page=13) | PREREQUISITE_MET=(FAIL, 2025/06_英语学院本科培养方案.pdf#page=13)
+uibe-2025-050261-none: solve=UNSAT | COURSE_EXISTS=(PASS, 2025/06_英语学院本科培养方案.pdf#page=24) | PREREQUISITE_MET=(FAIL, 2025/06_英语学院本科培养方案.pdf#page=24)
+uibe-2025-050262-none: solve=UNSAT | COURSE_EXISTS=(PASS, 2025/06_英语学院本科培养方案.pdf#page=35) | PREREQUISITE_MET=(FAIL, 2025/06_英语学院本科培养方案.pdf#page=35)
+```
+
+---
+
+### 7.3 已知四项遗留缺陷现状确认
+
+本次仅确认现状（不要求在 `11872a9` 修复），全部四项均实测仍在，与预期一致：
+
+| 编号 | 遗留缺陷项 | `11872a9` 实测现状 | 实测证据 |
+| :---: | --- | --- | --- |
+| ① | 实验课程表 42 条 `hours`/`suggested_term` 错位 | **仍在（42 条：2024 届 21 条、2025 届 21 条）** | 全量 `suggested_term is None` 且 `hours <= 8` 共 42 条。抽检 8 条确认仍在：`2024-050201` `ENG495`(credits=2.0, hours=5, term=None)、`ENG838`(2.0, 5, None)、`ENG839`(2.0, 6, None)、`ENG846`(2.0, 5, None)；`2025-050201` `ENG838`(2.0, 5, None)、`ENG839`(2.0, 6, None)、`ENG846`(2.0, 5, None)；`2025-050261` `ENG549`(2.0, 1, None，注：其 `catalog_evidence.page` 已正确修正为 26)。 |
+| ② | `course_group` 断行表注残片污染 | **仍在（641 条共 33 个去重值，分布与 `4ad6fde` 完全一致）** | 实测高频残片计数：`'1 门课程）'` **102 条**、`'选修课'` **89 条**、`'修1 门课程）'` **73 条**、`'课程）'` **68 条**、`'门课程）'` **42 条**、`'必修课'` **25 条**、`'（实验学分）'` **12 条**、`'选2 门课程）'` **9 条**、`'选修4 学分90'` **4 条**、`'必修课二选一97'` **4 条**等。 |
+| ③ | `scripts/extract_course_prereq.py` `EXPLICIT_NONE` 分支漏 `prereq_rules.append` | **仍在（行号顺延至现行 L442-450）** | 实读 `11872a9` 树 `scripts/extract_course_prereq.py` L442-450：`if code_c in none_codes and code_c not in pairs:` 分支仅补透传 `start=pdf_start, end=pdf_end`，仍未调用 `prereq_rules.append(...)`（对照 `elif code_c in pairs:` L460-466）。 |
+| ④ | `data/curriculum_dictionary.json` 的 `curriculum_id`/`curriculum_version` 未回填 | **仍未回填（计数均为 `0`）** | `11872a9` 分支树中不存在 `data/curriculum_dictionary.json`；检索 `origin/data/curriculum-typo-fix` 与 `origin/main` 中的 `data/curriculum_dictionary.json`（均 13572 字节），`curriculum_id` 出现 `0` 次、`curriculum_version` 出现 `0` 次。`11872a9` 仅在 `sample.json` `note`/`gaps` 中更新了组员 3 确认口径，字典回填待后续落实。 |
+
+---
+
+### 7.4 回归测试与规划评估输出留档
+
+均在临时工作树 `..\zhifu-m2-increment`（`11872a9`）下以 `$env:PYTHONNOUSERSITE=''; D:\anaconda3\python.exe` 执行：
+
+1. **原生 `11872a9` 临时工作树（稀疏检出，无任何代码叠加）**：
+   - `pytest tests --ignore=tests/test_qwen_provider.py -q`：**`254 passed in 15.81s`**（退出码 `0`；未因稀疏检出缺源文件出现任何失败，无需额外补提文件重跑）。
+   - `pytest tests/planning -q`：**`55 passed in 3.69s`**（退出码 `0`）。
+2. **叠加主工作树 `feature/member4-planning`（`c08a503`）`planning/`、`tests/planning/`、`tests/test_contracts_rc3.py`、`eval/` 后的 `11872a9` 临时工作树**（因 `11872a9` 树未包含 `eval/` 且其 `planning/` 落后于 `c08a503`）：
+   - `pytest tests --ignore=tests/test_qwen_provider.py -q`：**`276 passed in 12.85s`**（退出码 `0`）。
+   - `pytest tests/planning -q`：**`77 passed in 4.77s`**（退出码 `0`）。
+   - `eval/run_planner_eval.py`：**`14/14` 全部通过（失败 `0` 条）**（退出码 `0`）。
+
+```text
+=== 原生 11872a9 临时工作树 ===
+254 passed in 15.81s   (pytest tests --ignore=tests/test_qwen_provider.py -q)
+55 passed in 3.69s     (pytest tests/planning -q)
+
+=== 叠加 c08a503 planning/ + tests/planning/ + test_contracts_rc3.py + eval/ ===
+276 passed in 12.85s   (pytest tests --ignore=tests/test_qwen_provider.py -q)
+77 passed in 4.77s     (pytest tests/planning -q)
+评测完成：共 14 条，通过 14 条，失败 0 条。
+结果已写入：eval\results\solver_eval.csv
+  - EVAL-01 (sim-cs-2024): PASS | status=OK, candidates=[['SIM-CS201', 'SIM-CS202'], ['SIM-CS202', 'SIM-CS203']]
+  - EVAL-02 (sim-cs-2024): PASS | status=INSUFFICIENT_CANDIDATES, candidates=[['SIM-CS201']]
+  - EVAL-03 (sim-cs-2024): PASS | status=UNSAT, candidates=[]
+  - EVAL-04 (sim-cs-2024): PASS | status=UNSAT, candidates=[]
+  - EVAL-05 (sim-fin-2024): PASS | status=OK, candidates=[['SIM-FIN201', 'SIM-FIN202'], ['SIM-FIN201']]
+  - EVAL-06 (sim-cs-2024): PASS | status=INSUFFICIENT_CANDIDATES, candidates=[['SIM-CS201', 'SIM-CS202']]
+  - EVAL-07 (sim-cs-2024): PASS | label=SCENARIO, persisted=False, sim_status=UNSAT, credit_delta=-7.0
+  - EVAL-08 (sim-cs-2024): PASS | status=INVALID, candidates=[]
+  - EVAL-09 (sim-fin-2024): PASS | status=INSUFFICIENT_CANDIDATES, candidates=[['SIM-FIN201']]
+  - EVAL-10 (sim-fair-2025): PASS | status=OK, candidates=[['SIM-F2'], ['SIM-F1']]
+  - EVAL-11 (sim-fair-2025): PASS | status=OK, candidates=[['SIM-F1'], ['SIM-F2']]
+  - EVAL-12 (sim-cs-2024): PASS | status=INSUFFICIENT_CANDIDATES, candidates=[['SIM-CS101']]
+  - EVAL-13 (sim-cs-2024): PASS | status=OK, candidates=[['SIM-CS201'], ['SIM-CS101', 'SIM-CS201']]
+  - EVAL-14 (sim-two-2024): PASS | initial=UNSAT, suggestions=2, step=2
+```
+
+---
+
+### 7.5 增量验收结论与缺陷项关闭状态
+
+- **本次增量验收结论（`11872a9` 跨专业页码串码修复）**：**通过**。
+  - 修复前 187 组跨专业同名课页码串页（涉及非首专业 `050261`/`050262` 共 374 条越界课程记录）已**彻底清零（187 → 0，越界条数 374 → 0）**；全量 641 条课程 `catalog_evidence.page` 与 34 条先修规则 `evidence.page` 全部落入所属专业块真实 PDF 页段且 100% 命中对应页课程代码与课程名；规划求解器 6 方案端到端 `source_ref` 已全部对齐真实专业页码；改动严格收敛在 2 个数据/脚本文件，无契约或规划回归。
+- **Phase 1 文档缺陷项关闭状态**：
+  - **已关闭**：第 2.2 节次生缺陷 3、第 2.5 节待修代码缺陷 3、第 4 节放行前提 3 中的"非首专业 `catalog_evidence.page` 串页（187 组）"、第 5 节问题 5（及第 6.2 节对应组员 3 决定 8 的跨专业串页核查项）。
+- **Phase 1 总体放行结论与更新后遗留清单**：
+  - **总体结论维持"有条件通过"**（本增量完成专项闭环，正式合入与跨模块联调仍待以下未关闭项推进）：
+    1. **组员 2 Phase 2 待修数据/脚本缺陷（3 项）**：实验课程表 42 条 `hours`/`suggested_term` 错位（问题 3）、`course_group` 断行表注残片污染（问题 4）、`scripts/extract_course_prereq.py` L442-450 `EXPLICIT_NONE` 分支漏写 `prereq_rules.append(...)`（问题 6）。
+    2. **字典回填与覆盖扩展（2 项）**：`data/curriculum_dictionary.json` 回填 `curriculum_id`/`curriculum_version`（问题 1 剩余落地动作）；智数学院（2025 人工智能与数据科学学院 / 2024 信息学院）等 Phase 2 覆盖及已修三态跨组书面口径（问题 7）。
+    3. **组员 3 侧前置项**：数据适配器提交、基于最新提交的实际导入验收通过及统一冻结 SHA 通知。
