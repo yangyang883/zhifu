@@ -7,7 +7,7 @@ from .catalog_activation import catalog_binding_status
 from .contracts.v3 import BusinessAction, ChatTurnResponse, PlanCandidatePayload, PlanVersion
 from .db.connection import ConflictError, PersistenceError, ScopeError
 from .db.migration_runner import apply_migration
-from .db.repository import CurriculumRepository, PlanRepository, SessionRepository, StudentRepository
+from .db.repository import CourseRecordRepository, CurriculumRepository, PlanRepository, SessionRepository, StudentRepository
 from .plan_candidates import check_confirmation, require_eligible
 
 OPERATIONS = {"CONFIRM_PLAN", "ROLLBACK_PLAN", "SWITCH_CURRICULUM"}
@@ -56,6 +56,8 @@ class FormalActions:
             return None
         if action.action == "CONFIRM_PLAN":
             candidate = check_confirmation(self.db, context, key_id, action)
+            if catalog_binding_status(self.db, context.curriculum, key_id) is not True:
+                raise ScopeError("当前培养方案还未获正式激活。")
             if self.db.execute("""SELECT 1 FROM formal_plan_snapshots WHERE student_id=?
                 AND origin_candidate=? AND version=1""", (context.student_id, candidate.candidate_id)).fetchone():
                 raise ScopeError("该候选已生成正式规划。")
@@ -75,6 +77,13 @@ class FormalActions:
             raise ScopeError("目标历史规划缺少可恢复快照。")
         candidate = PlanCandidatePayload.model_validate_json(row["payload"])
         require_eligible(candidate)
+        bounds = next((item.params["value"] for item in context.effective_state
+                       if item.key == "constraints.credit_bounds"), {})
+        if not bounds.get("min_credits", 0) <= candidate.total_credits <= bounds.get("max_credits", float("inf")):
+            raise ScopeError("历史规划与当前硬性学分约束冲突。")
+        records = CourseRecordRepository(self.db).completed(context.student_id, context.curriculum)
+        if any(row.course_code in candidate.course_codes and row.completion_status == "PASSED" for row in records):
+            raise ScopeError("历史规划含当前已通过或自报通过、需重新核验的课程。")
         return candidate
 
     def propose(self, context, key_id, action):

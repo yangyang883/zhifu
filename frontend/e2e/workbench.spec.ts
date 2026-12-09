@@ -61,3 +61,37 @@ test('a delayed response cannot populate a different curriculum', async ({page})
  await expect(page.locator('.message.assistant')).toHaveCount(0)
  await expect(page.locator('.plan-overview')).toHaveCount(0)
 })
+
+test('trusted switch receipt replaces the old session after authorization', async ({page}) => {
+ const first={cohort:2025,major_code:'080910T',program_track:'none',curriculum_id:'first',curriculum_version:'1'}
+ const second={...first,major_code:'080717T',curriculum_id:'second'}
+ const token='确认 '+ 'a'.repeat(32)
+ let posted=0
+ await page.route('**/api/curricula',route=>route.fulfill({json:[first]}))
+ await page.route('**/api/sessions',route=>route.fulfill({status:201,json:{session_id:'first-session',state_version:0}}))
+ await page.route('**/api/sessions/*',route=>{
+   const switched=route.request().url().endsWith('second-session')
+   return route.fulfill({json:{session_id:switched?'second-session':'first-session',curriculum:switched?second:first,
+     state_version:switched?1:0,revision:0,result:null,memories:[]}})
+ })
+ await page.route('**/api/chat/turn',route=>{
+   posted++
+   const request=route.request().postDataJSON()
+   if(posted===2) expect(request.message).toBe(token)
+   return route.fulfill({json:{request_id:'switch-'+posted,status:'ok',coverage:'PENDING',
+     session_id:posted===1?'first-session':'second-session',curriculum:posted===1?first:second,
+     source:posted===1?'qwen':'system',message:posted===1?'请回复「'+token+'」授权本次正式操作。':'已切换培养方案。',
+     intent:posted===1?{business_action:{action:'SWITCH_CURRICULUM',curriculum:second}}:null,
+     plans:[],issues:[],state_delta:[],memory_candidates:[]}})
+ })
+ await page.goto('/')
+ await page.getByRole('combobox',{name:'数据连接模式'}).selectOption('api')
+ await page.getByRole('combobox',{name:'培养方案',exact:true}).selectOption({index:1})
+ await page.locator('#chat-input').fill('申请切换到人工智能')
+ await page.getByRole('button',{name:'发送消息'}).click()
+ await page.getByRole('button',{name:'授权正式操作'}).click()
+ await expect(page.locator('.message.assistant')).toContainText('已切换培养方案。')
+ await expect(page.getByRole('combobox',{name:'培养方案',exact:true}).locator('option:checked')).toContainText('080717T')
+ expect(await page.evaluate(()=>JSON.stringify(sessionStorage).includes('second-session'))).toBe(true)
+ expect(await page.locator('.plan-overview').count()).toBe(0)
+})

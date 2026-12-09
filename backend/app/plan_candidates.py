@@ -51,7 +51,8 @@ def check_confirmation(db, context, key_id, action):
 def require_eligible(candidate):
     if candidate.is_simulated:
         raise PlanIneligible("模拟候选不能转为正式规划。")
-    if not candidate.valid or candidate.has_unknown or not candidate.hard_issues or any(
+    required = {"COURSE_EXISTS", "ALREADY_COMPLETED", "PREREQUISITE_MET", "TIME_CONFLICT"}
+    if not candidate.valid or candidate.has_unknown or not required <= {issue.code for issue in candidate.hard_issues} or any(
         issue.status != "PASS" for issue in candidate.hard_issues
     ):
         raise PlanIneligible("必要硬约束尚未全部核验通过。")

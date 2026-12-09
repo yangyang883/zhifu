@@ -24,11 +24,9 @@ npm run dev
 
 ## 真实接口边界
 
-对接 `release/contracts-v3-rc3` 的 `GET /curricula` 和 `POST /chat/turn`；不会改写其他组员接口。类型从 `artifacts/contracts-v3-rc3/contracts-schema.json` 生成，可运行 `node scripts/generate-contracts.mjs` 更新。
+运行时对接 RC4。真实开发服务提供 `GET /curricula`、`POST /sessions`、`GET /sessions/{id}` 和 `POST /chat/turn`。对话请求附带开发令牌、服务端会话 ID、完整培养方案键和当前状态版本。见[系统验收与启动](../docs/integration/agent-system-final-acceptance.md)。
 
-目录按后端实际结果展示，不承诺所有年级/专业均已核验。界面本地样例只有两个虚构培养方案，均标为待核验。当前仓库后端对话仍可能返回 Mock，不能视为 Qwen 实际联调通过。
-
-真实学分数值、档案提交、服务器记忆确认/删除、正式方案确认/回滚尚无可用独立接口；本机操作不代表正式写入。后端错误不会自动切回模拟成功。浏览器存储仅供演示，不用于保存敏感信息，可在浏览器站点设置中清除。
+纯咨询显示自然语言和证据出处，上一份看板按历史标记。服务器返回状态决定规划、学分审核、记忆和待授权操作。正式方案确认和培养方案切换通过聊天入口两阶段授权，切换成功后核对并载入服务端创建的新会话。补录课程草稿仍然只存本机。后端错误在当前模式显示。
 
 顶部使用用户提供的人工智能与数据科学学院院徽，配合学院名称；来源记录见 public/ASSETS.md。系统标注为学生课程项目。
 
@@ -43,4 +41,3 @@ npm run test:e2e
 浏览器测试默认使用已安装的 Microsoft Edge，端口 5185。其他系统可将 `playwright.config.ts` 中 `channel` 改为已安装的浏览器配置。截图输出到忽略提交的 `test-results/`。
 
 2026-12-05：6 项单元测试、5 项浏览器测试及生产构建通过；检查了桌面 1440px、超宽屏 2560px 和手机 390px 截图。浏览器后端错误测试采用拦截请求，不代表真实服务端全流程验收。
-
