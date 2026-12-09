@@ -198,8 +198,181 @@ def test_weights_and_total_score_calculation_exact() -> None:
     assert detail.item_scores["TARGET_CREDITS"] == 85.0
     assert detail.item_scores["AVOID_EARLY_MORNING"] == 50.0
     assert detail.item_scores["FREE_FRIDAY_AFTERNOON"] == 100.0
-    assert detail.weights == SOFT_SCORE_WEIGHTS
+    # 权重表含四项，本用例只启用三项：逐项核对启用项权重，总分按启用项权重归一化
+    assert detail.weights == {
+        name: SOFT_SCORE_WEIGHTS[name]
+        for name in ("TARGET_CREDITS", "AVOID_EARLY_MORNING", "FREE_FRIDAY_AFTERNOON")
+    }
 
-    expected_total = round((85.0 + 50.0 + 100.0) / sum(SOFT_SCORE_WEIGHTS.values()), 2)
+    expected_total = round((85.0 + 50.0 + 100.0) / sum(detail.weights.values()), 2)
     assert detail.total_score == expected_total
     assert len(detail.unmet_preferences) == 2
+
+
+def _group_candidate(course_codes: list[str], total_credits: float) -> PlanCandidate:
+    """构造课程组偏好评测用候选（不选教学班，分组计分不依赖排课）。"""
+    return PlanCandidate(
+        candidate_id="cand-group",
+        course_codes=course_codes,
+        total_credits=total_credits,
+        valid=True,
+        has_unknown=False,
+    )
+
+
+def test_preferred_groups_full_match_scores_100() -> None:
+    """候选课程全部属于偏好课程组时，课程组偏好项应得 100 分。"""
+    req, ctx = _build_soft_test_env()
+    req_group = req.model_copy(
+        update={"soft_preferences": SoftPreferences(preferred_course_groups=["专业基础"])}
+    )
+    detail = score_candidate(_group_candidate(["SIM-S101"], 3.0), req_group, ctx)
+    assert detail.item_scores["PREFERRED_COURSE_GROUPS"] == 100.0
+    assert detail.weights["PREFERRED_COURSE_GROUPS"] == 1.0
+    assert detail.total_score == 100.0
+    # 模拟课程目录上的得分必须如实标注
+    assert detail.based_on_simulated_schedule is True
+    assert "模拟课程目录" in detail.summary
+    assert detail.unmet_preferences == []
+
+
+def test_preferred_groups_partial_match_uses_ratio() -> None:
+    """部分课程属于偏好课程组时按占比计分，并记录未满足偏好。"""
+    req, ctx = _build_soft_test_env()
+    req_group = req.model_copy(
+        update={
+            "soft_preferences": SoftPreferences(
+                preferred_course_groups=["专业基础", "专业选修"]
+            )
+        }
+    )
+    cand = _group_candidate(["SIM-S101", "SIM-S102", "SIM-S103"], 10.0)
+    detail = score_candidate(cand, req_group, ctx)
+    assert detail.item_scores["PREFERRED_COURSE_GROUPS"] == 66.67
+    assert any("1/3" in item for item in detail.unmet_preferences)
+
+
+def test_preferred_groups_no_match_scores_zero() -> None:
+    """候选课程全部不属于偏好课程组时得 0 分，但不应淘汰候选（软约束只排序）。"""
+    req, ctx = _build_soft_test_env()
+    req_group = req.model_copy(
+        update={"soft_preferences": SoftPreferences(preferred_course_groups=["核心必修"])}
+    )
+    cand = _group_candidate(["SIM-S101", "SIM-S102"], 6.0)
+    detail = score_candidate(cand, req_group, ctx)
+    assert detail.item_scores["PREFERRED_COURSE_GROUPS"] == 0.0
+    assert any("2/2" in item for item in detail.unmet_preferences)
+
+
+def test_preferred_groups_empty_list_keeps_item_inactive() -> None:
+    """未给出偏好课程组时，课程组偏好项不计分、不占权重、不记 unknown。"""
+    req, ctx = _build_soft_test_env()
+    detail = score_candidate(_group_candidate(["SIM-S101"], 3.0), req, ctx)
+    assert "PREFERRED_COURSE_GROUPS" not in detail.item_scores
+    assert "PREFERRED_COURSE_GROUPS" not in detail.weights
+    assert "PREFERRED_COURSE_GROUPS" not in detail.unknown_items
+
+
+def test_preferred_groups_unverified_or_missing_catalog_neutral() -> None:
+    """分组证据未核实（PENDING）或目录缺课时，整项按中性分 50 计入 unknown，不脑补分组。"""
+    req, ctx = _build_soft_test_env()
+    req_group = req.model_copy(
+        update={"soft_preferences": SoftPreferences(preferred_course_groups=["专业基础"])}
+    )
+
+    pending_courses = [
+        c.model_copy(update={"evidence_state": "PENDING"}) if c.course_code == "SIM-S101" else c
+        for c in ctx.courses
+    ]
+    ctx_pending = ctx.model_copy(update={"courses": pending_courses})
+    detail_pending = score_candidate(_group_candidate(["SIM-S101"], 3.0), req_group, ctx_pending)
+    assert "PREFERRED_COURSE_GROUPS" not in detail_pending.item_scores
+    assert detail_pending.neutral_scored_items["PREFERRED_COURSE_GROUPS"] == 50.0
+    assert "PREFERRED_COURSE_GROUPS" in detail_pending.unknown_items
+
+    detail_missing = score_candidate(
+        _group_candidate(["SIM-S101", "SIM-NOT-IN-CATALOG"], 6.0), req_group, ctx
+    )
+    assert detail_missing.neutral_scored_items["PREFERRED_COURSE_GROUPS"] == 50.0
+    assert "PREFERRED_COURSE_GROUPS" in detail_missing.unknown_items
+
+
+def test_preferred_groups_changes_ranking_between_equal_credit_candidates() -> None:
+    """相同学分的候选组合，偏好课程组指向哪边，PLAN-A 就应翻转到哪边（区分度用例）。"""
+    req, ctx = _build_soft_test_env()
+    # SIM-S101(专业基础)+SIM-S103 与 SIM-S102(专业选修)+SIM-S103 同为 7 学分，
+    # 学分接近度同分，排序差异只能来自课程组偏好
+    req_a = req.model_copy(
+        update={
+            "soft_preferences": SoftPreferences(
+                target_credits=7.0, preferred_course_groups=["专业基础"]
+            )
+        }
+    )
+    res_a = solve(req_a, ctx)
+    assert res_a.candidates[0].course_codes == ["SIM-S101", "SIM-S103"]
+    assert res_a.candidates[0].soft_score_detail.item_scores["PREFERRED_COURSE_GROUPS"] == 50.0
+
+    req_b = req.model_copy(
+        update={
+            "soft_preferences": SoftPreferences(
+                target_credits=7.0, preferred_course_groups=["专业选修"]
+            )
+        }
+    )
+    res_b = solve(req_b, ctx)
+    assert res_b.candidates[0].course_codes == ["SIM-S102", "SIM-S103"]
+    assert res_b.candidates[0].soft_score_detail.item_scores["PREFERRED_COURSE_GROUPS"] == 50.0
+    assert res_a.candidates[0].course_codes != res_b.candidates[0].course_codes
+
+
+def test_preferred_groups_normalizes_with_credit_item() -> None:
+    """课程组偏好与学分接近度同时启用时，总分按两项等权归一化。"""
+    req, ctx = _build_soft_test_env()
+    req_both = req.model_copy(
+        update={
+            "soft_preferences": SoftPreferences(
+                target_credits=6.0, preferred_course_groups=["专业基础"]
+            )
+        }
+    )
+    cand = _group_candidate(["SIM-S101", "SIM-S102"], 6.0)
+    detail = score_candidate(cand, req_both, ctx)
+    assert detail.item_scores["TARGET_CREDITS"] == 100.0
+    assert detail.item_scores["PREFERRED_COURSE_GROUPS"] == 50.0
+    assert detail.weights == {"TARGET_CREDITS": 1.0, "PREFERRED_COURSE_GROUPS": 1.0}
+    assert detail.total_score == 75.0
+
+
+def test_all_four_soft_preferences_use_equal_weights() -> None:
+    req, ctx = _build_soft_test_env()
+    req.soft_preferences = SoftPreferences(
+        target_credits=7.0,
+        avoid_early_morning=True,
+        prefer_free_friday=True,
+        preferred_course_groups=["专业基础"],
+    )
+    detail = score_candidate(_group_candidate(["SIM-S101", "SIM-S102"], 6.0), req, ctx)
+    assert detail.item_scores == {
+        "TARGET_CREDITS": 85.0,
+        "AVOID_EARLY_MORNING": 50.0,
+        "FREE_FRIDAY_AFTERNOON": 50.0,
+        "PREFERRED_COURSE_GROUPS": 50.0,
+    }
+    assert detail.weights == dict.fromkeys(detail.item_scores, 1.0)
+    assert detail.total_score == 58.75
+
+
+def test_empty_candidate_skips_group_score_and_weight() -> None:
+    req, ctx = _build_soft_test_env()
+    req.soft_preferences = SoftPreferences(preferred_course_groups=["专业基础"])
+    candidate = _group_candidate([], 0.0)
+    detail = score_candidate(candidate, req, ctx)
+    assert detail.item_scores == detail.neutral_scored_items == detail.weights == {}
+    assert detail.unknown_items == []
+    assert detail.total_score == 0.0
+
+    req.soft_preferences.target_credits = 2.0
+    detail = score_candidate(candidate, req, ctx)
+    assert detail.weights == {"TARGET_CREDITS": 1.0}
+    assert detail.total_score == 70.0
