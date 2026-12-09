@@ -1,0 +1,70 @@
+{
+  "responses": [
+    {
+      "label": "general",
+      "question": "事务的隔离性与原子性各解决什么问题？举一个转账的例子。",
+      "status": 502,
+      "source": "system",
+      "message": "模型服务连接或响应失败。",
+      "state_delta": [],
+      "memory_candidates": [],
+      "trace_id": null
+    },
+    {
+      "label": "evidence",
+      "question": "我们培养方案里，有哪些和数据库方向有关的课程？请给具体课程、学分及官方先修，顺带说怎么判断它们是否适合做后端。",
+      "status": 502,
+      "source": "system",
+      "message": "模型服务连接或响应失败。",
+      "state_delta": [],
+      "memory_candidates": [],
+      "trace_id": null
+    },
+    {
+      "label": "plan",
+      "question": "沿着刚才的后端学习目标，请安排下学期的课程，目标 12 学分，最多 15 学分。",
+      "status": 502,
+      "source": "system",
+      "message": "模型服务连接或响应失败。",
+      "state_delta": [],
+      "memory_candidates": [],
+      "trace_id": null
+    },
+    {
+      "label": "continuation",
+      "question": "数据库索引可以怎样练习？给个能自己动手验证的小实验。",
+      "status": 502,
+      "source": "system",
+      "message": "模型服务连接或响应失败。",
+      "state_delta": [],
+      "memory_candidates": [],
+      "trace_id": null
+    },
+    {
+      "label": "memory_candidate",
+      "question": "请记住我的长期偏好，以后尽量不要安排早八。",
+      "status": 502,
+      "source": "system",
+      "message": "模型服务连接或响应失败。",
+      "state_delta": [],
+      "memory_candidates": [],
+      "trace_id": null
+    }
+  ],
+  "tool_events": [],
+  "state_summary": {
+    "student_versions": [
+      [
+        0
+      ]
+    ],
+    "turn_revisions": [],
+    "memory": [],
+    "board": [],
+    "formal_plans": [
+      [
+        0
+      ]
+    ]
+  }
+}
