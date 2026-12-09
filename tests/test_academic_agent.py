@@ -22,6 +22,7 @@ def configured_client(agent_db, monkeypatch):
     monkeypatch.setenv("PATHPILOT_DEV_TOKEN", "x" * 32)
     monkeypatch.setenv("PATHPILOT_IDENTITY_MODE", "isolated-dev")
     monkeypatch.setenv("PATHPILOT_AI_MODE", "qwen")
+    monkeypatch.setenv("PATHPILOT_AGENT_PROTOCOL", "json")
     monkeypatch.setattr(ProviderConfig, "from_env", lambda: ProviderConfig("http://unused", "injected", "fake"))
     with TestClient(app, headers={"Authorization": "Bearer " + "x" * 32, "X-State-Version": "0"}) as client:
         session = client.post("/sessions").json()["session_id"]

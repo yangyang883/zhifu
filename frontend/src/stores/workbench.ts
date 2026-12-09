@@ -20,6 +20,7 @@ export function createWorkbench() {
   const currentVersion = ref<number>()
   const historical = ref(false)
   const authorization = ref<string>()
+  const authorizationType = ref<"memory" | "formal" | "switch">()
   function applySession(session:SessionState) {
     memories.value = session.memories
     currentVersion.value = session.state_version
@@ -83,9 +84,11 @@ export function createWorkbench() {
     if(!selected.value){error.value='请先选择年级、专业及培养方案。';return}
     const curriculum={...selected.value}, ticket=generation, local=mode.value==='mock'
     pending.value=true;error.value='';notice.value='';scenario.value=null;viewedSnapshot.value=null
+    const authorizedSwitch=authorizationType.value==='switch' && value===authorization.value
     authorization.value=undefined
+    authorizationType.value=undefined
     const isAuthorization = /^确认 [a-f0-9]{32}$/.test(value)
-    messages.value.push({id:uid(),role:'user',text:isAuthorization?'确认记忆操作':value})
+    messages.value.push({id:uid(),role:'user',text:isAuthorization?'授权本次操作':value})
     try {
       let result:ChatTurnResponse
       if(local) {
@@ -101,16 +104,30 @@ export function createWorkbench() {
         if(ticket!==generation)return
         sessionId=session.session_id
         sessionStorage.setItem(sessionKey,JSON.stringify({id:sessionId,curriculum}))
-        result=await chatTurn({message:value,curriculum,session_id:sessionId},session.state_version)
+        result=await chatTurn({message:value,curriculum,session_id:sessionId},session.state_version,authorizedSwitch)
       }
       if(ticket!==generation)return
+      if(authorizedSwitch && result.status==='ok' && result.source==='system' && result.curriculum && result.session_id &&
+        result.session_id!==sessionId) {
+        const next=await readSession(result.session_id,result.curriculum)
+        if(ticket!==generation)return
+        select(next.curriculum)
+        curricula.value=[next.curriculum]
+        sessionId=next.session_id
+        sessionStorage.setItem(sessionKey,JSON.stringify({id:sessionId,curriculum:next.curriculum}))
+        applySession(next)
+        messages.value.push({id:uid(),role:'assistant',text:result.message,source:result.source,requestId:result.request_id})
+        return
+      }
       if(!acceptsResponse(result,curriculum,ticket,generation))throw new ApiError('返回结果与当前培养方案不一致，已阻止显示。',result.request_id,'CURRICULUM_MISMATCH')
       const action = result.intent?.business_action?.action
-      const proposal = action === 'CONFIRM_MEMORY' || action === 'DELETE_MEMORY'
-        ? result.message.match(/^请回复「(确认 [a-f0-9]{32})」授权本次记忆操作。$/)?.[1]
-        : undefined
-      authorization.value = proposal
-      messages.value.push({id:uid(),role:'assistant',text:proposal?'请授权本次记忆操作。':result.clarification || result.message,requestId:result.request_id,source:result.source})
+      const proposal = result.message.match(/^请回复「(确认 [a-f0-9]{32})」授权本次(正式|记忆)操作。$/)
+      const memoryAction=action==='CONFIRM_MEMORY' || action==='DELETE_MEMORY'
+      const formalAction=action==='CONFIRM_PLAN' || action==='ROLLBACK_PLAN' || action==='SWITCH_CURRICULUM'
+      authorization.value = proposal && (memoryAction || formalAction || result.source==='system') ? proposal[1] : undefined
+      authorizationType.value = authorization.value
+        ? (memoryAction ? 'memory' : action==='SWITCH_CURRICULUM' ? 'switch' : 'formal') : undefined
+      messages.value.push({id:uid(),role:'assistant',text:authorization.value?(memoryAction?'请授权本次记忆操作。':'请授权本次正式操作。'):result.clarification || result.message,requestId:result.request_id,source:result.source})
       if(result.planning?.scenario_diff) scenario.value=result
       if(local) {
         if(result.planning && !scenario.value) {
@@ -141,5 +158,5 @@ export function createWorkbench() {
     clear();response.value=JSON.parse(JSON.stringify(s.response));viewedSnapshot.value=s.id;notice.value='正在只读查看历史快照，未修改后端活跃方案。'
   }
   function newChat() {clear();sessionStorage.removeItem(sessionKey);notice.value='已开始新会话。确认过的本机演示偏好仍可在记忆卡中查看。'}
-  return {board,currentVersion,historical,memories,authorization,mode,curricula,selected,messages,response,scenario,pending,loading,error,notice,preferences,snapshots,activeCandidate,viewedSnapshot,shown,candidates,candidate,rules,select,setMode,send,confirmPreference,removePreference,saveSnapshot,openSnapshot,newChat}
+  return {board,currentVersion,historical,memories,authorization,authorizationType,mode,curricula,selected,messages,response,scenario,pending,loading,error,notice,preferences,snapshots,activeCandidate,viewedSnapshot,shown,candidates,candidate,rules,select,setMode,send,confirmPreference,removePreference,saveSnapshot,openSnapshot,newChat}
 }

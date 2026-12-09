@@ -87,6 +87,7 @@ class AcademicTurn:
     audit: Any = None
     planning: Any = None
     action: str | None = None
+    candidate_id: str | None = None
 
 
 def wire(obj):
@@ -234,6 +235,9 @@ class AcademicAgent:
                 except ValidationError:
                     result = {"error": "Invalid arguments; follow the supplied schema"}
                 else:
+                    if choice.name == "request_clarification":
+                        return AcademicTurn(intent("CLARIFY", needs_clarification=True,
+                                                   clarification_question=args.question), args.question)
                     if choice.name == "propose_action":
                         log.info("academic_agent request=%s tools=%s proposal=%s",
                                  context.request_id, calls, args.kind)

@@ -7,8 +7,11 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from .catalog_activation import catalog_binding_status
+from .curriculum_resolver import key_from_row
 from .audit_workflow import DATA, audit_workflow
-from .db.repository import CourseRecordRepository, PlanRepository, StagedCurriculumRepository
+from .db.repository import CourseRecordRepository, CurriculumRepository, PlanRepository, SessionRepository, StagedCurriculumRepository
+from .session_board import read_board
 
 Query = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 Credits = Annotated[float, Field(ge=0, le=40)]
@@ -70,6 +73,17 @@ class Scenario(Args):
 class Action(Args):
     kind: Literal["SWITCH_CURRICULUM", "CONFIRM_PLAN", "ROLLBACK_PLAN",
                   "CONFIRM_MEMORY", "DELETE_MEMORY", "MEMORY_CANDIDATE", "UPDATE_CONSTRAINTS"]
+    candidate_id: Query | None = None
+
+    @model_validator(mode="after")
+    def confirmation_target(self):
+        if self.candidate_id is not None and self.kind != "CONFIRM_PLAN":
+            raise ValueError("candidate_id is reserved for plan confirmation")
+        return self
+
+
+class FollowUp(Args):
+    question: Query
 
 
 TOOLS = {
@@ -83,7 +97,9 @@ TOOLS = {
     "plan_semester": (Plan, "Run Planner for a real semester draft using official candidates and active preferences. Optional overrides apply only to this draft. Accepts exact codes, soft credit target or explicit hard bounds. Unknown constraints remain unknown."),
     "simulate_plan": (Scenario, "Run an isolated Planner what-if: compare a baseline with one credit-target change or one course removal."),
     "plan_versions": (Details, "Read current formal plan and prior versions of its lineage in the bound curriculum, optionally one version. Does not retrieve unrelated plans."),
-    "propose_action": (Action, "Hand an explicit business execution request to the existing guarded workflow. Terminal. Choose MEMORY_CANDIDATE only for an explicit request to remember a preference, never for a casual disclosure. UPDATE_CONSTRAINTS is for saving or removing active plan constraints, not an ordinary draft."),
+    "curriculum_options": (Args, "Find registered, activated official curricula available to the same cohort. Use this to resolve an explicit switch or list the student's options. This does not switch the binding."),
+    "request_clarification": (FollowUp, "Ask one focused question when a safe and useful answer is impossible without the missing information."),
+    "propose_action": (Action, "Hand an explicit business execution request to the existing guarded workflow. Terminal. For CONFIRM_PLAN use a candidate_id returned by plan_versions when identifiable from the user's request. Choose MEMORY_CANDIDATE only for an explicit request to remember a preference, never for a casual disclosure. UPDATE_CONSTRAINTS is for saving or removing active plan constraints, not an ordinary draft."),
 }
 
 
@@ -165,7 +181,7 @@ class AcademicTools:
 
     def search_courses(self, args):
         matches = rank(self.courses.values(), args.queries,
-                       lambda row: " ".join([row["code"], row["name"], row["category"] or ""]), 18)
+                       lambda row: " ".join([row["code"], row["name"], row["category"] or "", row.get("course_note") or ""]), 18)
         return {"matches": [self.course(row) for row in matches],
                 "groups": sorted({row["category"] for row in self.courses.values() if row["category"]}),
                 "coverage": self.staged.get("coverage", "PENDING")}
@@ -225,14 +241,31 @@ class AcademicTools:
             issues.append(row)
         return data | {"rule_issues": issues}
 
+    def curriculum_options(self, args):
+        rows = CurriculumRepository(self.db).catalog(self.context.profile.cohort)
+        keys = [(key_from_row(row), row["id"]) for row in rows]
+        return [key.model_dump(mode="json") for key, key_id in keys
+                if catalog_binding_status(self.db, key, key_id) is True]
+
     def plan_versions(self, args):
+        session = SessionRepository(self.db).get(self.context.student_id, self.context.session_id)
+        board_enabled = self.db.execute("SELECT 1 FROM sqlite_master WHERE name='session_board'").fetchone()
+        draft = []
+        if session and board_enabled:
+            board = read_board(self.db, self.context.student_id, self.context.session_id, session["curriculum_fk"],
+                               self.key, self.context.state_version)
+            if (board.result and board.result.state_version == self.context.state_version
+                    and board.result.response.planning):
+                draft = [{"candidate_id": row.candidate_id, "label": row.label, "course_codes": row.course_codes,
+                          "eligible": not row.is_simulated and row.valid and not row.has_unknown}
+                         for row in board.result.response.planning.plan_candidates]
         repo = PlanRepository(self.db)
         current = self.context.current_plan
         if current is None:
-            return {"current": None, "versions": []}
+            return {"current": None, "versions": [], "draft_candidates": draft}
         rows = repo.history(self.context.student_id, self.key, current.plan_id, version=args.version)
         return {"current": current.model_dump(mode="json", exclude={"student_id", "curriculum"}),
-                "versions": [dict(row) for row in rows]}
+                "versions": [dict(row) for row in rows], "draft_candidates": draft}
 
     def run_planner(self, args, scenario=None):
         if (self.scenario if scenario else self.plan) is not None:

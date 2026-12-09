@@ -18,6 +18,7 @@ def workflow(tmp_path, monkeypatch):
     for field, value in {"DEV_DB": str(database), "DEV_TOKEN": "x" * 32,
                          "IDENTITY_MODE": "isolated-dev", "AI_MODE": "qwen"}.items():
         monkeypatch.setenv("PATHPILOT_" + field, value)
+    monkeypatch.setenv("PATHPILOT_AGENT_PROTOCOL", "json")
     monkeypatch.setattr(ProviderConfig, "from_env", lambda: ProviderConfig("http://unused", "fixture", "fake"))
 
     def provider(self, messages, *, request_id, **kwargs):

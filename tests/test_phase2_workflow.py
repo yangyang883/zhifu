@@ -78,6 +78,7 @@ def test_phase2_qwen_planning_uses_real_catalog(tmp_path, monkeypatch):
     monkeypatch.setenv("PATHPILOT_DEV_TOKEN", "t" * 32)
     monkeypatch.setenv("PATHPILOT_IDENTITY_MODE", "isolated-dev")
     monkeypatch.setenv("PATHPILOT_AI_MODE", "qwen")
+    monkeypatch.setenv("PATHPILOT_AGENT_PROTOCOL", "json")
     monkeypatch.setattr(ProviderConfig, "from_env", lambda: ProviderConfig("http://unused", "fixture", "fake"))
 
     def create_plan(self, messages, *, request_id, **kwargs):

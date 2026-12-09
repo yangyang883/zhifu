@@ -3,7 +3,7 @@ import type { ChatTurnRequest, ChatTurnResponse, CurriculumKey, Memory } from '.
 const base=(import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/,'')
 export class ApiError extends Error { constructor(message:string,public requestId='',public code='NETWORK_ERROR') {super(message)} }
 async function request(path:string,init:RequestInit={}) {
-  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),45000)
+  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),55000)
   try {
     const token=sessionStorage.getItem('pathpilot-dev-token')
     const auth=token ? {Authorization:'Bearer '+token} : undefined
@@ -46,11 +46,11 @@ export async function readSession(id:string, curriculum:CurriculumKey):Promise<S
   return session
 }
 
-export async function chatTurn(payload:ChatTurnRequest, version=0):Promise<ChatTurnResponse> {
+export async function chatTurn(payload:ChatTurnRequest, version=0, switchAuthorized=false):Promise<ChatTurnResponse> {
   const b=await request('/chat/turn',{method:'POST',headers:{'X-State-Version':String(version)},body:JSON.stringify(payload)})
   if (!b || typeof b.request_id!=='string' || typeof b.message!=='string' || !['mock','ok','clarify','error'].includes(b.status) || !['VERIFIED','PARTIAL','PENDING'].includes(b.coverage) || !('curriculum' in b)) throw new ApiError('回复格式与 RC4 契约不一致。')
   for(const k of ['plans','issues','state_delta','memory_candidates']) if(!Array.isArray(b[k]))throw new ApiError(`回复列表 ${k} 格式不正确。`)
-  if (!['clarify','error'].includes(b.status) && (b.session_id !== payload.session_id || !b.source)) {
+  if (!['clarify','error'].includes(b.status) && ((b.session_id !== payload.session_id && !switchAuthorized) || !b.source)) {
     throw new ApiError('回复来源或会话不匹配。',b.request_id)
   }
   return b

@@ -44,6 +44,11 @@ def check_confirmation(db, context, key_id, action):
     if row["state_version"] != context.state_version:
         raise ConflictError("Planner candidate version changed")
     candidate = PlanCandidatePayload.model_validate_json(row["payload"])
+    require_eligible(candidate)
+    return candidate
+
+
+def require_eligible(candidate):
     if candidate.is_simulated:
         raise PlanIneligible("模拟候选不能转为正式规划。")
     if not candidate.valid or candidate.has_unknown or not candidate.hard_issues or any(

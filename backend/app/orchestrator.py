@@ -1,10 +1,12 @@
 """Trusted-session D04 orchestration over an injected RC4 intent parser."""
 from datetime import datetime, timezone
 from time import time
+import re
 from uuid import uuid4
 
 from pydantic import ValidationError
 
+from .catalog_activation import catalog_binding_status
 from .chat_context import ChatContextBuilder
 from .contracts.v3 import (
     ACTION_TYPES, BusinessAction, ChatTurnResponse, CurriculumSelector, ErrorDetail,
@@ -13,11 +15,12 @@ from .contracts.v3 import (
 from .conversation import ConversationRepository
 from .curriculum_resolver import CurriculumResolver
 from .db.connection import ConflictError, ScopeError
-from .db.repository import SessionRepository
+from .db.repository import CurriculumRepository, SessionRepository
 from .db.transactions import transaction
 from .memory.classifier import classify_memory
 from .memory.service import MemoryService
 from .memory.lifecycle import ACTIONS as MEMORY_ACTIONS, MemoryLifecycle
+from .formal_actions import FormalActions, OPERATIONS as FORMAL_ACTIONS
 from .plan_candidates import candidates_enabled, check_confirmation, store_candidates
 
 WRITABLE = {
@@ -64,6 +67,7 @@ class AgentOrchestrator:
         self.contexts = ChatContextBuilder(db)
         self.resolver = CurriculumResolver(db)
         self.lifecycle = MemoryLifecycle(db)
+        self.formal = FormalActions(db)
 
     def _switch(self, intent, context, pending):
         allowed_reasons = {None, "CURRICULUM_TARGET_UNRESOLVED", "TARGET_CONFIRMATION_REQUIRED"}
@@ -94,8 +98,11 @@ class AgentOrchestrator:
             else:
                 resolution = self.resolver.resolve(context.student_id, target)
                 code = resolution.code
-            if resolution and resolution.curriculum is not None and (
-                resolution.simulated and intent.source == "mock" or resolution.coverage == "VERIFIED"
+            row = (CurriculumRepository(self.db).find(resolution.curriculum)
+                   if resolution and resolution.curriculum else None)
+            if row and (
+                resolution.simulated and intent.source == "mock" or
+                catalog_binding_status(self.db, resolution.curriculum, row["id"]) is True
             ):
                 return IntentResult.model_validate(intent.model_dump() | {
                     "intent_type": "SWITCH_CURRICULUM", "read_only": False,
@@ -123,9 +130,12 @@ class AgentOrchestrator:
         if not message.strip() or len(message) > 4000:
             raise ValueError("Turn text must contain 1 to 4000 characters")
         identity = dict(trusted_student_id=trusted_student_id, session_id=session_id)
-        context = self.contexts.build(**identity, request_id=uuid4().hex)
         words = message.strip().split()
         token = words[1] if len(words) == 2 and words[0] == "确认" else None
+        receipt = self.formal.receipt(trusted_student_id, session_id, token)
+        if receipt is not None:
+            return receipt
+        context = self.contexts.build(**identity, request_id=uuid4().hex)
         if token and self.lifecycle.enabled() and self.lifecycle.receipt(context, token):
             return self._memory_response(context, "该记忆操作已处理。")
         if context.state_version != expected_state_version:
@@ -135,6 +145,20 @@ class AgentOrchestrator:
         revision, state, history, pending = self.conversations.get(trusted_student_id, session_id, key_id)
         if revision != context.turn_index:
             raise ConflictError("Conversation revision changed")
+        if token and pending and pending.get("operation") in FORMAL_ACTIONS:
+            with transaction(self.db, immediate=True):
+                receipt = self.formal.receipt(trusted_student_id, session_id, token)
+                if receipt is not None:
+                    return receipt
+                current = self.contexts.build(**identity, request_id=context.request_id)
+                if (current.state_version != context.state_version or current.curriculum != context.curriculum
+                        or current.turn_index != revision):
+                    raise ConflictError("Formal authorization context changed")
+                response = self.formal.execute(current, key_id, pending, token)
+                history.extend([{"role": "user", "text": "授权正式操作", "turn_index": revision},
+                                {"role": "assistant", "text": response.message, "turn_index": revision}])
+                self.conversations.save(trusted_student_id, session_id, key_id, revision, state, history, None)
+                return response
         if token and self.lifecycle.enabled():
             with transaction(self.db, immediate=True):
                 current = self.contexts.build(**identity, request_id=context.request_id)
@@ -152,7 +176,7 @@ class AgentOrchestrator:
         if pending and pending["state_version"] != context.state_version:
             pending = None
         if pending and message.strip() in {"取消", "取消切换", "取消操作"}:
-            note = ("已取消记忆操作。" if pending.get("operation") else "已取消待澄清的培养方案切换。")
+            note = ("已取消待确认操作。" if pending.get("operation") else "已取消待澄清的培养方案切换。")
             history.extend([{"role": "user", "text": message, "turn_index": revision},
                             {"role": "assistant", "text": note, "turn_index": revision}])
             with transaction(self.db, immediate=True):
@@ -167,8 +191,16 @@ class AgentOrchestrator:
             return ChatTurnResponse(request_id=context.request_id, source="system", coverage="PENDING",
                 status="ok", curriculum=context.curriculum, student_id=trusted_student_id,
                 session_id=session_id, message=note)
-        academic = self.agent(message, context, state) if self.agent else None
-        if academic and not academic.action:
+        candidate_command = re.fullmatch(r"申请确认规划 ([A-Za-z0-9:_-]{1,180})", message.strip())
+        academic = self.agent(message, context, state) if self.agent and not candidate_command else None
+        candidate_id = (candidate_command[1] if candidate_command
+                        else academic.candidate_id if academic and academic.action == "CONFIRM_PLAN" else None)
+        if candidate_id and self.formal.enabled():
+            native = None
+            intent = None
+            action = BusinessAction(action="CONFIRM_PLAN", target_id=candidate_id,
+                                    target_version=1, curriculum=context.curriculum)
+        elif academic and not academic.action:
             native, intent = None, academic.intent
         else:
             parsed = self.parse(message, context)
@@ -190,6 +222,17 @@ class AgentOrchestrator:
                     intent = intent.model_copy(update={"read_only": True, "state_delta": []})
                 else:
                     native = None
+        if intent is None:
+            # RC4 system responses carry the human-facing authorization message; the proposal stays in server state.
+            proposal = self.formal.propose(context, key_id, action)
+            with transaction(self.db, immediate=True):
+                current = self.contexts.build(**identity, request_id=context.request_id)
+                if current.state_version != context.state_version or current.curriculum != context.curriculum:
+                    raise ConflictError("Student state version or curriculum changed")
+                history.extend([{"role": "user", "text": message, "turn_index": revision},
+                                {"role": "assistant", "text": "已生成正式规划确认提案。", "turn_index": revision}])
+                self.conversations.save(trusted_student_id, session_id, key_id, revision, state, history, proposal)
+            return self._memory_response(context, f"请回复「确认 {proposal['token']}」授权本次正式操作。")
         read_only_agent = academic is not None and intent is academic.intent
         if intent.request_id not in (None, context.request_id):
             raise ScopeError("Intent belongs to a different request")
@@ -198,7 +241,8 @@ class AgentOrchestrator:
         }:
             if intent.business_action.action == "CONFIRM_PLAN":
                 check_confirmation(self.db, context, key_id, intent.business_action)
-            raise ScopeError("No authorized persisted planner candidate is available for this action")
+            if not self.formal.enabled():
+                raise ScopeError("No authorized persisted planner candidate is available for this action")
         classification = None
         if native is not None and context.curriculum is not None:
             classification = classify_memory(native, context, datetime.now(timezone.utc))
@@ -238,6 +282,9 @@ class AgentOrchestrator:
             if (self.lifecycle.enabled() and intent.business_action is not None
                     and intent.business_action.action in MEMORY_ACTIONS):
                 pending = self.lifecycle.propose(intent.business_action, context, key_id)
+            if (self.formal.enabled() and intent.source == "qwen" and intent.business_action
+                    and intent.business_action.action in FORMAL_ACTIONS):
+                pending = self.formal.propose(context, key_id, intent.business_action)
             message_out = ("请确认操作提案。" if intent.business_action else
                            "已更新规划条件。" if deltas else "已记录本轮请求。")
             response = ChatTurnResponse(**common, status="ok", curriculum=context.curriculum,
@@ -249,7 +296,8 @@ class AgentOrchestrator:
             response = response.model_copy(update={"message": note})
         if pending and pending.get("operation"):
             response = response.model_copy(update={
-                "message": f"请回复「确认 {pending['token']}」授权本次记忆操作。",
+                "message": f"请回复「确认 {pending['token']}」授权本次"
+                           f"{'正式' if pending['operation'] in FORMAL_ACTIONS else '记忆'}操作。",
             })
         if response.status == "ok" and academic and (academic.audit or academic.planning):
             payload = academic.planning
@@ -283,9 +331,9 @@ class AgentOrchestrator:
                 "message": "规划求解已运行，毕业审核待核验。" if payload else "毕业审核待核验。",
             })
 
-        history_note = ("已生成记忆操作提案。" if pending and pending.get("operation") else response.message)
+        history_note = ("已生成待授权操作提案。" if pending and pending.get("operation") else response.message)
         history.extend([{"role": "user", "text": message, "turn_index": revision},
-                        {"role": "assistant", "text": history_note, "turn_index": revision}])
+                        {"role": "assistant", "text": history_note[:4000], "turn_index": revision}])
         with transaction(self.db, immediate=True):
             current = self.contexts.build(**identity, request_id=context.request_id)
             if current.state_version != context.state_version or current.curriculum != context.curriculum:

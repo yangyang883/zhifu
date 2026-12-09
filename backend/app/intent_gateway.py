@@ -88,7 +88,8 @@ class IntentGateway:
                 clarification_info=IntentClarification(reason="missing_field", question=question))
         if execution is not None and intent.business_action is None and not intent.error_code:
             limits = credit_limit_intent(message, context, "qwen", model=execution.model,
-                                         prompt_version=native.prompt_version)
+                                         prompt_version=native.prompt_version,
+                                         credit_range=native.goal.credit_range if native.goal else None)
             if limits is not None:
                 return None, limits
         if execution is not None and not intent.error_code:
@@ -98,7 +99,7 @@ class IntentGateway:
             staged = StagedCurriculumRepository(self.db).payload(context.curriculum) if (
                 requested_groups and self.db is not None and context.curriculum is not None) else None
             groups = {row["category"] for row in (staged or {}).get("courses", [])}
-            if (native.goal and native.goal.credit_range is not None) or any(
+            if any(
                 group not in groups or group not in text for group in requested_groups
             ):
                 question = "请说明你想查询学分、规划课程，还是修改一项明确的规划条件。"
