@@ -303,3 +303,48 @@ def test_prompt_teaches_internal_operation_names():
     # 投影名只许出现在"不要填"的说明里，不许再作为操作条目出现
     assert "- PREFERENCE_UPDATE：" not in system
     assert "不要写后端契约的投影名" in system
+
+
+def test_bound_semester_planning_recovers_from_over_clarification():
+    payload = json.loads(json.dumps(CLARIFY_PAYLOAD))
+    payload["clarification"]["reason"] = "ambiguous_course_reference"
+    parser = IntentParser(mode="qwen", provider=_PayloadProvider(payload))
+
+    result = parser.parse("我们专业大二下要修哪些课", _context())
+
+    assert result.operation is IntentOperation.CREATE_PLAN
+    assert result.status.value == "ok"
+    assert result.identity.major_code == "DEMO-FIN"
+    assert result.identity.program_track == "none"
+
+
+def test_pending_memory_recovers_from_over_clarification():
+    payload = json.loads(json.dumps(CLARIFY_PAYLOAD))
+    payload["clarification"]["reason"] = "missing_field"
+    provider = _PayloadProvider(payload)
+    context = _context(pending_memory={
+        "memory_id": "mem-real-target", "key": "avoid_early_class", "value": "true",
+        "scope": "long_term", "source": "user", "status": "pending",
+    })
+
+    result = IntentParser(mode="qwen", provider=provider).parse("确认刚才的长期偏好", context)
+
+    assert result.operation is IntentOperation.CONFIRM_MEMORY
+    assert result.memory_id == "mem-real-target"
+    assert "mem-real-target" in provider.sent[0][-1]["content"]
+
+
+def test_current_plan_is_sent_and_recovers_from_over_clarification():
+    from backend.app.contracts.v3 import CurriculumKey, PlanVersion
+
+    plan = PlanVersion(plan_id="plan-real-target", student_id="S1",
+                       curriculum=CurriculumKey.model_validate(CURRICULUM), version=4,
+                       status="draft", created_at="2026-12-08T00:00:00Z")
+    provider = _PayloadProvider(json.loads(json.dumps(CLARIFY_PAYLOAD)))
+    context = _context(current_plan=plan.model_dump(mode="json"))
+
+    result = IntentParser(mode="qwen", provider=provider).parse("请正式确认刚才那个规划", context)
+
+    assert result.operation is IntentOperation.CONFIRM_PLAN
+    assert (result.plan_id, result.plan_version) == ("plan-real-target", 4)
+    assert "plan-real-target" in provider.sent[0][-1]["content"]

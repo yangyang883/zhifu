@@ -303,11 +303,60 @@ def _clarify(payload: dict[str, Any], reason: ClarifyReason, question: str,
     return data
 
 
+def _recover_context_clarification(payload: dict[str, Any], text: str,
+                                   context: TurnContext | None) -> tuple[dict[str, Any], list[str]]:
+    """模型误澄清时，只用后端已下发的唯一目标恢复操作，不补造任何 ID 或版本。"""
+    data = dict(payload)
+    if context is None or data.get("operation") != IntentOperation.CLARIFY.value:
+        return data, []
+    clarification = data.get("clarification") or {}
+    reason = clarification.get("reason")
+    target_reasons = {
+        ClarifyReason.MISSING_FIELD.value,
+        ClarifyReason.TARGET_CONFIRMATION_REQUIRED.value,
+        ClarifyReason.MISSING_CURRICULUM.value,
+        ClarifyReason.AMBIGUOUS_CURRICULUM.value,
+        ClarifyReason.AMBIGUOUS_COURSE_REFERENCE.value,
+    }
+    if reason not in target_reasons:
+        return data, []
+
+    candidate = context.pending_memory
+    memory_confirmation = "确认" in text and any(word in text for word in ("偏好", "记忆", "这条", "那条"))
+    if candidate is not None and candidate.status == "pending" and memory_confirmation:
+        data.update(operation=IntentOperation.CONFIRM_MEMORY.value, status=IntentStatus.OK.value,
+                    clarification=None, memory_id=candidate.memory_id, requires_confirmation=True,
+                    memory={"key": candidate.key, "value": candidate.value,
+                            "scope": Scope.LONG_TERM.value, "confirm_required": True,
+                            "source_text": text})
+        return data, [f"误澄清恢复：pending_memory {candidate.memory_id}"]
+
+    plan = context.current_plan
+    plan_confirmation = (("确认" in text and any(word in text for word in ("方案", "规划", "计划")))
+                         or ("就按" in text and "方案" in text))
+    if plan is not None and plan_confirmation:
+        data.update(operation=IntentOperation.CONFIRM_PLAN.value, status=IntentStatus.OK.value,
+                    clarification=None, plan_id=plan.plan_id, plan_version=plan.version,
+                    curriculum=plan.curriculum.model_dump(mode="json"), requires_confirmation=True)
+        return data, [f"误澄清恢复：current_plan {plan.plan_id}@v{plan.version}"]
+
+    semester = any(word in text for word in ("学期", "大一", "大二", "大三", "大四"))
+    planning = any(word in text for word in ("哪些课", "怎么选", "如何选", "选课", "课程安排", "排课"))
+    if context.curriculum is not None and semester and planning:
+        key = context.curriculum
+        identity = {name: getattr(key, name) for name in (
+            "cohort", "major_code", "program_track", "curriculum_id", "curriculum_version")}
+        data.update(operation=IntentOperation.CREATE_PLAN.value, status=IntentStatus.OK.value,
+                    clarification=None, identity=identity, identity_candidates=[], curriculum=None,
+                    course_references=[], read_only=False, requires_confirmation=False)
+        return data, ["误澄清恢复：已绑定方案的整学期规划"]
+    return data, []
+
+
 def apply(payload: dict[str, Any], text: str,
           context: TurnContext | None) -> ResolutionResult:
     """在已解析出的结构上做上下文相关消解，返回可校验的 payload。"""
-    notes: list[str] = []
-    data = dict(payload)
+    data, notes = _recover_context_clarification(payload, text, context)
     operation = IntentOperation(data["operation"])
     constraints = [dict(item) for item in data.get("constraints", [])]
 

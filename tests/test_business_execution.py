@@ -51,7 +51,7 @@ def test_same_candidate_survives_new_session_and_is_deleted(workflow):
     memory_id = pending["memory_id"]
     before = turn(client, first, "请规划", 0).json()["planning"]["plan_candidates"][0]
     assert "PREFERRED_COURSE_GROUPS" not in before["soft_score"]
-    proposed = turn(client, first, "确认刚才的长期偏好。", 0).json()
+    proposed = turn(client, first, "请确认刚才那条长期偏好。", 0).json()
     assert proposed["intent"]["business_action"]["target_id"] == memory_id
     token = re.search(r"确认 ([a-f0-9]{32})", proposed["message"])[1]
     with connect(database) as db:
@@ -61,7 +61,7 @@ def test_same_candidate_survives_new_session_and_is_deleted(workflow):
     second = client.post("/sessions").json()["session_id"]
     after = turn(client, second, "请规划", 1).json()["planning"]["plan_candidates"][0]
     assert after["soft_score"]["PREFERRED_COURSE_GROUPS"] > 0
-    proposed = turn(client, second, "删除记忆 " + memory_id, 1).json()
+    proposed = turn(client, second, "把那条通识课程偏好删掉", 1).json()
     token = re.search(r"确认 ([a-f0-9]{32})", proposed["message"])[1]
     assert turn(client, second, "确认 " + token, 1).status_code == 200
     deleted = turn(client, second, "请规划", 2).json()["planning"]["plan_candidates"][0]

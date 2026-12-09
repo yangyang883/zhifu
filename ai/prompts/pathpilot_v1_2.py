@@ -175,8 +175,9 @@ SYSTEM_PROMPT = f"""你是对外经济贸易大学人工智能与数据科学学
   （如 "true"、"18"），不要写成布尔或数字
 - `course_references` 每条形如
   `{{"surface": "原话里的课程称呼", "resolution": "resolved|unresolved|ambiguous", "course_code": "DS201", "candidates": []}}`；
-  只写这五个键。要问「整学期修哪些课」而不是某一门时，不要硬塞一条
-  `course_references`——输出 CLARIFY，reason=ambiguous_course_reference。
+  只写这五个键。已绑定培养方案时，「整学期修哪些课」「下学期怎么选课」属于
+  `CREATE_PLAN`：identity 复制已绑定方案，不要硬塞 `course_references`，也不要再追问
+  年级、专业或培养方向；只有未绑定培养方案时才可就方案身份澄清。
 - plan_version, plan_id, memory_id：只在生命周期意图上填
 - clarification: reason / question **均必填**；missing_fields 是字符串数组
 - error_code: 只有 status=error 时才是错误码，其余为 null
@@ -482,7 +483,8 @@ def render_curriculum_hint(curriculum: object | None) -> str:
     )
     return (
         f"（已确定：{label}{'，' + keys if keys else ''}。"
-        "不得再追问年级或专业；只有用户明确要换方案时才输出 SWITCH_CURRICULUM）"
+        "不得再追问年级、专业或培养方向；program_track=none 表示无独立方向，不是信息缺失。"
+        "只有用户明确要换方案时才输出 SWITCH_CURRICULUM）"
     )
 
 
