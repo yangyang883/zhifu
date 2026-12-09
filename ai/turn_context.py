@@ -30,6 +30,8 @@ from backend.app.contracts.v3 import CurriculumKey, PlanVersion
 from .intent_schema import ConstraintDelta, Scope
 
 MAX_RECENT_TURNS = 8
+#: 后端 `MemoryRepository.action_targets(...)` 的 `LIMIT 2`：同一轮最多给两条候选。
+MAX_PENDING_MEMORIES = 8
 
 
 class _Strict(BaseModel):
@@ -95,6 +97,10 @@ class TurnContext(_Strict):
     pending_clarification: PendingClarification | None = None
     #: D5：后端已建候选、等待用户确认的长期记忆。AI 据此指认目标，不凭 key 猜 ID。
     pending_memory: PendingMemory | None = None
+    #: D07：后端按"当前动作合法目标集合"下发的候选。单条走 `pending_memory`（旧形状），
+    #: 多条走这里——**AI 不自己挑**，只能在其中指认，指认不到就澄清。
+    pending_memory_candidates: list[PendingMemory] = Field(
+        default_factory=list, max_length=MAX_PENDING_MEMORIES)
     effective_state: list[ConstraintDelta] = Field(default_factory=list)
     state_version: int | None = Field(default=None, strict=True, ge=0)
 
@@ -177,6 +183,29 @@ class TurnContext(_Strict):
             return list(self.recent_turns)
         return [turn for turn in self.recent_turns if turn.role == role]
 
+    # ---------------------------------------------------------------- 记忆目标
+
+    def memory_pool(self) -> list[PendingMemory]:
+        """后端在本轮下发的全部记忆候选（`pending_memory` 并入，按 ID 去重）。"""
+        pool = list(self.pending_memory_candidates)
+        single = self.pending_memory
+        if single is not None and all(item.memory_id != single.memory_id for item in pool):
+            pool.insert(0, single)
+        return pool
+
+    def memory_candidates(self, action: Literal["confirm", "delete"]) -> list[PendingMemory]:
+        """本轮动作的**合法目标集合**。
+
+        与后端 `MemoryRepository.action_targets(status=...)` 一一对应：
+        确认只收 `pending`，删除只收 `confirmed`。这里放宽等于把拒绝留给后端（实测 403），
+        所以 AI 侧先按同一口径过滤，指认不到就澄清。
+        """
+        wanted = "pending" if action == "confirm" else "confirmed"
+        return [item for item in self.memory_pool() if item.status == wanted]
+
+    def legal_memory_ids(self, action: Literal["confirm", "delete"]) -> set[str]:
+        return {item.memory_id for item in self.memory_candidates(action)}
+
     @property
     def last_user_text(self) -> str | None:
         turns = self.recent(role="user")
@@ -192,5 +221,5 @@ class TurnContext(_Strict):
         return bool(self.recent_turns)
 
 
-__all__ = ["MAX_RECENT_TURNS", "PendingClarification", "PendingMemory", "TurnContext",
-           "TurnRecord"]
+__all__ = ["MAX_PENDING_MEMORIES", "MAX_RECENT_TURNS", "PendingClarification",
+           "PendingMemory", "TurnContext", "TurnRecord"]
