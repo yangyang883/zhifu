@@ -50,3 +50,34 @@
 四项等权，启用但证据不足的项为 50 并进入归一化，未启用的项不计入分母。总分依次以高分、较少软评分未知项、较高学分、课程代码序排序。`soft_score_detail` 保存 `item_scores`、`neutral_scored_items`、`weights`、`unknown_items`、`unmet_preferences`、`total_score` 和 `based_on_simulated_schedule`。最后一个字段也可由模拟课程类别评分触发，展示时应结合对应分项与来源，避免将模拟类别误读为模拟排课证明。
 
 `planning.adapter.planning_payload(result, request, relaxations=..., scenario=...)` 验证请求标识和归属，再走 `export_plan_result` → `build_v3_planning_payload`。公共字段为 `planning_status`、`plan_candidates` 等现有 RC4 字段。Runtime 工具发给模型的是瘦身摘要，评分取证读取求解结果或完整规划载荷。调用方应在呈现前核对结构化候选、证据与模拟标志。
+
+## 规划能力映射与已知接口/算法缺口（硬时间约束红线）
+
+下表对应本阶段重点验证的 10 项规划能力与当前实现状态：
+
+| 用户诉求 / 场景 | 规定处理方式 | 当前实现状态与对应字段 |
+| --- | --- | --- |
+| 必须修 18 学分 | 固定硬约束 | ✅ 已实现：`hard_constraints.min_credits=18, max_credits=18, credit_bounds_is_hard=True` |
+| 最多修 18 学分 | 硬上限 | ✅ 已实现：`hard_constraints.max_credits=18, credit_bounds_is_hard=True` |
+| 尽量修 18 学分 | 软目标 | ✅ 已实现：`soft_preferences.target_credits=18`（仅评分排序，不淘汰候选） |
+| 不想上早八（一般表达） | 软偏好 | ✅ 已实现：`soft_preferences.avoid_early_morning=True`（第 1–2 节扣分；缺排课计 50 中性分） |
+| 不想上早八（用户明确设为**硬要求**） | 硬时间约束（需实际教学班时间） | ⚠️ **尚未实现（接口与算法缺口，见下文说明）** |
+| 必须保证周五没课 | 硬时间约束（需实际教学班时间） | ⚠️ **尚未实现（接口与算法缺口，见下文说明）** |
+| 缺少课程先修信息 | `UNKNOWN` | ✅ 已实现：`PREREQUISITE_MET=UNKNOWN`，不自动判 `PASS`/`FAIL` |
+| 所有候选均违反硬约束且已完整搜索 | `UNSAT` | ✅ 已实现：`status="UNSAT"`、`truncated=False`、`infeasibility_detail.status="UNSAT"` |
+| 搜索截断且尚未找到可行候选 | `UNKNOWN` | ✅ 已实现：`status="UNKNOWN"`、`truncated=True`、`infeasibility_detail.status="UNKNOWN"` |
+| 用户记忆已删除 | 不得继续参与规划评分 | ✅ 已实现：经 MemoryGuard 过滤后不再注入 `soft_preferences` |
+| 模拟结果 | 不得作为正式候选直接确认 | ✅ 已实现：`is_simulated=True` 透传，正式确认由组员 3 业务安全层拦截 |
+
+### 硬时间约束缺口声明（禁止冒充校验）
+
+1. **当前接口缺口**：`planning.contracts.HardConstraints` 仅包含学分上下限（`min_credits`、`max_credits`、`credit_bounds_is_hard`）与课程集合约束（`required_courses`、`excluded_courses`），**未定义硬时间窗口约束字段**（例如“绝对禁止早八”或“周五全天无课”）。
+2. **当前算法与数据边界**：
+   - `planning.hard_rules` 当前仅执行跨课程排课重叠检查（`TIME_CONFLICT`），**不会依据早八或周五有课直接淘汰候选组合**。
+   - 现有 `SoftPreferences.prefer_free_friday` 仅对**周五下午第 5–10 节**做软扣分，**不等价于“周五全天没课”**，也不具备硬约束淘汰语义。
+   - 此外，Phase 2 官方暂存目录（如 `uibe-2024-080910T-none@1`）当前 `offerings=0`（无真实教学班时段数据），即便具备硬时间约束算法，在无已核实 `Offering.time_slots` 时也只能判为 `UNKNOWN` 而非 `PASS`。
+3. **调用方红线**：
+   - **严禁**把 `SoftPreferences.avoid_early_morning=True` 或 `SoftPreferences.prefer_free_friday=True` 的软偏好打分当作硬时间约束已满足来呈现给用户。
+   - 当用户明确提出“必须保证周五全天没课”或“绝对不能有早八”时，Agent/服务端必须显式告知当前缺少硬时间约束能力或缺少已核实教学班时段数据（保持待核验 / 不宣称已满足），不得将其作为已满足硬约束的正式课表确认。
+   - 正式规划是否允许确认，最终仍由组员 3 的业务安全层（覆盖状态、必要 `UNKNOWN`、模拟标记与状态版本门禁）统一裁决。
+4. **后续扩展接口建议（如需排期补齐）**：在下一版契约经组员 1/3/4 共同确认后，可在 `HardConstraints` 中新增可选字段（如 `hard_avoid_early_morning: bool = False`、`hard_free_friday_all_day: bool = False` 或通用 `forbidden_time_slots: list[TimeSlot]`），并在 `hard_rules.py` 新增 `HARD_TIME_WINDOW` 检查项：仅在 `Offering.evidence_state == "VERIFIED"` 且时段齐全时判 `PASS`/`FAIL`，缺失排课一律返回 `UNKNOWN`。
