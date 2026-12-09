@@ -106,6 +106,9 @@ class IntentParser:
         self.mode = mode
         self.provider = provider
         self.table = table if table is not None else MockTable.load_all()
+        #: 最近一次上下文消解的备注。证据要能回答"AI 侧为什么这么判"，
+        #: 而 notes 原先只存在于 `ResolutionResult` 内部，出不来。
+        self.last_resolution_notes: list[str] = []
 
     # ---------------------------------------------------------------- 公共入口
 
@@ -120,7 +123,10 @@ class IntentParser:
             payload, execution = self._from_mock(text, context)
         else:
             payload, execution = self._from_qwen(text, context)
-        merged = apply_resolution(payload, text, context)
+        self.last_resolution_notes = []
+        merged = apply_resolution(payload, text, context,
+                                  enforce_legal_ids=self.mode != "mock")
+        self.last_resolution_notes = list(merged.notes)
         result = self._validate(merged.payload, execution)
         return result, execution
 
