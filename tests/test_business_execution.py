@@ -28,7 +28,7 @@ def workflow(tmp_path, monkeypatch):
             result.update(operation="ADD_CONSTRAINT", requires_confirmation=True, constraints=[
                 dict(key="preferred_course_groups", action="add", scope="long_term", params={"value": ["通识课程"]})
             ])
-        elif "确认刚才的长期偏好" in text or "删除记忆 " in text:
+        elif "确认记忆 " in text or "删除记忆 " in text:
             result.update(operation="CLARIFY", status="needs_clarification", clarification={
                 "reason": "missing_field", "question": "请指明对象。", "missing_fields": ["memory_id"],
             })
@@ -49,9 +49,11 @@ def test_same_candidate_survives_new_session_and_is_deleted(workflow):
     first = client.post("/sessions").json()["session_id"]
     pending = turn(client, first, "我希望以后都优先选择通识课程。", 0).json()["memory_candidates"][0]
     memory_id = pending["memory_id"]
+    listed = client.get(f"/sessions/{first}").json()["memories"]
+    assert [(memory["memory_id"], memory["status"]) for memory in listed] == [(memory_id, "pending")]
     before = turn(client, first, "请规划", 0).json()["planning"]["plan_candidates"][0]
     assert "PREFERRED_COURSE_GROUPS" not in before["soft_score"]
-    proposed = turn(client, first, "确认刚才的长期偏好。", 0).json()
+    proposed = turn(client, first, "确认记忆 " + memory_id, 0).json()
     assert proposed["intent"]["business_action"]["target_id"] == memory_id
     token = re.search(r"确认 ([a-f0-9]{32})", proposed["message"])[1]
     with connect(database) as db:
@@ -59,11 +61,14 @@ def test_same_candidate_survives_new_session_and_is_deleted(workflow):
     assert turn(client, first, "确认 " + token, 0).status_code == 200
     assert turn(client, first, "确认 " + token, 0).status_code == 200
     second = client.post("/sessions").json()["session_id"]
+    listed = client.get(f"/sessions/{second}").json()["memories"]
+    assert [(memory["memory_id"], memory["status"]) for memory in listed] == [(memory_id, "confirmed")]
     after = turn(client, second, "请规划", 1).json()["planning"]["plan_candidates"][0]
     assert after["soft_score"]["PREFERRED_COURSE_GROUPS"] > 0
     proposed = turn(client, second, "删除记忆 " + memory_id, 1).json()
     token = re.search(r"确认 ([a-f0-9]{32})", proposed["message"])[1]
     assert turn(client, second, "确认 " + token, 1).status_code == 200
+    assert client.get(f"/sessions/{second}").json()["memories"] == []
     deleted = turn(client, second, "请规划", 2).json()["planning"]["plan_candidates"][0]
     assert "PREFERRED_COURSE_GROUPS" not in deleted["soft_score"]
     with connect(database) as db:

@@ -197,6 +197,11 @@ def normalize_model_payload(payload: dict) -> list[str]:
     if not isinstance(operation, str):
         return notes
 
+    if (operation in {"SIMULATE_CHANGE", "SCENARIO_SIMULATION"}
+            and payload.get("scope") == "simulation" and payload.get("read_only") is True):
+        payload.pop("scope")
+        notes.append("redundant simulation scope removed")
+
     if operation == _DIRECTIONAL_PROJECTED_OPERATION:
         actions = {
             str(item.get("action"))

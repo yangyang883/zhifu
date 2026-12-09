@@ -1,8 +1,8 @@
 import { computed, ref, watch } from 'vue'
-import type { ChatTurnResponse, CurriculumKey } from '../types/contracts'
+import type { ChatTurnResponse, CurriculumKey, Memory } from '../types/contracts'
 import { acceptsResponse, sameCurriculum, type LocalPreference, type Message, type Mode, type Snapshot } from '../domain'
 import { curricula as demoCurricula, makeResponse } from '../mocks/chat'
-import { ApiError, chatTurn, getCurricula, getSession } from '../api/client'
+import { ApiError, chatTurn, getCurricula, getSession, readSession, type SessionState } from '../api/client'
 
 export function createWorkbench() {
   const mode=ref<Mode>(import.meta.env.VITE_API_MODE==='api'?'api':'mock')
@@ -14,6 +14,23 @@ export function createWorkbench() {
   const viewedSnapshot=ref<string|null>(null)
   let generation=0, turn=0
   let sessionId:string|undefined
+  const sessionKey = 'pathpilot-current-session'
+  const memories = ref<Memory[]>([])
+  const board = ref<SessionState['result']>(null)
+  const currentVersion = ref<number>()
+  const historical = ref(false)
+  const authorization = ref<string>()
+  function applySession(session:SessionState) {
+    memories.value = session.memories
+    currentVersion.value = session.state_version
+    if (session.result && selected.value &&
+        acceptsResponse(session.result.response,selected.value,generation,generation)) {
+      if (board.value?.response.request_id !== session.result.response.request_id) activeCandidate.value = 0
+      board.value = session.result
+      response.value = session.result.response
+      historical.value = session.result.turn !== session.revision || session.result.state_version !== session.state_version
+    }
+  }
   const uid=()=>crypto.randomUUID()
   try {
     const stored=JSON.parse(localStorage.getItem('pathpilot-ui-v1') || '{}')
@@ -28,16 +45,36 @@ export function createWorkbench() {
     const all=[...(shown.value?.issues || []),...(shown.value?.audit?.rule_issues || []),...(shown.value?.planning?.errors || []),...(candidate.value?.hard_issues || [])]
     return [...new Map(all.map(r=>[r.rule_id,r])).values()]
   })
-  function clear() {generation++;sessionId=undefined;pending.value=false;loading.value=false;messages.value=[];response.value=null;scenario.value=null;activeCandidate.value=0;error.value='';viewedSnapshot.value=null}
+  function clear() {
+    board.value=null;memories.value=[];currentVersion.value=undefined;historical.value=false;authorization.value=undefined
+    generation++;sessionId=undefined;pending.value=false;loading.value=false;messages.value=[];response.value=null;scenario.value=null;activeCandidate.value=0;error.value='';viewedSnapshot.value=null}
   function select(c:CurriculumKey|null) {
     clear();selected.value=c
+    sessionStorage.removeItem(sessionKey)
     preferences.value=preferences.value.filter(p=>p.scope==='long_term')
     notice.value='已切换培养方案。旧学分、候选方案和临时条件已清空；长期偏好保留供你确认使用。'
   }
   async function setMode(value:Mode) {
     clear();mode.value=value;selected.value=null;curricula.value=[];notice.value='';loading.value=true
     const ticket=generation
-    try {const list=value==='mock'?[...demoCurricula]:await getCurricula();if(ticket!==generation)return;curricula.value=list;if(value==='mock')selected.value=list[0] || null}
+    try {
+      const list=value==='mock'?[...demoCurricula]:await getCurricula()
+      if(ticket!==generation)return
+      curricula.value=list
+      if(value==='mock') {
+        selected.value=list[0] || null
+        sessionStorage.removeItem(sessionKey)
+        return
+      }
+      const previous = JSON.parse(sessionStorage.getItem(sessionKey) || 'null')
+      const choice = list.find(c=>sameCurriculum(c,previous?.curriculum))
+      if (!choice || typeof previous.id !== 'string') return
+      const session = await readSession(previous.id,choice)
+      if(ticket!==generation)return
+      selected.value = choice
+      sessionId = session.session_id
+      applySession(session)
+    }
     catch(e){if(ticket===generation)error.value=e instanceof Error?e.message:'无法载入培养方案'}finally{if(ticket===generation)loading.value=false}
   }
   async function send(text:string) {
@@ -45,7 +82,9 @@ export function createWorkbench() {
     if(!selected.value){error.value='请先选择年级、专业及培养方案。';return}
     const curriculum={...selected.value}, ticket=generation, local=mode.value==='mock'
     pending.value=true;error.value='';notice.value='';scenario.value=null;viewedSnapshot.value=null
-    messages.value.push({id:uid(),role:'user',text:value})
+    authorization.value=undefined
+    const isAuthorization = /^确认 [a-f0-9]{32}$/.test(value)
+    messages.value.push({id:uid(),role:'user',text:isAuthorization?'确认记忆操作':value})
     try {
       let result:ChatTurnResponse
       if(local) {
@@ -59,30 +98,45 @@ export function createWorkbench() {
         const session=await getSession(sessionId)
         if(ticket!==generation)return
         sessionId=session.session_id
+        sessionStorage.setItem(sessionKey,JSON.stringify({id:sessionId,curriculum}))
         result=await chatTurn({message:value,curriculum,session_id:sessionId},session.state_version)
       }
       if(ticket!==generation)return
       if(!acceptsResponse(result,curriculum,ticket,generation))throw new ApiError('返回结果与当前培养方案不一致，已阻止显示。',result.request_id,'CURRICULUM_MISMATCH')
-      messages.value.push({id:uid(),role:'assistant',text:result.clarification || result.message,requestId:result.request_id,source:result.source || 'mock'})
-      if(result.status==='error' || result.status==='clarify') {response.value=null;return}
-      if(result.planning?.scenario_diff)scenario.value=result
-      else response.value=result
-      activeCandidate.value=0
+      const action = result.intent?.business_action?.action
+      const proposal = action === 'CONFIRM_MEMORY' || action === 'DELETE_MEMORY'
+        ? result.message.match(/^请回复「(确认 [a-f0-9]{32})」授权本次记忆操作。$/)?.[1]
+        : undefined
+      authorization.value = proposal
+      messages.value.push({id:uid(),role:'assistant',text:proposal?'请授权本次记忆操作。':result.clarification || result.message,requestId:result.request_id,source:result.source})
+      if(result.planning?.scenario_diff) scenario.value=result
+      if(local) {
+        if(result.status==='ok' || result.status==='mock') {
+          if(!scenario.value) response.value=result
+          activeCandidate.value=0
+        }
+      } else if(sessionId) {
+        const session = await readSession(sessionId,curriculum)
+        if(ticket!==generation)return
+        applySession(session)
+        if(result.status==='error' || result.status==='clarify') historical.value=true
+      }
     } catch(e) {
+      if(ticket===generation)historical.value=true
       if(ticket===generation)error.value=e instanceof ApiError?`${e.message}${e.requestId?`（请求 ${e.requestId}）`:''}`:e instanceof Error?e.message:'请求失败'
     } finally {if(ticket===generation)pending.value=false}
   }
   function confirmPreference(id:string) {if(mode.value!=='mock')return;preferences.value=preferences.value.map(p=>p.id===id?{...p,status:'confirmed'}:p);notice.value='演示偏好已保存在此浏览器，未提交到后端。'}
   function removePreference(id:string) {preferences.value=preferences.value.filter(p=>p.id!==id);notice.value='已从本机演示记忆中删除，不会再展示这条偏好。'}
   function saveSnapshot() {
-    if(!response.value || !selected.value || scenario.value || viewedSnapshot.value)return
+    if(mode.value!=='mock' || !response.value || !selected.value || scenario.value || viewedSnapshot.value)return
     snapshots.value.unshift({id:uid(),title:`${selected.value.cohort}级 · ${candidate.value?.label || '当前方案'}`,createdAt:new Date().toISOString(),curriculum:{...selected.value},response:JSON.parse(JSON.stringify(response.value)),mode:mode.value})
     snapshots.value=snapshots.value.slice(0,20);notice.value='已保存本机查看快照；这不是正式方案确认。'
   }
   function openSnapshot(s:Snapshot) {
-    if(s.mode!==mode.value || !sameCurriculum(s.curriculum,selected.value)){notice.value='该快照属于其他模式或培养方案。请先切换到匹配的方案，再查看。';return}
+    if(mode.value!=='mock' || s.mode!==mode.value || !sameCurriculum(s.curriculum,selected.value)){notice.value='该快照属于其他模式或培养方案。请先切换到匹配的方案，再查看。';return}
     clear();response.value=JSON.parse(JSON.stringify(s.response));viewedSnapshot.value=s.id;notice.value='正在只读查看历史快照，未修改后端活跃方案。'
   }
-  function newChat() {clear();notice.value='已开始新会话。确认过的本机演示偏好仍可在记忆卡中查看。'}
-  return {mode,curricula,selected,messages,response,scenario,pending,loading,error,notice,preferences,snapshots,activeCandidate,viewedSnapshot,shown,candidates,candidate,rules,select,setMode,send,confirmPreference,removePreference,saveSnapshot,openSnapshot,newChat}
+  function newChat() {clear();sessionStorage.removeItem(sessionKey);notice.value='已开始新会话。确认过的本机演示偏好仍可在记忆卡中查看。'}
+  return {board,currentVersion,historical,memories,authorization,mode,curricula,selected,messages,response,scenario,pending,loading,error,notice,preferences,snapshots,activeCandidate,viewedSnapshot,shown,candidates,candidate,rules,select,setMode,send,confirmPreference,removePreference,saveSnapshot,openSnapshot,newChat}
 }

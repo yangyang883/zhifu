@@ -224,6 +224,15 @@ def test_projected_operation_names_are_normalized():
         assert item["operation"] == internal, projected
 
 
+def test_simulation_scope_is_redundant_only_for_read_only_simulation():
+    readonly = {"operation": "SIMULATE_CHANGE", "read_only": True, "scope": "simulation"}
+    writable = readonly | {"read_only": False}
+    normalize_model_payload(readonly)
+    normalize_model_payload(writable)
+    assert "scope" not in readonly
+    assert writable["scope"] == "simulation"
+
+
 def test_preference_update_splits_by_action():
     """PREFERENCE_UPDATE 是投影名，方向只在 action 里；拆错方向等于执行相反的操作。"""
 

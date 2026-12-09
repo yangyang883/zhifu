@@ -48,13 +48,15 @@ class IntentGateway:
             for item in context.effective_state if item.scope == "long_term"
         )
         text = message.strip().rstrip("。！")
-        confirm = text in {"确认刚才的长期偏好", "确认刚才的偏好"}
+        confirmation = re.fullmatch(r"确认(?:偏好|记忆)\s+([a-f0-9-]{36})", text)
+        confirm = confirmation or text in {"确认刚才的长期偏好", "确认刚才的偏好"}
         deletion = re.fullmatch(r"删除(?:偏好|记忆)\s+([a-f0-9-]{36})", text)
+        target_id = deletion or confirmation
         candidates = []
         if self.db is not None and context.curriculum is not None:
             candidates = MemoryRepository(self.db).action_targets(
                 context.student_id, context.session_id, status="confirmed" if deletion else "pending",
-                memory_id=deletion[1] if deletion else None,
+                memory_id=target_id[1] if target_id else None,
             )
             if len(candidates) == 1:
                 row = candidates[0]
