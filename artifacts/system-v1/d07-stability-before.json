@@ -1,0 +1,2755 @@
+{
+  "integration_sha": "befd8e6b1a2921d4793ac73406da46ff3b89b144",
+  "model": "qwen-plus",
+  "prompt_version": "pathpilot-intent-v1.2.6",
+  "prompt_fingerprint": "6af42ce1f362",
+  "fixture": {
+    "curriculum": {
+      "cohort": 2025,
+      "major_code": "080910T",
+      "program_track": "none",
+      "curriculum_id": "uibe-2025-080910T-none",
+      "curriculum_version": "1"
+    },
+    "course": "ACA101",
+    "record_source": "SIMULATED",
+    "category": "\u901a\u8bc6\u8bfe\u7a0b"
+  },
+  "turns": [
+    {
+      "request": {
+        "session_id": "0abe969a969f4b1497d9fa75a57f7e7b",
+        "message": "\u8bf7\u5e2e\u6211\u770b\u770b\u76ee\u524d\u7684\u5b66\u5206\u5b8c\u6210\u60c5\u51b5\u3002"
+      },
+      "http_status": 200,
+      "http_ms": 5382.92,
+      "version_before": 0,
+      "version_after": 0,
+      "response": {
+        "request_id": "5daa94f111cb41a19badf69ec24ac289",
+        "session_id": "0abe969a969f4b1497d9fa75a57f7e7b",
+        "student_id": "workflow-demo",
+        "status": "ok",
+        "curriculum": {
+          "cohort": 2025,
+          "major_code": "080910T",
+          "program_track": "none",
+          "curriculum_id": "uibe-2025-080910T-none",
+          "curriculum_version": "1"
+        },
+        "coverage": "PARTIAL",
+        "message": "\u6bd5\u4e1a\u5ba1\u6838\u5f85\u6838\u9a8c\u3002",
+        "plans": [],
+        "issues": [],
+        "intent": {
+          "intent_type": "CREDIT_AUDIT",
+          "entities": {
+            "cohort": 2025,
+            "major_code": "080910T",
+            "program_track": "none",
+            "identity_candidates": [],
+            "course_references": []
+          },
+          "constraints": [],
+          "state_delta": [],
+          "business_action": null,
+          "needs_clarification": false,
+          "clarification_question": null,
+          "clarification_info": null,
+          "source": "qwen",
+          "prompt_version": "pathpilot-intent-v1.2.6",
+          "request_id": "5daa94f111cb41a19badf69ec24ac289",
+          "model": "qwen-plus",
+          "confidence": 0.95,
+          "read_only": true,
+          "requires_confirmation": false,
+          "error_code": null
+        },
+        "state_delta": [],
+        "profile": null,
+        "memory_candidates": [],
+        "plan": null,
+        "clarification": null,
+        "error": null,
+        "source": "qwen",
+        "audit": {
+          "curriculum": {
+            "cohort": 2025,
+            "major_code": "080910T",
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-080910T-none",
+            "curriculum_version": "1"
+          },
+          "rule_issues": [
+            {
+              "rule_id": "cat-\u4e13\u4e1a\u8bfe\u7a0b-2025-080910T-none",
+              "status": "UNKNOWN",
+              "message": "\u57f9\u517b\u65b9\u6848\u8bfe\u7a0b\u76ee\u5f55\u4e2d\u300c\u4e13\u4e1a\u8bfe\u7a0b\u300d\u8bfe\u7a0b\u5b66\u5206\u5408\u8ba1\u4e0d\u8db3 64\uff0c\u8bfe\u7a0b\u76ee\u5f55\u53ef\u80fd\u672a\u5b8c\u6574\u5217\u51fa\u8be5\u7c7b\u522b\uff0c\u9700\u63d0\u4f9b\u5916\u90e8\u6838\u9a8c\u7684\u5206\u7c7b\u5b66\u5206",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u4e13\u4e1a\u8bfe\u7a0b\u8bfe\u7a0b\u76ee\u5f55\u4e0d\u5b8c\u6574"
+            },
+            {
+              "rule_id": "cat-\u901a\u4fee\u8bfe\u7a0b-2025-080910T-none",
+              "status": "UNKNOWN",
+              "message": "\u57f9\u517b\u65b9\u6848\u8bfe\u7a0b\u76ee\u5f55\u4e2d\u300c\u901a\u4fee\u8bfe\u7a0b\u300d\u8bfe\u7a0b\u5b66\u5206\u5408\u8ba1\u4e0d\u8db3 64\uff0c\u8bfe\u7a0b\u76ee\u5f55\u53ef\u80fd\u672a\u5b8c\u6574\u5217\u51fa\u8be5\u7c7b\u522b\uff0c\u9700\u63d0\u4f9b\u5916\u90e8\u6838\u9a8c\u7684\u5206\u7c7b\u5b66\u5206",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u901a\u4fee\u8bfe\u7a0b\u8bfe\u7a0b\u76ee\u5f55\u4e0d\u5b8c\u6574"
+            },
+            {
+              "rule_id": "cat-\u901a\u8bc6\u8bfe\u7a0b-2025-080910T-none",
+              "status": "UNKNOWN",
+              "message": "\u57f9\u517b\u65b9\u6848\u8bfe\u7a0b\u76ee\u5f55\u4e2d\u300c\u901a\u8bc6\u8bfe\u7a0b\u300d\u8bfe\u7a0b\u5b66\u5206\u5408\u8ba1\u4e0d\u8db3 14\uff0c\u8bfe\u7a0b\u76ee\u5f55\u53ef\u80fd\u672a\u5b8c\u6574\u5217\u51fa\u8be5\u7c7b\u522b\uff0c\u9700\u63d0\u4f9b\u5916\u90e8\u6838\u9a8c\u7684\u5206\u7c7b\u5b66\u5206",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u901a\u8bc6\u8bfe\u7a0b\u8bfe\u7a0b\u76ee\u5f55\u4e0d\u5b8c\u6574"
+            },
+            {
+              "rule_id": "grad-course_credits-2025-080910T-none",
+              "status": "FAIL",
+              "message": "\u5df2\u83b7\u8bfe\u7a0b\u5b66\u5206 0\uff0c\u8981\u6c42 142\uff0c\u5c1a\u5dee 142",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "SOURCE_BACKED",
+              "source_ref": "2025/09_\u4eba\u5de5\u667a\u80fd\u4e0e\u6570\u636e\u79d1\u5b66\u5b66\u9662\u672c\u79d1\u57f9\u517b\u65b9\u6848.pdf",
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": null
+            },
+            {
+              "rule_id": "grad-min_total_credits-2025-080910T-none",
+              "status": "UNKNOWN",
+              "message": "\u6bd5\u4e1a\u6700\u4f4e\u603b\u5b66\u5206\u9700\u8981\u8bfe\u7a0b\u5b66\u5206\u3001\u5b9e\u8df5\u6559\u5b66\u5b66\u5206\u4e14\u65e0\u672a\u6620\u5c04\u8bfe\u7a0b\u624d\u80fd\u6838\u5bf9",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u5b9e\u8df5\u5b66\u5206\u7f3a\u5931\u6216\u5b58\u5728\u672a\u6620\u5c04\u8bfe\u7a0b"
+            },
+            {
+              "rule_id": "grad-practice_credits-2025-080910T-none",
+              "status": "UNKNOWN",
+              "message": "\u672a\u63d0\u4f9b\u5b9e\u8df5\u6559\u5b66\u5b66\u5206\uff0c\u65e0\u6cd5\u6838\u5bf9\u5b9e\u8df5\u5b66\u5206\u8981\u6c42",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u7f3a\u5c11\u5b9e\u8df5\u6559\u5b66\u5b66\u5206"
+            },
+            {
+              "rule_id": "audit-gap-general-mapping",
+              "status": "UNKNOWN",
+              "message": "\u672c\u5c4a\u901a\u8bc6\u901a\u4fee\u76ee\u5f55\u7684\u6765\u6e90\u6216\u5206\u7c7b\u6620\u5c04\u5c1a\u672a\u6838\u5b9e\u3002",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u672c\u5c4a\u901a\u8bc6\u901a\u4fee\u76ee\u5f55\u7684\u6765\u6e90\u6216\u5206\u7c7b\u6620\u5c04\u5c1a\u672a\u6838\u5b9e\u3002"
+            },
+            {
+              "rule_id": "audit-gap-prerequisites",
+              "status": "UNKNOWN",
+              "message": "\u5148\u4fee\u89c4\u5219\u672a\u63d0\u53ca\u6216\u672a\u6838\u9a8c\u3002",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u5148\u4fee\u89c4\u5219\u672a\u63d0\u53ca\u6216\u672a\u6838\u9a8c\u3002"
+            }
+          ],
+          "coverage": "PARTIAL",
+          "unknown_reason": "\u4e13\u4e1a\u8bfe\u7a0b\u8bfe\u7a0b\u76ee\u5f55\u4e0d\u5b8c\u6574",
+          "evidence_refs": [
+            "2025/09_\u4eba\u5de5\u667a\u80fd\u4e0e\u6570\u636e\u79d1\u5b66\u5b66\u9662\u672c\u79d1\u57f9\u517b\u65b9\u6848.pdf"
+          ],
+          "audited_at": "2026-12-08T08:07:26.163688Z",
+          "simulated": false
+        },
+        "planning": null
+      },
+      "events": [
+        {
+          "kind": "model",
+          "request_id": "5daa94f111cb41a19badf69ec24ac289",
+          "model": "qwen-plus",
+          "latency_ms": 4481.78,
+          "raw_output": "{\n  \"schema_version\": \"intent-v1\",\n  \"request_id\": null,\n  \"prompt_version\": null,\n  \"source\": null,\n  \"model\": null,\n  \"confidence\": 0.95,\n  \"operation\": \"QUERY_CREDITS\",\n  \"status\": \"ok\",\n  \"identity\": {\n    \"cohort\": 2025,\n    \"major_code\": \"080910T\",\n    \"program_track\": \"none\"\n  },\n  \"curriculum\": null,\n  \"constraints\": [],\n  \"goal\": null,\n  \"course_references\": null,\n  \"memory\": null,\n  \"plan_version\": null,\n  \"plan_id\": null,\n  \"memory_id\": null,\n  \"clarification\": null,\n  \"error_code\": null,\n  \"read_only\": true,\n  \"requires_confirmation\": false\n}"
+        },
+        {
+          "kind": "native_intent",
+          "value": {
+            "schema_version": "intent-v1",
+            "request_id": "5daa94f111cb41a19badf69ec24ac289",
+            "prompt_version": "pathpilot-intent-v1.2.6",
+            "source": "qwen",
+            "model": "qwen-plus",
+            "operation": "QUERY_CREDITS",
+            "status": "ok",
+            "confidence": 0.95,
+            "identity": {
+              "cohort": 2025,
+              "major_code": "080910T",
+              "major_name": null,
+              "program_track": "none",
+              "curriculum_id": null,
+              "curriculum_version": null
+            },
+            "identity_candidates": [],
+            "curriculum": null,
+            "constraints": [],
+            "goal": null,
+            "course_references": [],
+            "fact_claims": [],
+            "memory": null,
+            "plan_version": null,
+            "plan_id": null,
+            "memory_id": null,
+            "clarification": null,
+            "error_code": null,
+            "read_only": true,
+            "requires_confirmation": false
+          }
+        }
+      ],
+      "conversation": {
+        "revision": 1,
+        "state_json": "{}"
+      },
+      "memories": []
+    },
+    {
+      "request": {
+        "session_id": "0abe969a969f4b1497d9fa75a57f7e7b",
+        "message": "\u5e2e\u6211\u89c4\u5212\u4e0b\u5b66\u671f\u7684\u8bfe\u7a0b\uff0c\u6211\u5e0c\u671b\u5c3d\u91cf\u4fee18\u4e2a\u5b66\u5206\u3002"
+      },
+      "http_status": 200,
+      "http_ms": 7222.69,
+      "version_before": 0,
+      "version_after": 0,
+      "response": {
+        "request_id": "c25e897db7704236a12872eb0a3bf609",
+        "session_id": "0abe969a969f4b1497d9fa75a57f7e7b",
+        "student_id": "workflow-demo",
+        "status": "ok",
+        "curriculum": {
+          "cohort": 2025,
+          "major_code": "080910T",
+          "program_track": "none",
+          "curriculum_id": "uibe-2025-080910T-none",
+          "curriculum_version": "1"
+        },
+        "coverage": "PARTIAL",
+        "message": "\u89c4\u5212\u6c42\u89e3\u5df2\u8fd0\u884c\uff0c\u6bd5\u4e1a\u5ba1\u6838\u5f85\u6838\u9a8c\u3002",
+        "plans": [],
+        "issues": [],
+        "intent": {
+          "intent_type": "PLAN_CREATE",
+          "entities": {
+            "cohort": 2025,
+            "major_code": "080910T",
+            "program_track": "none",
+            "identity_candidates": [],
+            "goal": {
+              "target_credits": 18,
+              "partial": true
+            },
+            "course_references": []
+          },
+          "constraints": [],
+          "state_delta": [],
+          "business_action": null,
+          "needs_clarification": false,
+          "clarification_question": null,
+          "clarification_info": null,
+          "source": "qwen",
+          "prompt_version": "pathpilot-intent-v1.2.6",
+          "request_id": "c25e897db7704236a12872eb0a3bf609",
+          "model": "qwen-plus",
+          "confidence": 0.98,
+          "read_only": false,
+          "requires_confirmation": true,
+          "error_code": null
+        },
+        "state_delta": [],
+        "profile": null,
+        "memory_candidates": [],
+        "plan": null,
+        "clarification": null,
+        "error": null,
+        "source": "qwen",
+        "audit": {
+          "curriculum": {
+            "cohort": 2025,
+            "major_code": "080910T",
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-080910T-none",
+            "curriculum_version": "1"
+          },
+          "rule_issues": [
+            {
+              "rule_id": "cat-\u4e13\u4e1a\u8bfe\u7a0b-2025-080910T-none",
+              "status": "UNKNOWN",
+              "message": "\u57f9\u517b\u65b9\u6848\u8bfe\u7a0b\u76ee\u5f55\u4e2d\u300c\u4e13\u4e1a\u8bfe\u7a0b\u300d\u8bfe\u7a0b\u5b66\u5206\u5408\u8ba1\u4e0d\u8db3 64\uff0c\u8bfe\u7a0b\u76ee\u5f55\u53ef\u80fd\u672a\u5b8c\u6574\u5217\u51fa\u8be5\u7c7b\u522b\uff0c\u9700\u63d0\u4f9b\u5916\u90e8\u6838\u9a8c\u7684\u5206\u7c7b\u5b66\u5206",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u4e13\u4e1a\u8bfe\u7a0b\u8bfe\u7a0b\u76ee\u5f55\u4e0d\u5b8c\u6574"
+            },
+            {
+              "rule_id": "cat-\u901a\u4fee\u8bfe\u7a0b-2025-080910T-none",
+              "status": "UNKNOWN",
+              "message": "\u57f9\u517b\u65b9\u6848\u8bfe\u7a0b\u76ee\u5f55\u4e2d\u300c\u901a\u4fee\u8bfe\u7a0b\u300d\u8bfe\u7a0b\u5b66\u5206\u5408\u8ba1\u4e0d\u8db3 64\uff0c\u8bfe\u7a0b\u76ee\u5f55\u53ef\u80fd\u672a\u5b8c\u6574\u5217\u51fa\u8be5\u7c7b\u522b\uff0c\u9700\u63d0\u4f9b\u5916\u90e8\u6838\u9a8c\u7684\u5206\u7c7b\u5b66\u5206",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u901a\u4fee\u8bfe\u7a0b\u8bfe\u7a0b\u76ee\u5f55\u4e0d\u5b8c\u6574"
+            },
+            {
+              "rule_id": "cat-\u901a\u8bc6\u8bfe\u7a0b-2025-080910T-none",
+              "status": "UNKNOWN",
+              "message": "\u57f9\u517b\u65b9\u6848\u8bfe\u7a0b\u76ee\u5f55\u4e2d\u300c\u901a\u8bc6\u8bfe\u7a0b\u300d\u8bfe\u7a0b\u5b66\u5206\u5408\u8ba1\u4e0d\u8db3 14\uff0c\u8bfe\u7a0b\u76ee\u5f55\u53ef\u80fd\u672a\u5b8c\u6574\u5217\u51fa\u8be5\u7c7b\u522b\uff0c\u9700\u63d0\u4f9b\u5916\u90e8\u6838\u9a8c\u7684\u5206\u7c7b\u5b66\u5206",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u901a\u8bc6\u8bfe\u7a0b\u8bfe\u7a0b\u76ee\u5f55\u4e0d\u5b8c\u6574"
+            },
+            {
+              "rule_id": "grad-course_credits-2025-080910T-none",
+              "status": "FAIL",
+              "message": "\u5df2\u83b7\u8bfe\u7a0b\u5b66\u5206 0\uff0c\u8981\u6c42 142\uff0c\u5c1a\u5dee 142",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "SOURCE_BACKED",
+              "source_ref": "2025/09_\u4eba\u5de5\u667a\u80fd\u4e0e\u6570\u636e\u79d1\u5b66\u5b66\u9662\u672c\u79d1\u57f9\u517b\u65b9\u6848.pdf",
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": null
+            },
+            {
+              "rule_id": "grad-min_total_credits-2025-080910T-none",
+              "status": "UNKNOWN",
+              "message": "\u6bd5\u4e1a\u6700\u4f4e\u603b\u5b66\u5206\u9700\u8981\u8bfe\u7a0b\u5b66\u5206\u3001\u5b9e\u8df5\u6559\u5b66\u5b66\u5206\u4e14\u65e0\u672a\u6620\u5c04\u8bfe\u7a0b\u624d\u80fd\u6838\u5bf9",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u5b9e\u8df5\u5b66\u5206\u7f3a\u5931\u6216\u5b58\u5728\u672a\u6620\u5c04\u8bfe\u7a0b"
+            },
+            {
+              "rule_id": "grad-practice_credits-2025-080910T-none",
+              "status": "UNKNOWN",
+              "message": "\u672a\u63d0\u4f9b\u5b9e\u8df5\u6559\u5b66\u5b66\u5206\uff0c\u65e0\u6cd5\u6838\u5bf9\u5b9e\u8df5\u5b66\u5206\u8981\u6c42",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u7f3a\u5c11\u5b9e\u8df5\u6559\u5b66\u5b66\u5206"
+            },
+            {
+              "rule_id": "audit-gap-general-mapping",
+              "status": "UNKNOWN",
+              "message": "\u672c\u5c4a\u901a\u8bc6\u901a\u4fee\u76ee\u5f55\u7684\u6765\u6e90\u6216\u5206\u7c7b\u6620\u5c04\u5c1a\u672a\u6838\u5b9e\u3002",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u672c\u5c4a\u901a\u8bc6\u901a\u4fee\u76ee\u5f55\u7684\u6765\u6e90\u6216\u5206\u7c7b\u6620\u5c04\u5c1a\u672a\u6838\u5b9e\u3002"
+            },
+            {
+              "rule_id": "audit-gap-prerequisites",
+              "status": "UNKNOWN",
+              "message": "\u5148\u4fee\u89c4\u5219\u672a\u63d0\u53ca\u6216\u672a\u6838\u9a8c\u3002",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u5148\u4fee\u89c4\u5219\u672a\u63d0\u53ca\u6216\u672a\u6838\u9a8c\u3002"
+            }
+          ],
+          "coverage": "PARTIAL",
+          "unknown_reason": "\u4e13\u4e1a\u8bfe\u7a0b\u8bfe\u7a0b\u76ee\u5f55\u4e0d\u5b8c\u6574",
+          "evidence_refs": [
+            "2025/09_\u4eba\u5de5\u667a\u80fd\u4e0e\u6570\u636e\u79d1\u5b66\u5b66\u9662\u672c\u79d1\u57f9\u517b\u65b9\u6848.pdf"
+          ],
+          "audited_at": "2026-12-08T08:07:31.995368Z",
+          "simulated": false
+        },
+        "planning": {
+          "request_id": "c25e897db7704236a12872eb0a3bf609",
+          "student_id": "workflow-demo",
+          "curriculum": {
+            "cohort": 2025,
+            "major_code": "080910T",
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-080910T-none",
+            "curriculum_version": "1"
+          },
+          "plan_version": null,
+          "is_simulated": false,
+          "plan_candidates": [
+            {
+              "candidate_id": "c25e897db7704236a12872eb0a3bf609-PLAN-A",
+              "course_codes": [
+                "ACA101",
+                "ACC212",
+                "BDT209",
+                "BDT308"
+              ],
+              "total_credits": 13.0,
+              "valid": true,
+              "has_unknown": true,
+              "unknown_count": 3,
+              "hard_issues": [
+                {
+                  "rule_id": "hard-course-exists",
+                  "status": "UNKNOWN",
+                  "message": "\u57f9\u517b\u65b9\u6848 uibe-2025-080910T-none \u7684\u8bfe\u7a0b\u76ee\u5f55\u5904\u4e8e PARTIAL \u72b6\u6001\uff08\u5c1a\u672a\u5b8c\u5168\u6838\u5b9e\uff09\uff0c\u65e0\u6cd5\u5c06\u8bfe\u7a0b\u5b58\u5728\u6027\u5224\u5b9a\u4e3a\u5df2\u901a\u8fc7\u3002",
+                  "code": "COURSE_EXISTS",
+                  "course_codes": [
+                    "ACA101",
+                    "ACC212",
+                    "BDT209",
+                    "BDT308"
+                  ],
+                  "evidence_level": "UNKNOWN",
+                  "source_ref": "catalog:uibe-2025-080910T-none:PARTIAL",
+                  "curriculum": {
+                    "cohort": 2025,
+                    "major_code": "080910T",
+                    "program_track": "none",
+                    "curriculum_id": "uibe-2025-080910T-none",
+                    "curriculum_version": "1"
+                  },
+                  "verified_at": null,
+                  "unknown_reason": "\u57f9\u517b\u65b9\u6848 uibe-2025-080910T-none \u7684\u8bfe\u7a0b\u76ee\u5f55\u5904\u4e8e PARTIAL \u72b6\u6001\uff08\u5c1a\u672a\u5b8c\u5168\u6838\u5b9e\uff09\uff0c\u65e0\u6cd5\u5c06\u8bfe\u7a0b\u5b58\u5728\u6027\u5224\u5b9a\u4e3a\u5df2\u901a\u8fc7\u3002"
+                },
+                {
+                  "rule_id": "hard-already-completed",
+                  "status": "PASS",
+                  "message": "\u5019\u9009\u8bfe\u7a0b\u4e2d\u672a\u5305\u542b\u5df2\u4fee\u8bfe\u7a0b\u3002",
+                  "code": "ALREADY_COMPLETED",
+                  "course_codes": [
+                    "ACA101",
+                    "ACC212",
+                    "BDT209",
+                    "BDT308"
+                  ],
+                  "evidence_level": "COMPUTED",
+                  "source_ref": "completed_courses:workflow-demo",
+                  "curriculum": {
+                    "cohort": 2025,
+                    "major_code": "080910T",
+                    "program_track": "none",
+                    "curriculum_id": "uibe-2025-080910T-none",
+                    "curriculum_version": "1"
+                  },
+                  "verified_at": null,
+                  "unknown_reason": null
+                },
+                {
+                  "rule_id": "hard-prerequisite-met",
+                  "status": "UNKNOWN",
+                  "message": "\u90e8\u5206\u5148\u4fee\u6761\u4ef6\u65e0\u6cd5\u5224\u5b9a\uff08\u4e0d\u53ef\u89c6\u4e3a\u5df2\u901a\u8fc7\uff09\uff1aACA101 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; ACC212 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; BDT209 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; BDT308 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e\u3002",
+                  "code": "PREREQUISITE_MET",
+                  "course_codes": [
+                    "ACA101",
+                    "ACC212",
+                    "BDT209",
+                    "BDT308"
+                  ],
+                  "evidence_level": "UNKNOWN",
+                  "source_ref": null,
+                  "curriculum": {
+                    "cohort": 2025,
+                    "major_code": "080910T",
+                    "program_track": "none",
+                    "curriculum_id": "uibe-2025-080910T-none",
+                    "curriculum_version": "1"
+                  },
+                  "verified_at": null,
+                  "unknown_reason": "\u90e8\u5206\u5148\u4fee\u6761\u4ef6\u65e0\u6cd5\u5224\u5b9a\uff08\u4e0d\u53ef\u89c6\u4e3a\u5df2\u901a\u8fc7\uff09\uff1aACA101 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; ACC212 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; BDT209 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; BDT308 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e\u3002"
+                },
+                {
+                  "rule_id": "hard-time-conflict",
+                  "status": "UNKNOWN",
+                  "message": "\u8bfe\u7a0b ACA101, ACC212, BDT209, BDT308 \u7f3a\u5c11\u5df2\u6838\u5b9e\u7684\u6559\u5b66\u73ed\u4e0a\u8bfe\u65f6\u95f4\uff0c\u5f53\u524d\u65e0\u6cd5\u5224\u5b9a\u662f\u5426\u5b58\u5728\u6392\u8bfe\u91cd\u53e0\uff08\u672a\u8865\u5168\u4efb\u4f55\u9ed8\u8ba4\u65f6\u95f4\uff09\u3002",
+                  "code": "TIME_CONFLICT",
+                  "course_codes": [
+                    "ACA101",
+                    "ACC212",
+                    "BDT209",
+                    "BDT308"
+                  ],
+                  "evidence_level": "UNKNOWN",
+                  "source_ref": null,
+                  "curriculum": {
+                    "cohort": 2025,
+                    "major_code": "080910T",
+                    "program_track": "none",
+                    "curriculum_id": "uibe-2025-080910T-none",
+                    "curriculum_version": "1"
+                  },
+                  "verified_at": null,
+                  "unknown_reason": "\u8bfe\u7a0b ACA101, ACC212, BDT209, BDT308 \u7f3a\u5c11\u5df2\u6838\u5b9e\u7684\u6559\u5b66\u73ed\u4e0a\u8bfe\u65f6\u95f4\uff0c\u5f53\u524d\u65e0\u6cd5\u5224\u5b9a\u662f\u5426\u5b58\u5728\u6392\u8bfe\u91cd\u53e0\uff08\u672a\u8865\u5168\u4efb\u4f55\u9ed8\u8ba4\u65f6\u95f4\uff09\u3002"
+                }
+              ],
+              "soft_score": {
+                "total": 0.0
+              },
+              "soft_score_detail": {
+                "total_score": 0.0,
+                "item_scores": {},
+                "neutral_scored_items": {},
+                "weights": {},
+                "unknown_items": [],
+                "unmet_preferences": [],
+                "summary": "\u672a\u542f\u7528\u53ef\u8ba1\u5206\u7684\u8f6f\u504f\u597d\u9879\uff0c\u603b\u5206\u4e3a 0.0\u3002",
+                "based_on_simulated_schedule": false
+              },
+              "selected_offerings": {},
+              "diff_summary": "\u65b9\u6848 B \u76f8\u6bd4\u65b9\u6848 A\uff1a\u591a\u4e86 BDT211\uff0c\u5c11\u4e86 BDT209\u3002",
+              "unmet_preferences": [],
+              "evidence_refs": [
+                "catalog:uibe-2025-080910T-none:PARTIAL",
+                "completed_courses:workflow-demo"
+              ],
+              "label": "PLAN-A",
+              "is_simulated": false
+            },
+            {
+              "candidate_id": "c25e897db7704236a12872eb0a3bf609-PLAN-B",
+              "course_codes": [
+                "ACA101",
+                "ACC212",
+                "BDT211",
+                "BDT308"
+              ],
+              "total_credits": 13.0,
+              "valid": true,
+              "has_unknown": true,
+              "unknown_count": 3,
+              "hard_issues": [
+                {
+                  "rule_id": "hard-course-exists",
+                  "status": "UNKNOWN",
+                  "message": "\u57f9\u517b\u65b9\u6848 uibe-2025-080910T-none \u7684\u8bfe\u7a0b\u76ee\u5f55\u5904\u4e8e PARTIAL \u72b6\u6001\uff08\u5c1a\u672a\u5b8c\u5168\u6838\u5b9e\uff09\uff0c\u65e0\u6cd5\u5c06\u8bfe\u7a0b\u5b58\u5728\u6027\u5224\u5b9a\u4e3a\u5df2\u901a\u8fc7\u3002",
+                  "code": "COURSE_EXISTS",
+                  "course_codes": [
+                    "ACA101",
+                    "ACC212",
+                    "BDT211",
+                    "BDT308"
+                  ],
+                  "evidence_level": "UNKNOWN",
+                  "source_ref": "catalog:uibe-2025-080910T-none:PARTIAL",
+                  "curriculum": {
+                    "cohort": 2025,
+                    "major_code": "080910T",
+                    "program_track": "none",
+                    "curriculum_id": "uibe-2025-080910T-none",
+                    "curriculum_version": "1"
+                  },
+                  "verified_at": null,
+                  "unknown_reason": "\u57f9\u517b\u65b9\u6848 uibe-2025-080910T-none \u7684\u8bfe\u7a0b\u76ee\u5f55\u5904\u4e8e PARTIAL \u72b6\u6001\uff08\u5c1a\u672a\u5b8c\u5168\u6838\u5b9e\uff09\uff0c\u65e0\u6cd5\u5c06\u8bfe\u7a0b\u5b58\u5728\u6027\u5224\u5b9a\u4e3a\u5df2\u901a\u8fc7\u3002"
+                },
+                {
+                  "rule_id": "hard-already-completed",
+                  "status": "PASS",
+                  "message": "\u5019\u9009\u8bfe\u7a0b\u4e2d\u672a\u5305\u542b\u5df2\u4fee\u8bfe\u7a0b\u3002",
+                  "code": "ALREADY_COMPLETED",
+                  "course_codes": [
+                    "ACA101",
+                    "ACC212",
+                    "BDT211",
+                    "BDT308"
+                  ],
+                  "evidence_level": "COMPUTED",
+                  "source_ref": "completed_courses:workflow-demo",
+                  "curriculum": {
+                    "cohort": 2025,
+                    "major_code": "080910T",
+                    "program_track": "none",
+                    "curriculum_id": "uibe-2025-080910T-none",
+                    "curriculum_version": "1"
+                  },
+                  "verified_at": null,
+                  "unknown_reason": null
+                },
+                {
+                  "rule_id": "hard-prerequisite-met",
+                  "status": "UNKNOWN",
+                  "message": "\u90e8\u5206\u5148\u4fee\u6761\u4ef6\u65e0\u6cd5\u5224\u5b9a\uff08\u4e0d\u53ef\u89c6\u4e3a\u5df2\u901a\u8fc7\uff09\uff1aACA101 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; ACC212 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; BDT211 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; BDT308 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e\u3002",
+                  "code": "PREREQUISITE_MET",
+                  "course_codes": [
+                    "ACA101",
+                    "ACC212",
+                    "BDT211",
+                    "BDT308"
+                  ],
+                  "evidence_level": "UNKNOWN",
+                  "source_ref": null,
+                  "curriculum": {
+                    "cohort": 2025,
+                    "major_code": "080910T",
+                    "program_track": "none",
+                    "curriculum_id": "uibe-2025-080910T-none",
+                    "curriculum_version": "1"
+                  },
+                  "verified_at": null,
+                  "unknown_reason": "\u90e8\u5206\u5148\u4fee\u6761\u4ef6\u65e0\u6cd5\u5224\u5b9a\uff08\u4e0d\u53ef\u89c6\u4e3a\u5df2\u901a\u8fc7\uff09\uff1aACA101 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; ACC212 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; BDT211 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; BDT308 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e\u3002"
+                },
+                {
+                  "rule_id": "hard-time-conflict",
+                  "status": "UNKNOWN",
+                  "message": "\u8bfe\u7a0b ACA101, ACC212, BDT211, BDT308 \u7f3a\u5c11\u5df2\u6838\u5b9e\u7684\u6559\u5b66\u73ed\u4e0a\u8bfe\u65f6\u95f4\uff0c\u5f53\u524d\u65e0\u6cd5\u5224\u5b9a\u662f\u5426\u5b58\u5728\u6392\u8bfe\u91cd\u53e0\uff08\u672a\u8865\u5168\u4efb\u4f55\u9ed8\u8ba4\u65f6\u95f4\uff09\u3002",
+                  "code": "TIME_CONFLICT",
+                  "course_codes": [
+                    "ACA101",
+                    "ACC212",
+                    "BDT211",
+                    "BDT308"
+                  ],
+                  "evidence_level": "UNKNOWN",
+                  "source_ref": null,
+                  "curriculum": {
+                    "cohort": 2025,
+                    "major_code": "080910T",
+                    "program_track": "none",
+                    "curriculum_id": "uibe-2025-080910T-none",
+                    "curriculum_version": "1"
+                  },
+                  "verified_at": null,
+                  "unknown_reason": "\u8bfe\u7a0b ACA101, ACC212, BDT211, BDT308 \u7f3a\u5c11\u5df2\u6838\u5b9e\u7684\u6559\u5b66\u73ed\u4e0a\u8bfe\u65f6\u95f4\uff0c\u5f53\u524d\u65e0\u6cd5\u5224\u5b9a\u662f\u5426\u5b58\u5728\u6392\u8bfe\u91cd\u53e0\uff08\u672a\u8865\u5168\u4efb\u4f55\u9ed8\u8ba4\u65f6\u95f4\uff09\u3002"
+                }
+              ],
+              "soft_score": {
+                "total": 0.0
+              },
+              "soft_score_detail": {
+                "total_score": 0.0,
+                "item_scores": {},
+                "neutral_scored_items": {},
+                "weights": {},
+                "unknown_items": [],
+                "unmet_preferences": [],
+                "summary": "\u672a\u542f\u7528\u53ef\u8ba1\u5206\u7684\u8f6f\u504f\u597d\u9879\uff0c\u603b\u5206\u4e3a 0.0\u3002",
+                "based_on_simulated_schedule": false
+              },
+              "selected_offerings": {},
+              "diff_summary": "\u65b9\u6848 B \u76f8\u6bd4\u65b9\u6848 A\uff1a\u591a\u4e86 BDT211\uff0c\u5c11\u4e86 BDT209\u3002",
+              "unmet_preferences": [],
+              "evidence_refs": [
+                "catalog:uibe-2025-080910T-none:PARTIAL",
+                "completed_courses:workflow-demo"
+              ],
+              "label": "PLAN-B",
+              "is_simulated": false
+            }
+          ],
+          "planning_status": "OK",
+          "truncated": true,
+          "enumerated_count": 20000,
+          "infeasibility": null,
+          "relaxations": [],
+          "scenario_diff": null,
+          "errors": [],
+          "warnings": [
+            "\u4ee5\u4e0b\u8bfe\u7a0b\u7f3a\u5c11\u5df2\u6838\u5b9e\u7684\u6559\u5b66\u73ed\u6216\u4e0a\u8bfe\u65f6\u95f4\uff0c\u65f6\u95f4\u51b2\u7a81\u9879\u5c06\u6807\u8bb0\u4e3a UNKNOWN\uff08\u672a\u8865\u9ed8\u8ba4\u65f6\u95f4\uff09\uff1aACA101, ACC212, AIT301, AIT303, AIT305, BDT102, BDT201, BDT205, BDT208, BDT209, BDT210, BDT211, BDT212, BDT215, BDT220, BDT221, BDT305, BDT308, BDT311, BDT322, BDT401, CMP104, CMP138, CMP143, CMP205, CMP206, CMP244, CMP245, CMP247, CMP252, CMP302, CMP330, CMP338, CMP340, CMP346, CMP355, CMP402, EBU308, EBU335, EBU336, ECON109, ECON110, ECON301, MAT108, MAT109, MGT215, SEC208\u3002",
+            "\u7ec4\u5408\u603b\u6570\u8d85\u8fc7\u4e0a\u9650\uff0820000\uff09\uff0c\u5df2\u505c\u6b62\u679a\u4e3e\uff0c\u5b9e\u9645\u679a\u4e3e\u4e86 20000 \u4e2a\u7ec4\u5408\u3002",
+            "\u4e13\u4e1a\u8bfe\u7a0b\u8bfe\u7a0b\u76ee\u5f55\u4e0d\u5b8c\u6574"
+          ]
+        }
+      },
+      "events": [
+        {
+          "kind": "model",
+          "request_id": "c25e897db7704236a12872eb0a3bf609",
+          "model": "qwen-plus",
+          "latency_ms": 4911.15,
+          "raw_output": "{\n  \"schema_version\": \"intent-v1\",\n  \"request_id\": null,\n  \"prompt_version\": null,\n  \"source\": null,\n  \"model\": null,\n  \"confidence\": 0.98,\n  \"operation\": \"CREATE_PLAN\",\n  \"status\": \"ok\",\n  \"identity\": {\n    \"cohort\": 2025,\n    \"major_code\": \"080910T\",\n    \"program_track\": \"none\"\n  },\n  \"curriculum\": null,\n  \"constraints\": [],\n  \"goal\": {\n    \"target_credits\": 18,\n    \"partial\": true\n  },\n  \"course_references\": null,\n  \"plan_version\": null,\n  \"plan_id\": null,\n  \"memory_id\": null,\n  \"memory\": null,\n  \"clarification\": null,\n  \"error_code\": null,\n  \"read_only\": false,\n  \"requires_confirmation\": true\n}"
+        },
+        {
+          "kind": "native_intent",
+          "value": {
+            "schema_version": "intent-v1",
+            "request_id": "c25e897db7704236a12872eb0a3bf609",
+            "prompt_version": "pathpilot-intent-v1.2.6",
+            "source": "qwen",
+            "model": "qwen-plus",
+            "operation": "CREATE_PLAN",
+            "status": "ok",
+            "confidence": 0.98,
+            "identity": {
+              "cohort": 2025,
+              "major_code": "080910T",
+              "major_name": null,
+              "program_track": "none",
+              "curriculum_id": null,
+              "curriculum_version": null
+            },
+            "identity_candidates": [],
+            "curriculum": null,
+            "constraints": [],
+            "goal": {
+              "target_credits": 18,
+              "horizon": null,
+              "partial": true
+            },
+            "course_references": [],
+            "fact_claims": [],
+            "memory": null,
+            "plan_version": null,
+            "plan_id": null,
+            "memory_id": null,
+            "clarification": null,
+            "error_code": null,
+            "read_only": false,
+            "requires_confirmation": true
+          }
+        },
+        {
+          "kind": "planner",
+          "input": {
+            "request_id": "c25e897db7704236a12872eb0a3bf609",
+            "student_id": "workflow-demo",
+            "curriculum": {
+              "cohort": 2025,
+              "major_code": "080910T",
+              "program_track": "none",
+              "curriculum_id": "uibe-2025-080910T-none",
+              "curriculum_version": "1"
+            },
+            "completed_courses": [],
+            "candidate_courses": [
+              "ACA101",
+              "ACC212",
+              "AIT301",
+              "AIT303",
+              "AIT305",
+              "BDT102",
+              "BDT201",
+              "BDT205",
+              "BDT208",
+              "BDT209",
+              "BDT210",
+              "BDT211",
+              "BDT212",
+              "BDT215",
+              "BDT220",
+              "BDT221",
+              "BDT305",
+              "BDT308",
+              "BDT311",
+              "BDT322",
+              "BDT401",
+              "CMP104",
+              "CMP138",
+              "CMP143",
+              "CMP205",
+              "CMP206",
+              "CMP244",
+              "CMP245",
+              "CMP247",
+              "CMP252",
+              "CMP302",
+              "CMP330",
+              "CMP338",
+              "CMP340",
+              "CMP346",
+              "CMP355",
+              "CMP402",
+              "EBU308",
+              "EBU335",
+              "EBU336",
+              "ECON109",
+              "ECON110",
+              "ECON301",
+              "MAT108",
+              "MAT109",
+              "MGT215",
+              "SEC208"
+            ],
+            "hard_constraints": {
+              "min_credits": null,
+              "max_credits": null,
+              "credit_bounds_is_hard": false,
+              "required_courses": [],
+              "excluded_courses": []
+            },
+            "soft_preferences": {
+              "target_credits": null,
+              "avoid_early_morning": false,
+              "prefer_free_friday": false,
+              "preferred_course_groups": []
+            },
+            "is_simulated": false,
+            "scenario_note": null
+          },
+          "status": "OK",
+          "scope": {
+            "cohort": 2025,
+            "major_code": "080910T",
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-080910T-none",
+            "curriculum_version": "1"
+          },
+          "catalog_count": 47,
+          "offerings": 0
+        }
+      ],
+      "conversation": {
+        "revision": 2,
+        "state_json": "{}"
+      },
+      "memories": []
+    },
+    {
+      "request": {
+        "session_id": "0abe969a969f4b1497d9fa75a57f7e7b",
+        "message": "\u628a\u76ee\u6807\u5b66\u5206\u6539\u621015\uff0c\u5176\u4ed6\u8981\u6c42\u4fdd\u6301\u4e0d\u53d8\u3002"
+      },
+      "http_status": 502,
+      "http_ms": 4891.88,
+      "version_before": 0,
+      "version_after": 0,
+      "response": {
+        "request_id": "7d21f3d672e64180b3dac42f94cf5a2a",
+        "session_id": null,
+        "student_id": null,
+        "status": "error",
+        "curriculum": null,
+        "coverage": "PENDING",
+        "message": "\u6a21\u578b\u8f93\u51fa\u672a\u901a\u8fc7\u6821\u9a8c\u3002",
+        "plans": [],
+        "issues": [],
+        "intent": null,
+        "state_delta": [],
+        "profile": null,
+        "memory_candidates": [],
+        "plan": null,
+        "clarification": null,
+        "error": {
+          "code": "UPSTREAM_SCHEMA_INVALID",
+          "message": "\u6a21\u578b\u8f93\u51fa\u672a\u901a\u8fc7\u6821\u9a8c\u3002"
+        },
+        "source": "system",
+        "audit": null,
+        "planning": null
+      },
+      "events": [
+        {
+          "kind": "model",
+          "request_id": "62d1ba3b2e5342fba047417ec95ea6f1",
+          "model": "qwen-plus",
+          "latency_ms": 4091.81,
+          "raw_output": "{\n  \"schema_version\": \"intent-v1\",\n  \"request_id\": null,\n  \"prompt_version\": null,\n  \"source\": null,\n  \"model\": null,\n  \"confidence\": 0.98,\n  \"operation\": \"UPDATE_GOAL\",\n  \"status\": \"ok\",\n  \"identity\": null,\n  \"identity_candidates\": null,\n  \"curriculum\": null,\n  \"constraints\": [],\n  \"goal\": {\n    \"credit_target\": 15\n  },\n  \"course_references\": null,\n  \"memory\": null,\n  \"plan_version\": null,\n  \"plan_id\": null,\n  \"memory_id\": null,\n  \"clarification\": null,\n  \"error_code\": null,\n  \"read_only\": false,\n  \"requires_confirmation\": true,\n  \"partial\": true\n}"
+        },
+        {
+          "kind": "parser_error",
+          "code": "E-SCHEMA-INVALID",
+          "request_id": "62d1ba3b2e5342fba047417ec95ea6f1",
+          "detail": {
+            "fields": [
+              "goal.credit_target",
+              "partial"
+            ],
+            "count": 2
+          }
+        }
+      ],
+      "conversation": {
+        "revision": 2,
+        "state_json": "{}"
+      },
+      "memories": []
+    },
+    {
+      "request": {
+        "session_id": "0abe969a969f4b1497d9fa75a57f7e7b",
+        "message": "\u6211\u5e0c\u671b\u4ee5\u540e\u90fd\u4f18\u5148\u9009\u62e9\u901a\u8bc6\u8bfe\u7a0b\u3002"
+      },
+      "http_status": 502,
+      "http_ms": 7112.71,
+      "version_before": 0,
+      "version_after": 0,
+      "response": {
+        "request_id": "28870d866513459591c3bce64ac887ba",
+        "session_id": null,
+        "student_id": null,
+        "status": "error",
+        "curriculum": null,
+        "coverage": "PENDING",
+        "message": "\u6a21\u578b\u8f93\u51fa\u672a\u901a\u8fc7\u6821\u9a8c\u3002",
+        "plans": [],
+        "issues": [],
+        "intent": null,
+        "state_delta": [],
+        "profile": null,
+        "memory_candidates": [],
+        "plan": null,
+        "clarification": null,
+        "error": {
+          "code": "UPSTREAM_SCHEMA_INVALID",
+          "message": "\u6a21\u578b\u8f93\u51fa\u672a\u901a\u8fc7\u6821\u9a8c\u3002"
+        },
+        "source": "system",
+        "audit": null,
+        "planning": null
+      },
+      "events": [
+        {
+          "kind": "model",
+          "request_id": "5d0db0d936cd4628af1b23a9f6fd85dd",
+          "model": "qwen-plus",
+          "latency_ms": 5383.84,
+          "raw_output": "{\n  \"schema_version\": \"intent-v1\",\n  \"request_id\": null,\n  \"prompt_version\": null,\n  \"source\": null,\n  \"model\": null,\n  \"confidence\": 0.95,\n  \"operation\": \"ADD_CONSTRAINT\",\n  \"status\": \"ok\",\n  \"identity\": {\n    \"cohort\": 2025,\n    \"major_code\": \"080910T\",\n    \"program_track\": \"none\"\n  },\n  \"curriculum\": null,\n  \"constraints\": [\n    {\n      \"key\": \"preference_general_education_first\",\n      \"action\": \"add\",\n      \"params\": {},\n      \"scope\": \"long_term\"\n    }\n  ],\n  \"goal\": null,\n  \"course_references\": null,\n  \"memory\": null,\n  \"plan_version\": null,\n  \"plan_id\": null,\n  \"memory_id\": null,\n  \"clarification\": null,\n  \"error_code\": null,\n  \"read_only\": false,\n  \"requires_confirmation\": true\n}"
+        },
+        {
+          "kind": "parser_error",
+          "code": "E-SCHEMA-INVALID",
+          "request_id": "5d0db0d936cd4628af1b23a9f6fd85dd",
+          "detail": {
+            "fields": [
+              "constraints.0.key"
+            ],
+            "count": 1
+          }
+        }
+      ],
+      "conversation": {
+        "revision": 2,
+        "state_json": "{}"
+      },
+      "memories": []
+    },
+    {
+      "request": {
+        "session_id": "0abe969a969f4b1497d9fa75a57f7e7b",
+        "message": "\u786e\u8ba4\u521a\u624d\u7684\u957f\u671f\u504f\u597d\u3002"
+      },
+      "http_status": 200,
+      "http_ms": 5321.76,
+      "version_before": 0,
+      "version_after": 0,
+      "response": {
+        "request_id": "d8125cc25d7943f29430d34c506b1f54",
+        "session_id": null,
+        "student_id": null,
+        "status": "clarify",
+        "curriculum": null,
+        "coverage": "PENDING",
+        "message": "\u8981\u786e\u8ba4\u54ea\u4e00\u6761\u957f\u671f\u504f\u597d\uff1f",
+        "plans": [],
+        "issues": [],
+        "intent": {
+          "intent_type": "CLARIFY",
+          "entities": {
+            "identity_candidates": [],
+            "course_references": []
+          },
+          "constraints": [],
+          "state_delta": [],
+          "business_action": null,
+          "needs_clarification": true,
+          "clarification_question": "\u8981\u786e\u8ba4\u54ea\u4e00\u6761\u957f\u671f\u504f\u597d\uff1f",
+          "clarification_info": {
+            "reason": "missing_field",
+            "question": "\u8981\u786e\u8ba4\u54ea\u4e00\u6761\u957f\u671f\u504f\u597d\uff1f",
+            "missing_fields": [
+              "memory"
+            ],
+            "conflicts": []
+          },
+          "source": "qwen",
+          "prompt_version": "pathpilot-intent-v1.2.6",
+          "request_id": "d8125cc25d7943f29430d34c506b1f54",
+          "model": "qwen-plus",
+          "confidence": 0.95,
+          "read_only": false,
+          "requires_confirmation": false,
+          "error_code": null
+        },
+        "state_delta": [],
+        "profile": null,
+        "memory_candidates": [],
+        "plan": null,
+        "clarification": "\u8981\u786e\u8ba4\u54ea\u4e00\u6761\u957f\u671f\u504f\u597d\uff1f",
+        "error": {
+          "code": "INTENT_CLARIFICATION_REQUIRED",
+          "message": "\u8981\u786e\u8ba4\u54ea\u4e00\u6761\u957f\u671f\u504f\u597d\uff1f"
+        },
+        "source": "qwen",
+        "audit": null,
+        "planning": null
+      },
+      "events": [
+        {
+          "kind": "model",
+          "request_id": "d8125cc25d7943f29430d34c506b1f54",
+          "model": "qwen-plus",
+          "latency_ms": 3610.01,
+          "raw_output": "{\n  \"schema_version\": \"intent-v1\",\n  \"request_id\": null,\n  \"prompt_version\": null,\n  \"source\": null,\n  \"model\": null,\n  \"confidence\": 0.95,\n  \"operation\": \"CONFIRM_MEMORY\",\n  \"status\": \"needs_clarification\",\n  \"read_only\": false,\n  \"requires_confirmation\": true,\n  \"clarification\": {\n    \"reason\": \"target_confirmation_required\",\n    \"question\": \"\u8bf7\u660e\u786e\u6307\u51fa\u8981\u786e\u8ba4\u7684\u957f\u671f\u504f\u597d\uff08\u4f8b\u5982\uff1a'\u522b\u6392\u65e9\u516b'\u3001'\u907f\u5f00\u5468\u4e94'\uff09\uff0c\u4ee5\u4fbf\u5b9a\u4f4d\u5bf9\u5e94 memory_id\u3002\",\n    \"missing_fields\": [\"memory_id\", \"memory\"]\n  }\n}"
+        },
+        {
+          "kind": "native_intent",
+          "value": {
+            "schema_version": "intent-v1",
+            "request_id": "d8125cc25d7943f29430d34c506b1f54",
+            "prompt_version": "pathpilot-intent-v1.2.6",
+            "source": "qwen",
+            "model": "qwen-plus",
+            "operation": "CLARIFY",
+            "status": "needs_clarification",
+            "confidence": 0.95,
+            "identity": null,
+            "identity_candidates": [],
+            "curriculum": null,
+            "constraints": [],
+            "goal": null,
+            "course_references": [],
+            "fact_claims": [],
+            "memory": null,
+            "plan_version": null,
+            "plan_id": null,
+            "memory_id": null,
+            "clarification": {
+              "reason": "missing_field",
+              "question": "\u8981\u786e\u8ba4\u54ea\u4e00\u6761\u957f\u671f\u504f\u597d\uff1f",
+              "missing_fields": [
+                "memory"
+              ],
+              "conflicts": []
+            },
+            "error_code": null,
+            "read_only": false,
+            "requires_confirmation": false
+          }
+        }
+      ],
+      "conversation": {
+        "revision": 3,
+        "state_json": "{}"
+      },
+      "memories": []
+    },
+    {
+      "request": {
+        "session_id": "0abe969a969f4b1497d9fa75a57f7e7b",
+        "message": "\u6309\u7167\u6211\u7684\u957f\u671f\u504f\u597d\u91cd\u65b0\u89c4\u5212\u4e0b\u5b66\u671f\u8bfe\u7a0b\u3002"
+      },
+      "http_status": 200,
+      "http_ms": 9271.65,
+      "version_before": 0,
+      "version_after": 0,
+      "response": {
+        "request_id": "3085270c977a427f8aa126375f1a4fc5",
+        "session_id": "0abe969a969f4b1497d9fa75a57f7e7b",
+        "student_id": "workflow-demo",
+        "status": "ok",
+        "curriculum": {
+          "cohort": 2025,
+          "major_code": "080910T",
+          "program_track": "none",
+          "curriculum_id": "uibe-2025-080910T-none",
+          "curriculum_version": "1"
+        },
+        "coverage": "PARTIAL",
+        "message": "\u89c4\u5212\u6c42\u89e3\u5df2\u8fd0\u884c\uff0c\u6bd5\u4e1a\u5ba1\u6838\u5f85\u6838\u9a8c\u3002",
+        "plans": [],
+        "issues": [],
+        "intent": {
+          "intent_type": "PLAN_CREATE",
+          "entities": {
+            "cohort": 2025,
+            "major_code": "080910T",
+            "program_track": "none",
+            "identity_candidates": [],
+            "goal": {
+              "target_credits": 18,
+              "partial": true
+            },
+            "course_references": []
+          },
+          "constraints": [],
+          "state_delta": [],
+          "business_action": null,
+          "needs_clarification": false,
+          "clarification_question": null,
+          "clarification_info": null,
+          "source": "qwen",
+          "prompt_version": "pathpilot-intent-v1.2.6",
+          "request_id": "3085270c977a427f8aa126375f1a4fc5",
+          "model": "qwen-plus",
+          "confidence": 0.98,
+          "read_only": false,
+          "requires_confirmation": true,
+          "error_code": null
+        },
+        "state_delta": [],
+        "profile": null,
+        "memory_candidates": [],
+        "plan": null,
+        "clarification": null,
+        "error": null,
+        "source": "qwen",
+        "audit": {
+          "curriculum": {
+            "cohort": 2025,
+            "major_code": "080910T",
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-080910T-none",
+            "curriculum_version": "1"
+          },
+          "rule_issues": [
+            {
+              "rule_id": "cat-\u4e13\u4e1a\u8bfe\u7a0b-2025-080910T-none",
+              "status": "UNKNOWN",
+              "message": "\u57f9\u517b\u65b9\u6848\u8bfe\u7a0b\u76ee\u5f55\u4e2d\u300c\u4e13\u4e1a\u8bfe\u7a0b\u300d\u8bfe\u7a0b\u5b66\u5206\u5408\u8ba1\u4e0d\u8db3 64\uff0c\u8bfe\u7a0b\u76ee\u5f55\u53ef\u80fd\u672a\u5b8c\u6574\u5217\u51fa\u8be5\u7c7b\u522b\uff0c\u9700\u63d0\u4f9b\u5916\u90e8\u6838\u9a8c\u7684\u5206\u7c7b\u5b66\u5206",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u4e13\u4e1a\u8bfe\u7a0b\u8bfe\u7a0b\u76ee\u5f55\u4e0d\u5b8c\u6574"
+            },
+            {
+              "rule_id": "cat-\u901a\u4fee\u8bfe\u7a0b-2025-080910T-none",
+              "status": "UNKNOWN",
+              "message": "\u57f9\u517b\u65b9\u6848\u8bfe\u7a0b\u76ee\u5f55\u4e2d\u300c\u901a\u4fee\u8bfe\u7a0b\u300d\u8bfe\u7a0b\u5b66\u5206\u5408\u8ba1\u4e0d\u8db3 64\uff0c\u8bfe\u7a0b\u76ee\u5f55\u53ef\u80fd\u672a\u5b8c\u6574\u5217\u51fa\u8be5\u7c7b\u522b\uff0c\u9700\u63d0\u4f9b\u5916\u90e8\u6838\u9a8c\u7684\u5206\u7c7b\u5b66\u5206",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u901a\u4fee\u8bfe\u7a0b\u8bfe\u7a0b\u76ee\u5f55\u4e0d\u5b8c\u6574"
+            },
+            {
+              "rule_id": "cat-\u901a\u8bc6\u8bfe\u7a0b-2025-080910T-none",
+              "status": "UNKNOWN",
+              "message": "\u57f9\u517b\u65b9\u6848\u8bfe\u7a0b\u76ee\u5f55\u4e2d\u300c\u901a\u8bc6\u8bfe\u7a0b\u300d\u8bfe\u7a0b\u5b66\u5206\u5408\u8ba1\u4e0d\u8db3 14\uff0c\u8bfe\u7a0b\u76ee\u5f55\u53ef\u80fd\u672a\u5b8c\u6574\u5217\u51fa\u8be5\u7c7b\u522b\uff0c\u9700\u63d0\u4f9b\u5916\u90e8\u6838\u9a8c\u7684\u5206\u7c7b\u5b66\u5206",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u901a\u8bc6\u8bfe\u7a0b\u8bfe\u7a0b\u76ee\u5f55\u4e0d\u5b8c\u6574"
+            },
+            {
+              "rule_id": "grad-course_credits-2025-080910T-none",
+              "status": "FAIL",
+              "message": "\u5df2\u83b7\u8bfe\u7a0b\u5b66\u5206 0\uff0c\u8981\u6c42 142\uff0c\u5c1a\u5dee 142",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "SOURCE_BACKED",
+              "source_ref": "2025/09_\u4eba\u5de5\u667a\u80fd\u4e0e\u6570\u636e\u79d1\u5b66\u5b66\u9662\u672c\u79d1\u57f9\u517b\u65b9\u6848.pdf",
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": null
+            },
+            {
+              "rule_id": "grad-min_total_credits-2025-080910T-none",
+              "status": "UNKNOWN",
+              "message": "\u6bd5\u4e1a\u6700\u4f4e\u603b\u5b66\u5206\u9700\u8981\u8bfe\u7a0b\u5b66\u5206\u3001\u5b9e\u8df5\u6559\u5b66\u5b66\u5206\u4e14\u65e0\u672a\u6620\u5c04\u8bfe\u7a0b\u624d\u80fd\u6838\u5bf9",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u5b9e\u8df5\u5b66\u5206\u7f3a\u5931\u6216\u5b58\u5728\u672a\u6620\u5c04\u8bfe\u7a0b"
+            },
+            {
+              "rule_id": "grad-practice_credits-2025-080910T-none",
+              "status": "UNKNOWN",
+              "message": "\u672a\u63d0\u4f9b\u5b9e\u8df5\u6559\u5b66\u5b66\u5206\uff0c\u65e0\u6cd5\u6838\u5bf9\u5b9e\u8df5\u5b66\u5206\u8981\u6c42",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u7f3a\u5c11\u5b9e\u8df5\u6559\u5b66\u5b66\u5206"
+            },
+            {
+              "rule_id": "audit-gap-general-mapping",
+              "status": "UNKNOWN",
+              "message": "\u672c\u5c4a\u901a\u8bc6\u901a\u4fee\u76ee\u5f55\u7684\u6765\u6e90\u6216\u5206\u7c7b\u6620\u5c04\u5c1a\u672a\u6838\u5b9e\u3002",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u672c\u5c4a\u901a\u8bc6\u901a\u4fee\u76ee\u5f55\u7684\u6765\u6e90\u6216\u5206\u7c7b\u6620\u5c04\u5c1a\u672a\u6838\u5b9e\u3002"
+            },
+            {
+              "rule_id": "audit-gap-prerequisites",
+              "status": "UNKNOWN",
+              "message": "\u5148\u4fee\u89c4\u5219\u672a\u63d0\u53ca\u6216\u672a\u6838\u9a8c\u3002",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u5148\u4fee\u89c4\u5219\u672a\u63d0\u53ca\u6216\u672a\u6838\u9a8c\u3002"
+            }
+          ],
+          "coverage": "PARTIAL",
+          "unknown_reason": "\u4e13\u4e1a\u8bfe\u7a0b\u8bfe\u7a0b\u76ee\u5f55\u4e0d\u5b8c\u6574",
+          "evidence_refs": [
+            "2025/09_\u4eba\u5de5\u667a\u80fd\u4e0e\u6570\u636e\u79d1\u5b66\u5b66\u9662\u672c\u79d1\u57f9\u517b\u65b9\u6848.pdf"
+          ],
+          "audited_at": "2026-12-08T08:07:57.208208Z",
+          "simulated": false
+        },
+        "planning": {
+          "request_id": "3085270c977a427f8aa126375f1a4fc5",
+          "student_id": "workflow-demo",
+          "curriculum": {
+            "cohort": 2025,
+            "major_code": "080910T",
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-080910T-none",
+            "curriculum_version": "1"
+          },
+          "plan_version": null,
+          "is_simulated": false,
+          "plan_candidates": [
+            {
+              "candidate_id": "3085270c977a427f8aa126375f1a4fc5-PLAN-A",
+              "course_codes": [
+                "ACA101",
+                "ACC212",
+                "BDT209",
+                "BDT308"
+              ],
+              "total_credits": 13.0,
+              "valid": true,
+              "has_unknown": true,
+              "unknown_count": 3,
+              "hard_issues": [
+                {
+                  "rule_id": "hard-course-exists",
+                  "status": "UNKNOWN",
+                  "message": "\u57f9\u517b\u65b9\u6848 uibe-2025-080910T-none \u7684\u8bfe\u7a0b\u76ee\u5f55\u5904\u4e8e PARTIAL \u72b6\u6001\uff08\u5c1a\u672a\u5b8c\u5168\u6838\u5b9e\uff09\uff0c\u65e0\u6cd5\u5c06\u8bfe\u7a0b\u5b58\u5728\u6027\u5224\u5b9a\u4e3a\u5df2\u901a\u8fc7\u3002",
+                  "code": "COURSE_EXISTS",
+                  "course_codes": [
+                    "ACA101",
+                    "ACC212",
+                    "BDT209",
+                    "BDT308"
+                  ],
+                  "evidence_level": "UNKNOWN",
+                  "source_ref": "catalog:uibe-2025-080910T-none:PARTIAL",
+                  "curriculum": {
+                    "cohort": 2025,
+                    "major_code": "080910T",
+                    "program_track": "none",
+                    "curriculum_id": "uibe-2025-080910T-none",
+                    "curriculum_version": "1"
+                  },
+                  "verified_at": null,
+                  "unknown_reason": "\u57f9\u517b\u65b9\u6848 uibe-2025-080910T-none \u7684\u8bfe\u7a0b\u76ee\u5f55\u5904\u4e8e PARTIAL \u72b6\u6001\uff08\u5c1a\u672a\u5b8c\u5168\u6838\u5b9e\uff09\uff0c\u65e0\u6cd5\u5c06\u8bfe\u7a0b\u5b58\u5728\u6027\u5224\u5b9a\u4e3a\u5df2\u901a\u8fc7\u3002"
+                },
+                {
+                  "rule_id": "hard-already-completed",
+                  "status": "PASS",
+                  "message": "\u5019\u9009\u8bfe\u7a0b\u4e2d\u672a\u5305\u542b\u5df2\u4fee\u8bfe\u7a0b\u3002",
+                  "code": "ALREADY_COMPLETED",
+                  "course_codes": [
+                    "ACA101",
+                    "ACC212",
+                    "BDT209",
+                    "BDT308"
+                  ],
+                  "evidence_level": "COMPUTED",
+                  "source_ref": "completed_courses:workflow-demo",
+                  "curriculum": {
+                    "cohort": 2025,
+                    "major_code": "080910T",
+                    "program_track": "none",
+                    "curriculum_id": "uibe-2025-080910T-none",
+                    "curriculum_version": "1"
+                  },
+                  "verified_at": null,
+                  "unknown_reason": null
+                },
+                {
+                  "rule_id": "hard-prerequisite-met",
+                  "status": "UNKNOWN",
+                  "message": "\u90e8\u5206\u5148\u4fee\u6761\u4ef6\u65e0\u6cd5\u5224\u5b9a\uff08\u4e0d\u53ef\u89c6\u4e3a\u5df2\u901a\u8fc7\uff09\uff1aACA101 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; ACC212 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; BDT209 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; BDT308 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e\u3002",
+                  "code": "PREREQUISITE_MET",
+                  "course_codes": [
+                    "ACA101",
+                    "ACC212",
+                    "BDT209",
+                    "BDT308"
+                  ],
+                  "evidence_level": "UNKNOWN",
+                  "source_ref": null,
+                  "curriculum": {
+                    "cohort": 2025,
+                    "major_code": "080910T",
+                    "program_track": "none",
+                    "curriculum_id": "uibe-2025-080910T-none",
+                    "curriculum_version": "1"
+                  },
+                  "verified_at": null,
+                  "unknown_reason": "\u90e8\u5206\u5148\u4fee\u6761\u4ef6\u65e0\u6cd5\u5224\u5b9a\uff08\u4e0d\u53ef\u89c6\u4e3a\u5df2\u901a\u8fc7\uff09\uff1aACA101 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; ACC212 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; BDT209 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; BDT308 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e\u3002"
+                },
+                {
+                  "rule_id": "hard-time-conflict",
+                  "status": "UNKNOWN",
+                  "message": "\u8bfe\u7a0b ACA101, ACC212, BDT209, BDT308 \u7f3a\u5c11\u5df2\u6838\u5b9e\u7684\u6559\u5b66\u73ed\u4e0a\u8bfe\u65f6\u95f4\uff0c\u5f53\u524d\u65e0\u6cd5\u5224\u5b9a\u662f\u5426\u5b58\u5728\u6392\u8bfe\u91cd\u53e0\uff08\u672a\u8865\u5168\u4efb\u4f55\u9ed8\u8ba4\u65f6\u95f4\uff09\u3002",
+                  "code": "TIME_CONFLICT",
+                  "course_codes": [
+                    "ACA101",
+                    "ACC212",
+                    "BDT209",
+                    "BDT308"
+                  ],
+                  "evidence_level": "UNKNOWN",
+                  "source_ref": null,
+                  "curriculum": {
+                    "cohort": 2025,
+                    "major_code": "080910T",
+                    "program_track": "none",
+                    "curriculum_id": "uibe-2025-080910T-none",
+                    "curriculum_version": "1"
+                  },
+                  "verified_at": null,
+                  "unknown_reason": "\u8bfe\u7a0b ACA101, ACC212, BDT209, BDT308 \u7f3a\u5c11\u5df2\u6838\u5b9e\u7684\u6559\u5b66\u73ed\u4e0a\u8bfe\u65f6\u95f4\uff0c\u5f53\u524d\u65e0\u6cd5\u5224\u5b9a\u662f\u5426\u5b58\u5728\u6392\u8bfe\u91cd\u53e0\uff08\u672a\u8865\u5168\u4efb\u4f55\u9ed8\u8ba4\u65f6\u95f4\uff09\u3002"
+                }
+              ],
+              "soft_score": {
+                "total": 0.0
+              },
+              "soft_score_detail": {
+                "total_score": 0.0,
+                "item_scores": {},
+                "neutral_scored_items": {},
+                "weights": {},
+                "unknown_items": [],
+                "unmet_preferences": [],
+                "summary": "\u672a\u542f\u7528\u53ef\u8ba1\u5206\u7684\u8f6f\u504f\u597d\u9879\uff0c\u603b\u5206\u4e3a 0.0\u3002",
+                "based_on_simulated_schedule": false
+              },
+              "selected_offerings": {},
+              "diff_summary": "\u65b9\u6848 B \u76f8\u6bd4\u65b9\u6848 A\uff1a\u591a\u4e86 BDT211\uff0c\u5c11\u4e86 BDT209\u3002",
+              "unmet_preferences": [],
+              "evidence_refs": [
+                "catalog:uibe-2025-080910T-none:PARTIAL",
+                "completed_courses:workflow-demo"
+              ],
+              "label": "PLAN-A",
+              "is_simulated": false
+            },
+            {
+              "candidate_id": "3085270c977a427f8aa126375f1a4fc5-PLAN-B",
+              "course_codes": [
+                "ACA101",
+                "ACC212",
+                "BDT211",
+                "BDT308"
+              ],
+              "total_credits": 13.0,
+              "valid": true,
+              "has_unknown": true,
+              "unknown_count": 3,
+              "hard_issues": [
+                {
+                  "rule_id": "hard-course-exists",
+                  "status": "UNKNOWN",
+                  "message": "\u57f9\u517b\u65b9\u6848 uibe-2025-080910T-none \u7684\u8bfe\u7a0b\u76ee\u5f55\u5904\u4e8e PARTIAL \u72b6\u6001\uff08\u5c1a\u672a\u5b8c\u5168\u6838\u5b9e\uff09\uff0c\u65e0\u6cd5\u5c06\u8bfe\u7a0b\u5b58\u5728\u6027\u5224\u5b9a\u4e3a\u5df2\u901a\u8fc7\u3002",
+                  "code": "COURSE_EXISTS",
+                  "course_codes": [
+                    "ACA101",
+                    "ACC212",
+                    "BDT211",
+                    "BDT308"
+                  ],
+                  "evidence_level": "UNKNOWN",
+                  "source_ref": "catalog:uibe-2025-080910T-none:PARTIAL",
+                  "curriculum": {
+                    "cohort": 2025,
+                    "major_code": "080910T",
+                    "program_track": "none",
+                    "curriculum_id": "uibe-2025-080910T-none",
+                    "curriculum_version": "1"
+                  },
+                  "verified_at": null,
+                  "unknown_reason": "\u57f9\u517b\u65b9\u6848 uibe-2025-080910T-none \u7684\u8bfe\u7a0b\u76ee\u5f55\u5904\u4e8e PARTIAL \u72b6\u6001\uff08\u5c1a\u672a\u5b8c\u5168\u6838\u5b9e\uff09\uff0c\u65e0\u6cd5\u5c06\u8bfe\u7a0b\u5b58\u5728\u6027\u5224\u5b9a\u4e3a\u5df2\u901a\u8fc7\u3002"
+                },
+                {
+                  "rule_id": "hard-already-completed",
+                  "status": "PASS",
+                  "message": "\u5019\u9009\u8bfe\u7a0b\u4e2d\u672a\u5305\u542b\u5df2\u4fee\u8bfe\u7a0b\u3002",
+                  "code": "ALREADY_COMPLETED",
+                  "course_codes": [
+                    "ACA101",
+                    "ACC212",
+                    "BDT211",
+                    "BDT308"
+                  ],
+                  "evidence_level": "COMPUTED",
+                  "source_ref": "completed_courses:workflow-demo",
+                  "curriculum": {
+                    "cohort": 2025,
+                    "major_code": "080910T",
+                    "program_track": "none",
+                    "curriculum_id": "uibe-2025-080910T-none",
+                    "curriculum_version": "1"
+                  },
+                  "verified_at": null,
+                  "unknown_reason": null
+                },
+                {
+                  "rule_id": "hard-prerequisite-met",
+                  "status": "UNKNOWN",
+                  "message": "\u90e8\u5206\u5148\u4fee\u6761\u4ef6\u65e0\u6cd5\u5224\u5b9a\uff08\u4e0d\u53ef\u89c6\u4e3a\u5df2\u901a\u8fc7\uff09\uff1aACA101 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; ACC212 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; BDT211 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; BDT308 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e\u3002",
+                  "code": "PREREQUISITE_MET",
+                  "course_codes": [
+                    "ACA101",
+                    "ACC212",
+                    "BDT211",
+                    "BDT308"
+                  ],
+                  "evidence_level": "UNKNOWN",
+                  "source_ref": null,
+                  "curriculum": {
+                    "cohort": 2025,
+                    "major_code": "080910T",
+                    "program_track": "none",
+                    "curriculum_id": "uibe-2025-080910T-none",
+                    "curriculum_version": "1"
+                  },
+                  "verified_at": null,
+                  "unknown_reason": "\u90e8\u5206\u5148\u4fee\u6761\u4ef6\u65e0\u6cd5\u5224\u5b9a\uff08\u4e0d\u53ef\u89c6\u4e3a\u5df2\u901a\u8fc7\uff09\uff1aACA101 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; ACC212 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; BDT211 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; BDT308 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e\u3002"
+                },
+                {
+                  "rule_id": "hard-time-conflict",
+                  "status": "UNKNOWN",
+                  "message": "\u8bfe\u7a0b ACA101, ACC212, BDT211, BDT308 \u7f3a\u5c11\u5df2\u6838\u5b9e\u7684\u6559\u5b66\u73ed\u4e0a\u8bfe\u65f6\u95f4\uff0c\u5f53\u524d\u65e0\u6cd5\u5224\u5b9a\u662f\u5426\u5b58\u5728\u6392\u8bfe\u91cd\u53e0\uff08\u672a\u8865\u5168\u4efb\u4f55\u9ed8\u8ba4\u65f6\u95f4\uff09\u3002",
+                  "code": "TIME_CONFLICT",
+                  "course_codes": [
+                    "ACA101",
+                    "ACC212",
+                    "BDT211",
+                    "BDT308"
+                  ],
+                  "evidence_level": "UNKNOWN",
+                  "source_ref": null,
+                  "curriculum": {
+                    "cohort": 2025,
+                    "major_code": "080910T",
+                    "program_track": "none",
+                    "curriculum_id": "uibe-2025-080910T-none",
+                    "curriculum_version": "1"
+                  },
+                  "verified_at": null,
+                  "unknown_reason": "\u8bfe\u7a0b ACA101, ACC212, BDT211, BDT308 \u7f3a\u5c11\u5df2\u6838\u5b9e\u7684\u6559\u5b66\u73ed\u4e0a\u8bfe\u65f6\u95f4\uff0c\u5f53\u524d\u65e0\u6cd5\u5224\u5b9a\u662f\u5426\u5b58\u5728\u6392\u8bfe\u91cd\u53e0\uff08\u672a\u8865\u5168\u4efb\u4f55\u9ed8\u8ba4\u65f6\u95f4\uff09\u3002"
+                }
+              ],
+              "soft_score": {
+                "total": 0.0
+              },
+              "soft_score_detail": {
+                "total_score": 0.0,
+                "item_scores": {},
+                "neutral_scored_items": {},
+                "weights": {},
+                "unknown_items": [],
+                "unmet_preferences": [],
+                "summary": "\u672a\u542f\u7528\u53ef\u8ba1\u5206\u7684\u8f6f\u504f\u597d\u9879\uff0c\u603b\u5206\u4e3a 0.0\u3002",
+                "based_on_simulated_schedule": false
+              },
+              "selected_offerings": {},
+              "diff_summary": "\u65b9\u6848 B \u76f8\u6bd4\u65b9\u6848 A\uff1a\u591a\u4e86 BDT211\uff0c\u5c11\u4e86 BDT209\u3002",
+              "unmet_preferences": [],
+              "evidence_refs": [
+                "catalog:uibe-2025-080910T-none:PARTIAL",
+                "completed_courses:workflow-demo"
+              ],
+              "label": "PLAN-B",
+              "is_simulated": false
+            }
+          ],
+          "planning_status": "OK",
+          "truncated": true,
+          "enumerated_count": 20000,
+          "infeasibility": null,
+          "relaxations": [],
+          "scenario_diff": null,
+          "errors": [],
+          "warnings": [
+            "\u4ee5\u4e0b\u8bfe\u7a0b\u7f3a\u5c11\u5df2\u6838\u5b9e\u7684\u6559\u5b66\u73ed\u6216\u4e0a\u8bfe\u65f6\u95f4\uff0c\u65f6\u95f4\u51b2\u7a81\u9879\u5c06\u6807\u8bb0\u4e3a UNKNOWN\uff08\u672a\u8865\u9ed8\u8ba4\u65f6\u95f4\uff09\uff1aACA101, ACC212, AIT301, AIT303, AIT305, BDT102, BDT201, BDT205, BDT208, BDT209, BDT210, BDT211, BDT212, BDT215, BDT220, BDT221, BDT305, BDT308, BDT311, BDT322, BDT401, CMP104, CMP138, CMP143, CMP205, CMP206, CMP244, CMP245, CMP247, CMP252, CMP302, CMP330, CMP338, CMP340, CMP346, CMP355, CMP402, EBU308, EBU335, EBU336, ECON109, ECON110, ECON301, MAT108, MAT109, MGT215, SEC208\u3002",
+            "\u7ec4\u5408\u603b\u6570\u8d85\u8fc7\u4e0a\u9650\uff0820000\uff09\uff0c\u5df2\u505c\u6b62\u679a\u4e3e\uff0c\u5b9e\u9645\u679a\u4e3e\u4e86 20000 \u4e2a\u7ec4\u5408\u3002",
+            "\u4e13\u4e1a\u8bfe\u7a0b\u8bfe\u7a0b\u76ee\u5f55\u4e0d\u5b8c\u6574"
+          ]
+        }
+      },
+      "events": [
+        {
+          "kind": "model",
+          "request_id": "3085270c977a427f8aa126375f1a4fc5",
+          "model": "qwen-plus",
+          "latency_ms": 4644.8,
+          "raw_output": "{\n  \"schema_version\": \"intent-v1\",\n  \"request_id\": null,\n  \"prompt_version\": null,\n  \"source\": null,\n  \"model\": null,\n  \"confidence\": 0.98,\n  \"operation\": \"CREATE_PLAN\",\n  \"status\": \"ok\",\n  \"identity\": {\n    \"cohort\": 2025,\n    \"major_code\": \"080910T\",\n    \"program_track\": \"none\"\n  },\n  \"curriculum\": null,\n  \"constraints\": [],\n  \"goal\": {\n    \"target_credits\": 18,\n    \"partial\": true\n  },\n  \"course_references\": null,\n  \"plan_version\": null,\n  \"plan_id\": null,\n  \"memory_id\": null,\n  \"memory\": null,\n  \"read_only\": false,\n  \"requires_confirmation\": true\n}"
+        },
+        {
+          "kind": "native_intent",
+          "value": {
+            "schema_version": "intent-v1",
+            "request_id": "3085270c977a427f8aa126375f1a4fc5",
+            "prompt_version": "pathpilot-intent-v1.2.6",
+            "source": "qwen",
+            "model": "qwen-plus",
+            "operation": "CREATE_PLAN",
+            "status": "ok",
+            "confidence": 0.98,
+            "identity": {
+              "cohort": 2025,
+              "major_code": "080910T",
+              "major_name": null,
+              "program_track": "none",
+              "curriculum_id": null,
+              "curriculum_version": null
+            },
+            "identity_candidates": [],
+            "curriculum": null,
+            "constraints": [],
+            "goal": {
+              "target_credits": 18,
+              "horizon": null,
+              "partial": true
+            },
+            "course_references": [],
+            "fact_claims": [],
+            "memory": null,
+            "plan_version": null,
+            "plan_id": null,
+            "memory_id": null,
+            "clarification": null,
+            "error_code": null,
+            "read_only": false,
+            "requires_confirmation": true
+          }
+        },
+        {
+          "kind": "planner",
+          "input": {
+            "request_id": "3085270c977a427f8aa126375f1a4fc5",
+            "student_id": "workflow-demo",
+            "curriculum": {
+              "cohort": 2025,
+              "major_code": "080910T",
+              "program_track": "none",
+              "curriculum_id": "uibe-2025-080910T-none",
+              "curriculum_version": "1"
+            },
+            "completed_courses": [],
+            "candidate_courses": [
+              "ACA101",
+              "ACC212",
+              "AIT301",
+              "AIT303",
+              "AIT305",
+              "BDT102",
+              "BDT201",
+              "BDT205",
+              "BDT208",
+              "BDT209",
+              "BDT210",
+              "BDT211",
+              "BDT212",
+              "BDT215",
+              "BDT220",
+              "BDT221",
+              "BDT305",
+              "BDT308",
+              "BDT311",
+              "BDT322",
+              "BDT401",
+              "CMP104",
+              "CMP138",
+              "CMP143",
+              "CMP205",
+              "CMP206",
+              "CMP244",
+              "CMP245",
+              "CMP247",
+              "CMP252",
+              "CMP302",
+              "CMP330",
+              "CMP338",
+              "CMP340",
+              "CMP346",
+              "CMP355",
+              "CMP402",
+              "EBU308",
+              "EBU335",
+              "EBU336",
+              "ECON109",
+              "ECON110",
+              "ECON301",
+              "MAT108",
+              "MAT109",
+              "MGT215",
+              "SEC208"
+            ],
+            "hard_constraints": {
+              "min_credits": null,
+              "max_credits": null,
+              "credit_bounds_is_hard": false,
+              "required_courses": [],
+              "excluded_courses": []
+            },
+            "soft_preferences": {
+              "target_credits": null,
+              "avoid_early_morning": false,
+              "prefer_free_friday": false,
+              "preferred_course_groups": []
+            },
+            "is_simulated": false,
+            "scenario_note": null
+          },
+          "status": "OK",
+          "scope": {
+            "cohort": 2025,
+            "major_code": "080910T",
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-080910T-none",
+            "curriculum_version": "1"
+          },
+          "catalog_count": 47,
+          "offerings": 0
+        }
+      ],
+      "conversation": {
+        "revision": 4,
+        "state_json": "{}"
+      },
+      "memories": []
+    },
+    {
+      "request": {
+        "session_id": "0abe969a969f4b1497d9fa75a57f7e7b",
+        "message": "\u4e0b\u5b66\u671f\u5fc5\u987b\u4fee6\u52308\u4e2a\u5b66\u5206\u3002"
+      },
+      "http_status": 502,
+      "http_ms": 6659.15,
+      "version_before": 0,
+      "version_after": 0,
+      "response": {
+        "request_id": "f6760bb1f0f745d0bd7d9ecb314489ef",
+        "session_id": null,
+        "student_id": null,
+        "status": "error",
+        "curriculum": null,
+        "coverage": "PENDING",
+        "message": "\u6a21\u578b\u8f93\u51fa\u672a\u901a\u8fc7\u6821\u9a8c\u3002",
+        "plans": [],
+        "issues": [],
+        "intent": null,
+        "state_delta": [],
+        "profile": null,
+        "memory_candidates": [],
+        "plan": null,
+        "clarification": null,
+        "error": {
+          "code": "UPSTREAM_SCHEMA_INVALID",
+          "message": "\u6a21\u578b\u8f93\u51fa\u672a\u901a\u8fc7\u6821\u9a8c\u3002"
+        },
+        "source": "system",
+        "audit": null,
+        "planning": null
+      },
+      "events": [
+        {
+          "kind": "model",
+          "request_id": "deba638dc42b4dc493cd276e20376743",
+          "model": "qwen-plus",
+          "latency_ms": 4950.52,
+          "raw_output": "{\n  \"schema_version\": \"intent-v1\",\n  \"request_id\": null,\n  \"prompt_version\": null,\n  \"source\": null,\n  \"model\": null,\n  \"confidence\": 0.95,\n  \"operation\": \"UPDATE_GOAL\",\n  \"status\": \"ok\",\n  \"identity\": {\n    \"cohort\": 2025,\n    \"major_code\": \"080910T\",\n    \"program_track\": \"none\"\n  },\n  \"curriculum\": null,\n  \"constraints\": [],\n  \"goal\": {\n    \"credit_range\": [6, 8],\n    \"scope\": \"current_plan\"\n  },\n  \"course_references\": null,\n  \"memory\": null,\n  \"plan_version\": null,\n  \"plan_id\": null,\n  \"memory_id\": null,\n  \"clarification\": null,\n  \"error_code\": null,\n  \"read_only\": false,\n  \"requires_confirmation\": true\n}"
+        },
+        {
+          "kind": "parser_error",
+          "code": "E-SCHEMA-INVALID",
+          "request_id": "deba638dc42b4dc493cd276e20376743",
+          "detail": {
+            "fields": [
+              "goal.credit_range",
+              "goal.scope"
+            ],
+            "count": 2
+          }
+        }
+      ],
+      "conversation": {
+        "revision": 4,
+        "state_json": "{}"
+      },
+      "memories": []
+    },
+    {
+      "request": {
+        "session_id": "0abe969a969f4b1497d9fa75a57f7e7b",
+        "message": "\u6539\u6210\u5fc5\u987b\u4fee3\u4e2a\u5b66\u5206\uff0c\u5176\u4ed6\u6761\u4ef6\u4fdd\u6301\u4e0d\u53d8\u3002"
+      },
+      "http_status": 502,
+      "http_ms": 6450.33,
+      "version_before": 0,
+      "version_after": 0,
+      "response": {
+        "request_id": "87953859f8dc458f853204b127acfa4e",
+        "session_id": null,
+        "student_id": null,
+        "status": "error",
+        "curriculum": null,
+        "coverage": "PENDING",
+        "message": "\u6a21\u578b\u8f93\u51fa\u672a\u901a\u8fc7\u6821\u9a8c\u3002",
+        "plans": [],
+        "issues": [],
+        "intent": null,
+        "state_delta": [],
+        "profile": null,
+        "memory_candidates": [],
+        "plan": null,
+        "clarification": null,
+        "error": {
+          "code": "UPSTREAM_SCHEMA_INVALID",
+          "message": "\u6a21\u578b\u8f93\u51fa\u672a\u901a\u8fc7\u6821\u9a8c\u3002"
+        },
+        "source": "system",
+        "audit": null,
+        "planning": null
+      },
+      "events": [
+        {
+          "kind": "model",
+          "request_id": "0532ddba786d4ce69fa7ce81365c6076",
+          "model": "qwen-plus",
+          "latency_ms": 4783.46,
+          "raw_output": "{\n  \"schema_version\": \"intent-v1\",\n  \"request_id\": null,\n  \"prompt_version\": null,\n  \"source\": null,\n  \"model\": null,\n  \"confidence\": 0.95,\n  \"operation\": \"UPDATE_GOAL\",\n  \"status\": \"ok\",\n  \"identity\": {\n    \"cohort\": 2025,\n    \"major_code\": \"080910T\",\n    \"program_track\": \"none\"\n  },\n  \"curriculum\": null,\n  \"constraints\": [],\n  \"goal\": {\n    \"credit_target\": 3,\n    \"partial\": true\n  },\n  \"course_references\": null,\n  \"memory\": null,\n  \"plan_version\": null,\n  \"plan_id\": null,\n  \"memory_id\": null,\n  \"clarification\": null,\n  \"error_code\": null,\n  \"read_only\": false,\n  \"requires_confirmation\": true\n}"
+        },
+        {
+          "kind": "parser_error",
+          "code": "E-SCHEMA-INVALID",
+          "request_id": "0532ddba786d4ce69fa7ce81365c6076",
+          "detail": {
+            "fields": [
+              "goal.credit_target"
+            ],
+            "count": 1
+          }
+        }
+      ],
+      "conversation": {
+        "revision": 4,
+        "state_json": "{}"
+      },
+      "memories": []
+    },
+    {
+      "request": {
+        "session_id": "0abe969a969f4b1497d9fa75a57f7e7b",
+        "message": "\u53d6\u6d88\u521a\u624d\u7684\u5b66\u5206\u9650\u5236\u3002"
+      },
+      "http_status": 502,
+      "http_ms": 7326.83,
+      "version_before": 0,
+      "version_after": 0,
+      "response": {
+        "request_id": "1aa28b678fa24519b23a3bae36e61ddc",
+        "session_id": null,
+        "student_id": null,
+        "status": "error",
+        "curriculum": null,
+        "coverage": "PENDING",
+        "message": "\u6a21\u578b\u8f93\u51fa\u672a\u901a\u8fc7\u6821\u9a8c\u3002",
+        "plans": [],
+        "issues": [],
+        "intent": null,
+        "state_delta": [],
+        "profile": null,
+        "memory_candidates": [],
+        "plan": null,
+        "clarification": null,
+        "error": {
+          "code": "UPSTREAM_SCHEMA_INVALID",
+          "message": "\u6a21\u578b\u8f93\u51fa\u672a\u901a\u8fc7\u6821\u9a8c\u3002"
+        },
+        "source": "system",
+        "audit": null,
+        "planning": null
+      },
+      "events": [
+        {
+          "kind": "model",
+          "request_id": "0eb0f96fdac94e2eb74de677bbfd904d",
+          "model": "qwen-plus",
+          "latency_ms": 5705.06,
+          "raw_output": "{\n  \"schema_version\": \"intent-v1\",\n  \"request_id\": null,\n  \"prompt_version\": null,\n  \"source\": null,\n  \"model\": null,\n  \"confidence\": 0.95,\n  \"operation\": \"REMOVE_CONSTRAINT\",\n  \"status\": \"needs_clarification\",\n  \"identity\": {\n    \"cohort\": 2025,\n    \"major_code\": \"080910T\",\n    \"program_track\": \"none\"\n  },\n  \"curriculum\": null,\n  \"constraints\": [],\n  \"goal\": null,\n  \"course_references\": null,\n  \"memory\": null,\n  \"plan_version\": null,\n  \"plan_id\": null,\n  \"memory_id\": null,\n  \"clarification\": {\n    \"reason\": \"target_confirmation_required\",\n    \"question\": \"\u60a8\u8bf4\u7684\u2018\u521a\u624d\u7684\u5b66\u5206\u9650\u5236\u2019\u5177\u4f53\u6307\u54ea\u4e00\u6761\uff1f\u4f8b\u5982\u662f\u2018\u76ee\u6807\u5b66\u520618\u2019\u8fd8\u662f\u5176\u4ed6\u6570\u503c\u9650\u5236\uff1f\",\n    \"missing_fields\": [\"constraint_key\"]\n  },\n  \"error_code\": null,\n  \"read_only\": false,\n  \"requires_confirmation\": true\n}"
+        },
+        {
+          "kind": "parser_error",
+          "code": "E-SCHEMA-INVALID",
+          "request_id": "0eb0f96fdac94e2eb74de677bbfd904d",
+          "detail": {
+            "fields": [
+              ""
+            ],
+            "count": 1
+          }
+        }
+      ],
+      "conversation": {
+        "revision": 4,
+        "state_json": "{}"
+      },
+      "memories": []
+    },
+    {
+      "request": {
+        "session_id": "0abe969a969f4b1497d9fa75a57f7e7b",
+        "message": "\u968f\u4fbf\u770b\u770b\u3002"
+      },
+      "http_status": 200,
+      "http_ms": 9173.03,
+      "version_before": 0,
+      "version_after": 0,
+      "response": {
+        "request_id": "e8609f01b514474491d26bdab6500b1d",
+        "session_id": "0abe969a969f4b1497d9fa75a57f7e7b",
+        "student_id": "workflow-demo",
+        "status": "ok",
+        "curriculum": {
+          "cohort": 2025,
+          "major_code": "080910T",
+          "program_track": "none",
+          "curriculum_id": "uibe-2025-080910T-none",
+          "curriculum_version": "1"
+        },
+        "coverage": "PARTIAL",
+        "message": "\u89c4\u5212\u6c42\u89e3\u5df2\u8fd0\u884c\uff0c\u6bd5\u4e1a\u5ba1\u6838\u5f85\u6838\u9a8c\u3002",
+        "plans": [],
+        "issues": [],
+        "intent": {
+          "intent_type": "PLAN_CREATE",
+          "entities": {
+            "cohort": 2025,
+            "major_code": "080910T",
+            "program_track": "none",
+            "identity_candidates": [],
+            "course_references": []
+          },
+          "constraints": [],
+          "state_delta": [],
+          "business_action": null,
+          "needs_clarification": false,
+          "clarification_question": null,
+          "clarification_info": null,
+          "source": "qwen",
+          "prompt_version": "pathpilot-intent-v1.2.6",
+          "request_id": "e8609f01b514474491d26bdab6500b1d",
+          "model": "qwen-plus",
+          "confidence": 0.95,
+          "read_only": false,
+          "requires_confirmation": true,
+          "error_code": null
+        },
+        "state_delta": [],
+        "profile": null,
+        "memory_candidates": [],
+        "plan": null,
+        "clarification": null,
+        "error": null,
+        "source": "qwen",
+        "audit": {
+          "curriculum": {
+            "cohort": 2025,
+            "major_code": "080910T",
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-080910T-none",
+            "curriculum_version": "1"
+          },
+          "rule_issues": [
+            {
+              "rule_id": "cat-\u4e13\u4e1a\u8bfe\u7a0b-2025-080910T-none",
+              "status": "UNKNOWN",
+              "message": "\u57f9\u517b\u65b9\u6848\u8bfe\u7a0b\u76ee\u5f55\u4e2d\u300c\u4e13\u4e1a\u8bfe\u7a0b\u300d\u8bfe\u7a0b\u5b66\u5206\u5408\u8ba1\u4e0d\u8db3 64\uff0c\u8bfe\u7a0b\u76ee\u5f55\u53ef\u80fd\u672a\u5b8c\u6574\u5217\u51fa\u8be5\u7c7b\u522b\uff0c\u9700\u63d0\u4f9b\u5916\u90e8\u6838\u9a8c\u7684\u5206\u7c7b\u5b66\u5206",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u4e13\u4e1a\u8bfe\u7a0b\u8bfe\u7a0b\u76ee\u5f55\u4e0d\u5b8c\u6574"
+            },
+            {
+              "rule_id": "cat-\u901a\u4fee\u8bfe\u7a0b-2025-080910T-none",
+              "status": "UNKNOWN",
+              "message": "\u57f9\u517b\u65b9\u6848\u8bfe\u7a0b\u76ee\u5f55\u4e2d\u300c\u901a\u4fee\u8bfe\u7a0b\u300d\u8bfe\u7a0b\u5b66\u5206\u5408\u8ba1\u4e0d\u8db3 64\uff0c\u8bfe\u7a0b\u76ee\u5f55\u53ef\u80fd\u672a\u5b8c\u6574\u5217\u51fa\u8be5\u7c7b\u522b\uff0c\u9700\u63d0\u4f9b\u5916\u90e8\u6838\u9a8c\u7684\u5206\u7c7b\u5b66\u5206",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u901a\u4fee\u8bfe\u7a0b\u8bfe\u7a0b\u76ee\u5f55\u4e0d\u5b8c\u6574"
+            },
+            {
+              "rule_id": "cat-\u901a\u8bc6\u8bfe\u7a0b-2025-080910T-none",
+              "status": "UNKNOWN",
+              "message": "\u57f9\u517b\u65b9\u6848\u8bfe\u7a0b\u76ee\u5f55\u4e2d\u300c\u901a\u8bc6\u8bfe\u7a0b\u300d\u8bfe\u7a0b\u5b66\u5206\u5408\u8ba1\u4e0d\u8db3 14\uff0c\u8bfe\u7a0b\u76ee\u5f55\u53ef\u80fd\u672a\u5b8c\u6574\u5217\u51fa\u8be5\u7c7b\u522b\uff0c\u9700\u63d0\u4f9b\u5916\u90e8\u6838\u9a8c\u7684\u5206\u7c7b\u5b66\u5206",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u901a\u8bc6\u8bfe\u7a0b\u8bfe\u7a0b\u76ee\u5f55\u4e0d\u5b8c\u6574"
+            },
+            {
+              "rule_id": "grad-course_credits-2025-080910T-none",
+              "status": "FAIL",
+              "message": "\u5df2\u83b7\u8bfe\u7a0b\u5b66\u5206 0\uff0c\u8981\u6c42 142\uff0c\u5c1a\u5dee 142",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "SOURCE_BACKED",
+              "source_ref": "2025/09_\u4eba\u5de5\u667a\u80fd\u4e0e\u6570\u636e\u79d1\u5b66\u5b66\u9662\u672c\u79d1\u57f9\u517b\u65b9\u6848.pdf",
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": null
+            },
+            {
+              "rule_id": "grad-min_total_credits-2025-080910T-none",
+              "status": "UNKNOWN",
+              "message": "\u6bd5\u4e1a\u6700\u4f4e\u603b\u5b66\u5206\u9700\u8981\u8bfe\u7a0b\u5b66\u5206\u3001\u5b9e\u8df5\u6559\u5b66\u5b66\u5206\u4e14\u65e0\u672a\u6620\u5c04\u8bfe\u7a0b\u624d\u80fd\u6838\u5bf9",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u5b9e\u8df5\u5b66\u5206\u7f3a\u5931\u6216\u5b58\u5728\u672a\u6620\u5c04\u8bfe\u7a0b"
+            },
+            {
+              "rule_id": "grad-practice_credits-2025-080910T-none",
+              "status": "UNKNOWN",
+              "message": "\u672a\u63d0\u4f9b\u5b9e\u8df5\u6559\u5b66\u5b66\u5206\uff0c\u65e0\u6cd5\u6838\u5bf9\u5b9e\u8df5\u5b66\u5206\u8981\u6c42",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u7f3a\u5c11\u5b9e\u8df5\u6559\u5b66\u5b66\u5206"
+            },
+            {
+              "rule_id": "audit-gap-general-mapping",
+              "status": "UNKNOWN",
+              "message": "\u672c\u5c4a\u901a\u8bc6\u901a\u4fee\u76ee\u5f55\u7684\u6765\u6e90\u6216\u5206\u7c7b\u6620\u5c04\u5c1a\u672a\u6838\u5b9e\u3002",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u672c\u5c4a\u901a\u8bc6\u901a\u4fee\u76ee\u5f55\u7684\u6765\u6e90\u6216\u5206\u7c7b\u6620\u5c04\u5c1a\u672a\u6838\u5b9e\u3002"
+            },
+            {
+              "rule_id": "audit-gap-prerequisites",
+              "status": "UNKNOWN",
+              "message": "\u5148\u4fee\u89c4\u5219\u672a\u63d0\u53ca\u6216\u672a\u6838\u9a8c\u3002",
+              "code": null,
+              "course_codes": [],
+              "evidence_level": "UNKNOWN",
+              "source_ref": null,
+              "curriculum": {
+                "cohort": 2025,
+                "major_code": "080910T",
+                "program_track": "none",
+                "curriculum_id": "uibe-2025-080910T-none",
+                "curriculum_version": "1"
+              },
+              "verified_at": null,
+              "unknown_reason": "\u5148\u4fee\u89c4\u5219\u672a\u63d0\u53ca\u6216\u672a\u6838\u9a8c\u3002"
+            }
+          ],
+          "coverage": "PARTIAL",
+          "unknown_reason": "\u4e13\u4e1a\u8bfe\u7a0b\u8bfe\u7a0b\u76ee\u5f55\u4e0d\u5b8c\u6574",
+          "evidence_refs": [
+            "2025/09_\u4eba\u5de5\u667a\u80fd\u4e0e\u6570\u636e\u79d1\u5b66\u5b66\u9662\u672c\u79d1\u57f9\u517b\u65b9\u6848.pdf"
+          ],
+          "audited_at": "2026-12-08T08:08:26.724743Z",
+          "simulated": false
+        },
+        "planning": {
+          "request_id": "e8609f01b514474491d26bdab6500b1d",
+          "student_id": "workflow-demo",
+          "curriculum": {
+            "cohort": 2025,
+            "major_code": "080910T",
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-080910T-none",
+            "curriculum_version": "1"
+          },
+          "plan_version": null,
+          "is_simulated": false,
+          "plan_candidates": [
+            {
+              "candidate_id": "e8609f01b514474491d26bdab6500b1d-PLAN-A",
+              "course_codes": [
+                "ACA101",
+                "ACC212",
+                "BDT209",
+                "BDT308"
+              ],
+              "total_credits": 13.0,
+              "valid": true,
+              "has_unknown": true,
+              "unknown_count": 3,
+              "hard_issues": [
+                {
+                  "rule_id": "hard-course-exists",
+                  "status": "UNKNOWN",
+                  "message": "\u57f9\u517b\u65b9\u6848 uibe-2025-080910T-none \u7684\u8bfe\u7a0b\u76ee\u5f55\u5904\u4e8e PARTIAL \u72b6\u6001\uff08\u5c1a\u672a\u5b8c\u5168\u6838\u5b9e\uff09\uff0c\u65e0\u6cd5\u5c06\u8bfe\u7a0b\u5b58\u5728\u6027\u5224\u5b9a\u4e3a\u5df2\u901a\u8fc7\u3002",
+                  "code": "COURSE_EXISTS",
+                  "course_codes": [
+                    "ACA101",
+                    "ACC212",
+                    "BDT209",
+                    "BDT308"
+                  ],
+                  "evidence_level": "UNKNOWN",
+                  "source_ref": "catalog:uibe-2025-080910T-none:PARTIAL",
+                  "curriculum": {
+                    "cohort": 2025,
+                    "major_code": "080910T",
+                    "program_track": "none",
+                    "curriculum_id": "uibe-2025-080910T-none",
+                    "curriculum_version": "1"
+                  },
+                  "verified_at": null,
+                  "unknown_reason": "\u57f9\u517b\u65b9\u6848 uibe-2025-080910T-none \u7684\u8bfe\u7a0b\u76ee\u5f55\u5904\u4e8e PARTIAL \u72b6\u6001\uff08\u5c1a\u672a\u5b8c\u5168\u6838\u5b9e\uff09\uff0c\u65e0\u6cd5\u5c06\u8bfe\u7a0b\u5b58\u5728\u6027\u5224\u5b9a\u4e3a\u5df2\u901a\u8fc7\u3002"
+                },
+                {
+                  "rule_id": "hard-already-completed",
+                  "status": "PASS",
+                  "message": "\u5019\u9009\u8bfe\u7a0b\u4e2d\u672a\u5305\u542b\u5df2\u4fee\u8bfe\u7a0b\u3002",
+                  "code": "ALREADY_COMPLETED",
+                  "course_codes": [
+                    "ACA101",
+                    "ACC212",
+                    "BDT209",
+                    "BDT308"
+                  ],
+                  "evidence_level": "COMPUTED",
+                  "source_ref": "completed_courses:workflow-demo",
+                  "curriculum": {
+                    "cohort": 2025,
+                    "major_code": "080910T",
+                    "program_track": "none",
+                    "curriculum_id": "uibe-2025-080910T-none",
+                    "curriculum_version": "1"
+                  },
+                  "verified_at": null,
+                  "unknown_reason": null
+                },
+                {
+                  "rule_id": "hard-prerequisite-met",
+                  "status": "UNKNOWN",
+                  "message": "\u90e8\u5206\u5148\u4fee\u6761\u4ef6\u65e0\u6cd5\u5224\u5b9a\uff08\u4e0d\u53ef\u89c6\u4e3a\u5df2\u901a\u8fc7\uff09\uff1aACA101 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; ACC212 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; BDT209 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; BDT308 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e\u3002",
+                  "code": "PREREQUISITE_MET",
+                  "course_codes": [
+                    "ACA101",
+                    "ACC212",
+                    "BDT209",
+                    "BDT308"
+                  ],
+                  "evidence_level": "UNKNOWN",
+                  "source_ref": null,
+                  "curriculum": {
+                    "cohort": 2025,
+                    "major_code": "080910T",
+                    "program_track": "none",
+                    "curriculum_id": "uibe-2025-080910T-none",
+                    "curriculum_version": "1"
+                  },
+                  "verified_at": null,
+                  "unknown_reason": "\u90e8\u5206\u5148\u4fee\u6761\u4ef6\u65e0\u6cd5\u5224\u5b9a\uff08\u4e0d\u53ef\u89c6\u4e3a\u5df2\u901a\u8fc7\uff09\uff1aACA101 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; ACC212 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; BDT209 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; BDT308 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e\u3002"
+                },
+                {
+                  "rule_id": "hard-time-conflict",
+                  "status": "UNKNOWN",
+                  "message": "\u8bfe\u7a0b ACA101, ACC212, BDT209, BDT308 \u7f3a\u5c11\u5df2\u6838\u5b9e\u7684\u6559\u5b66\u73ed\u4e0a\u8bfe\u65f6\u95f4\uff0c\u5f53\u524d\u65e0\u6cd5\u5224\u5b9a\u662f\u5426\u5b58\u5728\u6392\u8bfe\u91cd\u53e0\uff08\u672a\u8865\u5168\u4efb\u4f55\u9ed8\u8ba4\u65f6\u95f4\uff09\u3002",
+                  "code": "TIME_CONFLICT",
+                  "course_codes": [
+                    "ACA101",
+                    "ACC212",
+                    "BDT209",
+                    "BDT308"
+                  ],
+                  "evidence_level": "UNKNOWN",
+                  "source_ref": null,
+                  "curriculum": {
+                    "cohort": 2025,
+                    "major_code": "080910T",
+                    "program_track": "none",
+                    "curriculum_id": "uibe-2025-080910T-none",
+                    "curriculum_version": "1"
+                  },
+                  "verified_at": null,
+                  "unknown_reason": "\u8bfe\u7a0b ACA101, ACC212, BDT209, BDT308 \u7f3a\u5c11\u5df2\u6838\u5b9e\u7684\u6559\u5b66\u73ed\u4e0a\u8bfe\u65f6\u95f4\uff0c\u5f53\u524d\u65e0\u6cd5\u5224\u5b9a\u662f\u5426\u5b58\u5728\u6392\u8bfe\u91cd\u53e0\uff08\u672a\u8865\u5168\u4efb\u4f55\u9ed8\u8ba4\u65f6\u95f4\uff09\u3002"
+                }
+              ],
+              "soft_score": {
+                "total": 0.0
+              },
+              "soft_score_detail": {
+                "total_score": 0.0,
+                "item_scores": {},
+                "neutral_scored_items": {},
+                "weights": {},
+                "unknown_items": [],
+                "unmet_preferences": [],
+                "summary": "\u672a\u542f\u7528\u53ef\u8ba1\u5206\u7684\u8f6f\u504f\u597d\u9879\uff0c\u603b\u5206\u4e3a 0.0\u3002",
+                "based_on_simulated_schedule": false
+              },
+              "selected_offerings": {},
+              "diff_summary": "\u65b9\u6848 B \u76f8\u6bd4\u65b9\u6848 A\uff1a\u591a\u4e86 BDT211\uff0c\u5c11\u4e86 BDT209\u3002",
+              "unmet_preferences": [],
+              "evidence_refs": [
+                "catalog:uibe-2025-080910T-none:PARTIAL",
+                "completed_courses:workflow-demo"
+              ],
+              "label": "PLAN-A",
+              "is_simulated": false
+            },
+            {
+              "candidate_id": "e8609f01b514474491d26bdab6500b1d-PLAN-B",
+              "course_codes": [
+                "ACA101",
+                "ACC212",
+                "BDT211",
+                "BDT308"
+              ],
+              "total_credits": 13.0,
+              "valid": true,
+              "has_unknown": true,
+              "unknown_count": 3,
+              "hard_issues": [
+                {
+                  "rule_id": "hard-course-exists",
+                  "status": "UNKNOWN",
+                  "message": "\u57f9\u517b\u65b9\u6848 uibe-2025-080910T-none \u7684\u8bfe\u7a0b\u76ee\u5f55\u5904\u4e8e PARTIAL \u72b6\u6001\uff08\u5c1a\u672a\u5b8c\u5168\u6838\u5b9e\uff09\uff0c\u65e0\u6cd5\u5c06\u8bfe\u7a0b\u5b58\u5728\u6027\u5224\u5b9a\u4e3a\u5df2\u901a\u8fc7\u3002",
+                  "code": "COURSE_EXISTS",
+                  "course_codes": [
+                    "ACA101",
+                    "ACC212",
+                    "BDT211",
+                    "BDT308"
+                  ],
+                  "evidence_level": "UNKNOWN",
+                  "source_ref": "catalog:uibe-2025-080910T-none:PARTIAL",
+                  "curriculum": {
+                    "cohort": 2025,
+                    "major_code": "080910T",
+                    "program_track": "none",
+                    "curriculum_id": "uibe-2025-080910T-none",
+                    "curriculum_version": "1"
+                  },
+                  "verified_at": null,
+                  "unknown_reason": "\u57f9\u517b\u65b9\u6848 uibe-2025-080910T-none \u7684\u8bfe\u7a0b\u76ee\u5f55\u5904\u4e8e PARTIAL \u72b6\u6001\uff08\u5c1a\u672a\u5b8c\u5168\u6838\u5b9e\uff09\uff0c\u65e0\u6cd5\u5c06\u8bfe\u7a0b\u5b58\u5728\u6027\u5224\u5b9a\u4e3a\u5df2\u901a\u8fc7\u3002"
+                },
+                {
+                  "rule_id": "hard-already-completed",
+                  "status": "PASS",
+                  "message": "\u5019\u9009\u8bfe\u7a0b\u4e2d\u672a\u5305\u542b\u5df2\u4fee\u8bfe\u7a0b\u3002",
+                  "code": "ALREADY_COMPLETED",
+                  "course_codes": [
+                    "ACA101",
+                    "ACC212",
+                    "BDT211",
+                    "BDT308"
+                  ],
+                  "evidence_level": "COMPUTED",
+                  "source_ref": "completed_courses:workflow-demo",
+                  "curriculum": {
+                    "cohort": 2025,
+                    "major_code": "080910T",
+                    "program_track": "none",
+                    "curriculum_id": "uibe-2025-080910T-none",
+                    "curriculum_version": "1"
+                  },
+                  "verified_at": null,
+                  "unknown_reason": null
+                },
+                {
+                  "rule_id": "hard-prerequisite-met",
+                  "status": "UNKNOWN",
+                  "message": "\u90e8\u5206\u5148\u4fee\u6761\u4ef6\u65e0\u6cd5\u5224\u5b9a\uff08\u4e0d\u53ef\u89c6\u4e3a\u5df2\u901a\u8fc7\uff09\uff1aACA101 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; ACC212 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; BDT211 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; BDT308 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e\u3002",
+                  "code": "PREREQUISITE_MET",
+                  "course_codes": [
+                    "ACA101",
+                    "ACC212",
+                    "BDT211",
+                    "BDT308"
+                  ],
+                  "evidence_level": "UNKNOWN",
+                  "source_ref": null,
+                  "curriculum": {
+                    "cohort": 2025,
+                    "major_code": "080910T",
+                    "program_track": "none",
+                    "curriculum_id": "uibe-2025-080910T-none",
+                    "curriculum_version": "1"
+                  },
+                  "verified_at": null,
+                  "unknown_reason": "\u90e8\u5206\u5148\u4fee\u6761\u4ef6\u65e0\u6cd5\u5224\u5b9a\uff08\u4e0d\u53ef\u89c6\u4e3a\u5df2\u901a\u8fc7\uff09\uff1aACA101 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; ACC212 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; BDT211 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e; BDT308 \u7f3a\u5c11\u5148\u4fee\u89c4\u5219\u6570\u636e\u3002"
+                },
+                {
+                  "rule_id": "hard-time-conflict",
+                  "status": "UNKNOWN",
+                  "message": "\u8bfe\u7a0b ACA101, ACC212, BDT211, BDT308 \u7f3a\u5c11\u5df2\u6838\u5b9e\u7684\u6559\u5b66\u73ed\u4e0a\u8bfe\u65f6\u95f4\uff0c\u5f53\u524d\u65e0\u6cd5\u5224\u5b9a\u662f\u5426\u5b58\u5728\u6392\u8bfe\u91cd\u53e0\uff08\u672a\u8865\u5168\u4efb\u4f55\u9ed8\u8ba4\u65f6\u95f4\uff09\u3002",
+                  "code": "TIME_CONFLICT",
+                  "course_codes": [
+                    "ACA101",
+                    "ACC212",
+                    "BDT211",
+                    "BDT308"
+                  ],
+                  "evidence_level": "UNKNOWN",
+                  "source_ref": null,
+                  "curriculum": {
+                    "cohort": 2025,
+                    "major_code": "080910T",
+                    "program_track": "none",
+                    "curriculum_id": "uibe-2025-080910T-none",
+                    "curriculum_version": "1"
+                  },
+                  "verified_at": null,
+                  "unknown_reason": "\u8bfe\u7a0b ACA101, ACC212, BDT211, BDT308 \u7f3a\u5c11\u5df2\u6838\u5b9e\u7684\u6559\u5b66\u73ed\u4e0a\u8bfe\u65f6\u95f4\uff0c\u5f53\u524d\u65e0\u6cd5\u5224\u5b9a\u662f\u5426\u5b58\u5728\u6392\u8bfe\u91cd\u53e0\uff08\u672a\u8865\u5168\u4efb\u4f55\u9ed8\u8ba4\u65f6\u95f4\uff09\u3002"
+                }
+              ],
+              "soft_score": {
+                "total": 0.0
+              },
+              "soft_score_detail": {
+                "total_score": 0.0,
+                "item_scores": {},
+                "neutral_scored_items": {},
+                "weights": {},
+                "unknown_items": [],
+                "unmet_preferences": [],
+                "summary": "\u672a\u542f\u7528\u53ef\u8ba1\u5206\u7684\u8f6f\u504f\u597d\u9879\uff0c\u603b\u5206\u4e3a 0.0\u3002",
+                "based_on_simulated_schedule": false
+              },
+              "selected_offerings": {},
+              "diff_summary": "\u65b9\u6848 B \u76f8\u6bd4\u65b9\u6848 A\uff1a\u591a\u4e86 BDT211\uff0c\u5c11\u4e86 BDT209\u3002",
+              "unmet_preferences": [],
+              "evidence_refs": [
+                "catalog:uibe-2025-080910T-none:PARTIAL",
+                "completed_courses:workflow-demo"
+              ],
+              "label": "PLAN-B",
+              "is_simulated": false
+            }
+          ],
+          "planning_status": "OK",
+          "truncated": true,
+          "enumerated_count": 20000,
+          "infeasibility": null,
+          "relaxations": [],
+          "scenario_diff": null,
+          "errors": [],
+          "warnings": [
+            "\u4ee5\u4e0b\u8bfe\u7a0b\u7f3a\u5c11\u5df2\u6838\u5b9e\u7684\u6559\u5b66\u73ed\u6216\u4e0a\u8bfe\u65f6\u95f4\uff0c\u65f6\u95f4\u51b2\u7a81\u9879\u5c06\u6807\u8bb0\u4e3a UNKNOWN\uff08\u672a\u8865\u9ed8\u8ba4\u65f6\u95f4\uff09\uff1aACA101, ACC212, AIT301, AIT303, AIT305, BDT102, BDT201, BDT205, BDT208, BDT209, BDT210, BDT211, BDT212, BDT215, BDT220, BDT221, BDT305, BDT308, BDT311, BDT322, BDT401, CMP104, CMP138, CMP143, CMP205, CMP206, CMP244, CMP245, CMP247, CMP252, CMP302, CMP330, CMP338, CMP340, CMP346, CMP355, CMP402, EBU308, EBU335, EBU336, ECON109, ECON110, ECON301, MAT108, MAT109, MGT215, SEC208\u3002",
+            "\u7ec4\u5408\u603b\u6570\u8d85\u8fc7\u4e0a\u9650\uff0820000\uff09\uff0c\u5df2\u505c\u6b62\u679a\u4e3e\uff0c\u5b9e\u9645\u679a\u4e3e\u4e86 20000 \u4e2a\u7ec4\u5408\u3002",
+            "\u4e13\u4e1a\u8bfe\u7a0b\u8bfe\u7a0b\u76ee\u5f55\u4e0d\u5b8c\u6574"
+          ]
+        }
+      },
+      "events": [
+        {
+          "kind": "model",
+          "request_id": "e8609f01b514474491d26bdab6500b1d",
+          "model": "qwen-plus",
+          "latency_ms": 4431.05,
+          "raw_output": "{\n  \"schema_version\": \"intent-v1\",\n  \"request_id\": null,\n  \"prompt_version\": null,\n  \"source\": null,\n  \"model\": null,\n  \"confidence\": 0.95,\n  \"operation\": \"CREATE_PLAN\",\n  \"status\": \"ok\",\n  \"identity\": {\n    \"cohort\": 2025,\n    \"major_code\": \"080910T\",\n    \"program_track\": \"none\"\n  },\n  \"curriculum\": null,\n  \"constraints\": [],\n  \"goal\": null,\n  \"course_references\": null,\n  \"memory\": null,\n  \"plan_version\": null,\n  \"plan_id\": null,\n  \"memory_id\": null,\n  \"clarification\": null,\n  \"error_code\": null,\n  \"read_only\": false,\n  \"requires_confirmation\": true\n}"
+        },
+        {
+          "kind": "native_intent",
+          "value": {
+            "schema_version": "intent-v1",
+            "request_id": "e8609f01b514474491d26bdab6500b1d",
+            "prompt_version": "pathpilot-intent-v1.2.6",
+            "source": "qwen",
+            "model": "qwen-plus",
+            "operation": "CREATE_PLAN",
+            "status": "ok",
+            "confidence": 0.95,
+            "identity": {
+              "cohort": 2025,
+              "major_code": "080910T",
+              "major_name": null,
+              "program_track": "none",
+              "curriculum_id": null,
+              "curriculum_version": null
+            },
+            "identity_candidates": [],
+            "curriculum": null,
+            "constraints": [],
+            "goal": null,
+            "course_references": [],
+            "fact_claims": [],
+            "memory": null,
+            "plan_version": null,
+            "plan_id": null,
+            "memory_id": null,
+            "clarification": null,
+            "error_code": null,
+            "read_only": false,
+            "requires_confirmation": true
+          }
+        },
+        {
+          "kind": "planner",
+          "input": {
+            "request_id": "e8609f01b514474491d26bdab6500b1d",
+            "student_id": "workflow-demo",
+            "curriculum": {
+              "cohort": 2025,
+              "major_code": "080910T",
+              "program_track": "none",
+              "curriculum_id": "uibe-2025-080910T-none",
+              "curriculum_version": "1"
+            },
+            "completed_courses": [],
+            "candidate_courses": [
+              "ACA101",
+              "ACC212",
+              "AIT301",
+              "AIT303",
+              "AIT305",
+              "BDT102",
+              "BDT201",
+              "BDT205",
+              "BDT208",
+              "BDT209",
+              "BDT210",
+              "BDT211",
+              "BDT212",
+              "BDT215",
+              "BDT220",
+              "BDT221",
+              "BDT305",
+              "BDT308",
+              "BDT311",
+              "BDT322",
+              "BDT401",
+              "CMP104",
+              "CMP138",
+              "CMP143",
+              "CMP205",
+              "CMP206",
+              "CMP244",
+              "CMP245",
+              "CMP247",
+              "CMP252",
+              "CMP302",
+              "CMP330",
+              "CMP338",
+              "CMP340",
+              "CMP346",
+              "CMP355",
+              "CMP402",
+              "EBU308",
+              "EBU335",
+              "EBU336",
+              "ECON109",
+              "ECON110",
+              "ECON301",
+              "MAT108",
+              "MAT109",
+              "MGT215",
+              "SEC208"
+            ],
+            "hard_constraints": {
+              "min_credits": null,
+              "max_credits": null,
+              "credit_bounds_is_hard": false,
+              "required_courses": [],
+              "excluded_courses": []
+            },
+            "soft_preferences": {
+              "target_credits": null,
+              "avoid_early_morning": false,
+              "prefer_free_friday": false,
+              "preferred_course_groups": []
+            },
+            "is_simulated": false,
+            "scenario_note": null
+          },
+          "status": "OK",
+          "scope": {
+            "cohort": 2025,
+            "major_code": "080910T",
+            "program_track": "none",
+            "curriculum_id": "uibe-2025-080910T-none",
+            "curriculum_version": "1"
+          },
+          "catalog_count": 47,
+          "offerings": 0
+        }
+      ],
+      "conversation": {
+        "revision": 5,
+        "state_json": "{}"
+      },
+      "memories": []
+    },
+    {
+      "request": {
+        "session_id": "0abe969a969f4b1497d9fa75a57f7e7b",
+        "message": "\u8bf7\u6b63\u5f0f\u786e\u8ba4\u521a\u624d\u90a3\u4e2a\u89c4\u5212\u3002"
+      },
+      "http_status": 200,
+      "http_ms": 6451.25,
+      "version_before": 0,
+      "version_after": 0,
+      "response": {
+        "request_id": "48d70d8a80624619abf297e690c5c9a3",
+        "session_id": null,
+        "student_id": null,
+        "status": "clarify",
+        "curriculum": null,
+        "coverage": "PENDING",
+        "message": "\u8bf7\u786e\u8ba4\u64cd\u4f5c\u5bf9\u8c61\u53ca\u5176\u7248\u672c\u3002",
+        "plans": [],
+        "issues": [],
+        "intent": {
+          "intent_type": "CONFIRM_PLAN",
+          "entities": {
+            "cohort": 2025,
+            "major_code": "080910T",
+            "program_track": "none",
+            "identity_candidates": [],
+            "course_references": [],
+            "plan_version": 1
+          },
+          "constraints": [],
+          "state_delta": [],
+          "business_action": null,
+          "needs_clarification": true,
+          "clarification_question": "\u8bf7\u786e\u8ba4\u64cd\u4f5c\u5bf9\u8c61\u53ca\u5176\u7248\u672c\u3002",
+          "clarification_info": {
+            "reason": "TARGET_CONFIRMATION_REQUIRED",
+            "question": "\u8bf7\u786e\u8ba4\u64cd\u4f5c\u5bf9\u8c61\u53ca\u5176\u7248\u672c\u3002",
+            "missing_fields": [],
+            "conflicts": []
+          },
+          "source": "qwen",
+          "prompt_version": "pathpilot-intent-v1.2.6",
+          "request_id": "48d70d8a80624619abf297e690c5c9a3",
+          "model": "qwen-plus",
+          "confidence": 0.98,
+          "read_only": false,
+          "requires_confirmation": true,
+          "error_code": null
+        },
+        "state_delta": [],
+        "profile": null,
+        "memory_candidates": [],
+        "plan": null,
+        "clarification": "\u8bf7\u786e\u8ba4\u64cd\u4f5c\u5bf9\u8c61\u53ca\u5176\u7248\u672c\u3002",
+        "error": {
+          "code": "INTENT_CLARIFICATION_REQUIRED",
+          "message": "\u8bf7\u786e\u8ba4\u64cd\u4f5c\u5bf9\u8c61\u53ca\u5176\u7248\u672c\u3002"
+        },
+        "source": "qwen",
+        "audit": null,
+        "planning": null
+      },
+      "events": [
+        {
+          "kind": "model",
+          "request_id": "48d70d8a80624619abf297e690c5c9a3",
+          "model": "qwen-plus",
+          "latency_ms": 4837.53,
+          "raw_output": "{\n  \"schema_version\": \"intent-v1\",\n  \"request_id\": null,\n  \"prompt_version\": null,\n  \"source\": null,\n  \"model\": null,\n  \"confidence\": 0.98,\n  \"operation\": \"CONFIRM_PLAN\",\n  \"status\": \"ok\",\n  \"identity\": {\n    \"cohort\": 2025,\n    \"major_code\": \"080910T\",\n    \"program_track\": \"none\"\n  },\n  \"curriculum\": null,\n  \"constraints\": [],\n  \"goal\": null,\n  \"course_references\": null,\n  \"memory\": null,\n  \"plan_id\": \"plan-fin-2025-080910T-none\",\n  \"plan_version\": 1,\n  \"memory_id\": null,\n  \"clarification\": null,\n  \"error_code\": null,\n  \"read_only\": false,\n  \"requires_confirmation\": true\n}"
+        },
+        {
+          "kind": "native_intent",
+          "value": {
+            "schema_version": "intent-v1",
+            "request_id": "48d70d8a80624619abf297e690c5c9a3",
+            "prompt_version": "pathpilot-intent-v1.2.6",
+            "source": "qwen",
+            "model": "qwen-plus",
+            "operation": "CONFIRM_PLAN",
+            "status": "ok",
+            "confidence": 0.98,
+            "identity": {
+              "cohort": 2025,
+              "major_code": "080910T",
+              "major_name": null,
+              "program_track": "none",
+              "curriculum_id": null,
+              "curriculum_version": null
+            },
+            "identity_candidates": [],
+            "curriculum": null,
+            "constraints": [],
+            "goal": null,
+            "course_references": [],
+            "fact_claims": [],
+            "memory": null,
+            "plan_version": 1,
+            "plan_id": "plan-fin-2025-080910T-none",
+            "memory_id": null,
+            "clarification": null,
+            "error_code": null,
+            "read_only": false,
+            "requires_confirmation": true
+          }
+        }
+      ],
+      "conversation": {
+        "revision": 6,
+        "state_json": "{}"
+      },
+      "memories": []
+    }
+  ],
+  "unowned_session_status": 403
+}

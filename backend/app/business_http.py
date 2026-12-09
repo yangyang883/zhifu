@@ -41,8 +41,9 @@ TARGET_KEY = CurriculumKey(cohort=2024, major_code="080910T", program_track="non
                            curriculum_id="uibe-2024-080910T-none", curriculum_version="1")
 
 
-def initialize_dev(database, *, phase2=False):
-    key = TARGET_KEY if phase2 else demo_catalog().curriculum
+def initialize_dev(database, *, phase2=False, cohort=2024):
+    key = (TARGET_KEY.model_copy(update={"cohort": cohort, "curriculum_id": f"uibe-{cohort}-080910T-none"})
+           if phase2 else demo_catalog().curriculum)
     with connect(database) as db:
         migrate(db, demo=True)
         migrate_conversation(db)
@@ -117,6 +118,7 @@ def chat_turn(turn: ChatTurnRequest, request: Request):
     parser = IntentParser(mode="mock", table=MockTable([
         {"text": "请规划下学期", "intent": {"operation": "CREATE_PLAN"}},
         {"text": "查学分", "intent": {"operation": "QUERY_CREDITS"}},
+        {"text": "尽量修18学分", "intent": {"operation": "UPDATE_GOAL", "goal": {"target_credits": 18}}},
         {"text": "改为12学分", "intent": {"operation": "UPDATE_GOAL", "goal": {"target_credits": 12}}},
     ]))
     try:

@@ -3,9 +3,11 @@ import json
 from pathlib import Path
 
 from planning.adapter import completed_input, planning_payload, prerequisite_input
-from planning.contracts import Course, CurriculumContext, PlanRequest, SoftPreferences
+from planning.contracts import Course, CurriculumContext, HardConstraints, PlanRequest, ScenarioChange, SoftPreferences
 from planning.relaxation import suggest_relaxations
 from planning.solver import solve
+from planning.scenario import simulate_scenario
+from .db.connection import ScopeError
 
 from .contracts.v3 import RuleIssue
 from .db.repository import CourseRecordRepository, StagedCurriculumRepository
@@ -38,26 +40,48 @@ def planning_workflow(db, context, intent, state, *, synthetic_catalog=None, aud
     for name in ("avoid_early_class", "avoid_friday"):
         if f"constraints.{name}" in state:
             preferences[name] = state[f"constraints.{name}"].get("value", True)
+    bounds = state.get("constraints.credit_bounds", {})
+    target = preferences.get("target_credits")
+    if type(target) not in (int, float) or not 0 <= target <= 40:
+        target = None
+    early = preferences.get("avoid_early_morning", preferences.get("avoid_early_class"))
+    friday = preferences.get("prefer_free_friday", preferences.get("avoid_friday"))
+    categories = preferences.get("preferred_course_groups")
+    catalog_groups = {course.course_group for course in catalog.courses}
     request = PlanRequest(
         request_id=context.request_id, student_id=context.student_id, curriculum=key,
         candidate_courses=[course.course_code for course in catalog.courses],
         is_simulated=simulation,
+        hard_constraints=HardConstraints(**bounds, credit_bounds_is_hard=bool(bounds)),
         soft_preferences=SoftPreferences(
-            target_credits=state.get("goal.target_credits"),
-            avoid_early_morning=state.get("preferences.avoid_early_morning", preferences.get("avoid_early_class", False)),
-            prefer_free_friday=state.get("preferences.prefer_free_friday", preferences.get("avoid_friday", False)),
+            target_credits=state.get("goal.target_credits", target),
+            preferred_course_groups=[group for group in categories if isinstance(group, str) and group in catalog_groups]
+            if isinstance(categories, list) else [],
+            avoid_early_morning=state.get("preferences.avoid_early_morning", early is True),
+            prefer_free_friday=state.get("preferences.prefer_free_friday", friday is True),
         ),
     )
     records = CourseRecordRepository(db).completed(context.student_id, key, include_simulated=simulation)
     request = request.model_copy(update={"completed_courses": completed_input(records, request)})
-    result = solve(request, catalog)
+    diff = None
+    if intent.intent_type == "SCENARIO_SIMULATION":
+        goal = intent.entities.get("goal") or {}
+        scenario_target = goal.get("target_credits")
+        if type(scenario_target) not in (int, float) or not 0 <= scenario_target <= 40:
+            raise ScopeError("This scenario requires an explicit supported credit target")
+        scenario = simulate_scenario(request, catalog, ScenarioChange(
+            change_type="UPDATE_TARGET_CREDITS", target_credits=scenario_target,
+        ))
+        result, diff = scenario.simulated_result, scenario.diff
+    else:
+        result = solve(request, catalog)
     if audit is not None:
         if audit.curriculum != request.curriculum:
             raise ValueError("Audit belongs to a different curriculum")
         if audit.unknown_reason:
             result = result.model_copy(update={"warnings": [*result.warnings, audit.unknown_reason]})
-    relaxations = suggest_relaxations(request, catalog) if result.status == "UNSAT" else []
-    return planning_payload(result, request, relaxations=relaxations)
+    relaxations = suggest_relaxations(request, catalog) if result.status == "UNSAT" and diff is None else []
+    return planning_payload(result, request, relaxations=relaxations, scenario=diff)
 
 
 def audit_unavailable(key):

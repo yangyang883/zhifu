@@ -150,6 +150,11 @@ def memory_proposal_for(
     这是"提案长什么样"的唯一来源：后端拿 `key`+`value` 拼去重键、拿 `source_text`
     给人看。三者必须同出一处，否则跨轮复述同一偏好会得出第二种写法。
     """
+    if key is ConstraintKey.PREFERRED_COURSE_GROUPS:
+        groups = (params or {}).get("value")
+        if isinstance(groups, list) and len(groups) == 1 and isinstance(groups[0], str) and groups[0].strip():
+            return MemoryProposal(key=key.value, value=groups[0], source_text=source_text)
+        return None
     if key not in LONG_TERM_KEYS:
         return None
     value = MEMORY_VALUES.get(key) or _numeric_value(params)
