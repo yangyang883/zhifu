@@ -81,6 +81,8 @@ def test_phase2_qwen_planning_uses_real_catalog(tmp_path, monkeypatch):
     monkeypatch.setattr(ProviderConfig, "from_env", lambda: ProviderConfig("http://unused", "fixture", "fake"))
 
     def create_plan(self, messages, *, request_id, **kwargs):
+        if kwargs.get("max_tokens") == 320:
+            return ModelResponse('{"keep":[0]}', request_id, "fixture", "qwen", "")
         result = ({"kind": "tool", "name": "plan_semester", "arguments": {}} if len(messages) == 2
                   else {"kind": "answer", "answer": "已生成候选，请核验未知规则。"})
         return ModelResponse(json.dumps(result), request_id, "fixture", "qwen", "")

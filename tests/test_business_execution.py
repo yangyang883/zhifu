@@ -21,6 +21,8 @@ def workflow(tmp_path, monkeypatch):
     monkeypatch.setattr(ProviderConfig, "from_env", lambda: ProviderConfig("http://unused", "fixture", "fake"))
 
     def provider(self, messages, *, request_id, **kwargs):
+        if kwargs.get("max_tokens") == 320:
+            return ModelResponse('{"keep":[0]}', request_id, "fixture", "qwen", "")
         if kwargs.get("max_tokens"):
             text = json.loads(messages[1]["content"])["question"]
             if len(messages) > 2:

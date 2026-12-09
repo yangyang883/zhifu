@@ -141,6 +141,7 @@ class AcademicTools:
         self.scenario = None
         self.references = {}
         self.seen_courses = {}
+        self.checked_relations = {}
 
     @cached_property
     def staged(self):
@@ -170,8 +171,10 @@ class AcademicTools:
                 "coverage": self.staged.get("coverage", "PENDING")}
 
     def course_details(self, args):
-        relations = [rule.model_dump(mode="json", exclude={"curriculum"}) for rule in
-                     self.repo.prerequisites(self.key)
+        all_rules = self.repo.prerequisites(self.key)
+        for code in args.codes:
+            self.checked_relations[code] = [rule for rule in all_rules if rule.course_code == code]
+        relations = [rule.model_dump(mode="json", exclude={"curriculum"}) for rule in all_rules
                      if rule.course_code in args.codes or set(rule.required_courses or ()) & set(args.codes)]
         return {"courses": [self.course(self.courses[code]) for code in args.codes if code in self.courses],
                 "unknown_codes": [code for code in args.codes if code not in self.courses],

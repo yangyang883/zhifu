@@ -39,9 +39,12 @@ def test_open_answer_and_scoped_tool_composition(configured_client, monkeypatch)
     seen = {}
 
     def model(self, messages, **kwargs):
+        if kwargs.get("max_tokens") == 320:
+            # The review model may remove unsupported prose, and cannot inject new wording.
+            return SimpleNamespace(content='{"keep":[0]}')
         phase = next(phases)
         if phase == "direct":
-            output = {"kind": "answer", "answer": "缓存用空间换时间。"}
+            output = {"kind": "answer", "answer": "缓存用空间换时间。\n\n校方会在明早安排考试。"}
         elif phase == "repair":
             output = {"kind": "search_courses", "arguments": {"queries": ["数据库"]}}
         elif phase == "invalid":
@@ -64,6 +67,7 @@ def test_open_answer_and_scoped_tool_composition(configured_client, monkeypatch)
     monkeypatch.setattr(QwenProvider, "chat_json", model)
     first = send("缓存是什么？").json()
     assert first["source"] == "qwen" and first["planning"] is None and first["audit"] is None
+    assert "明早" not in first["message"]
     second = send("我们方案里相关的数据库课程呢？").json()
     assert second["source"] == "qwen" and second["state_delta"] == []
     assert seen["code"] in second["message"] and "官方来源" in second["message"]
@@ -80,8 +84,11 @@ def test_draft_and_old_board_keep_official_state_unchanged(configured_client, mo
         {"kind": "tool", "name": "simulate_plan", "arguments": {"target_credits": 8}},
         {"kind": "answer", "answer": "这是模拟结果。"},
     ])
-    monkeypatch.setattr(QwenProvider, "chat_json",
-                        lambda *a, **kw: SimpleNamespace(content=json.dumps(next(outputs), ensure_ascii=False)))
+    def model(*args, **kwargs):
+        output = {"keep": [0]} if kwargs.get("max_tokens") == 320 else next(outputs)
+        return SimpleNamespace(content=json.dumps(output, ensure_ascii=False))
+
+    monkeypatch.setattr(QwenProvider, "chat_json", model)
     response = send("帮我做下学期的草案，目标 10 学分。")
     assert response.status_code == 200, response.text
     draft = response.json()
