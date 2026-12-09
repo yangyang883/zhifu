@@ -1,0 +1,19 @@
+
+> test:e2e
+> playwright test
+
+[WebServer] (node:32516) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 6 tests using 1 worker
+
+(node:34604) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 e2e\workbench.spec.ts:2:1 › planning, memory confirmation and curriculum isolation (2.3s)
+  ok 2 e2e\workbench.spec.ts:10:1 › mobile has no horizontal overflow and supports results tab (460ms)
+  ok 3 e2e\workbench.spec.ts:16:1 › backend failure is visible without demo fallback (435ms)
+  ok 4 e2e\workbench.spec.ts:19:1 › desktop preview (553ms)
+  ok 5 e2e\workbench.spec.ts:20:1 › ultrawide workspace fills available width and college logo loads (726ms)
+  ok 6 e2e\workbench.spec.ts:29:1 › a delayed response cannot populate a different curriculum (473ms)
+
+  6 passed (30.4s)
