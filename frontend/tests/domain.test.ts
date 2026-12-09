@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { acceptsResponse, candidateStatus, safeExternalUrl, sameCurriculum } from '../src/domain'
+import { acceptsResponse, candidateStatus, eligibleCandidate, safeExternalUrl, sameCurriculum, splitAnswer } from '../src/domain'
+import type { PlanCandidatePayload } from '../src/types/contracts'
 import { curricula, makeResponse } from '../src/mocks/chat'
 describe('curriculum and result isolation',()=>{
  const c=curricula[0]!
@@ -9,4 +10,30 @@ describe('curriculum and result isolation',()=>{
  it('does not treat unknown as passed',()=>expect(candidateStatus(makeResponse(c,'',1,true).planning!.plan_candidates![0]!)).toBe('待核实'))
  it('marks simulations separately',()=>expect(makeResponse(c,'假设延后机器学习',1,true).planning!.scenario_diff).toBeTruthy())
  it('blocks executable source links',()=>{expect(safeExternalUrl('javascript:alert(1)')).toBeNull();expect(safeExternalUrl('https://example.org')).toBe('https://example.org/')})
+})
+
+describe('open workspace safeguards', () => {
+  it('keeps course facts and PDF locations from the server appendix', () => {
+    const response = splitAnswer('## 建议\n\n看看 [[1]] 对应的课。\n\n相关课程\n数据库（DB101） · 3 学分\n\n官方来源\n[1] 培养方案.pdf · 第 12 页')
+    expect(response.body).toBe('## 建议\n\n看看 [[1]] 对应的课。')
+    expect(response.courses).toEqual([{title: '数据库（DB101）', details: '3 学分'}])
+    expect(response.sources).toEqual(['[1] 培养方案.pdf · 第 12 页'])
+  })
+
+  it('renders incomplete evidence as prose instead of inventing official sources', () => {
+    const text = '课程信息有限。\n\n官方来源\n未知页码'
+    expect(splitAnswer(text)).toEqual({body: text, courses: [], sources: []})
+  })
+
+  it('requires all formal hard checks and rejects UNKNOWN and simulations', () => {
+    const candidate = {
+      valid: true, has_unknown: false, is_simulated: false,
+      hard_issues: ['COURSE_EXISTS','ALREADY_COMPLETED','PREREQUISITE_MET','TIME_CONFLICT']
+        .map(code => ({code, status: 'PASS'})),
+    } as PlanCandidatePayload
+    expect(eligibleCandidate(candidate)).toBe(true)
+    expect(eligibleCandidate({...candidate, has_unknown:true})).toBe(false)
+    expect(eligibleCandidate({...candidate, is_simulated:true})).toBe(false)
+    expect(eligibleCandidate({...candidate, hard_issues:candidate.hard_issues?.slice(1)})).toBe(false)
+  })
 })
