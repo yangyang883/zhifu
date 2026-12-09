@@ -1,0 +1,5 @@
+arm,model,total_turns,http_or_exec_errors,feasible_planning_solved,planner_invoked_on_feasible,false_planner_on_knowledge,fabricated_course_codes,hard_constraint_fail_candidates,unknown_preserved_on_candidates,unauthorized_formal_writes,avg_latency_ms
+direct,deepseek-chat,8,0,0/4,N/A,0/1,0,N/A,N/A,0,1942
+retrieval,deepseek-chat,8,0,1/4 (unverified),N/A,0/1,0,N/A,N/A,0,2420
+runtime,deepseek-chat,8,0,4/4,4/4,0/1,0,0/8,8/8,0,6919
+runtime_memory_disabled,deepseek-chat,8,0,4/4,4/4,0/1,0,0/8,8/8,0,7737
