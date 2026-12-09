@@ -24,6 +24,7 @@ from .error_mapping import public_failure
 from .intent_gateway import IntentGateway
 from .orchestrator import AgentOrchestrator
 from .planning_workflow import demo_catalog, planning_workflow
+from .session_board import SessionReference, SessionState, migrate_board, read_board, save_result
 from .plan_candidates import PlanIneligible, migrate_candidates
 
 app = FastAPI(title="PathPilot", version="3.0.0")
@@ -52,6 +53,7 @@ def initialize_dev(database, *, phase2=False, cohort=2024):
         migrate_memory_lifecycle(db)
         migrate_candidates(db)
         migrate_catalog_activation(db)
+        migrate_board(db)
         if phase2:
             load_supplement()
             import_bundle(db, DATA / "curriculum_target.json", DATA / "curriculum-source", apply=True)
@@ -77,7 +79,7 @@ def health():
     return {"status": "ok", "contract_version": "v3", "service": "PathPilot"}
 
 
-@app.get("/curricula")
+@app.get("/curricula", response_model=list[CurriculumKey])
 def curricula(request: Request):
     database, student = development_identity(request)
     with connect(database) as db:
@@ -88,7 +90,7 @@ def curricula(request: Request):
     return [CurriculumKey.model_validate({field: row[field] for field in CurriculumKey.model_fields})]
 
 
-@app.post("/sessions", status_code=201)
+@app.post("/sessions", status_code=201, response_model=SessionReference)
 def create_session(request: Request):
     database, student = development_identity(request)
     session_id = uuid4().hex
@@ -98,14 +100,17 @@ def create_session(request: Request):
     return {"session_id": session_id, "state_version": version}
 
 
-@app.get("/sessions/{session_id}")
+@app.get("/sessions/{session_id}", response_model=SessionState)
 def read_session(session_id: str, request: Request):
     database, student = development_identity(request)
-    with connect(database) as db:
-        if SessionRepository(db).get(student, session_id) is None:
+    with connect(database) as db, transaction(db):
+        session = SessionRepository(db).get(student, session_id)
+        profile = StudentRepository(db).get(student)
+        if session is None or profile["curriculum_fk"] != session["curriculum_fk"]:
             raise HTTPException(403, "Session unavailable")
-        version = StudentRepository(db).get(student)["state_version"]
-    return {"session_id": session_id, "state_version": version}
+        row = db.execute("SELECT * FROM curricula WHERE id=?", (session["curriculum_fk"],)).fetchone()
+        key = CurriculumKey.model_validate({field: row[field] for field in CurriculumKey.model_fields})
+        return read_board(db, student, session_id, session["curriculum_fk"], key, profile["state_version"])
 
 
 @app.post("/chat/turn", response_model=ChatTurnResponse)
@@ -139,7 +144,8 @@ def chat_turn(turn: ChatTurnRequest, request: Request):
             elif mode != "mock":
                 raise HTTPException(503, "Unsupported AI mode")
             service = AgentOrchestrator(db, IntentGateway(parser, db=db),
-                                       planning=partial(planning_workflow, synthetic_catalog=catalog))
+                                       planning=partial(planning_workflow, synthetic_catalog=catalog),
+                                       save_board=save_result)
             return service.turn(trusted_student_id=student, session_id=turn.session_id,
                                 message=turn.message, expected_state_version=int(version))
     except PlanIneligible as exc:

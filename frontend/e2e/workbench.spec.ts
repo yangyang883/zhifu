@@ -25,3 +25,31 @@ test('ultrawide workspace fills available width and college logo loads',async({p
  const workspace=await page.locator('.workspace').boundingBox();const sidebar=await page.locator('.sidebar').boundingBox();expect(Math.abs(workspace!.x-sidebar!.width)).toBeLessThan(2)
  await page.screenshot({path:'test-results/ultrawide.png',fullPage:true})
 })
+
+test('a delayed response cannot populate a different curriculum', async ({page}) => {
+ const first = {cohort:2025,major_code:'080910T',program_track:'none',curriculum_id:'first',curriculum_version:'1'}
+ const second = {...first,curriculum_id:'second'}
+ await page.route('**/api/curricula', route => route.fulfill({json:[first, second]}))
+ await page.route('**/api/sessions', route => route.fulfill({status:201,json:{session_id:'first-session',state_version:0}}))
+ let releaseResponse!: () => void
+ const responseReady = new Promise<void>(resolve => { releaseResponse = resolve })
+ await page.route('**/api/chat/turn', async route => {
+   await responseReady
+   await route.fulfill({json:{request_id:'old-turn',session_id:'first-session',status:'ok',message:'上一培养方案回复',
+     source:'qwen',coverage:'PARTIAL',curriculum:first,plans:[],issues:[],state_delta:[],memory_candidates:[]}})
+ })
+ await page.goto('/')
+ await page.getByRole('combobox',{name:'数据连接模式'}).selectOption('api')
+ const curriculum = page.getByRole('combobox',{name:'培养方案',exact:true})
+ await curriculum.selectOption({index:1})
+ await page.locator('#chat-input').fill('请规划')
+ const sent = page.waitForRequest('**/api/chat/turn')
+ await page.getByRole('button',{name:'发送消息'}).click()
+ await sent
+ await curriculum.selectOption({index:2})
+ const received = page.waitForResponse('**/api/chat/turn')
+ releaseResponse()
+ await received
+ await expect(page.locator('.message.assistant')).toHaveCount(0)
+ await expect(page.locator('.plan-overview')).toHaveCount(0)
+})

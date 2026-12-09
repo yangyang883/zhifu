@@ -53,10 +53,11 @@ def apply_deltas(state, deltas, version):
 
 
 class AgentOrchestrator:
-    def __init__(self, db, parse, *, major_aliases=None, planning=None):
+    def __init__(self, db, parse, *, major_aliases=None, planning=None, save_board=None):
         self.db = db
         self.parse = parse
         self.planning = planning
+        self.save_board = save_board
         self.aliases = major_aliases or {}
         self.conversations = ConversationRepository(db)
         self.contexts = ChatContextBuilder(db)
@@ -273,6 +274,10 @@ class AgentOrchestrator:
                         )
             if response.planning is not None and candidates_enabled(self.db):
                 store_candidates(self.db, context, key_id, response.planning, context.state_version + bool(deltas))
+            if self.save_board and (response.audit or response.planning) and not (
+                response.planning and response.planning.scenario_diff
+            ):
+                self.save_board(self.db, key_id, response, context.state_version + bool(deltas), revision + 1)
             self.conversations.save(trusted_student_id, session_id, key_id, revision, updated, history, pending)
         return response
 
