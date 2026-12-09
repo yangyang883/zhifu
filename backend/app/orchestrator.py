@@ -53,9 +53,10 @@ def apply_deltas(state, deltas, version):
 
 
 class AgentOrchestrator:
-    def __init__(self, db, parse, *, major_aliases=None, planning=None, save_board=None):
+    def __init__(self, db, parse, *, major_aliases=None, planning=None, save_board=None, agent=None):
         self.db = db
         self.parse = parse
+        self.agent = agent
         self.planning = planning
         self.save_board = save_board
         self.aliases = major_aliases or {}
@@ -166,9 +167,30 @@ class AgentOrchestrator:
             return ChatTurnResponse(request_id=context.request_id, source="system", coverage="PENDING",
                 status="ok", curriculum=context.curriculum, student_id=trusted_student_id,
                 session_id=session_id, message=note)
-        parsed = self.parse(message, context)
-        native, intent = parsed if isinstance(parsed, tuple) else (None, parsed)
-        intent = IntentResult.model_validate(intent)
+        academic = self.agent(message, context, state) if self.agent else None
+        if academic and not academic.action:
+            native, intent = None, academic.intent
+        else:
+            parsed = self.parse(message, context)
+            native, intent = parsed if isinstance(parsed, tuple) else (None, parsed)
+            intent = IntentResult.model_validate(intent)
+            if academic:
+                allowed = {
+                    "MEMORY_CANDIDATE": {"PREFERENCE_UPDATE"},
+                    "UPDATE_CONSTRAINTS": {"PLAN_CREATE", "PLAN_UPDATE", "PREFERENCE_UPDATE"},
+                }.get(academic.action, {academic.action})
+                if intent.intent_type not in allowed | {"CLARIFY"}:
+                    question = "请说明你要操作的具体对象或偏好条件。"
+                    native, intent = None, IntentResult.model_validate(academic.intent.model_dump() | {
+                        "intent_type": "CLARIFY", "needs_clarification": True, "clarification_question": question,
+                    })
+                elif intent.error_code:
+                    native = None
+                elif academic.action == "MEMORY_CANDIDATE":
+                    intent = intent.model_copy(update={"read_only": True, "state_delta": []})
+                else:
+                    native = None
+        read_only_agent = academic is not None and intent is academic.intent
         if intent.request_id not in (None, context.request_id):
             raise ScopeError("Intent belongs to a different request")
         if self.planning is not None and intent.business_action is not None and intent.business_action.action in {
@@ -180,6 +202,7 @@ class AgentOrchestrator:
         classification = None
         if native is not None and context.curriculum is not None:
             classification = classify_memory(native, context, datetime.now(timezone.utc))
+        prior_pending = pending if read_only_agent else None
         if pending and pending.get("operation"):
             pending = None
         if intent.intent_type == "SWITCH_CURRICULUM" or (
@@ -221,11 +244,25 @@ class AgentOrchestrator:
                 student_id=trusted_student_id, session_id=session_id, message=message_out,
                 intent=intent, state_delta=deltas)
 
+        if response.status == "ok" and academic and academic.message:
+            note = (academic.message if read_only_agent else academic.message + "\n\n" + response.message)
+            response = response.model_copy(update={"message": note})
         if pending and pending.get("operation"):
             response = response.model_copy(update={
                 "message": f"请回复「确认 {pending['token']}」授权本次记忆操作。",
             })
-        if (self.planning is not None and response.status == "ok"
+        if response.status == "ok" and academic and (academic.audit or academic.planning):
+            payload = academic.planning
+            if payload is not None and candidates_enabled(self.db):
+                payload = payload.model_copy(update={"plan_candidates": [
+                    candidate.model_copy(update={"candidate_id": f"{context.request_id}:{candidate.candidate_id}"})
+                    for candidate in payload.plan_candidates
+                ]})
+            response = ChatTurnResponse.model_validate(response.model_dump() | {
+                "planning": payload, "audit": academic.audit,
+                "coverage": academic.audit.coverage if academic.audit else "PENDING",
+            })
+        elif (not read_only_agent and self.planning is not None and response.status == "ok"
                 and intent.intent_type in {"PLAN_CREATE", "PLAN_UPDATE", "SCENARIO_SIMULATION", "CREDIT_AUDIT"}):
             from .audit_workflow import audit_workflow
             from .planning_workflow import audit_unavailable
@@ -272,13 +309,15 @@ class AgentOrchestrator:
                         response = ChatTurnResponse.model_validate(
                             response.model_dump() | {"memory_candidates": saved}
                         )
-            if response.planning is not None and candidates_enabled(self.db):
+            if (response.planning is not None and candidates_enabled(self.db)
+                    and not (academic and (response.planning.is_simulated or academic.action))):
                 store_candidates(self.db, context, key_id, response.planning, context.state_version + bool(deltas))
             if self.save_board and (response.audit or response.planning) and not (
                 response.planning and response.planning.scenario_diff
-            ):
+            ) and not (academic and academic.action):
                 self.save_board(self.db, key_id, response, context.state_version + bool(deltas), revision + 1)
-            self.conversations.save(trusted_student_id, session_id, key_id, revision, updated, history, pending)
+            self.conversations.save(trusted_student_id, session_id, key_id, revision, updated, history,
+                                    prior_pending if read_only_agent else pending)
         return response
 
 

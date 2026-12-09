@@ -21,6 +21,21 @@ def workflow(tmp_path, monkeypatch):
     monkeypatch.setattr(ProviderConfig, "from_env", lambda: ProviderConfig("http://unused", "fixture", "fake"))
 
     def provider(self, messages, *, request_id, **kwargs):
+        if kwargs.get("max_tokens"):
+            text = json.loads(messages[1]["content"])["question"]
+            if len(messages) > 2:
+                result = dict(kind="answer", answer="请核验候选方案中的未知规则。")
+            elif "优先选择通识课程" in text:
+                result = dict(kind="tool", name="propose_action", arguments={"kind": "MEMORY_CANDIDATE"})
+            elif "正式确认" in text:
+                result = dict(kind="tool", name="propose_action", arguments={"kind": "CONFIRM_PLAN"})
+            elif "确认刚才" in text:
+                result = dict(kind="tool", name="propose_action", arguments={"kind": "CONFIRM_MEMORY"})
+            elif "删掉" in text:
+                result = dict(kind="tool", name="propose_action", arguments={"kind": "DELETE_MEMORY"})
+            else:
+                result = dict(kind="tool", name="plan_semester", arguments={})
+            return ModelResponse(json.dumps(result), request_id, "fixture", "qwen", "")
         text = messages[-1]["content"].rsplit("【用户输入】", 1)[-1]
         result = dict(operation="CREATE_PLAN", status="ok", confidence=1, read_only=False,
                       requires_confirmation=False)
@@ -47,7 +62,7 @@ def turn(client, session, message, version):
 def test_same_candidate_survives_new_session_and_is_deleted(workflow):
     client, database = workflow
     first = client.post("/sessions").json()["session_id"]
-    pending = turn(client, first, "我希望以后都优先选择通识课程。", 0).json()["memory_candidates"][0]
+    pending = turn(client, first, "请记住，我希望以后都优先选择通识课程。", 0).json()["memory_candidates"][0]
     memory_id = pending["memory_id"]
     listed = client.get(f"/sessions/{first}").json()["memories"]
     assert [(memory["memory_id"], memory["status"]) for memory in listed] == [(memory_id, "pending")]

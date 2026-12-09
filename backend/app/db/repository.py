@@ -202,6 +202,13 @@ class PlanRepository(_Repository):
         return tuple(PlanVersion(student_id=student_id, curriculum=key, **dict(row))
                      if row is not None else None for row in (current, previous))
 
+    def history(self, student_id, key, plan_id, *, version=None):
+        key_id = CurriculumRepository(self.db)._require(key)
+        return self.db.execute("""SELECT plan_id, version, status, created_at FROM plan_versions
+            WHERE student_id=? AND curriculum_fk=? AND plan_id=? AND simulated=0
+            AND (? IS NULL OR version=?) ORDER BY version DESC LIMIT 20""",
+            (student_id, key_id, plan_id, version, version)).fetchall()
+
     def get(self, student_id, key, plan_id, version):
         key_id = CurriculumRepository(self.db)._require(key)
         return self._one("""SELECT * FROM plan_versions

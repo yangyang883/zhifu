@@ -3,7 +3,7 @@ test('planning, memory confirmation and curriculum isolation',async({page})=>{
  await page.goto('/');await expect(page.getByRole('heading',{name:'每一步， 都朝着你的方向。'})).toBeVisible()
  await page.getByRole('button',{name:'规划下学期课程'}).click();await expect(page.locator('.message.assistant')).toHaveCount(1)
  await page.getByRole('button',{name:'对比',exact:true}).click();await expect(page.getByRole('dialog')).toBeVisible();await page.getByRole('button',{name:'关闭弹窗'}).click()
- await page.locator('#chat-input').fill('请记住以后不要安排早八');await page.getByRole('button',{name:'发送消息'}).click();await page.getByRole('button',{name:'保存到本机',exact:true}).click();await expect(page.getByText('已保存在本机演示区',{exact:true})).toBeVisible()
+ await page.getByRole('button',{name:'试存演示偏好'}).click();await page.getByRole('button',{name:'保存到本机',exact:true}).click();await expect(page.getByText('已保存在本机演示区',{exact:true})).toBeVisible()
  await page.getByRole('combobox',{name:'培养方案',exact:true}).selectOption({index:2});await expect(page.locator('.message')).toHaveCount(0);await expect(page.locator('.plan-overview')).toHaveCount(0)
  await page.getByRole('button',{name:/删除偏好/}).click();await expect(page.locator('.memory-item')).toHaveCount(0)
 })
@@ -15,6 +15,14 @@ test('mobile has no horizontal overflow and supports results tab',async({page})=
 })
 test('backend failure is visible without demo fallback',async({page})=>{
  await page.route('**/api/curricula',r=>r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({message:'服务暂不可用'})}));await page.goto('/');await page.getByRole('combobox',{name:'数据连接模式'}).selectOption('api');await expect(page.getByRole('alert')).toContainText('服务暂不可用');await expect(page.locator('.plan-overview')).toHaveCount(0)
+})
+test('free-form questions in demo leave the existing sample plan intact',async({page})=>{
+ await page.goto('/')
+ const before=await page.locator('.plan-overview').textContent()
+ await page.locator('#chat-input').fill('事务隔离级别有什么区别？')
+ await page.getByRole('button',{name:'发送消息'}).click()
+ await expect(page.locator('.message.assistant')).toContainText('开放式课程、选课和职业咨询需要连接真实后端')
+ await expect.poll(()=>page.locator('.plan-overview').textContent()).toBe(before)
 })
 test('desktop preview',async({page})=>{await page.goto('/');await page.screenshot({path:'test-results/desktop.png',fullPage:true})})
 test('ultrawide workspace fills available width and college logo loads',async({page})=>{

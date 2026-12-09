@@ -8,7 +8,7 @@ export function createWorkbench() {
   const mode=ref<Mode>(import.meta.env.VITE_API_MODE==='api'?'api':'mock')
   const curricula=ref<CurriculumKey[]>(mode.value==='mock'?[...demoCurricula]:[])
   const selected=ref<CurriculumKey|null>(curricula.value[0] || null)
-  const messages=ref<Message[]>([]), response=ref<ChatTurnResponse|null>(selected.value?makeResponse(selected.value,'',0):null)
+  const messages=ref<Message[]>([]), response=ref<ChatTurnResponse|null>(selected.value?makeResponse(selected.value,'',0,true):null)
   const scenario=ref<ChatTurnResponse|null>(null), pending=ref(false), loading=ref(false), error=ref(''), notice=ref('')
   const preferences=ref<LocalPreference[]>([]), snapshots=ref<Snapshot[]>([]), activeCandidate=ref(0)
   const viewedSnapshot=ref<string|null>(null)
@@ -63,6 +63,7 @@ export function createWorkbench() {
       curricula.value=list
       if(value==='mock') {
         selected.value=list[0] || null
+        response.value=selected.value?makeResponse(selected.value,'',0,true):null
         sessionStorage.removeItem(sessionKey)
         return
       }
@@ -77,7 +78,7 @@ export function createWorkbench() {
     }
     catch(e){if(ticket===generation)error.value=e instanceof Error?e.message:'无法载入培养方案'}finally{if(ticket===generation)loading.value=false}
   }
-  async function send(text:string) {
+  async function send(text:string, preview=false) {
     const value=text.trim();if(!value || pending.value)return
     if(!selected.value){error.value='请先选择年级、专业及培养方案。';return}
     const curriculum={...selected.value}, ticket=generation, local=mode.value==='mock'
@@ -89,8 +90,9 @@ export function createWorkbench() {
       let result:ChatTurnResponse
       if(local) {
         await new Promise(resolve=>setTimeout(resolve,450))
-        result=makeResponse(curriculum,value,++turn)
-        if(/记住|以后|长期|偏好/.test(value) && !/如果|假设/.test(value)) {
+        const memoryPreview=preview && /请记住/.test(value)
+        result=makeResponse(curriculum,value,++turn,preview && !memoryPreview)
+        if(memoryPreview) {
           if(ticket===generation)preferences.value.push({id:uid(),content:value,scope:'long_term',status:'pending'})
           result.message='已提取一条待确认偏好，请在“我的记忆”卡片中选择保存或取消。它只保存在本机演示区，不会写入正式后端。'
         }
@@ -111,10 +113,11 @@ export function createWorkbench() {
       messages.value.push({id:uid(),role:'assistant',text:proposal?'请授权本次记忆操作。':result.clarification || result.message,requestId:result.request_id,source:result.source})
       if(result.planning?.scenario_diff) scenario.value=result
       if(local) {
-        if(result.status==='ok' || result.status==='mock') {
-          if(!scenario.value) response.value=result
+        if(result.planning && !scenario.value) {
+          response.value=result
           activeCandidate.value=0
-        }
+          historical.value=false
+        } else if(!result.planning && response.value) historical.value=true
       } else if(sessionId) {
         const session = await readSession(sessionId,curriculum)
         if(ticket!==generation)return

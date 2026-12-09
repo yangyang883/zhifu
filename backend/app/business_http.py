@@ -1,5 +1,6 @@
 """RC4 business HTTP entry point with an explicitly isolated test identity."""
 import os
+from contextlib import ExitStack
 from functools import partial
 from pathlib import Path
 from secrets import compare_digest
@@ -12,6 +13,7 @@ from ai.errors import AIError
 from ai.intent_parser import IntentParser, MockTable
 from ai.provider import ProviderConfig, QwenProvider
 
+from .academic_agent import AcademicAgent
 from .audit_workflow import DATA, load_supplement
 from .catalog_activation import activate_catalog, migrate_catalog_activation
 from .contracts.v3 import ChatTurnRequest, ChatTurnResponse, CurriculumKey, ErrorDetail, StudentProfile
@@ -135,17 +137,20 @@ def chat_turn(turn: ChatTurnRequest, request: Request):
         {"text": "改为12学分", "intent": {"operation": "UPDATE_GOAL", "goal": {"target_credits": 12}}},
     ]))
     try:
-        with connect(database) as db:
+        with connect(database) as db, ExitStack() as resources:
+            planning = partial(planning_workflow, synthetic_catalog=catalog)
+            agent = None
             mode = os.environ.get("PATHPILOT_AI_MODE", "mock")
             if mode == "qwen":
                 config = ProviderConfig.from_env()
                 config.check_real_call()
-                parser = IntentParser(mode="qwen", provider=QwenProvider(config))
+                provider = resources.enter_context(QwenProvider(config))
+                parser = IntentParser(mode="qwen", provider=provider)
+                agent = AcademicAgent(db, provider, planning)
             elif mode != "mock":
                 raise HTTPException(503, "Unsupported AI mode")
             service = AgentOrchestrator(db, IntentGateway(parser, db=db),
-                                       planning=partial(planning_workflow, synthetic_catalog=catalog),
-                                       save_board=save_result)
+                                       planning=planning, save_board=save_result, agent=agent)
             return service.turn(trusted_student_id=student, session_id=turn.session_id,
                                 message=turn.message, expected_state_version=int(version))
     except PlanIneligible as exc:

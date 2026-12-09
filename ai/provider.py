@@ -182,6 +182,8 @@ class QwenProvider:
         response_format: dict[str, Any] | None = None,
         request_id: str | None = None,
         mock_fn: Callable[[list[dict[str, str]]], str] | None = None,
+        timeout: float | None = None,
+        max_tokens: int | None = None,
     ) -> ModelResponse:
         rid = request_id or new_request_id()
         if source == "mock":
@@ -201,6 +203,8 @@ class QwenProvider:
             "temperature": self.config.temperature,
             "response_format": response_format or {"type": "json_object"},
         }
+        if max_tokens is not None:
+            body["max_tokens"] = max_tokens
         headers = {
             "Authorization": "Bearer " + str(self.config.api_key),
             "Content-Type": "application/json",
@@ -209,7 +213,8 @@ class QwenProvider:
         started = datetime.now(timezone.utc)
 
         try:
-            resp = self._client.post(url, json=body, headers=headers)
+            options = {"timeout": min(timeout, self.config.timeout)} if timeout is not None else {}
+            resp = self._client.post(url, json=body, headers=headers, **options)
         except httpx.TimeoutException as exc:
             raise errors.AIError(
                 code=errors.REQUEST_TIMEOUT,
