@@ -128,6 +128,9 @@ def run_case(provider, case, arm, database):
             history.extend([{"role":"user","text":TOKEN.sub("确认 [REDACTED]", message or "")},
                             {"role":"assistant","text":clean}])
             actual = client.get(f"/sessions/{session}").json()
+            authorization = actual.get("memory_authorization")
+            if arm in ("runtime", "runtime_memory_disabled") and authorization:
+                token = "确认 " + authorization["token"]
             yield {"case": case.id, "arm": arm, "step": index, "status": result.get("status"),
                    "http_status": result.get("http_status"), "error": result.get("error") or result.get("code"),
                    "message": clean, "latency_ms": round((perf_counter()-started)*1000),

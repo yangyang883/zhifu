@@ -33,6 +33,14 @@ export function createWorkbench() {
     revision.value = session.revision
     historical.value = !completed || board.value?.response.request_id !== completed.request_id
     currentVersion.value = session.state_version
+    if (session.memory_authorization) {
+      authorization.value = '确认 '+session.memory_authorization.token
+      authorizationType.value = 'memory'
+      proposalVersion = session.state_version
+    } else if ('memory_authorization' in session && authorizationType.value==='memory') {
+      authorization.value=undefined
+      authorizationType.value=undefined
+    }
     if (session.result && session.result.response.source!=='mock' && selected.value &&
         acceptsResponse(session.result.response,selected.value,generation,generation)) {
       const saved = session.result

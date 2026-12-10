@@ -174,8 +174,8 @@ def test_native_reads_confirmed_preference_without_creating_another_candidate(tm
     def model(self, messages, *, request_id, **kwargs):
         query = json.loads(messages[1]["content"])["question"]
         results = [json.loads(row["content"]) for row in messages if row["role"] == "tool"]
-        if query.startswith(("请记住", "确认记忆", "删除记忆")):
-            command = ("MEMORY_CANDIDATE" if query.startswith("请记住")
+        if ("记住" in query or query.startswith(("确认记忆", "删除记忆"))):
+            command = ("MEMORY_CANDIDATE" if "记住" in query
                        else "CONFIRM_MEMORY" if query.startswith("确认记忆") else "DELETE_MEMORY")
             calls = (ToolCall("proposal", "propose_action", {"kind": command}),)
             text = None
@@ -191,10 +191,10 @@ def test_native_reads_confirmed_preference_without_creating_another_candidate(tm
     def structured(self, messages, *, request_id, **kwargs):
         if kwargs.get("max_tokens") == 320:
             reply = {"keep": [0]}
-        elif "请记住" in messages[-1]["content"]:
+        elif "记住" in messages[-1]["content"]:
             reply = {"operation": "ADD_CONSTRAINT", "status": "ok", "requires_confirmation": True,
                      "constraints": [{"key": "preferred_course_groups", "action": "add", "scope": "long_term",
-                                      "params": {"value": ["通识课程"]}}]}
+                                      "params": {"value": ["专业课程"]}}]}
         else:
             reply = {"operation": "CLARIFY", "status": "needs_clarification",
                      "clarification": {"reason": "missing_field", "question": "请选择记忆。"}}
@@ -222,12 +222,36 @@ def test_native_reads_confirmed_preference_without_creating_another_candidate(tm
         before = send("请规划下学期课程")
         assert not any("PREFERRED_COURSE_GROUPS" in (candidate["soft_score"] or {})
                        for candidate in before["planning"]["plan_candidates"])
-        pending = send("请记住，我以后想优先选择通识课程。")["memory_candidates"]
+        original = "以后我选课都优先选专业课程，请帮我记住这个长期偏好。"
+        first = send(original)
+        pending = first["memory_candidates"]
         assert len(pending) == 1 and pending[0]["status"] == "pending"
-        memory_id = pending[0]["memory_id"]
-        authorize(f"确认记忆 {memory_id}")
+        first_id = pending[0]["memory_id"]
+        assert first["intent"]["business_action"]["target_id"] == first_id
+        assert "待确认" in first["message"] and not re.search(r"[a-f0-9]{32}", first["message"])
+        auth = state()["memory_authorization"]
+        assert auth["target_id"] == first_id
+        original_token = auth["token"]
+        send("取消操作")
+        assert state()["memory_authorization"] is None
+        stale = client.post("/chat/turn", json={"session_id": session, "message": "确认 "+original_token},
+                            headers={"X-State-Version":"0"})
+        assert stale.status_code == 403
+
+        send("确认记忆 "+first_id)
+        memory_id = first_id
+        # A client that lost the POST response only needs to reload its authenticated session.
+        auth = client.get(f"/sessions/{session}")
+        assert auth.headers["Cache-Control"] == "no-store"
+        token = auth.json()["memory_authorization"]
+        assert token["target_id"] == memory_id
+        send("确认 "+token["token"])
+        assert state()["memory_authorization"] is None
+        send("确认 "+token["token"])
+        assert state()["state_version"] == 1
         session = client.post("/sessions").json()["session_id"]
-        assert [(row["memory_id"], row["status"]) for row in state()["memories"]] == [(memory_id, "confirmed")]
+        assert {row["memory_id"]: row["status"] for row in state()["memories"]} == {
+            memory_id: "confirmed"}
         plan = send("请按我的已确认偏好规划下学期课程")
         assert consumed[-1][0]["key"] == "preferred_course_groups"
         assert plan["memory_candidates"] == [] and plan["intent"]["business_action"] is None
@@ -240,4 +264,45 @@ def test_native_reads_confirmed_preference_without_creating_another_candidate(tm
         assert not any("PREFERRED_COURSE_GROUPS" in (candidate["soft_score"] or {})
                        for candidate in replanned["planning"]["plan_candidates"])
     with connect(path) as db:
-        assert [tuple(row) for row in db.execute("SELECT memory_id, status FROM student_memory")] == [(memory_id, "deleted")]
+        assert {row[0]: row[1] for row in db.execute("SELECT memory_id, status FROM student_memory")} == {
+            memory_id: "deleted"}
+
+@pytest.mark.parametrize("review_error", [False, True])
+def test_pending_authorization_survives_optional_answer_review(tmp_path, monkeypatch, review_error):
+    from ai import errors
+
+    path = tmp_path / "review.sqlite"
+    initialize_dev(path, phase2=True, cohort=2025)
+    for name, value in {"DEV_DB": str(path), "DEV_TOKEN": "x" * 32, "IDENTITY_MODE": "isolated-dev",
+                        "AI_MODE": "qwen", "AGENT_PROTOCOL": "json"}.items():
+        monkeypatch.setenv("PATHPILOT_" + name, value)
+    monkeypatch.setattr(ProviderConfig, "from_env", lambda: ProviderConfig("http://unused", "fixture", "fake"))
+
+    def reply(self, messages, *, request_id, **kwargs):
+        limit = kwargs.get("max_tokens")
+        if limit == 1800:
+            data = {"kind": "tool", "name": "propose_action", "arguments": {"kind": "MEMORY_CANDIDATE"},
+                    "answer": "可以记录这项偏好。\n\nCS428 是已核实的官方必修课。"}
+        elif limit == 320:
+            assert "CS428" not in messages[-1]["content"]
+            if review_error:
+                raise errors.AIError(errors.REQUEST_TIMEOUT, "injected")
+            data = {"keep": []}
+        else:
+            data = {"operation": "ADD_CONSTRAINT", "status": "ok", "requires_confirmation": True,
+                    "constraints": [{"key": "avoid_early_class", "action": "add",
+                                     "scope": "long_term", "params": {}}]}
+        return ModelResponse(json.dumps(data, ensure_ascii=False), request_id, "fixture", "qwen", "")
+
+    monkeypatch.setattr(QwenProvider, "chat_json", reply)
+    with TestClient(app, headers={"Authorization": "Bearer " + "x" * 32, "X-State-Version": "0"}) as client:
+        session = client.post("/sessions").json()["session_id"]
+        response = client.post("/chat/turn", json={"session_id": session, "message": "请记住我想避开早八。"})
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert "CS428" not in body["message"] and "待确认" in body["message"]
+        target = body["intent"]["business_action"]["target_id"]
+        result = client.get(f"/sessions/{session}").json()
+        assert result["state_version"] == 0
+        assert result["memory_authorization"]["target_id"] == target == result["memories"][0]["memory_id"]
+        assert result["memories"][0]["status"] == "pending"

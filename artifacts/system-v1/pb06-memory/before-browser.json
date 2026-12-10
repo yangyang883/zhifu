@@ -1,0 +1,10 @@
+{
+  "status": 200,
+  "request_id": "5fee80a68b3c45a4950cbd6de087ce41",
+  "intent": "PREFERENCE_UPDATE",
+  "action": null,
+  "memory": [
+    "pending"
+  ],
+  "message": "已记录本轮请求。"
+}

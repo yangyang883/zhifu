@@ -1,5 +1,9 @@
 """Persist the latest audit or plan for a scoped development session."""
+from typing import Literal
+
 from pydantic import BaseModel, Field
+
+from .conversation import ConversationRepository
 
 from .contracts.v3 import ChatTurnResponse, CurriculumKey, Memory
 from .db.migration_runner import apply_migration
@@ -16,11 +20,18 @@ class SessionReference(BaseModel):
     state_version: int
 
 
+class MemoryAuthorization(BaseModel):
+    action: Literal["CONFIRM_MEMORY", "DELETE_MEMORY"]
+    target_id: str
+    token: str = Field(pattern=r"^[a-f0-9]{32}$")
+
+
 class SessionState(SessionReference):
     revision: int = 0
     curriculum: CurriculumKey
     result: BoardResult | None = None
     memories: list[Memory] = Field(default_factory=list)
+    memory_authorization: MemoryAuthorization | None = None
 
 
 def migrate_board(db):
@@ -44,8 +55,7 @@ def save_result(db, key_id, response, version, turn):
 
 def read_board(db, student, session, key_id, key, version):
     identity = (student, session, key_id)
-    turn = db.execute("""SELECT revision FROM chat_turn_state
-        WHERE student_id=? AND session_id=? AND curriculum_fk=?""", identity).fetchone()
+    revision, _, _, pending = ConversationRepository(db).get(*identity)
     result = db.execute("""SELECT turn,state_version,payload FROM session_board
         WHERE student_id=? AND session_id=? AND curriculum_fk=?""", identity).fetchone()
     memories = db.execute("""SELECT memory_id,student_id,category,content,status,source,created_at,curriculum_fk
@@ -57,7 +67,15 @@ def read_board(db, student, session, key_id, key, version):
         fields = dict(row)
         fields["curriculum"] = key if fields.pop("curriculum_fk") is not None else None
         items.append(Memory.model_validate(fields))
-    return SessionState(session_id=session, state_version=version, revision=turn[0] if turn else 0,
-        curriculum=key, memories=items, result=BoardResult(turn=result["turn"],
+    authorization = None
+    if pending and pending.get("operation") in {"CONFIRM_MEMORY", "DELETE_MEMORY"} and pending["state_version"] == version:
+        row = next((item for item in items if item.memory_id == pending["memory_id"]), None)
+        revision_row = db.execute("SELECT revision FROM student_memory WHERE student_id=? AND memory_id=?",
+                                  (student, pending["memory_id"])).fetchone()
+        if row and revision_row and revision_row["revision"] == pending["object_version"]:
+            authorization = MemoryAuthorization(action=pending["operation"], target_id=pending["memory_id"],
+                                                token=pending["token"])
+    return SessionState(session_id=session, state_version=version, revision=revision,
+        curriculum=key, memories=items, memory_authorization=authorization, result=BoardResult(turn=result["turn"],
         state_version=result["state_version"], response=ChatTurnResponse.model_validate_json(result["payload"]))
         if result else None)

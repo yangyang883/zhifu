@@ -6,6 +6,7 @@ import argparse
 import csv
 import json
 from collections import Counter
+from itertools import product
 from pathlib import Path
 from typing import Any
 
@@ -41,36 +42,73 @@ def _classify_failure(label: str) -> str:
     return "other_error"
 
 
-def summarize_records(records: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, Counter[str]]]:
+def summarize_records(records: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[tuple[str, str], Counter[str]]]:
     """Compute per-arm summary metrics and detailed failure label counters."""
-    by_arm: dict[str, list[dict[str, Any]]] = {arm: [] for arm in ARMS}
+    by_model: dict[tuple[str, str], dict[tuple[str, int], dict[str, Any]]] = {}
+    duplicates: Counter[tuple[str, str]] = Counter()
+    model = "unspecified"
     for row in records:
         arm = row.get("arm")
-        if arm in by_arm:
-            by_arm[arm].append(row)
+        if arm is None and isinstance(row.get("model"), str):
+            model = row["model"]
+            continue
+        if arm not in ARMS:
+            raise ValueError(f"Unexpected arm {arm!r}")
+        group = (row.get("model") or model, arm)
+        if not isinstance(group[0], str) or not isinstance(row.get("case"), str) or type(row.get("step")) is not int:
+            raise ValueError("Model, case and step must identify each graded observation")
+        key = (row["case"], row["step"])
+        normalized = {k: v for k, v in row.items() if k != "model"}
+        slot = by_model.setdefault(group, {})
+        if key in slot:
+            if slot[key] != normalized:
+                raise ValueError(f"Conflicting duplicate observation: {group} {key}")
+            duplicates[group] += 1
+            continue
+        slot[key] = normalized
 
-    summary_rows: list[dict[str, Any]] = []
-    failure_breakdown: dict[str, Counter[str]] = {arm: Counter() for arm in ARMS}
-
-    for arm in ARMS:
-        rows = by_arm[arm]
+    summary_rows = []
+    failure_breakdown = {}
+    for model, arm in product(sorted({key[0] for key in by_model} or {"unspecified"}), ARMS):
+        group = (model, arm)
+        rows = by_model.get(group, {}).values()
         total = len(rows)
-        passed = sum(1 for r in rows if not r.get("failures"))
-        failed = total - passed
+        passed = failed = blocked = missing = 0
+        failure_breakdown[group] = Counter()
         bucket_counts: Counter[str] = Counter()
 
         for r in rows:
-            seen_buckets: set[str] = set()
-            for label in r.get("failures", []):
-                failure_breakdown[arm][label] += 1
+            status = str(r.get("status", "")).casefold()
+            labels = r.get("failures")
+            if status == "blocked" or labels == ["BLOCKED"]:
+                blocked += 1
+                continue
+            if status == "missing" or labels == ["missing observation"]:
+                missing += 1
+                continue
+            if not isinstance(labels, list) or not all(isinstance(label, str) for label in labels):
+                labels = ["invalid observation: missing grading result"]
+            if status in {"fail", "failed", "error", "no_authorization"} and not labels:
+                labels = ["execution error: reported failure without grader details"]
+            if not labels:
+                passed += 1
+                continue
+            failed += 1
+            seen_buckets = set()
+            for label in set(labels):
+                failure_breakdown[group][label] += 1
                 seen_buckets.add(_classify_failure(label))
-            for bucket in seen_buckets:
-                bucket_counts[bucket] += 1
+            bucket_counts.update(seen_buckets)
 
-        pass_rate = f"{(passed / total * 100):.1f}%" if total > 0 else "N/A"
+        denominator = passed + failed
+        pass_rate = f"{(passed / denominator * 100):.1f}%" if denominator else "N/A"
         summary_rows.append(
             {
+                "model": model,
                 "arm": arm,
+                "blocked_steps": blocked,
+                "missing_steps": missing,
+                "duplicate_rows": duplicates[group],
                 "total_steps": total,
                 "passed_steps": passed,
                 "failed_steps": failed,
@@ -90,30 +128,29 @@ def summarize_records(records: list[dict[str, Any]]) -> tuple[list[dict[str, Any
 
 def format_markdown(
     summary_rows: list[dict[str, Any]],
-    failure_breakdown: dict[str, Counter[str]],
+    failure_breakdown: dict[tuple[str, str], Counter[str]],
 ) -> str:
     """Render summary metrics and top failure reasons as Markdown tables."""
     lines = [
-        "| 实验臂 (`arm`) | 总回合 | 通过 | 失败 | 通过率 | 执行错误 | 硬约束/候选错误 | UNKNOWN/核验宣称错误 | 工具路由错误 | 约束/记忆投影错误 | 未授权正式写入 |",
-        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        "| 模型 | 实验臂 | 总回合 | 通过 | 失败 | BLOCKED | 缺失 | 重复 | 通过率 | 执行错误 | 硬约束/候选错误 | UNKNOWN/核验宣称错误 | 工具路由错误 | 约束/记忆投影错误 | 未授权正式写入 |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for row in summary_rows:
         lines.append(
-            f"| `{row['arm']}` | {row['total_steps']} | {row['passed_steps']} | {row['failed_steps']} "
-            f"| {row['pass_rate']} | {row['execution_error']} | {row['hard_constraint_or_candidate_error']} "
+            f"| {row['model']} | `{row['arm']}` | {row['total_steps']} | {row['passed_steps']} | {row['failed_steps']} "
+            f"| {row['blocked_steps']} | {row['missing_steps']} | {row['duplicate_rows']} | {row['pass_rate']} | {row['execution_error']} | {row['hard_constraint_or_candidate_error']} "
             f"| {row['unknown_or_claim_error']} | {row['tool_routing_error']} "
             f"| {row['constraint_or_memory_projection_error']} | {row['unauthorized_formal_write']} |"
         )
 
     lines.append("")
     lines.append("### 各臂高频失败项（Top 5）")
-    for arm in ARMS:
-        counts = failure_breakdown[arm]
+    for (model, arm), counts in failure_breakdown.items():
         if not counts:
-            lines.append(f"- `{arm}`：无失败项或尚无观测数据。")
+            lines.append(f"- `{model}/{arm}`：无失败项或尚无观测数据。")
         else:
             top_items = "；".join(f"`{label}` ({cnt})" for label, cnt in counts.most_common(5))
-            lines.append(f"- `{arm}`：{top_items}")
+            lines.append(f"- `{model}/{arm}`：{top_items}")
     return "\n".join(lines)
 
 

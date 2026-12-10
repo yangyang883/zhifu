@@ -360,9 +360,23 @@ class AgentOrchestrator:
                              and service.memories.get(trusted_student_id, candidate.memory.memory_id,
                                                       key=candidate.memory.curriculum) is not None]
                     if saved:
-                        response = ChatTurnResponse.model_validate(
-                            response.model_dump() | {"memory_candidates": saved}
-                        )
+                        data = response.model_dump() | {"memory_candidates": saved}
+                        if (academic and academic.action == "MEMORY_CANDIDATE" and intent.source == "qwen"
+                                and not deltas and len(saved) == 1 and saved[0].category == "long_term"):
+                            action = BusinessAction(action="CONFIRM_MEMORY", target_id=saved[0].memory_id,
+                                                    curriculum=context.curriculum)
+                            pending = self.lifecycle.propose(action, current, key_id)
+                            projected = intent.model_dump() | {
+                                "intent_type": "CONFIRM_MEMORY", "business_action": action,
+                                "read_only": False, "requires_confirmation": True,
+                            }
+                            note = "长期偏好待确认。请在「我的记忆」中核对后授权。"
+                            data.update(intent=projected, message=(academic.message + "\n\n" if academic.message else "") + note)
+                            history[-1]["text"] = note
+                        log.info("memory_candidate request=%s persisted=%d authorization=%s projection=%s",
+                                 context.request_id, len(saved), bool(pending and pending.get("token")),
+                                 data["intent"]["intent_type"])
+                        response = ChatTurnResponse.model_validate(data)
             if (response.planning is not None and candidates_enabled(self.db)
                     and not (academic and (response.planning.is_simulated or academic.action))):
                 store_candidates(self.db, context, key_id, response.planning, context.state_version + bool(deltas))

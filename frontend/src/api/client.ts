@@ -27,6 +27,7 @@ export type SessionState = Session & {
   revision: number
   result: { turn:number; state_version:number; response:ChatTurnResponse } | null
   memories: Memory[]
+  memory_authorization?: {action:'CONFIRM_MEMORY'|'DELETE_MEMORY';target_id:string;token:string} | null
 }
 
 export async function getSession(id?:string):Promise<Session> {
@@ -41,6 +42,9 @@ export async function getSession(id?:string):Promise<Session> {
 export async function readSession(id:string, curriculum:CurriculumKey):Promise<SessionState> {
   const session = await getSession(id) as SessionState
   if (!sameCurriculum(session.curriculum,curriculum) || !Array.isArray(session.memories) ||
+      (session.memory_authorization && (!['CONFIRM_MEMORY','DELETE_MEMORY'].includes(session.memory_authorization.action) ||
+        !/^[a-f0-9]{32}$/.test(session.memory_authorization.token) ||
+        !session.memories.some(memory=>memory.memory_id===session.memory_authorization?.target_id))) ||
       !Number.isSafeInteger(session.revision) || session.revision < 0 ||
       (session.result && (!Number.isSafeInteger(session.result.turn) ||
         !Number.isSafeInteger(session.result.state_version) || session.result.response?.session_id !== id))) {

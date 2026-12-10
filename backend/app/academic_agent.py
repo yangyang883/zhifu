@@ -267,7 +267,11 @@ class AcademicAgent:
                         if choice.answer:
                             grounded_note = ground(choice.answer)
                             if grounded_note:
-                                note = self.review(grounded_note, evidence, message, context, deadline)
+                                try:
+                                    note = self.review(grounded_note, evidence, message, context, deadline)
+                                except errors.AIError as exc:
+                                    log.warning("action_note_withheld request=%s code=%s proposal=%s",
+                                                context.request_id, exc.code, args.kind)
                         return AcademicTurn(intent(), note, tools.audit,
                                             tools.scenario or tools.plan, args.kind)
                     if context.curriculum is None:

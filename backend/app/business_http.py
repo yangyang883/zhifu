@@ -6,7 +6,7 @@ from pathlib import Path
 from secrets import compare_digest
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 
 from ai.errors import AIError
@@ -112,7 +112,8 @@ def create_session(request: Request):
 
 
 @app.get("/sessions/{session_id}", response_model=SessionState)
-def read_session(session_id: str, request: Request):
+def read_session(session_id: str, request: Request, response: Response):
+    response.headers["Cache-Control"] = "no-store"
     database, student = development_identity(request)
     with connect(database) as db, transaction(db):
         session = SessionRepository(db).get(student, session_id)
