@@ -1,0 +1,16 @@
+[
+  {
+    "phase": "response_interrupted",
+    "status": 200,
+    "memory": [
+      "pending"
+    ],
+    "action": "CONFIRM_MEMORY",
+    "message": "长期偏好待确认。请在「我的记忆」中核对后授权。"
+  },
+  {
+    "phase": "authorized_after_reload",
+    "status": 200,
+    "message": "记忆已确认。"
+  }
+]

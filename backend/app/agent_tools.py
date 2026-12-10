@@ -129,7 +129,7 @@ TOOLS = {
     "plan_versions": (Details, "Read current formal plan and prior versions of its lineage in the bound curriculum, optionally one version. Does not retrieve unrelated plans."),
     "curriculum_options": (Args, "Find registered, activated official curricula available to the same cohort. Use this to resolve an explicit switch or list the student's options. This does not switch the binding."),
     "request_clarification": (FollowUp, "Ask one focused question when a safe and useful answer is impossible without the missing information."),
-    "propose_action": (Action, "Hand an explicit business execution request to the existing guarded workflow. Terminal. For CONFIRM_PLAN use a candidate_id returned by plan_versions when identifiable from the user's request. Choose MEMORY_CANDIDATE only for an explicit request to remember a preference, never for a casual disclosure. UPDATE_CONSTRAINTS is for saving or removing active plan constraints, not an ordinary draft."),
+    "propose_action": (Action, "Hand an explicit business execution request to the existing guarded workflow. Terminal. For CONFIRM_PLAN use a candidate_id returned by plan_versions when identifiable from the user's request. Choose MEMORY_CANDIDATE only for a clearly durable preference or explicit memory request, never for a semester-specific preference or a read. UPDATE_CONSTRAINTS is for saving or removing active plan constraints, not an ordinary draft."),
 }
 
 
@@ -273,7 +273,7 @@ class AcademicTools:
             return {"available": False}
         data = result.model_dump(mode="json", exclude={"curriculum", "rule_issues"})
         issues = []
-        staged_evidence = {entry["rule_id"]: entry.get("evidence")
+        staged_evidence = {entry["rule_id"]: entry
                            for key in ("rules", "prerequisites") for entry in self.staged.get(key, [])}
         for issue in result.rule_issues[:12]:
             row = issue.model_dump(mode="json", exclude={"curriculum"})
@@ -282,10 +282,14 @@ class AcademicTools:
                 row = self.evidence(row | {"evidence": {
                     "file": source[0], "page": int(source[1]), "verification": "verified",
                 }})
-            elif issue.evidence_level == "SOURCE_BACKED":
-                evidence = staged_evidence.get(issue.rule_id)
-                if evidence and evidence.get("file") == issue.source_ref:
-                    row = self.evidence(row | {"evidence": evidence})
+            if issue.evidence_level == "SOURCE_BACKED":
+                entry = staged_evidence.get(issue.rule_id) or {}
+                evidence = entry.get("evidence")
+                if evidence and evidence.get("file") == source[0] and evidence.get("verification") == "verified":
+                    if len(source) == 1 or source[1] == str(evidence.get("page")):
+                        row = self.evidence(row | {"evidence": evidence})
+                        if "description" in entry:
+                            row["description"] = entry["description"]
             issues.append(row)
         return data | {"rule_issues": issues}
 

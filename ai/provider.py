@@ -31,6 +31,7 @@ from typing_extensions import Self
 
 from ai import errors
 from ai.agent_protocol import AgentModelResponse, parse_agent_message, tool_validators
+from ai.prompts.academic_agent import citation_clause
 
 PROVIDER_VERSION = "pathpilot-1.1.0"
 logger = logging.getLogger(__name__)
@@ -238,12 +239,7 @@ class QwenProvider:
         validators = tool_validators(tools)
         self.config.check_real_call()
         rid = request_id or new_request_id()
-        citation_rule = (
-            "本轮允许引用的证据 ID（JSON 数组）为 "
-            + json.dumps(sorted(evidence_ids), ensure_ascii=False)
-            + "。只在引用这些官方证据时使用 [[ID]]。数组为空时回复中不要出现双中括号。"
-            " 模拟审核结果、求解输出及一般知识可以直接叙述，不要为它们生成证据标记。"
-        )
+        citation_rule = citation_clause(evidence_ids)
         # Keep the trusted reminder before the conversation and preserve existing system instructions.
         if messages and messages[0].get("role") == "system":
             system = {**messages[0], "content": messages[0]["content"] + "\n" + citation_rule}

@@ -111,7 +111,8 @@ def risk(tools, args):
         if status == "FAIL" and not counts.get("PASSED"):
             status = "UNKNOWN"
         issues.append({"rule_id": row["rule_id"], "assessment": status, "observed_audit_status": row["status"],
-                       "message": row["message"], **({"reference": row["reference"]} if "reference" in row else {})})
+                       "message": row["message"], **({"description": row["description"]} if "description" in row else {}),
+                       **({"reference": row["reference"]} if "reference" in row else {})})
     planning = tools.scenario or tools.plan
     planning_issues = list(planning.errors) if planning else []
     if planning and planning.plan_candidates:

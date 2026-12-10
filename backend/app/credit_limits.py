@@ -1,6 +1,8 @@
 """Parse explicit Chinese credit limits into the existing current-plan state."""
 import re
 
+from ai.resolution import credit_interval
+
 from .contracts.v3 import IntentClarification, IntentResult, StateDelta
 
 TARGET = "constraints.credit_bounds"
@@ -27,7 +29,10 @@ def credit_limit_intent(message, context, source, *, model=None, prompt_version=
                                                                   missing_fields=["target_credits"]))
     previous = next((item.params["value"] for item in context.effective_state if item.key == TARGET), None)
     bounds = dict(previous or {})
-    if match := re.fullmatch(FIXED, text):
+    interval = credit_interval(text)
+    if interval and interval[2] and credit_range is not None:
+        bounds = {"min_credits": interval[0], "max_credits": interval[1]}
+    elif match := re.fullmatch(FIXED, text):
         low, high = match.groups()
         bounds = {"min_credits": float(low), "max_credits": float(high or low)}
     elif match := re.fullmatch(PAIR, text) or re.fullmatch(SINGLE, text):
@@ -39,7 +44,7 @@ def credit_limit_intent(message, context, source, *, model=None, prompt_version=
             bounds.clear()
         else:
             bounds.pop("max_credits" if match[1] == "上限" else "min_credits", None)
-    elif credit_range is not None:
+    elif credit_range is not None and (not interval or interval[2]):
         bounds.update({key: value for key, value in zip(("min_credits", "max_credits"), credit_range)
                        if value is not None})
     else:

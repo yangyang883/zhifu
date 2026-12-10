@@ -1,0 +1,19 @@
+INFO:     Started server process [12248]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:backend.app.native_runtime:agent_entry request=dbec051c107149e1b3c9882dc0da824c protocol=native provider=qwen
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 400 Bad Request"
+INFO:ai.provider:qwen.chat_tools request_id=dbec051c107149e1b3c9882dc0da824c calls=1 latency_ms=476.19 usage=None tools=[] error=E-QWEN-ACCOUNT-UNAVAILABLE
+INFO:backend.app.native_runtime:agent_entry request=c5b238322b694b0eb7843605f800fbd5 protocol=native provider=qwen
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 400 Bad Request"
+INFO:ai.provider:qwen.chat_tools request_id=c5b238322b694b0eb7843605f800fbd5 calls=1 latency_ms=339.95 usage=None tools=[] error=E-QWEN-ACCOUNT-UNAVAILABLE
+INFO:backend.app.native_runtime:agent_entry request=7390df68995f4748b8f8ab05ca683ce9 protocol=native provider=qwen
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 400 Bad Request"
+INFO:ai.provider:qwen.chat_tools request_id=7390df68995f4748b8f8ab05ca683ce9 calls=1 latency_ms=202.29 usage=None tools=[] error=E-QWEN-ACCOUNT-UNAVAILABLE
+INFO:backend.app.native_runtime:agent_entry request=01aa275b2b8b4e7d8000efc8efa0e2f1 protocol=native provider=qwen
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 400 Bad Request"
+INFO:ai.provider:qwen.chat_tools request_id=01aa275b2b8b4e7d8000efc8efa0e2f1 calls=1 latency_ms=178.83 usage=None tools=[] error=E-QWEN-ACCOUNT-UNAVAILABLE
+INFO:backend.app.native_runtime:agent_entry request=5561130c8997427d9398a73fd722b7d3 protocol=native provider=qwen
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 400 Bad Request"
+INFO:ai.provider:qwen.chat_tools request_id=5561130c8997427d9398a73fd722b7d3 calls=1 latency_ms=198.27 usage=None tools=[] error=E-QWEN-ACCOUNT-UNAVAILABLE

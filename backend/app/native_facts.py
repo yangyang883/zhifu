@@ -1,0 +1,252 @@
+"""Check the Native answer's supported fact shapes against current, typed tool rows."""
+import re
+
+from ai.grounding import course_codes, course_titles, ground_answer
+
+CITATION = re.compile(r"\[\[([^\[\]\r\n]*)\]\]")
+_CREDITS = re.compile(r"(?<![\d.])(\d{1,3}(?:\.\d+)?)\s*(?:个)?\s*学分")
+_REQUIREMENT = re.compile(r"(?:要求|至少|最低|需(?:要)?|为|不少于)(?:(?:总|课程|实践)?学分)?\s*(\d{1,3}(?:\.\d+)?)")
+_LIMITATION = re.compile(r"无法|未核验|待核验|未核实|未查到|证据不足|未提供|没有官方记录|不清楚|未知|UNKNOWN")
+_GRADUATION = re.compile(r"毕业.{0,12}(学分|要求)|培养方案.{0,10}(总学分|总要求)|毕业最低")
+_TOTAL = re.compile(r"总学分|合计|总计|共计")
+_RECORDS = {"PASSED": ("已通过", "已修完", "已经修完", "已完成", "已经完成", "修过", "已修", "已获得"),
+            "FAILED": ("未通过", "不及格", "挂科"), "IN_PROGRESS": ("正在修", "在修")}
+_CATEGORIES = ("必修", "任选", "限选", "选修")
+_UNSUPPORTED = ("开课", "授课教师", "教学班", "教室", "教学内容", "大纲包括", "上课时间")
+
+
+def _verified(row):
+    return (row.get("evidence") or {}).get("verification") == "verified" and bool(row.get("reference"))
+
+
+def _code(value):
+    return str(value).upper().replace("-", "")
+
+
+def _name(value):
+    return re.sub(r"\s+", "", value or "")
+
+
+def _numbers(text):
+    return {float(value) for value in _CREDITS.findall(text)}
+
+
+class NativeFacts:
+    def __init__(self, results, curriculum):
+        self.courses = []
+        self.relations = []
+        self.requirements = []
+        self.records = []
+        self.audits = []
+        self.candidates = []
+        self.result_codes = set()
+        for row in results:
+            if row["status"] != "ok" or row["curriculum"] != curriculum or curriculum is None:
+                continue
+            kind, data = row["tool"], row["data"]
+            if kind == "search_courses":
+                self.courses.extend(data["matches"])
+            elif kind == "course_details":
+                self.courses.extend(data["courses"])
+                self.relations.extend(data["known_relations"])
+            elif kind == "recommend_courses":
+                for item in data["recommendations"]:
+                    self.courses.append(item["course"])
+                    self.relations.extend(item["prerequisites"])
+                    self.records.extend(dict(record, course_code=item["course"]["code"])
+                                        for record in item.get("records", []))
+            elif kind == "academic_pathway":
+                for stage in data["stages"]:
+                    self.courses.extend(stage["courses"])
+                    for item in stage["deferred"]:
+                        self.courses.append(item["course"])
+                        self.relations.extend(item["sources"])
+            elif kind == "search_rules":
+                self.requirements.extend(data["matches"])
+            elif kind == "credit_audit":
+                self.requirements.extend(data["rule_issues"])
+                self.audits.extend((rule["message"], data.get("simulated", False))
+                                   for rule in data["rule_issues"])
+            elif kind == "academic_risk":
+                self.requirements.extend(data["rules"])
+                self.audits.extend((rule["message"], False) for rule in data["rules"])
+                self.courses.extend(data["mandatory"]["without_verified_pass"])
+            elif kind == "student_records":
+                self.records.extend(data["records"])
+            elif kind in {"plan_semester", "simulate_plan"}:
+                self.candidates.extend((candidate, data["is_simulated"] or kind == "simulate_plan")
+                                       for candidate in data["plan_candidates"])
+            elif kind == "plan_versions":
+                for candidate in data["draft_candidates"]:
+                    self.result_codes.update(map(_code, candidate["course_codes"]))
+
+    @property
+    def verified_courses(self):
+        return [row for row in self.courses if _verified(row)]
+
+    def ground(self, answer, message, history, curriculum_id):
+        verified = self.verified_courses
+        reported = self.result_codes | {_code(row["code"]) for row in self.courses}
+        reported.update(_code(row["course_code"]) for row in self.records if row.get("course_code"))
+        reported.update(_code(row["code"]) for plan, _ in self.candidates for row in plan["courses"])
+        reported.update(_code(code) for row in self.relations
+                        for code in [row["course_code"], *(row.get("required_courses") or [])])
+        quoted = "\n".join([message, *(turn["text"] for turn in history)])
+        checked = ground_answer(
+            answer, verified_codes=[row["code"] for row in verified], reported_codes=reported,
+            verified_names=[row["name"] for row in self.courses] +
+                           [row.get("course_name") for row in self.relations],
+            mentionable_codes=course_codes(quoted), mentionable_names=course_titles(quoted),
+            current_curriculum=curriculum_id,
+        )
+        withheld = 0
+        parts = re.split(r"([。！？；\n]+)", checked.text)
+        output = []
+        for index in range(0, len(parts), 2):
+            if self.supports(parts[index]):
+                output.append(parts[index])
+                if index + 1 < len(parts):
+                    output.append(parts[index + 1])
+            else:
+                withheld += 1
+        return "".join(output).strip(), checked.withheld_blocks + withheld, bool(checked.caveat or withheld)
+
+    def supports(self, sentence):
+        refs = set(CITATION.findall(sentence))
+        text = CITATION.sub("", sentence)
+        codes, titles = course_codes(text), course_titles(text)
+        official_rows = self.verified_courses
+        identity = codes or {_code(row["code"]) for row in self.courses
+                             if _name(row["name"]) in _name(text)}
+        resolved = [row for row in official_rows if _code(row["code"]) in identity]
+        if refs and not identity:
+            scoped = [row for row in official_rows if row["reference"] in refs]
+            if len({_code(row["code"]) for row in scoped}) == 1:
+                resolved = scoped
+        values = _numbers(text)
+        limitation = _LIMITATION.search(text)
+        if limitation and not values and not any(marker in text[:limitation.start()] for marker in
+                                                ("已完成", "已修", "已通过", "正式确认", "已排定", "是必修", "必须先修")):
+            return not refs
+
+        # A grade or completion is supported only by the matching explicit student record.
+        statuses = {status for status, words in _RECORDS.items() if any(word in text for word in words)}
+        if identity and statuses:
+            proven = self.record_statuses(identity, text)
+            return (not refs and all((code, status) in proven for code in identity for status in statuses)
+                    and (not values or (len(identity) == 1 and values <= {row.get("credits") for row in resolved})))
+
+        earned = re.search(r"已获(?:得)?|已取得|累计获得", text)
+        if not identity and values and earned:
+            if refs:
+                return False
+            return any(values == {float(match[1])} and (
+                "模拟" in text or "情景" in text if simulated else "核验记录" in text or "审核" in text
+            ) for rule, simulated in self.audits
+                if (match := re.search(r"已获(?:课程学分)?\s*(\d+(?:\.\d+)?)", rule)))
+        if statuses and not identity and titles:
+            return False
+
+        if any(marker in text for marker in _UNSUPPORTED) and (identity or refs or titles):
+            return False
+
+        if _GRADUATION.search(text) and (values or _REQUIREMENT.search(text) or refs):
+            return self.supports_requirement(text, values or {float(n) for n in _REQUIREMENT.findall(text)}, refs)
+
+        if _TOTAL.search(text) and values:
+            return not refs and any(values == {candidate["total_credits"]}
+                                    and (not identity or identity == {_code(c["code"]) for c in candidate["courses"]})
+                                    and (not simulated or "模拟" in text or "情景" in text)
+                                    and ((label := re.search(r"\bPLAN-[A-Z0-9]+\b", text)) is None
+                                         or label.group() == candidate["label"])
+                                    for candidate, simulated in self.candidates)
+
+        if "先修" in text and (identity or titles or refs):
+            return self.supports_prerequisites(text, identity, refs, resolved)
+
+        matches = [row for row in resolved if not titles or _name(row["name"]) in titles]
+        if identity and titles and len(identity) == 1 and not matches:
+            return False
+        categories = {kind for kind in _CATEGORIES if kind in text}
+        if categories and (identity or titles or refs) and not all(
+            any(kind in (row.get("category") or "") for row in matches) for kind in categories
+        ):
+            return False
+        if values and (identity or refs or titles or "这门课" in text or "该课程" in text):
+            if len({_code(row["code"]) for row in matches}) != 1 or not all(
+                value in {row.get("credits") for row in matches} for value in values
+            ):
+                return False
+        if refs:
+            if matches:
+                return refs <= {row["reference"] for row in matches}
+            if not (identity or values or categories) and "已查到" in text:
+                return refs <= {row["reference"] for row in official_rows}
+            return self.supports_requirement(text, values, refs)
+        # Course identity itself is an official claim when the wording asserts the scoped catalog.
+        if identity and any(marker in text for marker in ("本校", "我校", "培养方案", "官方")):
+            return identity <= {_code(row["code"]) for row in matches}
+        return True
+
+    def record_statuses(self, identity, text):
+        results = set()
+        for row in self.records:
+            source = row.get("source_type")
+            code = _code(row.get("course_code"))
+            if code not in identity:
+                continue
+            if source == "VERIFIED" and row.get("confirmed"):
+                results.add((code, row["completion_status"]))
+            elif source == "USER_DECLARED" and any(word in text for word in ("自报", "自述", "你说")):
+                results.add((code, row["completion_status"]))
+            elif source == "SIMULATED" and any(word in text for word in ("模拟", "假设")):
+                results.add((code, row["completion_status"]))
+        return results
+
+    def supports_requirement(self, text, values, refs):
+        supporting = set()
+        for row in self.requirements:
+            known = row.get("description") or row.get("message") or ""
+            ref = row.get("reference")
+            if not known or (refs and ref not in refs):
+                continue
+            if _GRADUATION.search(text):
+                if not _GRADUATION.search(known):
+                    continue
+                targets = {float(number) for number in _REQUIREMENT.findall(known)} or _numbers(known)
+                if not values or not values <= targets or (not ref and refs):
+                    continue
+            elif _name(known).rstrip("。") not in _name(text):
+                continue
+            if not refs:
+                return True
+            supporting.add(ref)
+        return bool(refs) and refs <= supporting
+
+    def supports_prerequisites(self, text, identity, refs, courses):
+        absent = any(word in text for word in ("无需", "没有", "无先修", "不设"))
+        # The prefix before “的先修” identifies the dependent course; “是…的先修” reverses it.
+        if "的先修" in text:
+            prefix = text.split("的先修", 1)[0]
+            dependent = course_codes(prefix.rsplit("是", 1)[-1])
+        else:
+            dependent = course_codes(text.split("先修", 1)[0])
+        if not dependent and len(identity) == 1:
+            dependent = identity
+        supporting = set()
+        relation_refs = set()
+        for row in self.relations:
+            if not _verified(row) or row["evidence_state"] != "VERIFIED":
+                continue
+            code = _code(row["course_code"])
+            if dependent != {code}:
+                continue
+            required = set(map(_code, row.get("required_courses") or []))
+            mentioned = identity - {code}
+            if (absent and row["prereq_status"] == "EXPLICIT_NONE") or (
+                    not absent and mentioned and mentioned <= required
+                    and (not any(word in text for word in ("只有", "仅有")) or mentioned == required)):
+                relation_refs.add(row["reference"])
+                supporting.add(row["reference"])
+                supporting.update(item["reference"] for item in courses if _code(item["code"]) == code)
+        return bool(relation_refs) and (not refs or bool(refs & relation_refs) and refs <= supporting)

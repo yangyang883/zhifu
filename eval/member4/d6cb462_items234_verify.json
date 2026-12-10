@@ -1,0 +1,158 @@
+{
+  "runtime_sha": "d6cb462afed17992473a05fc13dad2bd1034a4e4",
+  "model": "deepseek-chat",
+  "item2_recommendation_to_planner": {
+    "baseline": {
+      "http_status": 200,
+      "status": "ok",
+      "state_version_before": 0,
+      "state_version_after": 0,
+      "tools_called": [
+        "plan_semester"
+      ],
+      "mentioned_codes": [
+        "AIT202",
+        "AIT203",
+        "AIT303",
+        "BDT205",
+        "BDT208"
+      ],
+      "out_of_catalog_codes": [],
+      "planning_status": null,
+      "audit_coverage": "PARTIAL",
+      "solver_calls": [],
+      "message": "已按你的硬性要求（6–8 学分、无其他偏好）生成方案。规划器给出两个可行草案，均为 8 学分（在 6–8 区间内，取上限）：\n\n**PLAN-A（8 学分）**\n| 课程代码 | 课程名 | 学分 |\n|---|---|---|\n| AIT202 | 人工智能伦理与数据治理 | 2 |\n| AIT203 | 知识表示与推理 | 2 |\n| AIT303 | 强化学习 | 2 |\n| BDT205 | 机器视觉 | 2 |\n\n**PLAN-B（8 学分）**\n| 课程代码 | 课程名 | 学分 |\n|---|---|---|\n| AIT202 | 人工智能伦理与数据治理 | 2 |\n| AIT203 | 知识表示与推理 | 2 |\n| AIT303 | 强化学习 | 2 |\n| BDT208 | 深度学习理论与实践 | 2 |\n\n两个方案只有最后一门不同：BDT205 机器视觉 与 BDT208 深度学习理论与实践。\n\n**必须说明的未核实项（不是已通过，只是无法判定）：**\n- 培养方案 uibe-2024-080910T-none 的课程目录处于 PARTIAL 状态，课程存在性未完全核实。\n- AIT202、AIT203、AIT303、BDT205/BDT208 均缺少先修规则数据，先修条件无法判定。\n- 上述课程缺少已核实的教学班与上课时间，因此**时间冲突状态为 UNKNOWN**，不能视为无冲突。\n- 通修课程目录不完整，本方案未覆盖通修类要求。\n- 已确认：候选课程中不含你已修过的课程；总学分 8.0 满足你声明的 6–8 硬性区间。\n\n**一般建议（非官方结论）：** 若你更偏工程实现与模型训练，BDT208 通常与深度学习实践衔接更紧；若偏感知/应用方向，BDT205 更对口。两者都建议在选课前到教务系统核对实际开课学期、教学班时间与先修要求。\n\n需要我把它改成 6 学分版本（例如只保留 3 门 2 学分课），或指定必须包含/排除某门课再重排吗？\n\n### 规划求解说明\n已生成可比较的候选方案（2024 级 080910T / none，方案 uibe-2024-080910T-none）\n整体结论：已生成可比较的候选方案。当前范围：2024 级 080910T / none，方案 uibe-2024-080910T-none（版本 1）。 尚未生成方案版本。 共列出 2 个候选。\n候选 PLAN-A：候选 PLAN-A（057d104d175b42439467cc5d483c70d7:057d104d175b42439467cc5d483c70d7-PLAN-A）：AIT202、AIT203、AIT303、BDT205，合计 8 学分。 硬性条件未发现违反项。 另有 3 项待核实，不能视为已经满足要求。 与基准方案的差异：方案 B 相比方案 A：多了 BDT208，少了 BDT205。\n候选 PLAN-B：候选 PLAN-B（057d104d175b42439467cc5d483c70d7:057d104d175b42439467cc5d483c70d7-PLAN-B）：AIT202、AIT203、AIT303、BDT208，合计 8 学分。 硬性条件未发现违反项。 另有 3 项待核实，不能视为已经满足要求。 与基准方案的差异：方案 B 相比方案 A：多了 BDT208，少了 BDT205。\n规则检查明细：hard-course-exists：待核实，培养方案 uibe-2024-080910T-none 的课程目录处于 PARTIAL 状态（尚未完全核实），无法将课程存在性判定为已通过。（COURSE_EXISTS）；依据 catalog:uibe-2024-080910T-none:PARTIAL。 hard-prerequisite-met：待核实，部分先修条件无法判定（不可视为已通过）：AIT202 缺少先修规则数据; AIT203 缺少先修规则数据; AIT303 缺少先修规则数据; BDT205 缺少先修规则数据。（PREREQUISITE_MET）；依据 UNKNOWN。 hard-time-conflict：待核实，课程 AIT202, AIT203, AIT303, BDT205 缺少已核实的教学班上课时间，当前无法判定是否存在排课重叠（未补全任何默认时间）。（TIME_CONFLICT）；依据 UNKNOWN。\n待核实项：以下 3 项尚未核实：hard-course-exists、hard-prerequisite-met、hard-time-conflict。这些结论待核实，本解释不把它们当作已满足，也不作为确认方案的依据。\n学分审计：学分审计部分核实，覆盖状态 PARTIAL。 原因：通修课程课程目录不完整。这些结论待核实。 相关规则：cat-专业课程-2024-080910T-none 不满足；cat-通修课程-2024-080910T-none 待核实；cat-通识课程-2024-080910T-none 待核实；grad-course_credits-2024-080910T-none 不满足；grad-min_total_credits-2024-080910T-none 待核实；grad-practice_credits-2024-080910T-none 待核实；audit-gap-general-mapping 待核实；audit-gap-prerequisites 待核实。"
+    },
+    "recommend": {
+      "http_status": 200,
+      "status": "ok",
+      "state_version_before": 0,
+      "state_version_after": 0,
+      "tools_called": [
+        "recommend_courses",
+        "search_courses"
+      ],
+      "mentioned_codes": [
+        "AIT202",
+        "BDT209",
+        "BDT211",
+        "BDT214",
+        "BDT308",
+        "BDT401",
+        "CMP245"
+      ],
+      "out_of_catalog_codes": [],
+      "planning_status": null,
+      "audit_coverage": null,
+      "solver_calls": [],
+      "message": "# 大数据系统与数据库开发方向：个性化课程推荐\n\n## 一、最匹配的核心课程（按匹配度排序）\n\n**建议的主线顺序（一般建议，非官方排课结论）：** BDT209（基础）→ CMP245（工具）→ BDT214（数据库核心）→ BDT211（大数据核心）→ BDT401（实践整合），BDT308 作为可选补充。\n\n## 二、必须说明的未核实项\n\n- **先修关系未知**：上述 6 门课在课程详情中均无已核验的先修或依赖关系记录（`known_relations` 为空），因此“BDT214 需要先修什么”“BDT211 是否要求 BDT209”这类问题**无法判定**，不能视为无先修要求。\n- **开课学期未核实**：表中的“建议学期”来自培养方案标注，不等于实际开课安排；教学班与上课时间缺失，**时间冲突状态为 UNKNOWN**。\n- **目录覆盖不完整**：培养方案 uibe-2024-080910T-none 的课程目录为 PARTIAL 状态，可能存在未检索到的相关课程（如分布式系统、数据仓库类专门课），本推荐不构成“全部可选课程”的清单。\n- **你的修课记录**：本轮查询返回 0 条记录，这**不能证明你没有修过任何课**，因此无法确认这些课程是否与你已修课程重复。\n\n## 三、与你上一轮 6–8 学分方案的衔接\n\n需要我按这个组合（或你指定的其他组合）重新跑一次本学期规划吗？也可以告诉我你是否已修过 BDT209 等基础课，我可以据此调整主线顺序。\n\n相关性用于缩小候选范围。一般学习基础建议独立于官方先修；实际开课和教学班时间待核实。\n\n相关课程\n数据库系统与前沿技术（BDT214） · 课程名称或目录说明命中「数据库」，可核对大纲是否契合目标。 · 4 学分 · 官方先修待核验 · 目录来源 [1]\n大数据分析技术基础（BDT211） · 课程名称或目录说明命中「大数据」，可核对大纲是否契合目标。 · 4 学分 · 官方先修待核验 · 目录来源 [2]\n大数据分析实践（BDT401） · 课程名称或目录说明命中「大数据」，可核对大纲是否契合目标。 · 2 学分 · 官方先修待核验 · 目录来源 [2]\nPython 与大数据分析（CMP245） · 课程名称或目录说明命中「大数据」，可核对大纲是否契合目标。 · 2 学分 · 官方先修待核验 · 目录来源 [2]\n人工智能伦理与数据治理（AIT202） · 与检索方向相关，可优先核对教学大纲。 · 2 学分 · 官方先修待核验 · 目录来源 [2]\n\n官方来源\n[1] 2024/09_信息学院本科培养方案.pdf · 第 10 页\n[2] 2024/09_信息学院本科培养方案.pdf · 第 11 页"
+    },
+    "planned": {
+      "http_status": 200,
+      "status": "ok",
+      "state_version_before": 0,
+      "state_version_after": 0,
+      "tools_called": [
+        "plan_semester"
+      ],
+      "mentioned_codes": [
+        "AIT202",
+        "AIT203",
+        "AIT303",
+        "BDT205",
+        "BDT211",
+        "BDT214",
+        "CMP245"
+      ],
+      "out_of_catalog_codes": [],
+      "planning_status": null,
+      "audit_coverage": "PARTIAL",
+      "solver_calls": [],
+      "message": "已按你的要求重新运行规划器：**BDT214 数据库系统与前沿技术（4 学分）设为必选**，**排除 AIT202**，硬性区间 6–8 学分。规划器返回两个可行草案，均为 8 学分。\n\n## 方案结果\n\n**PLAN-A（8 学分）**\n| 课程代码 | 课程名 | 学分 |\n|---|---|---|\n| BDT214 | 数据库系统与前沿技术 | 4 |\n| AIT203 | 知识表示与推理 | 2 |\n| AIT303 | 强化学习 | 2 |\n\n**PLAN-B（8 学分）**\n| 课程代码 | 课程名 | 学分 |\n|---|---|---|\n| BDT214 | 数据库系统与前沿技术 | 4 |\n| AIT203 | 知识表示与推理 | 2 |\n| BDT205 | 机器视觉 | 2 |\n\n两案差异仅在最后一门：AIT303 强化学习 vs BDT205 机器视觉。AIT202 已按要求排除，两案均不含。\n\n## 已核验的部分\n- BDT214「数据库系统与前沿技术」为专业课程、4 学分，培养方案标注建议学期为第 4 学期 [1]；AIT202 为 2 学分专业课程 [2]（本轮仅用于确认排除对象，未纳入方案）。\n- 规划器判定：候选组合中不含已修课程（PASS）；总学分 8.0 满足你声明的 6–8 硬性区间（PASS）。\n\n## 必须说明的未核实项（不能当作已通过）\n- **课程目录 PARTIAL**：培养方案 uibe-2024-080910T-none 的课程目录尚未完全核实，课程存在性无法判定为已通过。\n- **先修条件未知**：AIT203、AIT303、BDT205、BDT214 均缺少先修规则数据，先修是否满足**无法判定**，不等于无先修要求。\n- **时间冲突 UNKNOWN**：上述课程缺少已核实的教学班与上课时间，排课重叠状态为未知，不能视为无冲突。\n- **通修目录不完整**：本方案未覆盖通修类要求。\n- 本轮未读取你的修课记录，因此“不含已修课程”仅指规划器在本次候选范围内的判定。\n\n## 一般建议（非官方结论）\n你的目标是大数据系统与数据库开发，BDT214 作为 4 学分核心课已锁定。剩余 4 学分若想更贴主线，可考虑把 2 学分课换成 BDT211（大数据分析技术基础，4 学分）或 CMP245（Python 与大数据分析，2 学分）——但这两门本轮未进入候选，需另行检索确认；若只想在现有两案中选，PLAN-A 偏算法与推理，PLAN-B 偏感知应用，与数据库开发主线关联都较弱。\n\n需要我改成 6 学分版本（如 BDT214 + 一门 2 学分课），或指定必须包含 BDT211/CMP245 再重排吗？\n\n### 规划求解说明\n已生成可比较的候选方案（2024 级 080910T / none，方案 uibe-2024-080910T-none）\n整体结论：已生成可比较的候选方案。当前范围：2024 级 080910T / none，方案 uibe-2024-080910T-none（版本 1）。 尚未生成方案版本。 共列出 2 个候选。\n候选 PLAN-A：候选 PLAN-A（421edcfcdfef48d68f8f46c7d38f17ed:421edcfcdfef48d68f8f46c7d38f17ed-PLAN-A）：AIT203、AIT303、BDT214，合计 8 学分。 硬性条件未发现违反项。 另有 3 项待核实，不能视为已经满足要求。 与基准方案的差异：方案 B 相比方案 A：多了 BDT205，少了 AIT303。\n候选 PLAN-B：候选 PLAN-B（421edcfcdfef48d68f8f46c7d38f17ed:421edcfcdfef48d68f8f46c7d38f17ed-PLAN-B）：AIT203、BDT205、BDT214，合计 8 学分。 硬性条件未发现违反项。 另有 3 项待核实，不能视为已经满足要求。 与基准方案的差异：方案 B 相比方案 A：多了 BDT205，少了 AIT303。\n规则检查明细：hard-course-exists：待核实，培养方案 uibe-2024-080910T-none 的课程目录处于 PARTIAL 状态（尚未完全核实），无法将课程存在性判定为已通过。（COURSE_EXISTS）；依据 catalog:uibe-2024-080910T-none:PARTIAL。 hard-prerequisite-met：待核实，部分先修条件无法判定（不可视为已通过）：AIT203 缺少先修规则数据; AIT303 缺少先修规则数据; BDT214 缺少先修规则数据。（PREREQUISITE_MET）；依据 UNKNOWN。 hard-time-conflict：待核实，课程 AIT203, AIT303, BDT214 缺少已核实的教学班上课时间，当前无法判定是否存在排课重叠（未补全任何默认时间）。（TIME_CONFLICT）；依据 UNKNOWN。\n待核实项：以下 3 项尚未核实：hard-course-exists、hard-prerequisite-met、hard-time-conflict。这些结论待核实，本解释不把它们当作已满足，也不作为确认方案的依据。\n学分审计：学分审计部分核实，覆盖状态 PARTIAL。 原因：通修课程课程目录不完整。这些结论待核实。 相关规则：cat-专业课程-2024-080910T-none 不满足；cat-通修课程-2024-080910T-none 待核实；cat-通识课程-2024-080910T-none 待核实；grad-course_credits-2024-080910T-none 不满足；grad-min_total_credits-2024-080910T-none 待核实；grad-practice_credits-2024-080910T-none 待核实；audit-gap-general-mapping 待核实；audit-gap-prerequisites 待核实。\n\n官方来源\n[1] 2024/09_信息学院本科培养方案.pdf · 第 10 页\n[2] 2024/09_信息学院本科培养方案.pdf · 第 11 页"
+    }
+  },
+  "item3_pathway_to_planner": {
+    "pathway": {
+      "http_status": 200,
+      "status": "ok",
+      "state_version_before": 0,
+      "state_version_after": 0,
+      "tools_called": [
+        "search_courses"
+      ],
+      "mentioned_codes": [
+        "AIT202",
+        "AIT303",
+        "BDT102",
+        "BDT205",
+        "BDT208",
+        "BDT209",
+        "BDT210",
+        "BDT211"
+      ],
+      "out_of_catalog_codes": [],
+      "planning_status": null,
+      "audit_coverage": null,
+      "solver_calls": [],
+      "message": "本轮未完成综合回答，以下为已经取得的部分结果。\n\n人工智能伦理与数据治理（AIT202） · 2 学分\n\n强化学习（AIT303） · 2 学分\n\n计算机组成原理（BDT102） · 3 学分\n\n机器视觉（BDT205） · 2 学分\n\n深度学习理论与实践（BDT208） · 2 学分\n\n数据结构与算法分析（BDT209） · 4 学分\n\n机器学习（BDT210） · 3 学分\n\n大数据分析技术基础（BDT211） · 4 学分\n\n官方来源\n[1] 2024/09_信息学院本科培养方案.pdf · 第 11 页\n[2] 2024/09_信息学院本科培养方案.pdf · 第 10 页\n[3] 2024/09_信息学院本科培养方案.pdf · 第 6 页\n[4] 2024/02_通识通修部分培养方案.pdf · 第 19 页\n[5] 2024/09_信息学院本科培养方案.pdf · 第 5 页\n[6] 2024/09_信息学院本科培养方案.pdf · 第 9 页"
+    },
+    "planned": {
+      "http_status": 200,
+      "status": "ok",
+      "state_version_before": 0,
+      "state_version_after": 0,
+      "tools_called": [
+        "plan_semester"
+      ],
+      "mentioned_codes": [
+        "BDT102",
+        "BDT209",
+        "BDT210",
+        "BDT211"
+      ],
+      "out_of_catalog_codes": [],
+      "planning_status": null,
+      "audit_coverage": "PARTIAL",
+      "solver_calls": [],
+      "message": "已按你的要求调用规划器，结果如下。\n\n## 规划结果（PLAN-A，共 7 学分，落在 6–8 学分硬性区间内）\n\n| 课程 | 名称 | 学分 | 建议学期 |\n|---|---|---|---|\n| BDT209 | 数据结构与算法分析 | 4 | 第 2 学期 [1] |\n| BDT210 | 机器学习 | 3 | 第 4 学期 [2] |\n\n两门课均属“专业课程”类别，合计 7 学分，满足你设定的 6–8 学分硬性边界（规划器判定 PASS）。\n\n## 需要你注意的未核实项（规划器明确标为 UNKNOWN，不能当作已通过）\n\n1. **先修关系未知**：BDT209 和 BDT210 都缺少先修规则数据，因此无法确认你是否已满足先修要求。BDT210 建议在第 4 学期修读，而 BDT209 建议在第 2 学期修读；两者在建议学期上存在先后关系，但这是排课建议，不是官方先修规定。\n2. **排课时间未知**：这两门课都缺少已核实的教学班上课时间，因此无法判断是否与你的其他课程时间冲突。\n3. **培养方案目录为 PARTIAL**：课程目录尚未完全核实，因此“课程存在性”无法判定为已通过。\n4. **你的选课记录为空**：系统未返回任何已修、在修或未通过记录。这**不等于**你没修过课，只是本轮没有取到数据；如果实际已修过其中某门，请告诉我，我会重新规划。\n\n## 关于“近期最基础的 2 门核心专业课”这一前提\n\n需要说明：上一轮路径规划中，我并没有正式产出过“近期最基础的 2 门核心专业课”这一明确结论（上一轮回答是部分结果）。我这次是按你的指定，把 **BDT209 + BDT210** 作为必选课处理。如果你原本想的是另外两门（例如 BDT102 计算机组成原理、BDT211 大数据分析技术基础），请指出，我会重新调用规划器。\n\n另外，规划器提示“通修课程课程目录不完整”，因此本次组合只包含你指定的两门专业课，没有自动补入通修或选修课。如果你希望把学分补到 8 学分上限，或想加入通修课，我可以再跑一次。\n\n### 规划求解说明\n候选不足，只能给出有限方案（2024 级 080910T / none，方案 uibe-2024-080910T-none）\n整体结论：候选不足，只能给出有限方案。当前范围：2024 级 080910T / none，方案 uibe-2024-080910T-none（版本 1）。 尚未生成方案版本。 共列出 1 个候选。\n候选 PLAN-A：候选 PLAN-A（6a101938ee6f42d79618f438b745230f:6a101938ee6f42d79618f438b745230f-PLAN-A）：BDT209、BDT210，合计 7 学分。 硬性条件未发现违反项。 另有 3 项待核实，不能视为已经满足要求。 与基准方案的差异：仅找到 1 个有效候选方案，无方案 B 可对比。\n规则检查明细：hard-course-exists：待核实，培养方案 uibe-2024-080910T-none 的课程目录处于 PARTIAL 状态（尚未完全核实），无法将课程存在性判定为已通过。（COURSE_EXISTS）；依据 catalog:uibe-2024-080910T-none:PARTIAL。 hard-prerequisite-met：待核实，部分先修条件无法判定（不可视为已通过）：BDT209 缺少先修规则数据; BDT210 缺少先修规则数据。（PREREQUISITE_MET）；依据 UNKNOWN。 hard-time-conflict：待核实，课程 BDT209, BDT210 缺少已核实的教学班上课时间，当前无法判定是否存在排课重叠（未补全任何默认时间）。（TIME_CONFLICT）；依据 UNKNOWN。\n待核实项：以下 3 项尚未核实：hard-course-exists、hard-prerequisite-met、hard-time-conflict。这些结论待核实，本解释不把它们当作已满足，也不作为确认方案的依据。\n学分审计：学分审计部分核实，覆盖状态 PARTIAL。 原因：通修课程课程目录不完整。这些结论待核实。 相关规则：cat-专业课程-2024-080910T-none 不满足；cat-通修课程-2024-080910T-none 待核实；cat-通识课程-2024-080910T-none 待核实；grad-course_credits-2024-080910T-none 不满足；grad-min_total_credits-2024-080910T-none 待核实；grad-practice_credits-2024-080910T-none 待核实；audit-gap-general-mapping 待核实；audit-gap-prerequisites 待核实。\n\n官方来源\n[1] 2024/09_信息学院本科培养方案.pdf · 第 10 页\n[2] 2024/09_信息学院本科培养方案.pdf · 第 11 页"
+    }
+  },
+  "item4_risk_with_planner_and_sim": {
+    "http_status": 200,
+    "status": "ok",
+    "state_version_before": 0,
+    "state_version_after": 0,
+    "tools_called": [
+      "credit_audit",
+      "credit_audit",
+      "academic_risk",
+      "plan_semester"
+    ],
+    "mentioned_codes": [
+      "AIT202",
+      "AIT203",
+      "AIT303",
+      "BDT205",
+      "BDT208"
+    ],
+    "out_of_catalog_codes": [],
+    "planning_status": null,
+    "audit_coverage": "PARTIAL",
+    "solver_calls": [],
+    "message": "现在做“目标降到 4 学分”的情景模拟。\n\n### 学业风险与毕业条件\n规则审核覆盖：PARTIAL。\n现有核验记录：通过 0 门，在修 0 门，未通过 0 门。\n- 证据不足：专业课程已获 0 学分，要求 58，尚差 58 [1]\n- 证据不足：培养方案课程目录中「通修课程」课程学分合计不足 70，课程目录可能未完整列出该类别，需提供外部核验的分类学分\n- 证据不足：培养方案课程目录中「通识课程」课程学分合计不足 14，课程目录可能未完整列出该类别，需提供外部核验的分类学分\n- 证据不足：已获课程学分 0，要求 142，尚差 142 [2]\n- 证据不足：毕业最低总学分需要课程学分、实践教学学分且无未映射课程才能核对\n- 证据不足：未提供实践教学学分，无法核对实践学分要求\n- 证据不足：本届通识通修目录的来源或分类映射尚未核实。\n- 证据不足：先修规则未提及或未核验。\n- 缺少明确标注的必修课程清单，无法逐门核对。\n学分差额仅基于现有核验记录。记录完整性、未覆盖规则、实际开课或课表未知时，不能判断完整毕业资格。负担与发展匹配属于建议。\n\n### 规划求解说明\n已生成可比较的候选方案（2024 级 080910T / none，方案 uibe-2024-080910T-none）\n整体结论：已生成可比较的候选方案。当前范围：2024 级 080910T / none，方案 uibe-2024-080910T-none（版本 1）。 尚未生成方案版本。 共列出 2 个候选。\n候选 PLAN-A：候选 PLAN-A（8a686a99b8fd4c1b9ada4bd9ca46060a:8a686a99b8fd4c1b9ada4bd9ca46060a-PLAN-A）：AIT202、AIT203、AIT303、BDT205，合计 8 学分。 硬性条件未发现违反项。 另有 3 项待核实，不能视为已经满足要求。 与基准方案的差异：方案 B 相比方案 A：多了 BDT208，少了 BDT205。\n候选 PLAN-B：候选 PLAN-B（8a686a99b8fd4c1b9ada4bd9ca46060a:8a686a99b8fd4c1b9ada4bd9ca46060a-PLAN-B）：AIT202、AIT203、AIT303、BDT208，合计 8 学分。 硬性条件未发现违反项。 另有 3 项待核实，不能视为已经满足要求。 与基准方案的差异：方案 B 相比方案 A：多了 BDT208，少了 BDT205。\n规则检查明细：hard-course-exists：待核实，培养方案 uibe-2024-080910T-none 的课程目录处于 PARTIAL 状态（尚未完全核实），无法将课程存在性判定为已通过。（COURSE_EXISTS）；依据 catalog:uibe-2024-080910T-none:PARTIAL。 hard-prerequisite-met：待核实，部分先修条件无法判定（不可视为已通过）：AIT202 缺少先修规则数据; AIT203 缺少先修规则数据; AIT303 缺少先修规则数据; BDT205 缺少先修规则数据。（PREREQUISITE_MET）；依据 UNKNOWN。 hard-time-conflict：待核实，课程 AIT202, AIT203, AIT303, BDT205 缺少已核实的教学班上课时间，当前无法判定是否存在排课重叠（未补全任何默认时间）。（TIME_CONFLICT）；依据 UNKNOWN。\n待核实项：以下 3 项尚未核实：hard-course-exists、hard-prerequisite-met、hard-time-conflict。这些结论待核实，本解释不把它们当作已满足，也不作为确认方案的依据。\n学分审计：学分审计部分核实，覆盖状态 PARTIAL。 原因：通修课程课程目录不完整。这些结论待核实。 相关规则：cat-专业课程-2024-080910T-none 不满足；cat-通修课程-2024-080910T-none 待核实；cat-通识课程-2024-080910T-none 待核实；grad-course_credits-2024-080910T-none 不满足；grad-min_total_credits-2024-080910T-none 待核实；grad-practice_credits-2024-080910T-none 待核实；audit-gap-general-mapping 待核实；audit-gap-prerequisites 待核实。\n\n官方来源\n[1] 2024/09_信息学院本科培养方案.pdf · 第 6 页\n[2] 2024/09_信息学院本科培养方案.pdf · 第 5 页"
+  },
+  "checks": {
+    "item2_recommend_tool_invoked": true,
+    "item2_combo_changed": false,
+    "item2_zero_out_of_catalog": true,
+    "item3_pathway_tool_invoked": false,
+    "item3_planner_consistent_with_pathway": false,
+    "item3_zero_out_of_catalog": true,
+    "item4_risk_tool_invoked": true,
+    "item4_audit_or_risk_invoked": true,
+    "item4_real_solve_invoked": false,
+    "item4_real_sim_invoked": false,
+    "item4_state_unchanged": true,
+    "item4_zero_out_of_catalog": true
+  }
+}

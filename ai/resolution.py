@@ -68,6 +68,24 @@ CREDIT_LIMIT_OBJECTS = ("学分上限", "学分下限", "学分限制", "学分�
 HARD_CREDIT_MARKERS = ("必须", "最少", "至少", "最低", "最多", "至多", "不超过",
                        "不低于", "不高于", "上限", "下限", "固定", "区间", "范围")
 
+#: 用户把**两端都说了**的区间（「12 到 16 学分」「12-16 学分」）。
+#: 这类表达即使不带「必须/上限/区间」也明确是硬边界——真实 Qwen 对
+#: 「规划下学期 12 到 16 学分的方案」正确产出 `credit_range=[12,16]`，
+#: 但 D07 的软硬兜底只认硬性措辞，会把它当软目标撤掉，规划就丢了学分边界。
+_EXPLICIT_CREDIT_RANGE = re.compile(
+    r"(?<![\d.])(\d{1,2}(?:\.\d{1,2})?)\s*(?:到|至|-|~|～|—|–|/)\s*"
+    r"(\d{1,2}(?:\.\d{1,2})?)\s*(?:个)?\s*学分")
+
+def credit_interval(text: str) -> tuple[float, float, bool] | None:
+    match = _EXPLICIT_CREDIT_RANGE.search(text)
+    if not match:
+        return None
+    clause = re.split(r"[，,；;。！？]", text[:match.start()])[-1]
+    strong = any(word in clause for word in HARD_CREDIT_MARKERS if word not in {"范围", "区间"})
+    soft = any(word in clause for word in ("尽量", "希望", "最好", "优先", "目标", "可以的话", "争取"))
+    return float(match[1]), float(match[2]), strong or not soft
+
+
 COURSE_CODE_RE = re.compile(r"\b([A-Z]{2,4}\d{3,4})\b")
 QUOTED_COURSE_RE = re.compile(r"[《「“\"]([^》」”\"]{2,24})[》」”\"]")
 
@@ -144,8 +162,18 @@ def weekday_in(text: str) -> str | None:
 
 
 def scope_from_text(text: str, default: Scope = Scope.CURRENT_PLAN) -> Scope:
-    """长期标记优先于本轮标记；都没有则用默认值（本轮）。"""
-    if any(marker in text for marker in LONG_TERM_MARKERS):
+    """学期限定和明确拒绝保存优先，长期表达才可跨会话。"""
+    if re.search(r"(?:这|本|下|当前)(?:个)?学期|(?:仅|只)限本轮", text):
+        return Scope.CURRENT_PLAN
+    if re.search(r"(?:不(?:需要|用|要)|无需|别)\s*(?:长期)?(?:记住|记下|保存)", text):
+        return Scope.CURRENT_PLAN
+    if re.search(r"(?:按|沿用|读取|查看|参考|使用).{0,18}(?:偏好|记忆)", text) and not re.search(
+        r"(?:记住|记下|存为偏好|保存为.{0,4}偏好)", text,
+    ):
+        return Scope.CURRENT_PLAN
+    if any(marker in text for marker in LONG_TERM_MARKERS) or re.search(
+        r"(?:记住|记下|存为偏好|保存为.{0,4}偏好)", text,
+    ):
         return Scope.LONG_TERM
     if any(marker in text for marker in TURN_MARKERS):
         return Scope.CURRENT_PLAN
@@ -499,11 +527,22 @@ def apply(payload: dict[str, Any], text: str,
     # 0c) 软硬分流兜底：模型会把「目标学分改成 15」也塞进 `credit_range=[15,15]`，
     #     一旦带上区间，下游会当成硬约束（实测整轮被降级成"请说明想做什么"）。
     #     没有硬性说法就撤掉区间，只留软目标。
+    #     例外：用户把两端都说了（「12 到 16 学分」）——这就是硬边界，
+    #     不能因为没有"必须/上限"这类词就撤掉，否则规划会丢掉用户明确给的区间。
     goal = data.get("goal")
-    if isinstance(goal, dict) and goal.get("credit_range") is not None \
-            and not any(marker in text for marker in HARD_CREDIT_MARKERS):
-        goal["credit_range"] = None
-        notes.append("软目标：无硬性措辞 -> 撤销 credit_range")
+    if isinstance(goal, dict) and goal.get("credit_range") is not None:
+        interval = credit_interval(text)
+        if interval and not interval[2]:
+            low, high, _ = interval
+            if 0 <= low <= high <= 40:
+                goal["target_credits"] = round((low + high) / 2)
+            goal["credit_range"] = None
+            notes.append("软区间：以区间中点为目标，撤销 credit_range")
+        elif not interval and not any(marker in text for marker in HARD_CREDIT_MARKERS):
+            goal["credit_range"] = None
+            notes.append("软目标：无硬性措辞且未明确给出两端 -> 撤销 credit_range")
+        elif interval:
+            notes.append("显式区间：用户给了两端 -> 保留 credit_range")
 
     # 1) 否定/纠正：先于作用域判断，避免被改写后的约束再推一次 scope
     revised = revise_constraints(text, context, constraints) if constraints else None
@@ -511,14 +550,23 @@ def apply(payload: dict[str, Any], text: str,
         constraints = [dict(item) for item in revised]
         notes.append("修订：" + ", ".join(f"{i['key']}:{i['action']}" for i in constraints))
 
-    # 2) 作用域：只在调用方没显式给 scope 时按措辞判定
+    # 只有用户的原话能授权把偏好提议为长期记忆。
+    user_scope = scope_from_text(text)
+    enforce_user_scope = data.get("source") == "qwen"
+    downgraded = False
     for item in constraints:
-        if "scope" in item:
-            continue
-        item["scope"] = scope_from_text(text).value
-        notes.append(f"scope {item['key']} <- {item['scope']}（措辞推断）")
+        if "scope" not in item or (enforce_user_scope and item["scope"] == Scope.LONG_TERM.value
+                                   and user_scope is Scope.CURRENT_PLAN):
+            downgraded |= item.get("scope") == Scope.LONG_TERM.value
+            item["scope"] = user_scope.value
+            notes.append(f"scope {item['key']} <- {item['scope']}（用户原话）")
     if constraints:
         data["constraints"] = constraints
+    if (enforce_user_scope and user_scope is Scope.CURRENT_PLAN
+            and operation not in {IntentOperation.CONFIRM_MEMORY, IntentOperation.DELETE_MEMORY}):
+        if data.pop("memory", None) is not None or downgraded:
+            if operation in {IntentOperation.ADD_CONSTRAINT, IntentOperation.REMOVE_CONSTRAINT}:
+                data["requires_confirmation"] = False
 
     # 2b) 长期偏好只提案：漏掉这个标志，投影出的 PREFERENCE_UPDATE 会被当成
     #     "可直接生效的本轮约束"，与 D5「「以后」触发待确认」的判据相反。

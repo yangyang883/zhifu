@@ -1,0 +1,7 @@
+INFO:     Started server process [36072]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:backend.app.native_runtime:agent_entry request=80505121d3314811ae5887cfd4506f7b protocol=native provider=qwen
+INFO:backend.app.native_runtime:agent_tool request=80505121d3314811ae5887cfd4506f7b call=1 name=propose_action status=ok evidence=()
+INFO:backend.app.orchestrator:memory_candidate request=80505121d3314811ae5887cfd4506f7b persisted=1 authorization=True projection=CONFIRM_MEMORY
