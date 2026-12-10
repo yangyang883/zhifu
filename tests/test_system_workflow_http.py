@@ -21,6 +21,7 @@ def test_persisted_http_planning(tmp_path, monkeypatch):
     monkeypatch.setattr("backend.app.business_http.demo_catalog", lambda: catalog)
     initialize_dev(path)
     monkeypatch.setenv("PATHPILOT_DEV_DB", str(path))
+    monkeypatch.setenv("PATHPILOT_AI_MODE", "mock")
     monkeypatch.setenv("PATHPILOT_DEV_TOKEN", "x" * 32)
     with TestClient(app) as client:
         assert client.post("/sessions").status_code == 503

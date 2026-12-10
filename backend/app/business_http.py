@@ -151,7 +151,7 @@ def chat_turn(turn: ChatTurnRequest, request: Request):
         with connect(database) as db, ExitStack() as resources:
             planning = partial(planning_workflow, synthetic_catalog=catalog)
             agent = None
-            mode = os.environ.get("PATHPILOT_AI_MODE", "mock")
+            mode = os.environ.get("PATHPILOT_AI_MODE", "qwen")
             if mode == "qwen":
                 config = ProviderConfig.from_env()
                 config.check_real_call()
@@ -179,7 +179,7 @@ def chat_turn(turn: ChatTurnRequest, request: Request):
                                     coverage="PENDING", source="system", message="请求作用域或版本冲突。",
                                     error=ErrorDetail(code=code, message="请确认会话和状态版本。"))
     except AIError as exc:
-        status, response = public_failure(exc.code, uuid4().hex)
+        status, response = public_failure(exc.code, exc.detail.get("request_id") or uuid4().hex)
     return JSONResponse(status_code=status, content=response.model_dump(mode="json"))
 
 

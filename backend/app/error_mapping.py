@@ -5,7 +5,8 @@ from ai import errors
 from .contracts.v3 import ChatTurnResponse, ErrorDetail
 
 ERROR_MAP = {
-    errors.NO_CREDENTIAL: (503, "SERVICE_UNAVAILABLE", "模型服务暂不可用。"),
+    errors.NO_CREDENTIAL: (503, "SERVICE_UNAVAILABLE", "服务器尚未配置 Qwen。请配置 QWEN_BASE_URL、QWEN_MODEL 和 QWEN_API_KEY 后重试。"),
+    errors.ACCOUNT_UNAVAILABLE: (503, "SERVICE_UNAVAILABLE", "Qwen 服务因账号账务状态不可用。请恢复模型账号服务后重试。"),
     errors.REQUEST_TIMEOUT: (504, "GATEWAY_TIMEOUT", "模型服务响应超时。"),
     errors.HTTP_ERROR: (502, "UPSTREAM_ERROR", "模型服务连接或响应失败。"),
     errors.INVALID_JSON: (502, "UPSTREAM_SCHEMA_INVALID", "模型输出格式无效。"),

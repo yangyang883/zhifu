@@ -332,8 +332,15 @@ class QwenProvider:
 
         latency_ms = (perf_counter() - started) * 1000
         if resp.status_code < 200 or resp.status_code >= 300:
+            code = errors.HTTP_ERROR
+            if resp.status_code == 400:
+                try:
+                    if resp.json()["error"]["code"] == "Arrearage":
+                        code = errors.ACCOUNT_UNAVAILABLE
+                except (ValueError, KeyError, TypeError):
+                    pass
             raise errors.AIError(
-                code=errors.HTTP_ERROR,
+                code=code,
                 message=f"模型服务返回 HTTP {resp.status_code}",
                 detail={
                     "status_code": resp.status_code,

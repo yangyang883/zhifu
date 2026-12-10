@@ -1,28 +1,32 @@
 # PathPilot
 
-面向 2024、2025 级的学习规划助手。初始工作台使用虚构培养方案，覆盖状态为 PENDING。
+面向 2024、2025 级的学业规划助手。工作台默认连接业务 API，业务 API 默认启用 Qwen 原生 Agent。
 
 ## 本地启动
 
-契约 RC 使用 Python 3.13.4 和 Node.js 24.22.0。在仓库根目录运行。
+仓库根目录使用 Python 3.13。第一次运行先把 `.env.example` 复制为本地 `.env`，填写 `QWEN_BASE_URL`、`QWEN_MODEL` 和 `QWEN_API_KEY`。
 
 ```powershell
-py -3.13 -m venv .venv
+python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -r requirements-dev.txt -c constraints-contracts.txt
-python -m pytest -q
-python -m uvicorn backend.app.main:app --reload
+$env:PATHPILOT_DEV_DB = Join-Path (Get-Location) 'pathpilot-dev.sqlite'
+$env:PATHPILOT_IDENTITY_MODE = 'isolated-dev'
+$env:PATHPILOT_DEV_TOKEN = python -c 'import secrets; print(secrets.token_hex(32))'
+$env:PATHPILOT_DEV_TOKEN
+python -m backend.app.business_http --db $env:PATHPILOT_DEV_DB --phase2
+python -m uvicorn backend.app.business_http:app --host 127.0.0.1 --port 8000
 ```
 
-另开终端，使用 Node.js 22 启动前端：
+另开终端，使用 Node.js 24 启动前端。
 
 ```powershell
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-打开 Vite 输出的地址，分别选择两届演示方案并发送消息。API 文档位于 http://127.0.0.1:8000/docs。
+打开 Vite 输出的地址，将本机生成的开发令牌填入网页。令牌只保存在浏览器当前会话。Vite 默认把 `/api` 代理到 8000 端口。正常业务启动使用 `backend.app.business_http:app`，D01 历史演示验证使用 `backend.app.main:app`。可在页面右上角明确选择本地演示模式。
 
 ## 模块分工
 
@@ -47,5 +51,4 @@ python -m backend.app.db.importer data/course_prereq.sample.json --source-root d
 python -m pytest -q tests/test_phase1_import.py
 ```
 
-遇到源文件哈希错误时，核对 --source-root 与分支上的 PDF 文件。遇到方案键冲突时，核对方案版本和证据变更。/chat/turn 当前仍为演示入口。阶段记录见 [system-v1 验收](docs/integration/system-v1-acceptance.md)。
-
+遇到源文件哈希错误时，核对 --source-root 与分支上的 PDF 文件。遇到方案键冲突时，核对方案版本和证据变更。Phase 1 仅暂存；本地业务启动使用上述 Phase 2 初始化。阶段记录见 [system-v1 验收](docs/integration/system-v1-acceptance.md)。

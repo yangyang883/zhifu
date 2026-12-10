@@ -5,12 +5,13 @@ import { curricula as demoCurricula, makeResponse } from '../mocks/chat'
 import { ApiError, chatTurn, getCurricula, getSession, readSession, type SessionState } from '../api/client'
 
 export function createWorkbench() {
-  const mode=ref<Mode>(import.meta.env.VITE_API_MODE==='api'?'api':'mock')
+  const mode=ref<Mode>(import.meta.env.VITE_API_MODE==='mock'?'mock':'api')
   const curricula=ref<CurriculumKey[]>(mode.value==='mock'?[...demoCurricula]:[])
   const selected=ref<CurriculumKey|null>(curricula.value[0] || null)
   const messages=ref<Message[]>([]), response=ref<ChatTurnResponse|null>(selected.value?makeResponse(selected.value,'',0,true):null)
   const scenario=ref<ChatTurnResponse|null>(null), pending=ref(false), loading=ref(false), error=ref(''), notice=ref('')
   const preferences=ref<LocalPreference[]>([]), snapshots=ref<Snapshot[]>([]), activeCandidate=ref(0)
+  const needsDevToken=ref(false)
   const viewedSnapshot=ref<string|null>(null)
   let generation=0, turn=0
   let sessionId:string|undefined
@@ -56,7 +57,7 @@ export function createWorkbench() {
     notice.value='已切换培养方案。旧学分、候选方案和临时条件已清空；长期偏好保留供你确认使用。'
   }
   async function setMode(value:Mode) {
-    clear();mode.value=value;selected.value=null;curricula.value=[];notice.value='';loading.value=true
+    clear();needsDevToken.value=false;mode.value=value;selected.value=null;curricula.value=[];notice.value='';loading.value=true
     const ticket=generation
     try {
       const list=value==='mock'?[...demoCurricula]:await getCurricula()
@@ -70,6 +71,7 @@ export function createWorkbench() {
       }
       const previous = JSON.parse(sessionStorage.getItem(sessionKey) || 'null')
       const choice = list.find(c=>sameCurriculum(c,previous?.curriculum))
+      selected.value = list.length===1 ? list[0]! : null
       if (!choice || typeof previous.id !== 'string') return
       const session = await readSession(previous.id,choice)
       if(ticket!==generation)return
@@ -77,7 +79,14 @@ export function createWorkbench() {
       sessionId = session.session_id
       applySession(session)
     }
-    catch(e){if(ticket===generation)error.value=e instanceof Error?e.message:'无法载入培养方案'}finally{if(ticket===generation)loading.value=false}
+    catch(e){if(ticket===generation){
+      needsDevToken.value=e instanceof ApiError && e.code==='DEV_AUTH_REQUIRED'
+      error.value=e instanceof Error?e.message:'无法载入培养方案'
+    }}finally{if(ticket===generation)loading.value=false}
+  }
+  async function connectWithToken(value:string) {
+    sessionStorage.setItem('pathpilot-dev-token',value.trim())
+    await setMode('api')
   }
   async function send(text:string, preview=false) {
     const value=text.trim();if(!value || pending.value)return
@@ -142,7 +151,10 @@ export function createWorkbench() {
         if(result.status==='error' || result.status==='clarify') historical.value=true
       }
     } catch(e) {
-      if(ticket===generation)historical.value=true
+      if(ticket===generation){
+        historical.value=true
+        needsDevToken.value=e instanceof ApiError && e.code==='DEV_AUTH_REQUIRED'
+      }
       if(ticket===generation)error.value=e instanceof ApiError?`${e.message}${e.requestId?`（请求 ${e.requestId}）`:''}`:e instanceof Error?e.message:'请求失败'
     } finally {if(ticket===generation)pending.value=false}
   }
@@ -158,5 +170,5 @@ export function createWorkbench() {
     clear();response.value=JSON.parse(JSON.stringify(s.response));viewedSnapshot.value=s.id;notice.value='正在只读查看历史快照，未修改后端活跃方案。'
   }
   function newChat() {clear();sessionStorage.removeItem(sessionKey);notice.value='已开始新会话。确认过的本机演示偏好仍可在记忆卡中查看。'}
-  return {board,currentVersion,historical,memories,authorization,authorizationType,mode,curricula,selected,messages,response,scenario,pending,loading,error,notice,preferences,snapshots,activeCandidate,viewedSnapshot,shown,candidates,candidate,rules,select,setMode,send,confirmPreference,removePreference,saveSnapshot,openSnapshot,newChat}
+  return {needsDevToken,connectWithToken,board,currentVersion,historical,memories,authorization,authorizationType,mode,curricula,selected,messages,response,scenario,pending,loading,error,notice,preferences,snapshots,activeCandidate,viewedSnapshot,shown,candidates,candidate,rules,select,setMode,send,confirmPreference,removePreference,saveSnapshot,openSnapshot,newChat}
 }

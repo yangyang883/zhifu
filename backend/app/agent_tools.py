@@ -203,7 +203,10 @@ class AcademicTools:
         if common and self.staged:
             source = common["source"]
             rows.extend(common_text(source["file"], source["sha256"]))
-        return [self.evidence(row) for row in rank(rows, args.queries, lambda row: row["description"], 8)]
+        return {"matches": [self.evidence(row) for row in rank(rows, args.queries, lambda row: row["description"], 8)],
+                "coverage": self.staged.get("coverage", "PENDING"),
+                "scope": "绑定专业的培养方案规则摘录和同届通识通修文件",
+                "limitation": "当前检索未纳入校级或院系专项政策通知。关键词命中不能证明政策存在或适用于学生。"}
 
     def student_records(self, args):
         rows = [row.model_dump(mode="json", exclude={"student_id", "curriculum"})

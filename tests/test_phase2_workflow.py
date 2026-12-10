@@ -40,6 +40,7 @@ def test_phase2_http_audit_and_planning(tmp_path, monkeypatch):
     db_path = tmp_path / "phase2.sqlite"
     initialize_dev(db_path, phase2=True)
     monkeypatch.setenv("PATHPILOT_DEV_DB", str(db_path))
+    monkeypatch.setenv("PATHPILOT_AI_MODE", "mock")
     monkeypatch.setenv("PATHPILOT_DEV_TOKEN", "t" * 32)
     monkeypatch.setenv("PATHPILOT_IDENTITY_MODE", "isolated-dev")
     headers = {"Authorization": "Bearer " + "t" * 32, "X-State-Version": "0"}

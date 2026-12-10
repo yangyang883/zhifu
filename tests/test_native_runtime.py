@@ -55,6 +55,8 @@ def test_native_no_tool_answer_is_reviewed(tmp_path, monkeypatch):
                           "IDENTITY_MODE": "isolated-dev", "AI_MODE": "qwen",
                           "AGENT_PROTOCOL": "native"}.items():
         monkeypatch.setenv("PATHPILOT_" + suffix, value)
+    monkeypatch.delenv("PATHPILOT_AI_MODE", raising=False)
+    monkeypatch.delenv("PATHPILOT_AGENT_PROTOCOL", raising=False)
     monkeypatch.setattr(ProviderConfig, "from_env", lambda: ProviderConfig("http://unused", "fixture", "fake"))
 
     def model(self, messages, *, request_id, **kwargs):

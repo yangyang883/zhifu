@@ -8,7 +8,10 @@ async function request(path:string,init:RequestInit={}) {
     const token=sessionStorage.getItem('pathpilot-dev-token')
     const auth=token ? {Authorization:'Bearer '+token} : undefined
     const r=await fetch(base+path,{...init,signal:controller.signal,headers:{'Content-Type':'application/json',...auth,...init.headers}})
-    const body=await r.json().catch(()=>{throw new ApiError('服务返回了无法读取的内容。')})
+    const body=await r.json().catch(()=>null)
+    if (r.status===401) throw new ApiError('请输入后端启动时设置的开发访问令牌。','','DEV_AUTH_REQUIRED')
+    if (r.status===404) throw new ApiError('后端没有此接口。请确认 8000 端口启动的是 backend.app.business_http:app。','','API_ENTRYPOINT')
+    if (!body) throw new ApiError('无法读取业务后端响应。请检查 Uvicorn 是否运行，以及 /api 代理地址。','','NETWORK_ERROR')
     if (!r.ok) throw new ApiError(typeof body.message==='string'?body.message:typeof body.detail==='string'?body.detail:'请求未成功，请稍后重试。',body.request_id || '',body.error?.code || `HTTP_${r.status}`)
     return body
   } catch(e) {if(e instanceof ApiError)throw e;throw new ApiError(e instanceof Error && e.name==='AbortError'?'请求超时，请稍后重试。':'无法连接后端，请检查服务是否已启动。')} finally {clearTimeout(timer)}
@@ -49,6 +52,8 @@ export async function readSession(id:string, curriculum:CurriculumKey):Promise<S
 export async function chatTurn(payload:ChatTurnRequest, version=0, switchAuthorized=false):Promise<ChatTurnResponse> {
   const b=await request('/chat/turn',{method:'POST',headers:{'X-State-Version':String(version)},body:JSON.stringify(payload)})
   if (!b || typeof b.request_id!=='string' || typeof b.message!=='string' || !['mock','ok','clarify','error'].includes(b.status) || !['VERIFIED','PARTIAL','PENDING'].includes(b.coverage) || !('curriculum' in b)) throw new ApiError('回复格式与 RC4 契约不一致。')
+  if (b.source==='mock' || b.status==='mock') throw new ApiError(
+    '后端正在使用演示模式。请将 PATHPILOT_AI_MODE 设为 qwen 并重启后端。',b.request_id,'BACKEND_MOCK')
   for(const k of ['plans','issues','state_delta','memory_candidates']) if(!Array.isArray(b[k]))throw new ApiError(`回复列表 ${k} 格式不正确。`)
   if (!['clarify','error'].includes(b.status) && ((b.session_id !== payload.session_id && !switchAuthorized) || !b.source)) {
     throw new ApiError('回复来源或会话不匹配。',b.request_id)
