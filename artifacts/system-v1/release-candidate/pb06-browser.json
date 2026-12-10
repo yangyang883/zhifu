@@ -6,6 +6,9 @@
       "pending"
     ],
     "action": "CONFIRM_MEMORY",
+    "preference": [
+      "专业课程"
+    ],
     "message": "长期偏好待确认。请在「我的记忆」中核对后授权。"
   },
   {
