@@ -12,6 +12,7 @@ from ai import errors
 from ai.agent_protocol import ToolCall
 from ai.grounding import course_codes as mentioned_course_codes, ground_answer
 
+from .academic_advice import ADVICE_TOOLS, advice_panels
 from .academic_agent import AcademicAgent, AcademicTurn, wire
 from .agent_tools import AcademicTools, TOOLS
 from .contracts.v3 import CurriculumKey, IntentResult
@@ -22,7 +23,7 @@ MAX_TOOLS = 8
 TURN_SECONDS = 45
 MAX_TOOL_CHARS = 6500
 
-OFFICIAL_EVIDENCE_TOOLS = {"search_courses", "course_details", "search_rules", "credit_audit"}
+OFFICIAL_EVIDENCE_TOOLS = {"search_courses", "course_details", "search_rules", "credit_audit"} | ADVICE_TOOLS
 CITATION = re.compile(r"\[\[([^\[\]\r\n]*)\]\]")
 
 SYSTEM = """你是智辅 PathPilot 学业助手。用用户的语言回答当前所有合理需求。
@@ -32,6 +33,9 @@ SYSTEM = """你是智辅 PathPilot 学业助手。用用户的语言回答当前
 咨询和选课建议不要求指定课程名，可按目标搜目录。仅在明确要求完整学期安排时才调用规划工具。
 仅在有证据时陈述官方事实，未知标为待核验，一般学科建议及推论要显式区分。
 完整学期安排须调用 plan_semester，个人学分审核须调用 credit_audit，假设须调用 simulate_plan。
+个性化推荐调用 recommend_courses，结合原话中的目标、能力、兴趣和负担，临时声明不得写入记忆。解释具体课程为何值得了解。
+跨学期学习或职业路径先检索真实候选，再用 academic_pathway 提议阶段、技能和实践；目标变化后重新选择候选。阶段建议不等于开课安排。
+综合风险或毕业条件检查调用 academic_risk；区分已有核验记录的结果、未知、模型建议。
 允许组合工具，并按结果调整后续查询。先提供能确认的部分，缺少关键条件时才具体追问。
 规划软目标、明确硬边界、暂时兴趣和已确认偏好分开。局部修改仅修改用户要求的字段。
 使用既有偏好规划时，读取 confirmed_preferences 并交给 plan_semester；Planner 自动纳入适用记忆。
@@ -229,6 +233,9 @@ class NativeAcademicAgent(AcademicAgent):
         else:
             limited = True
 
+        panels, advisory, panel_refs = advice_panels(results)
+        if advisory:
+            final = "\n\n".join(part for part in [final, *advisory] if part)
         if final:
             inline = CITATION.findall(final)
             plain = CITATION.sub("", final)
@@ -237,10 +244,19 @@ class NativeAcademicAgent(AcademicAgent):
                                      {"request_id": context.request_id})
             trusted_courses = set()
             for result in results:
-                if result["status"] == "ok" and result["tool"] in OFFICIAL_EVIDENCE_TOOLS | {
+                if result["status"] != "ok":
+                    continue
+                tool, data = result["tool"], result["data"]
+                if tool == "recommend_courses":
+                    data = [{key: item[key] for key in ("course", "prerequisites")}
+                            for item in data["recommendations"]]
+                elif tool == "academic_pathway":
+                    data = [{key: stage[key] for key in ("courses", "deferred")} for stage in data["stages"]]
+                elif tool not in OFFICIAL_EVIDENCE_TOOLS | {
                     "plan_semester", "simulate_plan", "student_records", "plan_versions",
                 }:
-                    trusted_courses.update(mentioned_course_codes(wire(result["data"])))
+                    continue
+                trusted_courses.update(mentioned_course_codes(wire(data)))
             checked = ground_answer(final, allowed_codes=trusted_courses)
             final = checked.text
             if checked.changed:
@@ -253,7 +269,7 @@ class NativeAcademicAgent(AcademicAgent):
                 if not results:
                     raise
                 limited, final = True, ""
-        used_refs = set(CITATION.findall(final)) & refs
+        used_refs = (set(CITATION.findall(final)) | panel_refs) & refs
         public_text = CITATION.sub(lambda match: f"[{match[1].rsplit(':', 1)[1]}]", final)[:4000]
         notes = [public_text] if public_text else []
         if not final:
@@ -269,6 +285,7 @@ class NativeAcademicAgent(AcademicAgent):
             used_refs = refs
         if limited and final:
             notes.append("部分查询或核验未在本轮预算内完成。")
+        notes.extend(panels)
         if used_refs:
             notes.append("官方来源\n" + "\n".join(
                 f"[{ref}] {file} · 第 {page} 页" for (file, page), ref in scope.references.items()

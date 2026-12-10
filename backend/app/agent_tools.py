@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from .academic_advice import AdviceText, pathway, recommendations, risk
 from .catalog_activation import catalog_binding_status
 from .curriculum_resolver import key_from_row
 from .audit_workflow import DATA, audit_workflow
@@ -70,6 +71,32 @@ class Scenario(Args):
         return self
 
 
+class Recommendation(Args):
+    goal: AdviceText
+    queries: list[AdviceText] = Field(min_length=1, max_length=6)
+    background: list[AdviceText] = Field(default_factory=list, max_length=4)
+    limit: int = Field(default=4, ge=1, le=5)
+
+    def course_args(self, codes):
+        return Courses(codes=codes)
+
+
+class PathStage(Args):
+    title: AdviceText
+    objective: AdviceText
+    skills: list[AdviceText] = Field(min_length=1, max_length=3)
+    practice: AdviceText
+    courses: list[Query] = Field(default_factory=list, max_length=3)
+
+
+class AcademicPathway(Args):
+    current_stage: AdviceText
+    goal: AdviceText
+    gaps: list[AdviceText] = Field(default_factory=list, max_length=4)
+    stages: list[PathStage] = Field(min_length=1, max_length=3)
+    advisory_risks: list[AdviceText] = Field(default_factory=list, max_length=3)
+
+
 class Action(Args):
     kind: Literal["SWITCH_CURRICULUM", "CONFIRM_PLAN", "ROLLBACK_PLAN",
                   "CONFIRM_MEMORY", "DELETE_MEMORY", "MEMORY_CANDIDATE", "UPDATE_CONSTRAINTS"]
@@ -88,6 +115,9 @@ class FollowUp(Args):
 
 TOOLS = {
     "search_courses": (Search, "Search names, codes or groups in the official catalog. Use short Chinese topic terms or exact names. Returns up to 18 matches with evidence and available groups."),
+    "recommend_courses": (Recommendation, "Use for personalized course recommendations. Supply the user's current goal, stated background and short course/topic search terms. Verified passed and current enrollment are excluded; user-declared records are labeled. For different goals revise the query terms. General skills and official prerequisites are distinct."),
+    "academic_pathway": (AcademicPathway, "Use to assemble advisory, multi-stage academic/career development after retrieving courses. Copy exact course codes from scoped tool results. Skills, exercises, priorities and risk notes are advice. Does not solve across semesters or verify offerings."),
+    "academic_risk": (Args, "Read authoritative CreditAudit and verified record coverage for graduation/risk questions; include actual Planner checks if already run. Rule states, incomplete evidence and advice must remain distinct."),
     "course_details": (Courses, "Look up exact course codes, credits, categories, suggested term and known prerequisite/dependent relations. An empty relation list means unknown. Teaching content and offerings may be unavailable."),
     "search_rules": (Search, "Find scoped official rule excerpts and cohort-wide general requirements text. Supply short Chinese phrases. Returns at most 8 excerpts with source and page. No match is not proof the rule does not exist."),
     "student_records": (Records, "Read current student's passed/failed/in-progress records, optionally filtered by status and codes. Returns at most 25 plus pagination, with verification status. Empty does not establish that the student took no courses."),
@@ -179,6 +209,15 @@ class AcademicTools:
         self.seen_courses[row["code"]] = row
         return self.evidence(row)
 
+    def recommend_courses(self, args):
+        return recommendations(self, args, rank)
+
+    def academic_pathway(self, args):
+        return pathway(self, args)
+
+    def academic_risk(self, args):
+        return risk(self, args)
+
     def search_courses(self, args):
         matches = rank(self.courses.values(), args.queries,
                        lambda row: " ".join([row["code"], row["name"], row["category"] or "", row.get("course_note") or ""]), 18)
@@ -234,6 +273,8 @@ class AcademicTools:
             return {"available": False}
         data = result.model_dump(mode="json", exclude={"curriculum", "rule_issues"})
         issues = []
+        staged_evidence = {entry["rule_id"]: entry.get("evidence")
+                           for key in ("rules", "prerequisites") for entry in self.staged.get(key, [])}
         for issue in result.rule_issues[:12]:
             row = issue.model_dump(mode="json", exclude={"curriculum"})
             source = (issue.source_ref or "").split("#page=")
@@ -241,6 +282,10 @@ class AcademicTools:
                 row = self.evidence(row | {"evidence": {
                     "file": source[0], "page": int(source[1]), "verification": "verified",
                 }})
+            elif issue.evidence_level == "SOURCE_BACKED":
+                evidence = staged_evidence.get(issue.rule_id)
+                if evidence and evidence.get("file") == issue.source_ref:
+                    row = self.evidence(row | {"evidence": evidence})
             issues.append(row)
         return data | {"rule_issues": issues}
 
