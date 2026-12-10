@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 from ai import errors
 from ai.agent_protocol import ToolCall
+from ai.grounding import course_codes as mentioned_course_codes, ground_answer
 
 from .academic_agent import AcademicAgent, AcademicTurn, wire
 from .agent_tools import AcademicTools, TOOLS
@@ -217,6 +218,13 @@ class NativeAcademicAgent(AcademicAgent):
         else:
             limited = True
 
+        if final:
+            allowed = mentioned_course_codes(wire(results)) | mentioned_course_codes(message)
+            for turn in context.recent_turns:
+                if turn.role == "user":
+                    allowed.update(mentioned_course_codes(turn.text))
+            checked = ground_answer(final, allowed_codes=allowed)
+            final = checked.text
         if final:
             try:
                 final = self.review(final, results, message, context, deadline)

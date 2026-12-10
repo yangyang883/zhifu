@@ -115,3 +115,63 @@ def test_unseen_citation_cannot_become_official(configured_client, monkeypatch):
         content='{"kind":"answer","answer":"要求已核实","references":[1]}'))
     assert send("我们的毕业要求是什么？").status_code == 502
     assert client.get(f"/sessions/{session}").json()["revision"] == 0
+
+
+def test_forged_course_code_is_cut_before_evidence_review(configured_client, monkeypatch):
+    """真实缺陷回归：正文里编造的课程代码不能到用户眼前。
+
+    证据见 `artifacts/member1-agent-model/qwen-evidence.json` 的 `direct` 用例：
+    模型在正确解释交叉验证之后，自行补了「《机器学习导论》（课程代码：CS428）」，
+    `evidence_ids` 为空。旧实现只校验 `references`/`recommendations`，
+    `REVIEW_PROMPT` 的 LLM 核对也没拦住这一句。
+    """
+    client, send, session = configured_client
+    reviewed = []
+
+    def model(self, messages, **kwargs):
+        if kwargs.get("max_tokens") == 320:
+            reviewed.append(json.loads(messages[1]["content"])["paragraphs"])
+            return SimpleNamespace(content='{"keep":[0]}')
+        return SimpleNamespace(content=json.dumps({
+            "kind": "answer",
+            "answer": ("交叉验证比单次留出法更稳定，因为多次划分取平均降低了方差。\n\n"
+                       "如需结合你当前修读的《机器学习导论》（课程代码：CS428）的实验设计，我可以帮你定位。"),
+        }, ensure_ascii=False))
+
+    monkeypatch.setattr(QwenProvider, "chat_json", model)
+    body = send("交叉验证为什么比单次留出法稳定？").json()
+
+    assert body["status"] == "ok"
+    assert "交叉验证" in body["message"]
+    assert "CS428" not in body["message"]
+    assert "机器学习导论" not in body["message"]
+    # 闸门在核对之前：被删掉的段落根本没送进核对模型
+    assert reviewed
+    assert all("CS428" not in text for paragraphs in reviewed for _, text in paragraphs)
+
+
+def test_course_code_returned_by_a_tool_is_kept(configured_client, monkeypatch):
+    """反过来也要成立：工具真的返回过的代码不能被闸门误删。"""
+    client, send, session = configured_client
+    seen = []
+    steps = iter(("tool", "answer"))
+
+    def model(self, messages, **kwargs):
+        if kwargs.get("max_tokens") == 320:
+            return SimpleNamespace(content='{"keep":[0]}')
+        if next(steps) == "tool":
+            return SimpleNamespace(content=json.dumps(
+                {"kind": "tool", "name": "search_courses", "arguments": {"queries": ["数据库"]}},
+                ensure_ascii=False))
+        course = json.loads(messages[-1]["content"])["result"]["matches"][0]
+        seen.append(course["code"])
+        return SimpleNamespace(content=json.dumps({
+            "kind": "answer",
+            "answer": f"{course['code']}（{course['name']}）是本方案里的课程。",
+        }, ensure_ascii=False))
+
+    monkeypatch.setattr(QwenProvider, "chat_json", model)
+    body = send("我们方案里的数据库课程有哪些？").json()
+
+    assert seen and seen[0] in body["message"]
+    assert "暂时缺少能支持更具体回答的资料" not in body["message"]

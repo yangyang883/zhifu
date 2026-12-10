@@ -70,6 +70,10 @@ PROGRAM_TRACK_REQUIRED = "E-PROGRAM-TRACK-REQUIRED"
 INDEX_MISSING = "E-RAG-INDEX-MISSING"
 EMBEDDING_UNAVAILABLE = "E-RAG-EMBEDDING-UNAVAILABLE"
 
+# ---- 可解释规划（D6） ----
+EXPLANATION_UNGROUNDED = "E-EXPLAIN-UNGROUNDED"      # 解释出现工具结果之外的内容
+EXPLANATION_CROSS_COHORT = "E-EXPLAIN-CROSS-COHORT"  # 跨学年推断成文
+
 
 def ai_error(code: str, message: str, **detail: Any) -> AIError:
     return AIError(code=code, message=message, detail=detail)

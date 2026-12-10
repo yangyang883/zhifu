@@ -129,3 +129,28 @@ test('default mode recovers from missing token and sends open consultation to HT
  await expect(page.locator('.message.assistant')).toHaveCount(1)
  await expect(page.locator('.plan-overview')).toHaveCount(0)
 })
+
+test('RC4 answer renders Markdown and evidence with raw HTML and unsafe links disabled', async ({page}) => {
+ const curriculum={cohort:2024,major_code:'080910T',program_track:'none',curriculum_id:'official',curriculum_version:'1'}
+ await page.route('**/api/curricula',route=>route.fulfill({json:[curriculum]}))
+ await page.route('**/api/sessions',route=>route.fulfill({status:201,json:{session_id:'one',state_version:0}}))
+ await page.route('**/api/sessions/one',route=>route.fulfill({json:{session_id:'one',state_version:0,revision:1,curriculum,
+   result:null,memories:[]}}))
+ await page.route('**/api/chat/turn',route=>route.fulfill({json:{
+   request_id:'safe',source:'qwen',status:'ok',coverage:'PARTIAL',curriculum,session_id:'one',student_id:'student',
+   message:'## 选课建议\n\n**先学基础**。<img src=x onerror=alert(1)> [unsafe](javascript:alert%281%29)\n\n相关课程\n数据库系统（DB101） · 3 学分\n\n官方来源\n[1] 培养方案.pdf · 第 12 页',
+   plans:[],issues:[],state_delta:[],memory_candidates:[],
+ }}))
+ await page.goto('/')
+ await page.getByRole('combobox',{name:'培养方案',exact:true}).selectOption({index:1})
+ await page.locator('#chat-input').fill('怎么选数据库课？')
+ await page.getByRole('button',{name:'发送消息'}).click()
+ const answer=page.locator('.message.assistant')
+ await expect(answer.getByRole('heading',{name:'选课建议'})).toBeVisible()
+ await expect(answer.locator('strong').filter({hasText:'先学基础'})).toBeVisible()
+ await expect(answer.getByText('数据库系统（DB101）')).toBeVisible()
+ await answer.getByText('展开官方来源（1）').click()
+ await expect(answer.getByText('[1] 培养方案.pdf · 第 12 页')).toBeVisible()
+ await expect(answer.locator('img, script, a[href^="javascript:"]')).toHaveCount(0)
+ await expect(page.locator('.plan-overview')).toHaveCount(0)
+})

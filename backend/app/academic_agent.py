@@ -8,6 +8,7 @@ from typing import Annotated, Any, Literal
 from pydantic import Field, StringConstraints, TypeAdapter, ValidationError
 
 from ai import errors
+from ai.grounding import course_codes, ground_answer
 from .agent_tools import Args, AcademicTools, Query, TOOLS
 from .contracts.v3 import IntentResult
 
@@ -148,6 +149,24 @@ class AcademicAgent:
         calls = []
         evidence = []
         repaired = False
+
+        def ground(text: str) -> str:
+            """删掉正文里不在本轮证据中的课程代码，返回剩余文字。
+
+            允许集合来自三处，缺一不可：本轮工具真正返回过的课程、用户原话里
+            出现过的代码（用户自己说的不算杜撰）、对话历史里出现过的代码
+            （跨轮沿用合法）。工具结果的 JSON 再扫一遍作为兜底。
+            """
+            allowed = (set(tools.seen_courses)
+                       | course_codes(message)
+                       | course_codes("\n".join(turn.text for turn in context.recent_turns))
+                       | course_codes(wire(evidence)))
+            result = ground_answer(text, allowed_codes=allowed)
+            if result.dropped_codes:
+                log.warning("academic_agent request=%s ungrounded_codes=%s withheld=%d tools=%s",
+                            context.request_id, list(result.dropped_codes),
+                            result.withheld_blocks, calls)
+            return result.text
         for index in range(MAX_CALLS + 1):
             remaining = deadline - monotonic()
             final_only = index == MAX_CALLS or (index > 0 and remaining < 41)
@@ -189,7 +208,9 @@ class AcademicAgent:
                         )})
                         continue
                     raise errors.AIError(errors.SCHEMA_INVALID, "学业助手引用了未检索的来源或课程。", {})
-                checked = self.review(choice.answer, evidence, message, context, deadline)
+                grounded = ground(choice.answer)
+                checked = (self.review(grounded, evidence, message, context, deadline)
+                           if grounded else "")
                 lines = [checked or "暂时缺少能支持更具体回答的资料。"]
                 if choice.recommendations:
                     course_notes = []
@@ -241,7 +262,11 @@ class AcademicAgent:
                     if choice.name == "propose_action":
                         log.info("academic_agent request=%s tools=%s proposal=%s",
                                  context.request_id, calls, args.kind)
-                        note = self.review(choice.answer, evidence, message, context, deadline) if choice.answer else ""
+                        note = ""
+                        if choice.answer:
+                            grounded_note = ground(choice.answer)
+                            if grounded_note:
+                                note = self.review(grounded_note, evidence, message, context, deadline)
                         return AcademicTurn(intent(), note, tools.audit,
                                             tools.scenario or tools.plan, args.kind)
                     if context.curriculum is None:
