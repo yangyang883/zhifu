@@ -1,7 +1,7 @@
 # D10 最终开发收口：清单八项交付说明
 
 分支：`feature/member1-d10-final-capabilities`（基于集成基线 `48693d8`，含 D09 `0c65e95` 的 cherry-pick）
-完整 SHA：见本文件末尾「提交」一节（推送后回填）
+完整 SHA：`16f672d81eea8d3be67673206390d1156f0ad509`
 验证环境：`XueYeGuiHua - 02/.venvs/rc3`，`726 passed`
 
 ## 一、清单逐项落点
@@ -73,7 +73,7 @@ python scripts/member1/qwen_env_doctor.py --peer env-<name>.json
 
 ## 六、提交
 
-- 功能与测试：`<功能提交 SHA>`
+- 功能与测试：`16f672d81eea8d3be67673206390d1156f0ad509`
 - 文档补记：`<文档提交 SHA>`
 - 基线：`48693d8`（集成 `integration/system-v1`），本分支已包含 D09 `0c65e95`
 - 建议合并：直接合入本分支；若已单独合过 D09，则只取本分支在 `0c65e95` 之后的提交
