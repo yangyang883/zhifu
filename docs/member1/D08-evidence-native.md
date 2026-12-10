@@ -217,7 +217,43 @@ checks: COURSE_EXISTS=UNKNOWN, ALREADY_COMPLETED=PASS,
    「下学期 X」是否应默认长期偏好；我未擅自改。
 4. 纯数字幻觉、课名替换等 4 类见 `ai/grounding.py` 的 `LIMITATIONS`。
 
-## 十、需要组员3 确认的三点
+## 十、集成基线验证（实测，非估算）
+
+`integration/system-v1` 已前进到 `d6cb462`（含我 D6 与 D07 版闸门，以及组员3 的
+`4164426` native 引用作用域修复）。我在临时工作树上做了 cherry-pick 验证：
+
+- **冲突 1 处**：`tests/test_academic_agent.py` 末尾（双方都追加了测试），按"两边都留"解决
+- **合入后全量 624 passed**（集成基线 588 + 本轮新增 36），无回归
+
+### 需要组员3 的一处接线（native 路径，3 行）
+
+集成版 `backend/app/native_runtime.py:260` 仍调用单层签名：
+
+```python
+checked = ground_answer(final, allowed_codes=trusted_courses)
+```
+
+`allowed_codes` 等价于本轮的 `verified_codes`，因此 native 路径上：
+
+- 「仅可提及的代码可以回显/讨论」不生效——用户问「CS428 是必修吗」，模型答
+  「CS428 我帮你查一下」，该句会被当幻觉删掉（**误伤**）；
+- 「模拟结果不得升级为官方」不生效——`trusted_courses` 含 `plan_semester` /
+  `simulate_plan` 的返回代码，模型可以对其直接断言官方事实。
+
+建议改为（`trusted_courses` 拆成两层即可，无需新增查询）：
+
+```python
+checked = ground_answer(final,
+                        verified_codes=officially_verified_courses,
+                        reported_codes=planned_or_simulated_courses,
+                        mentionable_codes=mentioned_course_codes(message),
+                        current_curriculum=context.curriculum.curriculum_id
+                        if context.curriculum else None)
+```
+
+JSON 路径（`backend/app/academic_agent.py:156` 的 `ground()`）已经按三层传参，无需再动。
+
+## 十一、需要组员3 确认的三点
 
 1. `feature/member5-agent-workspace` 分支上我已合入 D6 与 D07 版本的闸门；本轮三层语义替换后，
    若组员5 那边也动了 `academic_agent.py` 的 `ground()`，需要以本轮为准合并。
