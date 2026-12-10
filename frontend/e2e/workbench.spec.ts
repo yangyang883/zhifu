@@ -23,6 +23,7 @@ test('planning, memory confirmation and curriculum isolation', async ({ page }) 
 test('mobile has no horizontal overflow and supports results tab', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
+  await page.getByRole('combobox', { name: '数据连接模式' }).selectOption('mock')
   await expect(page.locator('.mobile-tabs')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.locator('.mobile-tabs button').nth(1).click()
@@ -166,6 +167,20 @@ test('API clarification preserves the last result and stale versions stay view-o
   await expect(page.locator('.message.assistant')).toHaveCount(2)
   await expect(page.locator('.plan-overview')).toContainText('18')
   await expect(page.locator('.plan-overview')).toContainText('上一轮候选')
+
+  for (const status of [502, 504]) {
+    await page.route('**/api/chat/turn', route => route.fulfill({
+      status,
+      contentType: 'text/plain',
+      body: 'Gateway failure',
+    }), { times: 1 })
+    await page.locator('#chat-input').fill('请重新求解。')
+    await page.getByRole('button', { name: '发送消息' }).click()
+    await expect(page.getByRole('alert')).toContainText(String(status))
+    await expect(page.locator('.plan-overview')).toContainText('上一轮候选')
+    await expect(page.getByRole('button', { name: '正式确认（待接入）' })).toBeDisabled()
+  }
+  await page.screenshot({ path: 'test-results/d07-gateway-stale.png', fullPage: true })
 })
 
 test('desktop preview', async ({ page }) => {

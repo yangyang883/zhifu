@@ -66,8 +66,9 @@ npm run test:e2e
 
 ```powershell
 $env:PATHPILOT_REAL_API = '1'
+$env:PATHPILOT_AI_MODE = 'qwen'
 $env:PATHPILOT_DEV_TOKEN = '与后端相同的本地开发Token'
 npm run test:e2e:real
 ```
 
-该测试必须看到页面来源标签为 `Qwen 回复`；若后端实际运行 Mock，测试会失败，不会把 Mock 验收冒充为真实 Qwen 验收。
+真实 Qwen 用例核对 HTTP 来源、软目标 18→15、硬区间 6–8→固定 3→撤销、澄清、状态版本及本机恢复。复现命令和验收范围见 [D07 前端联调验收](../docs/integration/frontend-d07-acceptance.md)。

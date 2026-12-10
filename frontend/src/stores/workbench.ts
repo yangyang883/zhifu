@@ -14,7 +14,7 @@ import {
 import { curricula as demoCurricula, makeResponse } from '../mocks/chat'
 import { ApiError, chatTurn, getCurricula, getSession } from '../api/client'
 
-const API_WORKSPACE_KEY = 'pathpilot-api-workspace-v1'
+const API_WORKSPACE_KEY = 'pathpilot-api-workspace-v2'
 
 type PersistedApiWorkspace = {
   version: 1
@@ -50,7 +50,8 @@ function readVersion(value: unknown): number | null {
 
 function readApiWorkspace(): PersistedApiWorkspace | null {
   try {
-    const value = JSON.parse(localStorage.getItem(API_WORKSPACE_KEY) || 'null') as Record<string, unknown> | null
+    const saved = localStorage.getItem(API_WORKSPACE_KEY)
+    const value = JSON.parse(saved ?? localStorage.getItem('pathpilot-api-workspace-v1') ?? 'null') as Record<string, unknown> | null
     if (!value || value.version !== 1 || !Array.isArray(value.messages)) return null
     const rawResponse = value.response as Record<string, unknown> | null
     const response = rawResponse && typeof rawResponse.request_id === 'string'
@@ -63,7 +64,7 @@ function readApiWorkspace(): PersistedApiWorkspace | null {
       messages: value.messages.filter(isMessage).slice(-80),
       response,
       currentStateVersion: readVersion(value.currentStateVersion),
-      responseStateVersion: readVersion(value.responseStateVersion),
+      responseStateVersion: saved ? readVersion(value.responseStateVersion) : null,
     }
   } catch {
     return null
@@ -72,7 +73,7 @@ function readApiWorkspace(): PersistedApiWorkspace | null {
 
 export function createWorkbench() {
   const restored = readApiWorkspace()
-  const mode = ref<Mode>(restored ? 'api' : import.meta.env.VITE_API_MODE === 'api' ? 'api' : 'mock')
+  const mode = ref<Mode>(restored || import.meta.env.VITE_API_MODE !== 'mock' ? 'api' : 'mock')
   const curricula = ref<CurriculumKey[]>(mode.value === 'mock' ? [...demoCurricula] : [])
   const selected = ref<CurriculumKey | null>(restored?.curriculum || curricula.value[0] || null)
   const messages = ref<Message[]>(restored?.messages || [])
@@ -140,12 +141,11 @@ export function createWorkbench() {
     if (!candidate.value) return false
     if (mode.value === 'mock') return true
     if (scenario.value || viewedSnapshot.value) return false
-    return isCandidateCurrent(responseStateVersion.value, currentStateVersion.value)
+    return sessionValid.value && !pending.value && isCandidateCurrent(responseStateVersion.value, currentStateVersion.value)
   })
   const candidateCanBeUsed = computed(() => !!candidate.value &&
     mode.value === 'api' &&
-    !scenario.value &&
-    !viewedSnapshot.value &&
+    candidateIsCurrent.value &&
     candidateCanBeUsedForCurrentState(
       candidate.value,
       shown.value?.planning?.is_simulated === true,
@@ -186,7 +186,10 @@ export function createWorkbench() {
     activeCandidate.value = 0
     error.value = ''
     viewedSnapshot.value = null
-    try { localStorage.removeItem(API_WORKSPACE_KEY) } catch { /* optional cache */ }
+    try {
+      localStorage.removeItem(API_WORKSPACE_KEY)
+      localStorage.removeItem('pathpilot-api-workspace-v1')
+    } catch { /* optional cache */ }
   }
 
   function select(c: CurriculumKey | null) {
@@ -265,18 +268,20 @@ export function createWorkbench() {
     if (value === 'mock') {
       curricula.value = [...demoCurricula]
       selected.value = curricula.value[0] || null
+      if (selected.value) response.value = makeResponse(selected.value, '', 0)
     } else {
       await initializeApiWorkspace()
     }
   }
 
-  async function refreshSessionVersion() {
+  async function refreshSessionVersion(ticket: number) {
     if (!sessionId) {
       currentStateVersion.value = null
       sessionValid.value = false
       return null
     }
     const session = await getSession(sessionId)
+    if (ticket !== generation) return null
     currentStateVersion.value = session.state_version
     sessionValid.value = true
     persistApiWorkspace()
@@ -303,6 +308,7 @@ export function createWorkbench() {
 
     try {
       let result: ChatTurnResponse
+      let submittedVersion: number | null = null
       if (local) {
         await new Promise(resolve => setTimeout(resolve, 450))
         result = makeResponse(curriculum, value, ++turn)
@@ -317,6 +323,7 @@ export function createWorkbench() {
         currentStateVersion.value = session.state_version
         sessionValid.value = true
         persistApiWorkspace()
+        submittedVersion = session.state_version
         result = await chatTurn({ message: value, curriculum, session_id: sessionId }, session.state_version)
       }
 
@@ -337,8 +344,9 @@ export function createWorkbench() {
       if (result.status === 'error' || result.status === 'clarify') {
         if (!local && sessionId) {
           try {
-            await refreshSessionVersion()
+            await refreshSessionVersion(ticket)
           } catch {
+            if (ticket !== generation) return
             currentStateVersion.value = null
             sessionValid.value = false
           }
@@ -349,20 +357,28 @@ export function createWorkbench() {
 
       if (!local) {
         try {
-          // The response itself does not carry state_version; read it back from the session.
-          await refreshSessionVersion()
+          await refreshSessionVersion(ticket)
         } catch {
+          if (ticket !== generation) return
           currentStateVersion.value = null
           sessionValid.value = false
           notice.value = '本轮回复已收到，但无法核验会话最新状态版本；候选仅供查看。'
         }
       }
 
+      if (ticket !== generation) return
       if (result.planning?.scenario_diff) {
         scenario.value = result
       } else {
-        response.value = result
-        responseStateVersion.value = local ? null : currentStateVersion.value
+        const previousPlan = !local && !result.planning ? response.value?.planning : null
+        response.value = previousPlan ? { ...result, planning: previousPlan } : result
+        if (!previousPlan) {
+          // D07 increments the version once per turn with applied deltas.
+          const deltas = result.state_delta ?? []
+          responseStateVersion.value = submittedVersion !== null &&
+            deltas.every(delta => delta.operation !== 'CLARIFY' && delta.expected_version === submittedVersion)
+            ? submittedVersion + Number(deltas.length > 0) : null
+        }
       }
       activeCandidate.value = 0
       persistApiWorkspace()
@@ -375,8 +391,9 @@ export function createWorkbench() {
         // whether the previously displayed candidate has become stale.
         if (!local && sessionId) {
           try {
-            await refreshSessionVersion()
+            await refreshSessionVersion(ticket)
           } catch {
+            if (ticket !== generation) return
             currentStateVersion.value = null
             sessionValid.value = false
           }

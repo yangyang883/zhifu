@@ -41,6 +41,8 @@ function safeHttpMessage(status: number, body: ApiBody | null) {
   if (status === 403) return '当前会话或培养方案不属于此开发身份，后端已拒绝该请求。'
   if (status === 409) return '会话状态版本已变化。请重新发送本轮请求，让前端读取最新版本后再求解。'
   if (status === 422) return '请求未通过后端参数校验。请检查输入内容和当前会话。'
+  if (status === 502) return '上游模型服务返回错误（502），可稍后重试。'
+  if (status === 504) return '上游模型响应超时（504），可稍后重试。'
   if (status === 503) return '后端服务或隔离开发身份尚未就绪。请检查 Uvicorn、SQLite 初始化和开发环境变量。'
   if (status >= 500) return '后端暂时无法完成请求。请检查服务日志；前端不会切换到模拟数据。'
 
@@ -56,7 +58,7 @@ function safeHttpMessage(status: number, body: ApiBody | null) {
 
 async function request(path: string, init: RequestInit = {}) {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 20000)
+  const timer = setTimeout(() => controller.abort(), path === '/chat/turn' ? 120000 : 20000)
 
   try {
     const token = sessionStorage.getItem(TOKEN_KEY)
@@ -72,6 +74,7 @@ async function request(path: string, init: RequestInit = {}) {
       try {
         body = JSON.parse(raw)
       } catch {
+        if (!response.ok) throw new ApiError(safeHttpMessage(response.status, null), '', `HTTP_${response.status}`, response.status)
         throw new ApiError('后端返回了无法识别的内容。请检查服务端响应格式。', '', 'INVALID_RESPONSE', response.status)
       }
     }
