@@ -1,0 +1,10 @@
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 400 Bad Request"
+INFO:ai.provider:qwen.chat_tools request_id=de7b251100d34035b1c048852a92d9d9 calls=1 latency_ms=136.46 usage=None tools=[] error=E-QWEN-ACCOUNT-UNAVAILABLE
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 400 Bad Request"
+INFO:ai.provider:qwen.chat_tools request_id=180381c9cdf543038a0c6ca4a9583759 calls=1 latency_ms=256.38 usage=None tools=[] error=E-QWEN-ACCOUNT-UNAVAILABLE
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 400 Bad Request"
+INFO:ai.provider:qwen.chat_tools request_id=f7f147dcf3a54de3bfdf2fe56cb0e2a2 calls=1 latency_ms=188.30 usage=None tools=[] error=E-QWEN-ACCOUNT-UNAVAILABLE
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 400 Bad Request"
+INFO:ai.provider:qwen.chat_tools request_id=4e343dc1a4224070b2eb8b4f74212e87 calls=1 latency_ms=126.46 usage=None tools=[] error=E-QWEN-ACCOUNT-UNAVAILABLE
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 400 Bad Request"
+INFO:ai.provider:qwen.chat_tools request_id=f2126f89906b435ab30001752669e3eb calls=1 latency_ms=136.52 usage=None tools=[] error=E-QWEN-ACCOUNT-UNAVAILABLE
