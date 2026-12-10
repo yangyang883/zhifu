@@ -1,71 +1,73 @@
-# 智辅 PathPilot · 前端真实联调版
+# 智辅 PathPilot · 组员五前端
 
-Vue 3 + TypeScript + Vite。该版本以 D06-D07 真实 HTTP 工作流为优先入口；Mock 演示必须由用户在页面右上角显式选择。
+Vue 3 + TypeScript + Vite。采用方案 A：浅色、邦迪蓝的对话式学业规划工作台，桌面三栏，手机切换对话与结果。
 
-## 1. 启动真实后端
+## 启动
 
-在仓库根目录的 PowerShell 终端执行：
-
-```powershell
-python -m pip install -r requirements-dev.txt -c constraints-contracts.txt
-$env:PATHPILOT_IDENTITY_MODE = "isolated-dev"
-$env:PATHPILOT_DEV_DB = Join-Path $PWD "workflow-local.sqlite"
-$env:PATHPILOT_DEV_TOKEN = [guid]::NewGuid().ToString("N")
-$env:PATHPILOT_AI_MODE = "mock"
-
-# 初始化目标学院 Phase 2 数据；使用新的 SQLite 文件。
-python -m backend.app.business_http --db $env:PATHPILOT_DEV_DB --phase2
-
-# 启动真实 Uvicorn。
-python -m uvicorn backend.app.business_http:app --host 127.0.0.1 --port 8000
-```
-
-请保留终端中的 `PATHPILOT_DEV_TOKEN`，不要提交到 Git，也不要发送给他人。
-
-## 2. 启动前端
-
-另开终端：
+需要 Node.js 20.19+（本次使用 24）。在 `frontend` 目录运行：
 
 ```sh
-cd frontend
 npm ci
 npm run dev
 ```
 
-打开 Vite 提供的本地地址，在右上角点击「连接设置」，粘贴刚才生成的 `PATHPILOT_DEV_TOKEN`，然后点击「检查服务并读取真实目录」。
+默认本地演示，无需模型或后端。页面右上角可切换连接后端；Vite 将 `/api` 代理到 `http://127.0.0.1:8000`。后端启动方法见仓库根目录说明。生产部署须配置同源 `/api` 反向代理，或通过 `VITE_API_BASE_URL` 指定服务地址；跨域由服务端配置。
 
-凭据仅保存在当前浏览器标签页的 `sessionStorage`，不写入 `.env`、`localStorage` 或源码。`/api` 由 Vite 代理到 `http://127.0.0.1:8000`。
+可复制 `.env.example` 为 `.env.local`；禁止把密钥放在任何 `VITE_` 变量中。演示模式是固定样例和简单条件筛选，不调用模型。
 
-## 3. 当前后端已登记的端到端场景
+## 交付内容
 
-隔离开发 HTTP Parser 当前只登记了有限的 Mock 样例文本，页面的 API 快捷入口会使用已登记的原文：
+- 对话工作台、培养方案选择、候选 A/B 对比、只读情景预览。
+- 学分演示、UNKNOWN / PASS / FAIL 分离、规则依据弹窗。
+- 本机偏好待确认/保存/删除，课程档案草稿与 CSV 导出，历史方案只读快照。
+- 完整培养方案键隔离、过期响应拦截、后端错误反馈、手机布局和弹窗键盘操作。
 
-1. `请规划下学期`：创建会话并请求规划。
-2. `查学分`：请求结构化学分审核。
-3. 首轮规划返回候选后，点击「改为12学分并重新求解」，发送 `改为12学分`，同一会话会先读取最新 `state_version` 再提交第二轮请求。
+## 真实接口边界
 
-不要把这些 Mock Parser 场景描述成真实 Qwen 推理。若设置 `PATHPILOT_AI_MODE=qwen`，还需在本机配置 `QWEN_BASE_URL`、`QWEN_MODEL`、`QWEN_API_KEY`；未配置时后端按契约返回错误，前端不会自动回退到 Mock。
+对接当前仓库的 `GET /curricula`、`POST /sessions`、`GET /sessions/{session_id}` 和 `POST /chat/turn`。请求通过 `X-State-Version` 传递服务端状态版本。
 
-## 4. 前端的真实性边界
+目录按后端实际结果展示，不承诺所有年级/专业均已核验。界面本地样例只有两个虚构培养方案，均标为待核验。真实学分数值、档案提交、服务器记忆确认/删除、正式方案确认/回滚尚无可用独立接口；本机操作不代表正式写入。
 
-- 真实模式默认启用。`GET /curricula` 失败、401、403、409、422、503 或网络错误只显示安全错误，不会自动加载演示目录或演示候选。
-- 培养方案目录只显示后端实际返回的完整五字段键。当前隔离身份返回几项，界面就显示几项；不会把 Phase 2 的 14 套入库清单伪装成当前 API 都可选。
-- 会话通过 `POST /sessions` 创建；后续轮次先 `GET /sessions/{session_id}` 读取当前状态版本，再调用 `POST /chat/turn` 并传 `X-State-Version`。
-- CreditAudit 卡片显示 `coverage`、PASS/FAIL/UNKNOWN 规则计数、数据缺口、证据引用和 `simulated` 标识。接口未返回分项学分总量时，不会推算学分进度。
-- Planner 卡片显示 `planning_status`、候选、UNKNOWN、求解告警、`is_simulated` 标识和会话版本。课程目录接口未提供课程名称/单门学分时，按课程代码展示，不编造名称。
-- 正式方案确认、服务端历史回滚、记忆确认/删除/评分生命周期及课程档案提交仍未接入；界面保留禁用态或待接入说明。本机快照不等于服务端历史。
+浏览器存储仅供工作区恢复和演示，不用于保存教务密码或开发 Token。开发 Token 保留在当前浏览器标签页的 `sessionStorage`。本机工作区可在浏览器站点设置中清除。
 
-## 5. 明确的验收状态
+顶部使用用户提供的人工智能与数据科学学院院徽，配合学院名称；来源记录见 `public/ASSETS.md`。系统标注为学生课程项目。
 
-本源码包完成了前端 API 层、连接凭据入口、真实模式默认行为、审核/求解状态展示和第二轮求解入口的代码改造。
-
-**本包生成时没有在当前环境中重新启动 Uvicorn、执行 npm build 或真实桌面/移动浏览器验收。** 不应将仓库中已有的历史测试记录误认为本次前端修改后的新验收证据。请按下面命令在你的开发机验证：
+## 验证
 
 ```sh
-npm run typecheck
 npm test
+npm run typecheck
 npm run build
 npm run test:e2e
 ```
 
-真实浏览器验收时请分别检查桌面宽屏与 390px 移动视口，确认 Network 面板中存在 `GET /curricula`、`POST /sessions`、`GET /sessions/{id}`、`POST /chat/turn`，并保存真实响应与截图。
+浏览器测试默认使用已安装的 Microsoft Edge，端口 5185。其他系统可将 `playwright.config.ts` 中 `channel` 改为已安装的浏览器配置。截图输出到忽略提交的 `test-results/`。
+
+2026-12-05：6 项单元测试、5 项浏览器测试及生产构建通过；检查了桌面 1440px、超宽屏 2560px 和手机 390px 截图。浏览器后端错误测试采用拦截请求，不代表真实服务端全流程验收。
+
+## D07 组员五联调修复补充
+
+本节适用于基线 `f8c391b720477157cabf01c314800907a068fb70`。
+
+- 澄清响应和应用级错误不会清空上一轮成功结果。
+- 最近一次 API 会话 ID、对话消息和成功结果保存在本机工作区；刷新时先恢复显示，再通过真实 `GET /sessions/{session_id}` 重新核验当前状态版本。
+- 服务端当前版本无法读取、与候选生成版本不一致时，旧候选只保留查看，不作为当前有效候选。
+- 后端标记 `simulated=true`、候选含 UNKNOWN/FAIL 或 `valid=false` 时，不允许将其视为可用的正式候选。
+- 不实现正式方案确认、历史回滚、MemoryGuard 确认/删除；不改写后端 `simulated` 值。
+- 后端错误不会自动回退 Mock。
+
+### 本机恢复范围
+
+当前后端 `GET /sessions/{session_id}` 只返回会话 ID 和状态版本，没有提供会话历史读取接口。因此刷新后的消息记录来自本机缓存，不是重新从服务端下载的历史。当前版本及会话可访问性必须以服务端响应为准。
+
+### 可选真实 Qwen 浏览器测试
+
+先按 `docs/integration/system-v1-api-handoff.md` 初始化 Phase 2 数据库并启动 Uvicorn，设置 `PATHPILOT_AI_MODE=qwen` 和真实 Qwen 配置。另开 PowerShell，设置与后端相同的本地开发 Token：
+
+```powershell
+$env:PATHPILOT_REAL_API = '1'
+$env:PATHPILOT_DEV_TOKEN = '与后端相同的本地开发Token'
+npm run test:e2e:real
+```
+
+该测试必须看到页面来源标签为 `Qwen 回复`；若后端实际运行 Mock，测试会失败，不会把 Mock 验收冒充为真实 Qwen 验收。

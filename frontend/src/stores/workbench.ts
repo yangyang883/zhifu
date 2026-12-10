@@ -1,34 +1,100 @@
 import { computed, ref, watch } from 'vue'
 import type { ChatTurnResponse, CurriculumKey } from '../types/contracts'
-import { acceptsResponse, mergeTurnResponse, sameCurriculum, type LocalPreference, type Message, type Mode, type Snapshot } from '../domain'
+import {
+  acceptsResponse,
+  candidateCanBeUsedForCurrentState,
+  candidateStatus,
+  isCandidateCurrent,
+  sameCurriculum,
+  type LocalPreference,
+  type Message,
+  type Mode,
+  type Snapshot,
+} from '../domain'
 import { curricula as demoCurricula, makeResponse } from '../mocks/chat'
 import { ApiError, chatTurn, getCurricula, getSession } from '../api/client'
 
-export function createWorkbench() {
-  // Real API is the default. Mock data is available only after an explicit mode selection.
-  const mode = ref<Mode>(import.meta.env.VITE_API_MODE === 'mock' ? 'mock' : 'api')
-  const curricula = ref<CurriculumKey[]>(mode.value === 'mock' ? [...demoCurricula] : [])
-  const selected = ref<CurriculumKey | null>(curricula.value[0] || null)
-  const messages = ref<Message[]>([])
-  const response = ref<ChatTurnResponse | null>(selected.value ? makeResponse(selected.value, '', 0) : null)
-  const scenario = ref<ChatTurnResponse | null>(null)
-  const latestTurn = ref<ChatTurnResponse | null>(null)
-  const responseStale = ref(false)
-  const pending = ref(false), loading = ref(false), error = ref(''), notice = ref('')
-  const preferences = ref<LocalPreference[]>([]), snapshots = ref<Snapshot[]>([])
-  const activeCandidate = ref(0)
-  const viewedSnapshot = ref<string | null>(null)
-  const sessionId = ref<string | null>(null)
-  const sessionVersion = ref<number | null>(null)
-  let generation = 0, turn = 0
+const API_WORKSPACE_KEY = 'pathpilot-api-workspace-v1'
 
+type PersistedApiWorkspace = {
+  version: 1
+  curriculum: CurriculumKey | null
+  sessionId?: string
+  messages: Message[]
+  response: ChatTurnResponse | null
+  currentStateVersion: number | null
+  responseStateVersion: number | null
+}
+
+function isCurriculumKey(value: unknown): value is CurriculumKey {
+  if (!value || typeof value !== 'object') return false
+  const c = value as Partial<CurriculumKey>
+  return (c.cohort === 2024 || c.cohort === 2025) &&
+    typeof c.major_code === 'string' &&
+    typeof c.program_track === 'string' &&
+    typeof c.curriculum_id === 'string' &&
+    typeof c.curriculum_version === 'string'
+}
+
+function isMessage(value: unknown): value is Message {
+  if (!value || typeof value !== 'object') return false
+  const m = value as Record<string, unknown>
+  return typeof m.id === 'string' &&
+    (m.role === 'user' || m.role === 'assistant') &&
+    typeof m.text === 'string'
+}
+
+function readVersion(value: unknown): number | null {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : null
+}
+
+function readApiWorkspace(): PersistedApiWorkspace | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(API_WORKSPACE_KEY) || 'null') as Record<string, unknown> | null
+    if (!value || value.version !== 1 || !Array.isArray(value.messages)) return null
+    const rawResponse = value.response as Record<string, unknown> | null
+    const response = rawResponse && typeof rawResponse.request_id === 'string'
+      ? rawResponse as unknown as ChatTurnResponse
+      : null
+    return {
+      version: 1,
+      curriculum: isCurriculumKey(value.curriculum) ? value.curriculum : null,
+      sessionId: typeof value.sessionId === 'string' ? value.sessionId : undefined,
+      messages: value.messages.filter(isMessage).slice(-80),
+      response,
+      currentStateVersion: readVersion(value.currentStateVersion),
+      responseStateVersion: readVersion(value.responseStateVersion),
+    }
+  } catch {
+    return null
+  }
+}
+
+export function createWorkbench() {
+  const restored = readApiWorkspace()
+  const mode = ref<Mode>(restored ? 'api' : import.meta.env.VITE_API_MODE === 'api' ? 'api' : 'mock')
+  const curricula = ref<CurriculumKey[]>(mode.value === 'mock' ? [...demoCurricula] : [])
+  const selected = ref<CurriculumKey | null>(restored?.curriculum || curricula.value[0] || null)
+  const messages = ref<Message[]>(restored?.messages || [])
+  const response = ref<ChatTurnResponse | null>(
+    restored ? restored.response : selected.value ? makeResponse(selected.value, '', 0) : null,
+  )
+  const scenario = ref<ChatTurnResponse | null>(null)
+  const pending = ref(false), loading = ref(false), error = ref(''), notice = ref('')
+  const preferences = ref<LocalPreference[]>([]), snapshots = ref<Snapshot[]>([]), activeCandidate = ref(0)
+  const viewedSnapshot = ref<string | null>(null)
+  const currentStateVersion = ref<number | null>(restored?.currentStateVersion ?? null)
+  const responseStateVersion = ref<number | null>(restored?.responseStateVersion ?? null)
+  const sessionValid = ref(false)
+  let generation = 0, turn = 0
+  let sessionId: string | undefined = restored?.sessionId
   const uid = () => crypto.randomUUID()
+
   try {
     const stored = JSON.parse(localStorage.getItem('pathpilot-ui-v1') || '{}')
     if (Array.isArray(stored.preferences)) preferences.value = stored.preferences.filter((x: LocalPreference) =>
       typeof x.id === 'string' && typeof x.content === 'string' &&
-      ['long_term', 'current_plan'].includes(x.scope) &&
-      ['pending', 'confirmed'].includes(x.status))
+      ['long_term', 'current_plan'].includes(x.scope) && ['pending', 'confirmed'].includes(x.status))
     if (Array.isArray(stored.snapshots)) snapshots.value = stored.snapshots.filter((x: Snapshot) =>
       x.curriculum && x.response && typeof x.id === 'string').slice(0, 20)
   } catch {
@@ -37,18 +103,65 @@ export function createWorkbench() {
 
   watch([preferences, snapshots], () => {
     try {
-      localStorage.setItem('pathpilot-ui-v1', JSON.stringify({
-        preferences: preferences.value,
-        snapshots: snapshots.value,
-      }))
+      localStorage.setItem('pathpilot-ui-v1', JSON.stringify({ preferences: preferences.value, snapshots: snapshots.value }))
     } catch {
       notice.value = '浏览器存储不可用，本次修改未保存到本机。'
     }
   }, { deep: true })
 
-  const shown = computed(() => scenario.value || response.value || latestTurn.value)
+  function persistApiWorkspace() {
+    if (mode.value !== 'api') return
+    try {
+      const payload: PersistedApiWorkspace = {
+        version: 1,
+        curriculum: selected.value ? { ...selected.value } : null,
+        sessionId,
+        messages: messages.value.slice(-80),
+        response: response.value,
+        currentStateVersion: currentStateVersion.value,
+        responseStateVersion: responseStateVersion.value,
+      }
+      localStorage.setItem(API_WORKSPACE_KEY, JSON.stringify(payload))
+    } catch {
+      notice.value = '本机会话缓存不可用；刷新后可能无法恢复对话。'
+    }
+  }
+
+  watch(
+    [mode, selected, messages, response, currentStateVersion, responseStateVersion],
+    persistApiWorkspace,
+    { deep: true },
+  )
+
+  const shown = computed(() => scenario.value || response.value)
   const candidates = computed(() => shown.value?.planning?.plan_candidates || [])
   const candidate = computed(() => candidates.value[activeCandidate.value] || candidates.value[0])
+  const candidateIsCurrent = computed(() => {
+    if (!candidate.value) return false
+    if (mode.value === 'mock') return true
+    if (scenario.value || viewedSnapshot.value) return false
+    return isCandidateCurrent(responseStateVersion.value, currentStateVersion.value)
+  })
+  const candidateCanBeUsed = computed(() => !!candidate.value &&
+    mode.value === 'api' &&
+    !scenario.value &&
+    !viewedSnapshot.value &&
+    candidateCanBeUsedForCurrentState(
+      candidate.value,
+      shown.value?.planning?.is_simulated === true,
+      responseStateVersion.value,
+      currentStateVersion.value,
+    ))
+  const candidateStatusLabel = computed(() => {
+    if (!candidate.value) return ''
+    if (viewedSnapshot.value) return `历史快照 · 只读（${candidateStatus(candidate.value)}）`
+    if (scenario.value) return `只读情景 · ${candidateStatus(candidate.value)}`
+    if (mode.value === 'api' && !candidateIsCurrent.value) return '上一轮候选 · 状态版本已变化或未核实'
+    if (mode.value === 'api' && (shown.value?.planning?.is_simulated || candidate.value.is_simulated)) return '演示候选 · 仅供查看'
+    return candidateStatus(candidate.value)
+  })
+  const candidateFreshnessMessage = computed(() =>
+    `候选生成时状态版本：${responseStateVersion.value ?? '未知'}；当前会话状态版本：${currentStateVersion.value ?? '未知'}。版本未匹配或无法核实时，该候选仅供查看，不代表当前有效候选。`)
   const rules = computed(() => {
     const all = [
       ...(shown.value?.issues || []),
@@ -56,62 +169,125 @@ export function createWorkbench() {
       ...(shown.value?.planning?.errors || []),
       ...(candidate.value?.hard_issues || []),
     ]
-    return [...new Map(all.map(rule => [rule.rule_id, rule])).values()]
+    return [...new Map(all.map(r => [r.rule_id, r])).values()]
   })
 
   function clear() {
     generation++
-    sessionId.value = null
-    sessionVersion.value = null
+    sessionId = undefined
+    currentStateVersion.value = null
+    responseStateVersion.value = null
+    sessionValid.value = false
     pending.value = false
     loading.value = false
     messages.value = []
     response.value = null
     scenario.value = null
-    latestTurn.value = null
-    responseStale.value = false
     activeCandidate.value = 0
     error.value = ''
     viewedSnapshot.value = null
+    try { localStorage.removeItem(API_WORKSPACE_KEY) } catch { /* optional cache */ }
   }
 
-  function select(curriculum: CurriculumKey | null) {
+  function select(c: CurriculumKey | null) {
     clear()
-    selected.value = curriculum
+    selected.value = c
     preferences.value = preferences.value.filter(p => p.scope === 'long_term')
     notice.value = '已切换培养方案。旧学分、候选方案和临时条件已清空；长期偏好保留供你确认使用。'
   }
 
+  async function initializeApiWorkspace() {
+    if (mode.value !== 'api') return
+    const ticket = generation
+    // A cached version is never proof of the current server state. Keep the
+    // candidate view-only until the live session endpoint has been checked.
+    currentStateVersion.value = null
+    sessionValid.value = false
+    loading.value = true
+    error.value = ''
+    try {
+      const list = await getCurricula()
+      if (ticket !== generation) return
+      curricula.value = list
+
+      if (selected.value) {
+        const matching = list.find(c => sameCurriculum(c, selected.value))
+        if (matching) {
+          selected.value = matching
+        } else {
+          selected.value = null
+          sessionId = undefined
+          currentStateVersion.value = null
+          responseStateVersion.value = null
+          sessionValid.value = false
+          messages.value = []
+          response.value = null
+          scenario.value = null
+          notice.value = '已保存会话关联的培养方案不在当前后端目录中，旧结果已停止显示。请重新选择培养方案。'
+        }
+      }
+
+      if (sessionId) {
+        try {
+          const session = await getSession(sessionId)
+          if (ticket !== generation) return
+          currentStateVersion.value = session.state_version
+          sessionValid.value = true
+        } catch (e) {
+          if (ticket !== generation) return
+          currentStateVersion.value = null
+          sessionValid.value = false
+          error.value = e instanceof Error ? e.message : '无法恢复后端会话状态'
+        }
+      } else {
+        currentStateVersion.value = null
+        sessionValid.value = false
+      }
+    } catch (e) {
+      if (ticket === generation) error.value = e instanceof Error ? e.message : '无法载入培养方案目录'
+    } finally {
+      if (ticket === generation) loading.value = false
+      persistApiWorkspace()
+    }
+  }
+
   async function setMode(value: Mode) {
+    // onMounted calls setMode('api'); do not clear a restored API session.
+    if (value === 'api' && mode.value === 'api') {
+      await initializeApiWorkspace()
+      return
+    }
     clear()
     mode.value = value
     selected.value = null
     curricula.value = []
     notice.value = ''
-    loading.value = true
-    const ticket = generation
-    try {
-      const list = value === 'mock' ? [...demoCurricula] : await getCurricula()
-      if (ticket !== generation) return
-      curricula.value = list
-      if (value === 'mock') selected.value = list[0] || null
-      if (value === 'api' && list.length === 0) {
-        notice.value = '后端已响应，但当前开发身份没有可用培养方案目录。没有填充演示目录。'
-      }
-    } catch (e) {
-      if (ticket === generation) {
-        error.value = e instanceof Error ? e.message : '无法载入培养方案'
-      }
-    } finally {
-      if (ticket === generation) loading.value = false
+    if (value === 'mock') {
+      curricula.value = [...demoCurricula]
+      selected.value = curricula.value[0] || null
+    } else {
+      await initializeApiWorkspace()
     }
+  }
+
+  async function refreshSessionVersion() {
+    if (!sessionId) {
+      currentStateVersion.value = null
+      sessionValid.value = false
+      return null
+    }
+    const session = await getSession(sessionId)
+    currentStateVersion.value = session.state_version
+    sessionValid.value = true
+    persistApiWorkspace()
+    return session.state_version
   }
 
   async function send(text: string) {
     const value = text.trim()
     if (!value || pending.value) return
     if (!selected.value) {
-      error.value = '请先从后端返回的培养方案目录中选择一项。'
+      error.value = '请先选择年级、专业及培养方案。'
       return
     }
 
@@ -122,32 +298,26 @@ export function createWorkbench() {
     error.value = ''
     notice.value = ''
     scenario.value = null
-    latestTurn.value = null
     viewedSnapshot.value = null
     messages.value.push({ id: uid(), role: 'user', text: value })
 
     try {
       let result: ChatTurnResponse
       if (local) {
-        await new Promise(resolve => setTimeout(resolve, 350))
+        await new Promise(resolve => setTimeout(resolve, 450))
         result = makeResponse(curriculum, value, ++turn)
         if (/记住|以后|长期|偏好/.test(value) && !/如果|假设/.test(value)) {
-          if (ticket === generation) preferences.value.push({
-            id: uid(), content: value, scope: 'long_term', status: 'pending',
-          })
+          if (ticket === generation) preferences.value.push({ id: uid(), content: value, scope: 'long_term', status: 'pending' })
           result.message = '已提取一条待确认偏好，请在“我的记忆”卡片中选择保存或取消。它只保存在本机演示区，不会写入正式后端。'
         }
       } else {
-        // Create the server-side session once; subsequent turns read its latest state version.
-        const session = await getSession(sessionId.value || undefined)
+        const session = await getSession(sessionId)
         if (ticket !== generation) return
-        sessionId.value = session.session_id
-        sessionVersion.value = session.state_version
-        result = await chatTurn({
-          message: value,
-          curriculum,
-          session_id: sessionId.value,
-        }, session.state_version)
+        sessionId = session.session_id
+        currentStateVersion.value = session.state_version
+        sessionValid.value = true
+        persistApiWorkspace()
+        result = await chatTurn({ message: value, curriculum, session_id: sessionId }, session.state_version)
       }
 
       if (ticket !== generation) return
@@ -160,37 +330,58 @@ export function createWorkbench() {
         role: 'assistant',
         text: result.clarification || result.message,
         requestId: result.request_id,
-        source: result.source || result.intent?.source || 'system',
+        source: result.source || 'mock',
       })
 
+      // Clarification and application-level errors do not replace the last successful plan.
       if (result.status === 'error' || result.status === 'clarify') {
-        const retained = mergeTurnResponse(response.value, result)
-        response.value = retained.response
-        latestTurn.value = retained.latestTurn
-        responseStale.value = retained.stale
-        scenario.value = null
-        if (result.status === 'error') {
-          const reason = result.error?.message || result.message || '后端拒绝了本次请求。'
-          error.value = `${reason}${result.request_id ? `（请求 ${result.request_id}）` : ''}`
+        if (!local && sessionId) {
+          try {
+            await refreshSessionVersion()
+          } catch {
+            currentStateVersion.value = null
+            sessionValid.value = false
+          }
         }
+        persistApiWorkspace()
         return
       }
 
-      latestTurn.value = result
-      responseStale.value = false
-      if (result.planning?.scenario_diff) scenario.value = result
-      else {
+      if (!local) {
+        try {
+          // The response itself does not carry state_version; read it back from the session.
+          await refreshSessionVersion()
+        } catch {
+          currentStateVersion.value = null
+          sessionValid.value = false
+          notice.value = '本轮回复已收到，但无法核验会话最新状态版本；候选仅供查看。'
+        }
+      }
+
+      if (result.planning?.scenario_diff) {
+        scenario.value = result
+      } else {
         response.value = result
-        scenario.value = null
+        responseStateVersion.value = local ? null : currentStateVersion.value
       }
       activeCandidate.value = 0
+      persistApiWorkspace()
     } catch (e) {
       if (ticket === generation) {
-        latestTurn.value = null
-        responseStale.value = Boolean(response.value)
         error.value = e instanceof ApiError
           ? `${e.message}${e.requestId ? `（请求 ${e.requestId}）` : ''}`
           : e instanceof Error ? e.message : '请求失败'
+        // A 409/502/504 never falls back to Mock. Re-read the session to determine
+        // whether the previously displayed candidate has become stale.
+        if (!local && sessionId) {
+          try {
+            await refreshSessionVersion()
+          } catch {
+            currentStateVersion.value = null
+            sessionValid.value = false
+          }
+        }
+        persistApiWorkspace()
       }
     } finally {
       if (ticket === generation) pending.value = false
@@ -217,33 +408,34 @@ export function createWorkbench() {
       curriculum: { ...selected.value },
       response: JSON.parse(JSON.stringify(response.value)),
       mode: mode.value,
+      stateVersion: responseStateVersion.value,
     })
     snapshots.value = snapshots.value.slice(0, 20)
-    notice.value = '已保存本机查看快照；这不是正式方案确认，也不写入服务端历史。'
+    notice.value = '已保存本机查看快照；这不是正式方案确认。'
   }
 
-  function openSnapshot(snapshot: Snapshot) {
-    if (snapshot.mode !== mode.value || !sameCurriculum(snapshot.curriculum, selected.value)) {
+  function openSnapshot(s: Snapshot) {
+    if (s.mode !== mode.value || !sameCurriculum(s.curriculum, selected.value)) {
       notice.value = '该快照属于其他模式或培养方案。请先切换到匹配的方案，再查看。'
       return
     }
     clear()
-    response.value = JSON.parse(JSON.stringify(snapshot.response))
-    latestTurn.value = response.value
-    responseStale.value = false
-    viewedSnapshot.value = snapshot.id
-    notice.value = '正在只读查看本机历史快照，未修改后端活跃方案。'
+    response.value = JSON.parse(JSON.stringify(s.response))
+    responseStateVersion.value = s.stateVersion ?? null
+    viewedSnapshot.value = s.id
+    notice.value = '正在只读查看历史快照，未修改后端活跃方案。'
   }
 
   function newChat() {
     clear()
-    notice.value = '已开始新会话。真实模式将在下一次发送时创建新的服务端会话。'
+    notice.value = '已开始新会话。确认过的本机演示偏好仍可在记忆卡中查看。'
   }
 
   return {
-    mode, curricula, selected, messages, response, scenario, latestTurn, responseStale, pending, loading, error, notice,
+    mode, curricula, selected, messages, response, scenario, pending, loading, error, notice,
     preferences, snapshots, activeCandidate, viewedSnapshot, shown, candidates, candidate, rules,
-    sessionId, sessionVersion, select, setMode, send, confirmPreference, removePreference,
-    saveSnapshot, openSnapshot, newChat,
+    currentStateVersion, responseStateVersion, sessionValid,
+    candidateIsCurrent, candidateCanBeUsed, candidateStatusLabel, candidateFreshnessMessage,
+    select, setMode, send, confirmPreference, removePreference, saveSnapshot, openSnapshot, newChat,
   }
 }
