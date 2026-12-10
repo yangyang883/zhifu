@@ -49,7 +49,7 @@ class IntentGateway:
         )
         text = message.strip().rstrip("。！")
         confirmation = re.fullmatch(r"确认(?:偏好|记忆)\s+([a-f0-9-]{36})", text)
-        confirm = bool(confirmation or re.search(r"确认.*(?:偏好|记忆|这条|那条)", text))
+        confirm = bool(confirmation or re.match(r"^(?:请|帮我|请帮我)?确认.*(?:偏好|记忆|这条|那条)", text))
         explicit_deletion = re.fullmatch(r"删除(?:偏好|记忆)\s+([a-f0-9-]{36})", text)
         deletion = bool(explicit_deletion or (
             any(word in text for word in ("删除", "删掉", "忘掉", "别记着"))

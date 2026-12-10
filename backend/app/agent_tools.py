@@ -322,7 +322,8 @@ class AcademicTools:
             "unknown_count": candidate.unknown_count,
             "hard_issues": [{"status": issue.status, "message": issue.message} for issue in candidate.hard_issues[:6]],
             "unmet_preferences": candidate.unmet_preferences[:5],
-            "courses": [self.course(self.courses[code]) for code in candidate.course_codes if code in self.courses],
+            "courses": [{"code": code, "name": self.courses[code]["name"], "credits": self.courses[code]["credits"]}
+                        for code in candidate.course_codes if code in self.courses],
         } for candidate in result.plan_candidates[:3]]
         return data
 

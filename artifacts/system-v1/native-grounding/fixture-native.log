@@ -1,0 +1,15 @@
+INFO:backend.app.native_runtime:agent_entry request=c2b4d8e1ac494b7c99fe1bb7b232cc9f protocol=native provider=qwen
+INFO:backend.app.academic_agent:academic_agent request=c2b4d8e1ac494b7c99fe1bb7b232cc9f reviewed=1 withheld=0
+INFO:backend.app.native_runtime:agent_entry request=401cd1d7a9cd4faba0a347d5ea1da19f protocol=native provider=qwen
+INFO:backend.app.native_runtime:agent_tool request=401cd1d7a9cd4faba0a347d5ea1da19f call=1 name=search_courses status=ok evidence=('401cd1d7a9cd4faba0a347d5ea1da19f:1', '401cd1d7a9cd4faba0a347d5ea1da19f:2', '401cd1d7a9cd4faba0a347d5ea1da19f:3', '401cd1d7a9cd4faba0a347d5ea1da19f:4')
+INFO:backend.app.native_runtime:agent_tool request=401cd1d7a9cd4faba0a347d5ea1da19f call=2 name=course_details status=ok evidence=('401cd1d7a9cd4faba0a347d5ea1da19f:1',)
+INFO:backend.app.academic_agent:academic_agent request=401cd1d7a9cd4faba0a347d5ea1da19f reviewed=1 withheld=0
+INFO:backend.app.native_runtime:agent_entry request=e953fdf9403a4fd289d644a2ecc19d7f protocol=native provider=qwen
+INFO:backend.app.native_runtime:agent_tool request=e953fdf9403a4fd289d644a2ecc19d7f call=1 name=plan_semester status=ok evidence=()
+INFO:backend.app.academic_agent:academic_agent request=e953fdf9403a4fd289d644a2ecc19d7f reviewed=1 withheld=0
+INFO:backend.app.native_runtime:agent_entry request=34bbafe4397e4490b1291e1f8410d880 protocol=native provider=qwen
+INFO:backend.app.academic_agent:academic_agent request=34bbafe4397e4490b1291e1f8410d880 reviewed=1 withheld=0
+INFO:backend.app.native_runtime:agent_entry request=050f54f25c7c4919b67a21dc69689950 protocol=native provider=qwen
+INFO:backend.app.native_runtime:agent_tool request=050f54f25c7c4919b67a21dc69689950 call=1 name=propose_action status=ok evidence=()
+INFO:backend.app.native_runtime:agent_entry request=c35b2938cf0c467cbc38a85d60971211 protocol=native provider=qwen
+INFO:backend.app.native_runtime:agent_tool request=c35b2938cf0c467cbc38a85d60971211 call=1 name=propose_action status=ok evidence=()

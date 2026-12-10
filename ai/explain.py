@@ -807,7 +807,8 @@ def verify_grounding(
             if phrase in full_text:
                 problems.append(f"存在待核实项却给出断言式结论：{phrase}")
 
-    if audit is not None and audit.coverage != "VERIFIED" and "已核实" in full_text:
+    if (audit is not None and audit.coverage != "VERIFIED"
+            and re.search(r"(?:学分审计|毕业审核)(?:结果|结论)?(?:\s*[：:]\s*)?(?:全部|均)?已核实", full_text)):
         problems.append("审计未达到 VERIFIED，但解释表述了「已核实」")
 
     # 同一个问题可能同时出现在段文本与整段文本里，按首次出现去重。

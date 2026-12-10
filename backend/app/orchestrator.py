@@ -1,7 +1,11 @@
 """Trusted-session D04 orchestration over an injected RC4 intent parser."""
 from datetime import datetime, timezone
 from time import time
+import logging
 import re
+
+from ai.errors import AIError
+from ai.explain import explain_planning
 from uuid import uuid4
 
 from pydantic import ValidationError
@@ -22,6 +26,8 @@ from .memory.service import MemoryService
 from .memory.lifecycle import ACTIONS as MEMORY_ACTIONS, MemoryLifecycle
 from .formal_actions import FormalActions, OPERATIONS as FORMAL_ACTIONS
 from .plan_candidates import candidates_enabled, check_confirmation, create_draft_plan, store_candidates
+
+log = logging.getLogger(__name__)
 
 WRITABLE = {
     "goal.target_credits", "goal.horizon", "constraints.credit_bounds",
@@ -364,6 +370,22 @@ class AgentOrchestrator:
                 if draft is not None:
                     response = ChatTurnResponse.model_validate(response.model_dump() | {
                         "planning": response.planning.model_dump() | {"plan_version": draft},
+                    })
+            if response.source == "qwen" and response.planning and not (academic and academic.action):
+                try:
+                    explanation = explain_planning(response.planning, audit=response.audit)
+                except (AIError, ValueError) as exc:
+                    log.warning("plan_explanation_unavailable request=%s reason=%s",
+                                context.request_id, getattr(exc, "code", type(exc).__name__))
+                else:
+                    text = response.message
+                    split = text.find("\n\n相关课程\n")
+                    if split < 0:
+                        split = text.find("\n\n官方来源\n")
+                    if split < 0:
+                        split = len(text)
+                    response = response.model_copy(update={
+                        "message": text[:split] + "\n\n### 规划求解说明\n" + explanation.text + text[split:],
                     })
             if self.save_board and (response.audit or response.planning) and not (
                 response.planning and response.planning.scenario_diff
