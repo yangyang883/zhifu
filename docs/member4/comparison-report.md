@@ -81,11 +81,12 @@
 
 | 项目 | 值 |
 | --- | --- |
+| 冻结被测 RC SHA | `48693d83ad52d34c358a12e490634db6ae1cd69c`（Python 627/627、Planner 14/14、Vitest 9/9、Edge 12/12） |
 | 冻结规模 | 10 个独立盲评案例、17 个回合（默认绑定 2024/2025 级数据科学与大数据技术真实暂存目录） |
 | 题面文件 SHA-256（`member4-blind-suite.json`） | `860f13ead290cc2e4d3e5a8ee00ff413f112bc851d9b8dc692892866ca4753a0` |
 | 金标准 SHA-256（`member4-blind-gold.json`） | `ff1b480a6b741d96a86770586671b7d1297415b021b0913f8644d7bcd6803435` |
 | 机器判分器自检 | `eval/member4/grade_planner_blind.py` 已通过 3 项自检（合法组合接受、超上限捕获、无真实求解捕获） |
-| 当前运行状态 | **BLOCKED**：封存盲评题面存放于独立执行人侧（工作树外防泄题），且尚需正式 Qwen 凭据（`QWEN_BASE_URL` / `QWEN_MODEL` / `QWEN_API_KEY`），正式四臂仍为 `0 / 17` |
+| 当前运行状态 | **BLOCKED**：最终集成环境 `qwen-plus` 返回 HTTP 400 `Arrearage`，且封存盲评题面位于工作树外防泄题，正式 Qwen 四臂保持 `0 / 17`；冻结执行条件与 RC `48693d83` 独立 `deepseek-chat` 复验见 `docs/member4/rc-blind-eval-protocol.md` 与 `eval/member4/rc_48693d83_deepseek_verify.json` |
 
 ### 4.2 正式盲评四臂对照表（待独立执行人使用正式 Qwen 凭据实跑后回填）
 

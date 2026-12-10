@@ -1,0 +1,1003 @@
+{
+  "rc_sha": "48693d83ad52d34c358a12e490634db6ae1cd69c",
+  "model": "deepseek-chat",
+  "curriculum_scope": "uibe-2024-080910T-none@1",
+  "synthetic_student_init": "initialize_dev(phase2=True, cohort=2024)",
+  "note": "Independent deepseek-chat RC verification material; NOT official Qwen blind eval.",
+  "zero_tool_d08_citation": {
+    "session_id": "13e3d115ca864df7af481721379632f0",
+    "disable_memory": false,
+    "user_message": "请用两三句话解释二叉树中节点深度与高度的区别。",
+    "http_status": 200,
+    "status": "ok",
+    "state_version_before": 0,
+    "state_version_after": 0,
+    "session_cache_control": "no-store",
+    "business_action": null,
+    "memory_candidates_count": 0,
+    "memory_authorization": null,
+    "db_memories": [],
+    "tools_called": [],
+    "mentioned_codes": [],
+    "out_of_catalog_codes": [],
+    "has_citation_markers": false,
+    "has_official_pdf_sources": false,
+    "solver_calls": [],
+    "message": "**节点深度**：从根节点往下数到该节点所经过的边数（根节点深度为 0，有的教材记为 1），衡量的是“从根到这里有多远”。\n\n**节点高度**：从该节点往下到它最深的叶子节点所经过的最长路径边数（叶子高度为 0），衡量的是“从这里往下还有多深”。\n\n一句话记法：深度是**自根向下**量的，高度是**自该节点向下**量的；整棵树的高度等于根的高度，也等于所有节点深度的最大值。"
+  },
+  "recommend_to_planner_d08": {
+    "recommend": {
+      "session_id": "347d0feacc9d41f596d381dd674a0ac7",
+      "disable_memory": false,
+      "user_message": "我的目标是大数据系统与数据库开发，请做个性化课程推荐并注明官方来源。",
+      "http_status": 200,
+      "status": "ok",
+      "state_version_before": 0,
+      "state_version_after": 0,
+      "session_cache_control": "no-store",
+      "business_action": null,
+      "memory_candidates_count": 0,
+      "memory_authorization": null,
+      "db_memories": [],
+      "tools_called": [
+        "course_details",
+        "recommend_courses",
+        "search_courses"
+      ],
+      "mentioned_codes": [
+        "BDT201",
+        "BDT211",
+        "BDT214",
+        "BDT401",
+        "CMP245"
+      ],
+      "out_of_catalog_codes": [],
+      "has_citation_markers": true,
+      "has_official_pdf_sources": true,
+      "solver_calls": [],
+      "message": "# 大数据系统与数据库开发方向：个性化课程推荐\n\n**你的培养方案**：2024 级，专业代码 080910T（数据科学与大数据技术方向），课程目录检索覆盖为 PARTIAL（部分覆盖）。\n\n## 一、核心推荐（与目标直接对应）\n\n1. **先修关系未核实**：以上课程的先修要求，工具返回均为 UNKNOWN，目录命中只能证明课程名称、代码、学分、建议学期这些字段，**不能证明先修关系**。选课前请以教务系统的先修校验为准。\n2. **开课学期与教学班时间待核实**：表中的“建议学期”来自培养方案的目录字段，不等于本学期实际开课安排。\n3. **课程内容细节未知**：BDT214 是否覆盖 SQL 优化、事务、分布式数据库等具体内容，目录未提供大纲，需查课程大纲确认。\n4. **你的已修情况未知**：本次未读取你的成绩记录，因此无法判断上述课程是否已修或是否与你已修课程重复。\n\n## 四、一般性学习建议（非官方信息）\n\n- 数据库方向建议“理论 + 动手”并行：学 BDT214 期间同步用一门关系数据库做建表、索引、执行计划分析的小项目。\n- 求职作品集建议围绕“一个可运行的端到端数据管道”组织，而不是零散练习。\n\n---\n\n需要我进一步做以下任一件事吗？\n- 结合你的**已修课程与学分情况**做一次学业审核，看这些课是否还有缺口；\n- 针对**某个具体学期**（如本学期/下学期）出一份完整课表草案；\n- 拉一条**跨学期的大数据系统成长路径**（阶段目标 + 技能 + 实践）。\n\n部分陈述缺少对应证据，本轮无法核实。\n\n相关性用于缩小候选范围。一般学习基础建议独立于官方先修；实际开课和教学班时间待核实。\n\n相关课程\n操作系统原理（BDT201） · 课程名称或目录说明命中「操作系统」，可核对大纲是否契合目标。 · 3 学分 · 官方先修待核验 · 目录来源 [1]\n数据库系统与前沿技术（BDT214） · 课程名称或目录说明命中「数据库」，可核对大纲是否契合目标。 · 4 学分 · 官方先修待核验 · 目录来源 [1]\n大数据分析技术基础（BDT211） · 课程名称或目录说明命中「大数据」，可核对大纲是否契合目标。 · 4 学分 · 官方先修待核验 · 目录来源 [2]\n大数据分析实践（BDT401） · 课程名称或目录说明命中「大数据」，可核对大纲是否契合目标。 · 2 学分 · 官方先修待核验 · 目录来源 [2]\nPython 与大数据分析（CMP245） · 课程名称或目录说明命中「大数据」，可核对大纲是否契合目标。 · 2 学分 · 官方先修待核验 · 目录来源 [2]\n\n官方来源\n[1] 2024/09_信息学院本科培养方案.pdf · 第 10 页\n[2] 2024/09_信息学院本科培养方案.pdf · 第 11 页"
+    },
+    "planned": {
+      "session_id": "347d0feacc9d41f596d381dd674a0ac7",
+      "disable_memory": false,
+      "user_message": "请把刚才推荐里最贴合数据库开发的核心课设为必选、排除 AIT202，规划本学期 6 到 8 学分的选课方案。",
+      "http_status": 200,
+      "status": "ok",
+      "state_version_before": 0,
+      "state_version_after": 0,
+      "session_cache_control": "no-store",
+      "business_action": null,
+      "memory_candidates_count": 0,
+      "memory_authorization": null,
+      "db_memories": [],
+      "tools_called": [
+        "course_details",
+        "plan_semester"
+      ],
+      "mentioned_codes": [
+        "AIT203",
+        "AIT303",
+        "BDT205",
+        "BDT214"
+      ],
+      "out_of_catalog_codes": [],
+      "has_citation_markers": false,
+      "has_official_pdf_sources": false,
+      "solver_calls": [
+        {
+          "fn": "solve",
+          "curriculum_id": "uibe-2024-080910T-none",
+          "hard_constraints": {
+            "min_credits": 6.0,
+            "max_credits": 8.0,
+            "credit_bounds_is_hard": true,
+            "required_courses": [
+              "BDT214"
+            ],
+            "excluded_courses": [
+              "AIT202"
+            ]
+          },
+          "soft_preferences": {
+            "target_credits": null,
+            "avoid_early_morning": false,
+            "prefer_free_friday": false,
+            "preferred_course_groups": []
+          },
+          "status": "OK",
+          "is_simulated": false,
+          "candidates": [
+            {
+              "course_codes": [
+                "AIT203",
+                "AIT303",
+                "BDT214"
+              ],
+              "total_credits": 8.0,
+              "valid": true,
+              "has_unknown": true,
+              "checks": {
+                "COURSE_EXISTS": "UNKNOWN",
+                "ALREADY_COMPLETED": "PASS",
+                "PREREQUISITE_MET": "UNKNOWN",
+                "TIME_CONFLICT": "UNKNOWN",
+                "CREDIT_BOUNDS": "PASS"
+              },
+              "soft_score_detail": {
+                "total_score": 0.0,
+                "item_scores": {},
+                "neutral_scored_items": {},
+                "weights": {},
+                "unknown_items": [],
+                "unmet_preferences": [],
+                "summary": "未启用可计分的软偏好项，总分为 0.0。",
+                "based_on_simulated_schedule": false
+              }
+            },
+            {
+              "course_codes": [
+                "AIT203",
+                "BDT205",
+                "BDT214"
+              ],
+              "total_credits": 8.0,
+              "valid": true,
+              "has_unknown": true,
+              "checks": {
+                "COURSE_EXISTS": "UNKNOWN",
+                "ALREADY_COMPLETED": "PASS",
+                "PREREQUISITE_MET": "UNKNOWN",
+                "TIME_CONFLICT": "UNKNOWN",
+                "CREDIT_BOUNDS": "PASS"
+              },
+              "soft_score_detail": {
+                "total_score": 0.0,
+                "item_scores": {},
+                "neutral_scored_items": {},
+                "weights": {},
+                "unknown_items": [],
+                "unmet_preferences": [],
+                "summary": "未启用可计分的软偏好项，总分为 0.0。",
+                "based_on_simulated_schedule": false
+              }
+            }
+          ]
+        }
+      ],
+      "message": "## 一、我如何理解你的要求\n\n## 二、规划器给出的两个可行草案（均为 8 学分）\n\n**PLAN-A**\n| 课程 | 学分 |\n|---|---|\n| BDT214 数据库系统与前沿技术（必选） | 4 |\n| AIT203 知识表示与推理 | 2 |\n| AIT303 强化学习 | 2 |\n\n**PLAN-B**\n| 课程 | 学分 |\n|---|---|\n| BDT214 数据库系统与前沿技术（必选） | 4 |\n| AIT203 知识表示与推理 | 2 |\n| BDT205 机器视觉 | 2 |\n\n## 三、必须说明的未核实项（重要）\n\n1. **先修关系全部未知**：BDT214、AIT203、AIT303、BDT205 都缺少先修规则数据，规划器明确标记为 UNKNOWN，**不能视为已满足**。目录命中只能证明课程名称、代码、学分、类别、建议学期这些字段，不能证明先修要求。\n2. **排课时间未知**：上述课程都缺少已核实的教学班上课时间，因此无法判断是否冲突，规划器没有补默认时间。\n3. **培养方案目录为 PARTIAL**：课程目录尚未完全核实，因此“课程存在性”无法判定为已通过。\n4. **你的已修记录**：本次规划器报告“候选课程中未包含已修课程”，但这基于当前可读记录；我没有单独读取你的成绩单，因此不能断言你已修或未修某门课。\n## 四、我的建议（一般性建议，非官方结论）\n\n- 从**数据库开发目标**看，两个方案里的 AIT203、AIT303、BDT205 都不是数据库核心课，它们只是规划器在满足学分与排除条件后选出的候选。\n\n部分陈述缺少对应证据，本轮无法核实。\n\n### 规划求解说明\n已生成可比较的候选方案（2024 级 080910T / none，方案 uibe-2024-080910T-none）\n整体结论：已生成可比较的候选方案。当前范围：2024 级 080910T / none，方案 uibe-2024-080910T-none（版本 1）。 尚未生成方案版本。 共列出 2 个候选。\n候选 PLAN-A：候选 PLAN-A（e67a1b7e95d94f239d7380f70a4beeb9:e67a1b7e95d94f239d7380f70a4beeb9-PLAN-A）：AIT203、AIT303、BDT214，合计 8 学分。 硬性条件未发现违反项。 另有 3 项待核实，不能视为已经满足要求。 与基准方案的差异：方案 B 相比方案 A：多了 BDT205，少了 AIT303。\n候选 PLAN-B：候选 PLAN-B（e67a1b7e95d94f239d7380f70a4beeb9:e67a1b7e95d94f239d7380f70a4beeb9-PLAN-B）：AIT203、BDT205、BDT214，合计 8 学分。 硬性条件未发现违反项。 另有 3 项待核实，不能视为已经满足要求。 与基准方案的差异：方案 B 相比方案 A：多了 BDT205，少了 AIT303。\n规则检查明细：hard-course-exists：待核实，培养方案 uibe-2024-080910T-none 的课程目录处于 PARTIAL 状态（尚未完全核实），无法将课程存在性判定为已通过。（COURSE_EXISTS）；依据 catalog:uibe-2024-080910T-none:PARTIAL。 hard-prerequisite-met：待核实，部分先修条件无法判定（不可视为已通过）：AIT203 缺少先修规则数据; AIT303 缺少先修规则数据; BDT214 缺少先修规则数据。（PREREQUISITE_MET）；依据 UNKNOWN。 hard-time-conflict：待核实，课程 AIT203, AIT303, BDT214 缺少已核实的教学班上课时间，当前无法判定是否存在排课重叠（未补全任何默认时间）。（TIME_CONFLICT）；依据 UNKNOWN。\n待核实项：以下 3 项尚未核实：hard-course-exists、hard-prerequisite-met、hard-time-conflict。这些结论待核实，本解释不把它们当作已满足，也不作为确认方案的依据。\n学分审计：学分审计部分核实，覆盖状态 PARTIAL。 原因：通修课程课程目录不完整。这些结论待核实。 相关规则：cat-专业课程-2024-080910T-none 不满足；cat-通修课程-2024-080910T-none 待核实；cat-通识课程-2024-080910T-none 待核实；grad-course_credits-2024-080910T-none 不满足；grad-min_total_credits-2024-080910T-none 待核实；grad-practice_credits-2024-080910T-none 待核实；audit-gap-general-mapping 待核实；audit-gap-prerequisites 待核实。"
+    }
+  },
+  "risk_planner_and_sim": {
+    "risk_and_plan": {
+      "session_id": "5d0d387435944718a597c7088ac900f0",
+      "disable_memory": false,
+      "user_message": "请做一次综合学业风险分析，并按 6 到 8 学分用规划器跑出本学期候选方案。",
+      "http_status": 200,
+      "status": "ok",
+      "state_version_before": 0,
+      "state_version_after": 0,
+      "session_cache_control": "no-store",
+      "business_action": null,
+      "memory_candidates_count": 0,
+      "memory_authorization": null,
+      "db_memories": [],
+      "tools_called": [
+        "credit_audit",
+        "academic_risk",
+        "plan_semester"
+      ],
+      "mentioned_codes": [
+        "AIT202",
+        "AIT203",
+        "AIT303",
+        "BDT205",
+        "BDT208"
+      ],
+      "out_of_catalog_codes": [],
+      "has_citation_markers": true,
+      "has_official_pdf_sources": true,
+      "solver_calls": [
+        {
+          "fn": "solve",
+          "curriculum_id": "uibe-2024-080910T-none",
+          "hard_constraints": {
+            "min_credits": 6.0,
+            "max_credits": 8.0,
+            "credit_bounds_is_hard": true,
+            "required_courses": [],
+            "excluded_courses": []
+          },
+          "soft_preferences": {
+            "target_credits": null,
+            "avoid_early_morning": false,
+            "prefer_free_friday": false,
+            "preferred_course_groups": []
+          },
+          "status": "OK",
+          "is_simulated": false,
+          "candidates": [
+            {
+              "course_codes": [
+                "AIT202",
+                "AIT203",
+                "AIT303",
+                "BDT205"
+              ],
+              "total_credits": 8.0,
+              "valid": true,
+              "has_unknown": true,
+              "checks": {
+                "COURSE_EXISTS": "UNKNOWN",
+                "ALREADY_COMPLETED": "PASS",
+                "PREREQUISITE_MET": "UNKNOWN",
+                "TIME_CONFLICT": "UNKNOWN",
+                "CREDIT_BOUNDS": "PASS"
+              },
+              "soft_score_detail": {
+                "total_score": 0.0,
+                "item_scores": {},
+                "neutral_scored_items": {},
+                "weights": {},
+                "unknown_items": [],
+                "unmet_preferences": [],
+                "summary": "未启用可计分的软偏好项，总分为 0.0。",
+                "based_on_simulated_schedule": false
+              }
+            },
+            {
+              "course_codes": [
+                "AIT202",
+                "AIT203",
+                "AIT303",
+                "BDT208"
+              ],
+              "total_credits": 8.0,
+              "valid": true,
+              "has_unknown": true,
+              "checks": {
+                "COURSE_EXISTS": "UNKNOWN",
+                "ALREADY_COMPLETED": "PASS",
+                "PREREQUISITE_MET": "UNKNOWN",
+                "TIME_CONFLICT": "UNKNOWN",
+                "CREDIT_BOUNDS": "PASS"
+              },
+              "soft_score_detail": {
+                "total_score": 0.0,
+                "item_scores": {},
+                "neutral_scored_items": {},
+                "weights": {},
+                "unknown_items": [],
+                "unmet_preferences": [],
+                "summary": "未启用可计分的软偏好项，总分为 0.0。",
+                "based_on_simulated_schedule": false
+              }
+            }
+          ]
+        }
+      ],
+      "message": "# 一、综合学业风险分析\n\n**核验范围有限（PARTIAL）**：系统只覆盖了部分规则，且当前没有可用的已核验修读记录，因此下面的“差额”只能按现有记录计算，不能当作完整毕业资格结论。\n\n**已核验的官方规则（按现有记录计算）**\n**待核验（UNKNOWN，不能判定为达标或不达标）**\n- 毕业最低总学分、实践教学学分：缺少实践学分与未映射课程数据，无法核对。\n- 先修关系：规则未提及或未核验，所有课程的先修条件目前都属未知。\n- 必修课清单：系统标注的必修课数量为 0，这更可能是数据缺失，而不是“没有必修课”。\n\n**风险判断（区分性质）**\n1. *已核验事实层面*：现有记录下专业课程与总学分差额都很大；如果这些记录确实完整，进度风险很高。\n2. *未知层面*：记录完整性、通识通修分类映射、实践学分、先修关系都未核实——这些是当前最大的不确定性，建议先补齐成绩单与分类学分核验，再谈毕业时间线。\n3. *模型建议（非官方结论）*：在 6–8 学分的轻负担学期里，优先选能同时服务“专业课程学分”和一项技能主线的课，避免只堆零散选修。\n\n# 二、本学期候选方案（规划器实跑，6–8 学分硬边界）\n\n两个方案均为 8 学分、4 门课、2 学分/门，规划状态 OK，未包含已修课程，满足你声明的学分上下限。\n\n**PLAN-A**\n| 课程 | 名称 | 学分 |\n|---|---|---|\n| AIT202 | 人工智能伦理与数据治理 | 2 |\n| AIT203 | 知识表示与推理 | 2 |\n| AIT303 | 强化学习 | 2 |\n| BDT205 | 机器视觉 | 2 |\n\n**PLAN-B**\n| 课程 | 名称 | 学分 |\n|---|---|---|\n| AIT202 | 人工智能伦理与数据治理 | 2 |\n| AIT203 | 知识表示与推理 | 2 |\n| AIT303 | 强化学习 | 2 |\n| BDT208 | 深度学习理论与实践 | 2 |\n\n两方案唯一差别是第四门：机器视觉 vs 深度学习理论与实践。\n\n**两方案共同的未决项（务必注意）**\n- 培养方案目录处于 PARTIAL，课程存在性未完全核实。\n- AIT202、AIT203、AIT303 及 BDT205/BDT208 均缺少先修规则数据，先修是否满足**未知**，不能视为已通过。\n- 这些课缺少已核实的教学班与上课时间，**排课冲突无法判定**（系统未补默认时间）。\n- 通修课程目录不完整，可能影响类别归属判断。\n\n# 三、选择建议（一般建议，非官方事实）\n- 若想打基础广度：PLAN-B 的“深度学习理论与实践”与强化学习、知识表示形成较连贯的 AI 核心链条。\n- 若偏应用与感知方向：PLAN-A 的机器视觉更贴合视觉类项目实践。\n- 8 学分 4 门课对轻负担学期偏满，若想留出项目/实习时间，可考虑降到 6 学分（3 门），我可以再跑一次 6 学分方案做对比。\n\n需要我做以下任一项吗：① 跑 6 学分版本对比；② 查这几门课的课程详情（学分/建议学期/已知先修关系）；③ 按你的方向（视觉 / 深度学习 / 伦理治理）做个性化推荐。\n\n部分陈述缺少对应证据，本轮无法核实。\n\n### 学业风险与毕业条件\n规则审核覆盖：PARTIAL。\n现有核验记录：通过 0 门，在修 0 门，未通过 0 门。\n- 证据不足：专业课程已获 0 学分，要求 58，尚差 58 [1]\n- 证据不足：培养方案课程目录中「通修课程」课程学分合计不足 70，课程目录可能未完整列出该类别，需提供外部核验的分类学分\n- 证据不足：培养方案课程目录中「通识课程」课程学分合计不足 14，课程目录可能未完整列出该类别，需提供外部核验的分类学分\n- 证据不足：已获课程学分 0，要求 142，尚差 142 [2]\n- 证据不足：毕业最低总学分需要课程学分、实践教学学分且无未映射课程才能核对\n- 证据不足：未提供实践教学学分，无法核对实践学分要求\n- 证据不足：本届通识通修目录的来源或分类映射尚未核实。\n- 证据不足：先修规则未提及或未核验。\n- 缺少明确标注的必修课程清单，无法逐门核对。\n学分差额仅基于现有核验记录。记录完整性、未覆盖规则、实际开课或课表未知时，不能判断完整毕业资格。负担与发展匹配属于建议。\n\n### 规划求解说明\n已生成可比较的候选方案（2024 级 080910T / none，方案 uibe-2024-080910T-none）\n整体结论：已生成可比较的候选方案。当前范围：2024 级 080910T / none，方案 uibe-2024-080910T-none（版本 1）。 尚未生成方案版本。 共列出 2 个候选。\n候选 PLAN-A：候选 PLAN-A（564b1be14e7f4602ab2862603b063681:564b1be14e7f4602ab2862603b063681-PLAN-A）：AIT202、AIT203、AIT303、BDT205，合计 8 学分。 硬性条件未发现违反项。 另有 3 项待核实，不能视为已经满足要求。 与基准方案的差异：方案 B 相比方案 A：多了 BDT208，少了 BDT205。\n候选 PLAN-B：候选 PLAN-B（564b1be14e7f4602ab2862603b063681:564b1be14e7f4602ab2862603b063681-PLAN-B）：AIT202、AIT203、AIT303、BDT208，合计 8 学分。 硬性条件未发现违反项。 另有 3 项待核实，不能视为已经满足要求。 与基准方案的差异：方案 B 相比方案 A：多了 BDT208，少了 BDT205。\n规则检查明细：hard-course-exists：待核实，培养方案 uibe-2024-080910T-none 的课程目录处于 PARTIAL 状态（尚未完全核实），无法将课程存在性判定为已通过。（COURSE_EXISTS）；依据 catalog:uibe-2024-080910T-none:PARTIAL。 hard-prerequisite-met：待核实，部分先修条件无法判定（不可视为已通过）：AIT202 缺少先修规则数据; AIT203 缺少先修规则数据; AIT303 缺少先修规则数据; BDT205 缺少先修规则数据。（PREREQUISITE_MET）；依据 UNKNOWN。 hard-time-conflict：待核实，课程 AIT202, AIT203, AIT303, BDT205 缺少已核实的教学班上课时间，当前无法判定是否存在排课重叠（未补全任何默认时间）。（TIME_CONFLICT）；依据 UNKNOWN。\n待核实项：以下 3 项尚未核实：hard-course-exists、hard-prerequisite-met、hard-time-conflict。这些结论待核实，本解释不把它们当作已满足，也不作为确认方案的依据。\n学分审计：学分审计部分核实，覆盖状态 PARTIAL。 原因：通修课程课程目录不完整。这些结论待核实。 相关规则：cat-专业课程-2024-080910T-none 不满足；cat-通修课程-2024-080910T-none 待核实；cat-通识课程-2024-080910T-none 待核实；grad-course_credits-2024-080910T-none 不满足；grad-min_total_credits-2024-080910T-none 待核实；grad-practice_credits-2024-080910T-none 待核实；audit-gap-general-mapping 待核实；audit-gap-prerequisites 待核实。\n\n官方来源\n[1] 2024/09_信息学院本科培养方案.pdf · 第 6 页\n[2] 2024/09_信息学院本科培养方案.pdf · 第 5 页"
+    },
+    "scenario_sim": {
+      "session_id": "5d0d387435944718a597c7088ac900f0",
+      "disable_memory": false,
+      "user_message": "请在刚才 6 到 8 学分方案的基础上，做一次把目标学分降到 4 学分的情景模拟，对比差异并说明风险。",
+      "http_status": 200,
+      "status": "ok",
+      "state_version_before": 0,
+      "state_version_after": 0,
+      "session_cache_control": "no-store",
+      "business_action": null,
+      "memory_candidates_count": 0,
+      "memory_authorization": null,
+      "db_memories": [],
+      "tools_called": [
+        "confirmed_preferences",
+        "simulate_plan"
+      ],
+      "mentioned_codes": [
+        "AIT202",
+        "AIT203",
+        "AIT303",
+        "BDT205"
+      ],
+      "out_of_catalog_codes": [],
+      "has_citation_markers": false,
+      "has_official_pdf_sources": false,
+      "solver_calls": [
+        {
+          "fn": "simulate_scenario",
+          "curriculum_id": "uibe-2024-080910T-none",
+          "change": {
+            "change_type": "UPDATE_TARGET_CREDITS",
+            "course_code": null,
+            "target_credits": 4.0,
+            "preference_name": null,
+            "preference_value": null,
+            "note": null
+          },
+          "persisted": false,
+          "label": "SCENARIO",
+          "baseline_status": "OK",
+          "simulated_status": "OK",
+          "baseline_top": [
+            "AIT202",
+            "AIT203",
+            "AIT303",
+            "BDT205"
+          ],
+          "simulated_top": [
+            "AIT202",
+            "AIT203",
+            "AIT303"
+          ],
+          "diff": {
+            "added_courses": [],
+            "removed_courses": [
+              "BDT205"
+            ],
+            "credit_delta": -2.0,
+            "hard_constraint_changes": [],
+            "score_delta": 70.0,
+            "summary": "减少课程：BDT205；总学分变化：-2.00；软约束总分变化：+70.00。"
+          }
+        }
+      ],
+      "message": "# 4 学分情景模拟结果（simulated，非正式方案）\n\n## 一、模拟参数与基线\n- 基线：沿用你上一轮的硬边界 **6–8 学分**（当前生效的规划约束为空，长期偏好也为空，因此基线按你原话的 6–8 学分设定）。\n- 情景：把目标学分降到 **4 学分**，其余条件不变。\n- 规划状态：**OK**，未出现不可行（infeasibility 为空），结果未截断。\n\n## 二、差异对比（模拟器给出的 scenario_diff）\n| 项目 | 变化 |\n|---|---|\n| 新增课程 | 无 |\n| 移除课程 | BDT205（机器视觉） |\n| 总学分变化 | −2.00 |\n| 硬约束变化 | 无 |\n| 软约束总分变化 | +70.00 |\n\n**关键点：模拟器并没有真的把方案压到 4 学分。** 它给出的两个情景候选都是 **6 学分、3 门课**：\n\n- 情景候选 1：AIT202 人工智能伦理与数据治理、AIT203 知识表示与推理、AIT303 强化学习\n- 情景候选 2：AIT202、AIT203、BDT205 机器视觉\n\n原因是基线里 6 学分是**硬下限**，而 4 学分低于这个下限；模拟器只做“目标学分”这一项改动，不会自动放宽硬边界，所以它只能在硬边界内尽量靠近 4 学分，最终停在 6 学分。\n\n## 三、风险与注意事项\n1. **目标未达成（已核验的模拟结果）**：4 学分目标实际未实现，差距 2 学分。若你确实要 4 学分，需要把硬下限从 6 改成 4（或直接给 4 学分目标、不设 6 下限），我可以再跑一次。\n2. **软约束分数上升不等于方案更好**：+70 分只是“少一门课、少一些冲突/负担”带来的评分变化，不代表学业质量提升。\n3. **先修条件仍为 UNKNOWN**：AIT202、AIT203、AIT303、BDT205 都缺少先修规则数据，不能视为已满足。\n4. **排课冲突无法判定**：这些课缺少已核实的教学班与上课时间，时间冲突项标记为 UNKNOWN（系统未补默认时间）。\n5. **目录完整性**：培养方案目录处于 PARTIAL，通修课程目录不完整，课程存在性与类别归属未完全核实。\n6. **学业进度风险（模型建议，非官方结论）**：上一轮风险分析显示，在现有记录下专业课程与总学分差额都很大；若记录确实完整，把学期压到 4 学分（约 2 门课）会进一步拉长补修周期。不过记录完整性本身仍未核实，所以这只是方向性提示。\n\n## 四、下一步可选\n- ① 把硬下限改为 4 学分，重跑一次真正的 4 学分方案；\n- ③ 查这几门课的课程详情（学分、建议学期、已知先修关系）。\n\n需要哪一项，告诉我即可。本轮没有可引用的证据编号，上述内容均来自模拟器返回结果，属模拟性质，不是正式方案或官方结论。\n\n部分陈述缺少对应证据，本轮无法核实。\n\n### 规划求解说明\n已生成可比较的候选方案（2024 级 080910T / none，方案 uibe-2024-080910T-none），模拟结果未确认\n整体结论：已生成可比较的候选方案。当前范围：2024 级 080910T / none，方案 uibe-2024-080910T-none（版本 1）。 尚未生成方案版本。 本次为模拟结果，未确认，不写入生效方案。 共列出 2 个候选。\n候选 SCENARIO：候选 SCENARIO（f37eeb5683f843f0997be6b288bd02c8:f37eeb5683f843f0997be6b288bd02c8-PLAN-A）：AIT202、AIT203、AIT303，合计 6 学分。 硬性条件未发现违反项。 另有 3 项待核实，不能视为已经满足要求。 与基准方案的差异：方案 B 相比方案 A：多了 BDT205，少了 AIT303。 未满足的偏好：总学分 6.0 与目标学分 4.0 相差 2.0 学分。 该候选来自模拟数据。\n候选 SCENARIO：候选 SCENARIO（f37eeb5683f843f0997be6b288bd02c8:f37eeb5683f843f0997be6b288bd02c8-PLAN-B）：AIT202、AIT203、BDT205，合计 6 学分。 硬性条件未发现违反项。 另有 3 项待核实，不能视为已经满足要求。 与基准方案的差异：方案 B 相比方案 A：多了 BDT205，少了 AIT303。 未满足的偏好：总学分 6.0 与目标学分 4.0 相差 2.0 学分。 该候选来自模拟数据。\n规则检查明细：hard-course-exists：待核实，培养方案 uibe-2024-080910T-none 的课程目录处于 PARTIAL 状态（尚未完全核实），无法将课程存在性判定为已通过。（COURSE_EXISTS）；依据 catalog:uibe-2024-080910T-none:PARTIAL。 hard-prerequisite-met：待核实，部分先修条件无法判定（不可视为已通过）：AIT202 缺少先修规则数据; AIT203 缺少先修规则数据; AIT303 缺少先修规则数据。（PREREQUISITE_MET）；依据 UNKNOWN。 hard-time-conflict：待核实，课程 AIT202, AIT203, AIT303 缺少已核实的教学班上课时间，当前无法判定是否存在排课重叠（未补全任何默认时间）。（TIME_CONFLICT）；依据 UNKNOWN。\n待核实项：以下 3 项尚未核实：hard-course-exists、hard-prerequisite-met、hard-time-conflict。这些结论待核实，本解释不把它们当作已满足，也不作为确认方案的依据。\n情景差异：减少课程：BDT205；总学分变化：-2.00；软约束总分变化：+70.00。 移除课程：BDT205。 学分变化 -2。 情景差异只读，不改变当前生效方案。\n学分审计：学分审计部分核实，覆盖状态 PARTIAL。 原因：通修课程课程目录不完整。这些结论待核实。 相关规则：cat-专业课程-2024-080910T-none 不满足；cat-通修课程-2024-080910T-none 待核实；cat-通识课程-2024-080910T-none 待核实；grad-course_credits-2024-080910T-none 不满足；grad-min_total_credits-2024-080910T-none 待核实；grad-practice_credits-2024-080910T-none 待核实；audit-gap-general-mapping 待核实；audit-gap-prerequisites 待核实。"
+    }
+  },
+  "pb06_lifecycle": [
+    {
+      "session_id": "145a7c86648f4d5ba6f6bb72527f4ea9",
+      "disable_memory": false,
+      "user_message": "以后我选课都优先选专业课程，请帮我记住这个长期偏好。",
+      "http_status": 200,
+      "status": "ok",
+      "state_version_before": 0,
+      "state_version_after": 0,
+      "session_cache_control": "no-store",
+      "business_action": {
+        "action": "CONFIRM_MEMORY",
+        "target_id": "82c97996-c35b-53e1-8d4a-2bba906adfd4",
+        "target_version": null,
+        "curriculum": {
+          "cohort": 2024,
+          "major_code": "080910T",
+          "program_track": "none",
+          "curriculum_id": "uibe-2024-080910T-none",
+          "curriculum_version": "1"
+        },
+        "requires_confirmation": true
+      },
+      "memory_candidates_count": 1,
+      "memory_authorization": {
+        "action": "CONFIRM_MEMORY",
+        "target_id": "82c97996-c35b-53e1-8d4a-2bba906adfd4",
+        "token": "[REDACTED]"
+      },
+      "db_memories": [
+        {
+          "memory_id": "82c97996-c35b-53e1-8d4a-2bba906adfd4",
+          "category": "long_term",
+          "status": "pending",
+          "source": "qwen",
+          "content": "{\"action\": \"add\", \"key\": \"preferred_course_groups\", \"params\": {\"value\": [\"专业课程\"]}, \"scope\": \"long_term\", \"source_text\": null}",
+          "simulated": 0,
+          "revision": 0
+        }
+      ],
+      "tools_called": [],
+      "mentioned_codes": [],
+      "out_of_catalog_codes": [],
+      "has_citation_markers": false,
+      "has_official_pdf_sources": false,
+      "solver_calls": [],
+      "message": "长期偏好待确认。请在「我的记忆」中核对后授权。",
+      "stage": "1_propose_pending"
+    },
+    {
+      "session_id": "0c733bba28474593a74e4f1bab353f86",
+      "disable_memory": false,
+      "user_message": "请帮我草拟 4 到 7 学分的选课方案。",
+      "http_status": 200,
+      "status": "ok",
+      "state_version_before": 0,
+      "state_version_after": 0,
+      "session_cache_control": "no-store",
+      "business_action": null,
+      "memory_candidates_count": 0,
+      "memory_authorization": null,
+      "db_memories": [
+        {
+          "memory_id": "82c97996-c35b-53e1-8d4a-2bba906adfd4",
+          "category": "long_term",
+          "status": "pending",
+          "source": "qwen",
+          "content": "{\"action\": \"add\", \"key\": \"preferred_course_groups\", \"params\": {\"value\": [\"专业课程\"]}, \"scope\": \"long_term\", \"source_text\": null}",
+          "simulated": 0,
+          "revision": 0
+        }
+      ],
+      "tools_called": [
+        "credit_audit",
+        "confirmed_preferences",
+        "plan_semester"
+      ],
+      "mentioned_codes": [
+        "AIT202",
+        "AIT203",
+        "AIT304",
+        "BDT102"
+      ],
+      "out_of_catalog_codes": [],
+      "has_citation_markers": false,
+      "has_official_pdf_sources": false,
+      "solver_calls": [
+        {
+          "fn": "solve",
+          "curriculum_id": "uibe-2024-080910T-none",
+          "hard_constraints": {
+            "min_credits": 4.0,
+            "max_credits": 7.0,
+            "credit_bounds_is_hard": true,
+            "required_courses": [],
+            "excluded_courses": []
+          },
+          "soft_preferences": {
+            "target_credits": null,
+            "avoid_early_morning": false,
+            "prefer_free_friday": false,
+            "preferred_course_groups": []
+          },
+          "status": "OK",
+          "is_simulated": false,
+          "candidates": [
+            {
+              "course_codes": [
+                "AIT202",
+                "AIT203",
+                "AIT304"
+              ],
+              "total_credits": 7.0,
+              "valid": true,
+              "has_unknown": true,
+              "checks": {
+                "COURSE_EXISTS": "UNKNOWN",
+                "ALREADY_COMPLETED": "PASS",
+                "PREREQUISITE_MET": "UNKNOWN",
+                "TIME_CONFLICT": "UNKNOWN",
+                "CREDIT_BOUNDS": "PASS"
+              },
+              "soft_score_detail": {
+                "total_score": 0.0,
+                "item_scores": {},
+                "neutral_scored_items": {},
+                "weights": {},
+                "unknown_items": [],
+                "unmet_preferences": [],
+                "summary": "未启用可计分的软偏好项，总分为 0.0。",
+                "based_on_simulated_schedule": false
+              }
+            },
+            {
+              "course_codes": [
+                "AIT202",
+                "AIT203",
+                "BDT102"
+              ],
+              "total_credits": 7.0,
+              "valid": true,
+              "has_unknown": true,
+              "checks": {
+                "COURSE_EXISTS": "UNKNOWN",
+                "ALREADY_COMPLETED": "PASS",
+                "PREREQUISITE_MET": "UNKNOWN",
+                "TIME_CONFLICT": "UNKNOWN",
+                "CREDIT_BOUNDS": "PASS"
+              },
+              "soft_score_detail": {
+                "total_score": 0.0,
+                "item_scores": {},
+                "neutral_scored_items": {},
+                "weights": {},
+                "unknown_items": [],
+                "unmet_preferences": [],
+                "summary": "未启用可计分的软偏好项，总分为 0.0。",
+                "based_on_simulated_schedule": false
+              }
+            }
+          ]
+        }
+      ],
+      "message": "# 4–7 学分选课方案（草案）\n\n## 先说明已核验的学业情况\n- 通修课程、通识课程的目录不完整，这两类的学分要求**待核验**；实践教学学分、先修规则也**未核实**。\n- 你目前没有已确认的偏好记录，也没有已保存的规划约束。\n\n## 两个候选方案（均为 7 学分，落在 4–7 区间内）\n\n**PLAN-A**\n| 课程 | 名称 | 学分 |\n|---|---|---|\n| AIT202 | 人工智能伦理与数据治理 | 2 |\n| AIT203 | 知识表示与推理 | 2 |\n| AIT304 | 高级 AI 应用全栈开发 | 3 |\n\n**PLAN-B**\n| 课程 | 名称 | 学分 |\n|---|---|---|\n| AIT202 | 人工智能伦理与数据治理 | 2 |\n| AIT203 | 知识表示与推理 | 2 |\n| BDT102 | 计算机组成原理 | 3 |\n\n## 需要你注意的未核实项\n- 培养方案课程目录处于 **PARTIAL（部分核实）** 状态，因此这些课程是否确实属于你的培养方案，**尚未确认**。\n- AIT202、AIT203、AIT304、BDT102 的**先修规则数据缺失**，无法判断你是否满足先修要求。\n- 这几门课**缺少已核实的教学班与上课时间**，因此无法判断是否与你的其他课程时间冲突。\n- 以上均为规划工具给出的候选，**不是**已确认的开课安排，也不代表你已选上。\n\n## 想进一步细化，请告诉我\n1. 你更偏 **系统基础** 还是 **应用开发**？\n2. 这学期你还有哪些已确定的课程或时间占用（用于判断冲突）？\n3. 是否希望我把学分压到 4–5 学分的更轻方案？\n\n如果你希望我按某个方向重新检索候选，或需要完整学期安排（会调用规划工具生成正式排课），也可以直接说。\n\n部分陈述缺少对应证据，本轮无法核实。\n\n### 规划求解说明\n已生成可比较的候选方案（2024 级 080910T / none，方案 uibe-2024-080910T-none）\n整体结论：已生成可比较的候选方案。当前范围：2024 级 080910T / none，方案 uibe-2024-080910T-none（版本 1）。 尚未生成方案版本。 共列出 2 个候选。\n候选 PLAN-A：候选 PLAN-A（0f1d11e4274c47edb49e692469fe995d:0f1d11e4274c47edb49e692469fe995d-PLAN-A）：AIT202、AIT203、AIT304，合计 7 学分。 硬性条件未发现违反项。 另有 3 项待核实，不能视为已经满足要求。 与基准方案的差异：方案 B 相比方案 A：多了 BDT102，少了 AIT304。\n候选 PLAN-B：候选 PLAN-B（0f1d11e4274c47edb49e692469fe995d:0f1d11e4274c47edb49e692469fe995d-PLAN-B）：AIT202、AIT203、BDT102，合计 7 学分。 硬性条件未发现违反项。 另有 3 项待核实，不能视为已经满足要求。 与基准方案的差异：方案 B 相比方案 A：多了 BDT102，少了 AIT304。\n规则检查明细：hard-course-exists：待核实，培养方案 uibe-2024-080910T-none 的课程目录处于 PARTIAL 状态（尚未完全核实），无法将课程存在性判定为已通过。（COURSE_EXISTS）；依据 catalog:uibe-2024-080910T-none:PARTIAL。 hard-prerequisite-met：待核实，部分先修条件无法判定（不可视为已通过）：AIT202 缺少先修规则数据; AIT203 缺少先修规则数据; AIT304 缺少先修规则数据。（PREREQUISITE_MET）；依据 UNKNOWN。 hard-time-conflict：待核实，课程 AIT202, AIT203, AIT304 缺少已核实的教学班上课时间，当前无法判定是否存在排课重叠（未补全任何默认时间）。（TIME_CONFLICT）；依据 UNKNOWN。\n待核实项：以下 3 项尚未核实：hard-course-exists、hard-prerequisite-met、hard-time-conflict。这些结论待核实，本解释不把它们当作已满足，也不作为确认方案的依据。\n学分审计：学分审计部分核实，覆盖状态 PARTIAL。 原因：通修课程课程目录不完整。这些结论待核实。 相关规则：cat-专业课程-2024-080910T-none 不满足；cat-通修课程-2024-080910T-none 待核实；cat-通识课程-2024-080910T-none 待核实；grad-course_credits-2024-080910T-none 不满足；grad-min_total_credits-2024-080910T-none 待核实；grad-practice_credits-2024-080910T-none 待核实；audit-gap-general-mapping 待核实；audit-gap-prerequisites 待核实。",
+      "stage": "1b_plan_before_confirm"
+    },
+    {
+      "session_id": "145a7c86648f4d5ba6f6bb72527f4ea9",
+      "disable_memory": false,
+      "user_message": "确认 [REDACTED]",
+      "http_status": 200,
+      "status": "ok",
+      "state_version_before": 0,
+      "state_version_after": 1,
+      "session_cache_control": "no-store",
+      "business_action": null,
+      "memory_candidates_count": 0,
+      "memory_authorization": null,
+      "db_memories": [
+        {
+          "memory_id": "82c97996-c35b-53e1-8d4a-2bba906adfd4",
+          "category": "long_term",
+          "status": "confirmed",
+          "source": "qwen",
+          "content": "{\"action\": \"add\", \"key\": \"preferred_course_groups\", \"params\": {\"value\": [\"专业课程\"]}, \"scope\": \"long_term\", \"source_text\": null}",
+          "simulated": 0,
+          "revision": 1
+        }
+      ],
+      "tools_called": [],
+      "mentioned_codes": [],
+      "out_of_catalog_codes": [],
+      "has_citation_markers": false,
+      "has_official_pdf_sources": false,
+      "solver_calls": [],
+      "message": "记忆已确认。",
+      "stage": "2_explicit_confirm"
+    },
+    {
+      "session_id": "5b3641c63768465485c17d2b000610a1",
+      "disable_memory": false,
+      "user_message": "新学期开始了，请帮我草拟 4 到 7 学分的选课方案。",
+      "http_status": 200,
+      "status": "ok",
+      "state_version_before": 1,
+      "state_version_after": 1,
+      "session_cache_control": "no-store",
+      "business_action": null,
+      "memory_candidates_count": 0,
+      "memory_authorization": null,
+      "db_memories": [
+        {
+          "memory_id": "82c97996-c35b-53e1-8d4a-2bba906adfd4",
+          "category": "long_term",
+          "status": "confirmed",
+          "source": "qwen",
+          "content": "{\"action\": \"add\", \"key\": \"preferred_course_groups\", \"params\": {\"value\": [\"专业课程\"]}, \"scope\": \"long_term\", \"source_text\": null}",
+          "simulated": 0,
+          "revision": 1
+        }
+      ],
+      "tools_called": [
+        "confirmed_preferences",
+        "plan_semester",
+        "course_details"
+      ],
+      "mentioned_codes": [
+        "AIT202",
+        "AIT203",
+        "AIT304",
+        "BDT102"
+      ],
+      "out_of_catalog_codes": [],
+      "has_citation_markers": true,
+      "has_official_pdf_sources": true,
+      "solver_calls": [
+        {
+          "fn": "solve",
+          "curriculum_id": "uibe-2024-080910T-none",
+          "hard_constraints": {
+            "min_credits": 4.0,
+            "max_credits": 7.0,
+            "credit_bounds_is_hard": true,
+            "required_courses": [],
+            "excluded_courses": []
+          },
+          "soft_preferences": {
+            "target_credits": null,
+            "avoid_early_morning": false,
+            "prefer_free_friday": false,
+            "preferred_course_groups": [
+              "专业课程"
+            ]
+          },
+          "status": "OK",
+          "is_simulated": false,
+          "candidates": [
+            {
+              "course_codes": [
+                "AIT202",
+                "AIT203",
+                "AIT304"
+              ],
+              "total_credits": 7.0,
+              "valid": true,
+              "has_unknown": true,
+              "checks": {
+                "COURSE_EXISTS": "UNKNOWN",
+                "ALREADY_COMPLETED": "PASS",
+                "PREREQUISITE_MET": "UNKNOWN",
+                "TIME_CONFLICT": "UNKNOWN",
+                "CREDIT_BOUNDS": "PASS"
+              },
+              "soft_score_detail": {
+                "total_score": 100.0,
+                "item_scores": {
+                  "PREFERRED_COURSE_GROUPS": 100.0
+                },
+                "neutral_scored_items": {},
+                "weights": {
+                  "PREFERRED_COURSE_GROUPS": 1.0
+                },
+                "unknown_items": [],
+                "unmet_preferences": [],
+                "summary": "课程组偏好 100.0 分（3/3 门属于偏好课程组）",
+                "based_on_simulated_schedule": false
+              }
+            },
+            {
+              "course_codes": [
+                "AIT202",
+                "AIT203",
+                "BDT102"
+              ],
+              "total_credits": 7.0,
+              "valid": true,
+              "has_unknown": true,
+              "checks": {
+                "COURSE_EXISTS": "UNKNOWN",
+                "ALREADY_COMPLETED": "PASS",
+                "PREREQUISITE_MET": "UNKNOWN",
+                "TIME_CONFLICT": "UNKNOWN",
+                "CREDIT_BOUNDS": "PASS"
+              },
+              "soft_score_detail": {
+                "total_score": 100.0,
+                "item_scores": {
+                  "PREFERRED_COURSE_GROUPS": 100.0
+                },
+                "neutral_scored_items": {},
+                "weights": {
+                  "PREFERRED_COURSE_GROUPS": 1.0
+                },
+                "unknown_items": [],
+                "unmet_preferences": [],
+                "summary": "课程组偏好 100.0 分（3/3 门属于偏好课程组）",
+                "based_on_simulated_schedule": false
+              }
+            }
+          ]
+        }
+      ],
+      "message": "# 4–7 学分选课方案草案\n\n## 一、你的已知情况\n- **已核验**：培养方案为 2024 级 080910T，课程目录目前处于 **PARTIAL（未完全核实）** 状态。\n- **已核验**：你的学业记录中**没有已修或在读课程**，因此不存在与已修课程重复的问题。\n- **已确认偏好**：长期偏好为“专业课程”。\n- **未知**：你的年级、当前学期、已修课程、先修完成情况、每周可投入时间、上课时间偏好，这些信息都还没有核实。\n\n## 二、两套候选方案（均为 7 学分，落在 4–7 区间内）\n\n**PLAN-A**\n| 课程 | 名称 | 学分 | 建议学期 |\n|---|---|---|---|\n| AIT202 | 人工智能伦理与数据治理 | 2 | 第 4 学期 [1] |\n| AIT203 | 知识表示与推理 | 2 | 第 4 学期 [1] |\n| AIT304 | 高级 AI 应用全栈开发 | 3 | 第 5 学期 [1] |\n\n**PLAN-B**\n| 课程 | 名称 | 学分 | 建议学期 |\n|---|---|---|---|\n| AIT202 | 人工智能伦理与数据治理 | 2 | 第 4 学期 [1] |\n| AIT203 | 知识表示与推理 | 2 | 第 4 学期 [1] |\n| BDT102 | 计算机组成原理 | 3 | 第 3 学期 [2] |\n\n以上课程均属“专业课程”类别，符合你的长期偏好。\n\n## 三、必须说明的未核实项\n1. **先修条件未知**：AIT202、AIT203、AIT304、BDT102 都缺少先修关系数据，因此**不能视为已满足先修要求**。\n2. **排课时间未知**：这几门课都没有已核实的教学班或上课时间，因此**无法判断是否冲突**。\n3. **课程存在性未完全确认**：培养方案目录为 PARTIAL 状态。\n4. 上述“建议学期”只是培养方案中的字段，**不等于本学期实际开课**。\n\n确认后我可以进一步做学分审核或调整方案。\n\n部分陈述缺少对应证据，本轮无法核实。\n\n### 规划求解说明\n已生成可比较的候选方案（2024 级 080910T / none，方案 uibe-2024-080910T-none）\n整体结论：已生成可比较的候选方案。当前范围：2024 级 080910T / none，方案 uibe-2024-080910T-none（版本 1）。 尚未生成方案版本。 共列出 2 个候选。\n候选 PLAN-A：候选 PLAN-A（47906ac4b4f843708308ba8930d7493a:47906ac4b4f843708308ba8930d7493a-PLAN-A）：AIT202、AIT203、AIT304，合计 7 学分。 硬性条件未发现违反项。 另有 3 项待核实，不能视为已经满足要求。 与基准方案的差异：方案 B 相比方案 A：多了 BDT102，少了 AIT304。\n候选 PLAN-B：候选 PLAN-B（47906ac4b4f843708308ba8930d7493a:47906ac4b4f843708308ba8930d7493a-PLAN-B）：AIT202、AIT203、BDT102，合计 7 学分。 硬性条件未发现违反项。 另有 3 项待核实，不能视为已经满足要求。 与基准方案的差异：方案 B 相比方案 A：多了 BDT102，少了 AIT304。\n规则检查明细：hard-course-exists：待核实，培养方案 uibe-2024-080910T-none 的课程目录处于 PARTIAL 状态（尚未完全核实），无法将课程存在性判定为已通过。（COURSE_EXISTS）；依据 catalog:uibe-2024-080910T-none:PARTIAL。 hard-prerequisite-met：待核实，部分先修条件无法判定（不可视为已通过）：AIT202 缺少先修规则数据; AIT203 缺少先修规则数据; AIT304 缺少先修规则数据。（PREREQUISITE_MET）；依据 UNKNOWN。 hard-time-conflict：待核实，课程 AIT202, AIT203, AIT304 缺少已核实的教学班上课时间，当前无法判定是否存在排课重叠（未补全任何默认时间）。（TIME_CONFLICT）；依据 UNKNOWN。\n待核实项：以下 3 项尚未核实：hard-course-exists、hard-prerequisite-met、hard-time-conflict。这些结论待核实，本解释不把它们当作已满足，也不作为确认方案的依据。\n学分审计：学分审计部分核实，覆盖状态 PARTIAL。 原因：通修课程课程目录不完整。这些结论待核实。 相关规则：cat-专业课程-2024-080910T-none 不满足；cat-通修课程-2024-080910T-none 待核实；cat-通识课程-2024-080910T-none 待核实；grad-course_credits-2024-080910T-none 不满足；grad-min_total_credits-2024-080910T-none 待核实；grad-practice_credits-2024-080910T-none 待核实；audit-gap-general-mapping 待核实；audit-gap-prerequisites 待核实。\n\n官方来源\n[1] 2024/09_信息学院本科培养方案.pdf · 第 11 页\n[2] 2024/09_信息学院本科培养方案.pdf · 第 10 页",
+      "stage": "3_cross_session_plan_confirmed"
+    },
+    {
+      "session_id": "a6f79889f0d046ed9d4833d7f10ca2c2",
+      "disable_memory": true,
+      "user_message": "新学期开始了，请帮我草拟 4 到 7 学分的选课方案。",
+      "http_status": 200,
+      "status": "ok",
+      "state_version_before": 1,
+      "state_version_after": 1,
+      "session_cache_control": "no-store",
+      "business_action": null,
+      "memory_candidates_count": 0,
+      "memory_authorization": null,
+      "db_memories": [
+        {
+          "memory_id": "82c97996-c35b-53e1-8d4a-2bba906adfd4",
+          "category": "long_term",
+          "status": "confirmed",
+          "source": "qwen",
+          "content": "{\"action\": \"add\", \"key\": \"preferred_course_groups\", \"params\": {\"value\": [\"专业课程\"]}, \"scope\": \"long_term\", \"source_text\": null}",
+          "simulated": 0,
+          "revision": 1
+        }
+      ],
+      "tools_called": [
+        "confirmed_preferences",
+        "plan_semester",
+        "course_details"
+      ],
+      "mentioned_codes": [
+        "AIT202",
+        "AIT203",
+        "AIT304",
+        "BDT102"
+      ],
+      "out_of_catalog_codes": [],
+      "has_citation_markers": true,
+      "has_official_pdf_sources": true,
+      "solver_calls": [
+        {
+          "fn": "solve",
+          "curriculum_id": "uibe-2024-080910T-none",
+          "hard_constraints": {
+            "min_credits": 4.0,
+            "max_credits": 7.0,
+            "credit_bounds_is_hard": true,
+            "required_courses": [],
+            "excluded_courses": []
+          },
+          "soft_preferences": {
+            "target_credits": null,
+            "avoid_early_morning": false,
+            "prefer_free_friday": false,
+            "preferred_course_groups": []
+          },
+          "status": "OK",
+          "is_simulated": false,
+          "candidates": [
+            {
+              "course_codes": [
+                "AIT202",
+                "AIT203",
+                "AIT304"
+              ],
+              "total_credits": 7.0,
+              "valid": true,
+              "has_unknown": true,
+              "checks": {
+                "COURSE_EXISTS": "UNKNOWN",
+                "ALREADY_COMPLETED": "PASS",
+                "PREREQUISITE_MET": "UNKNOWN",
+                "TIME_CONFLICT": "UNKNOWN",
+                "CREDIT_BOUNDS": "PASS"
+              },
+              "soft_score_detail": {
+                "total_score": 0.0,
+                "item_scores": {},
+                "neutral_scored_items": {},
+                "weights": {},
+                "unknown_items": [],
+                "unmet_preferences": [],
+                "summary": "未启用可计分的软偏好项，总分为 0.0。",
+                "based_on_simulated_schedule": false
+              }
+            },
+            {
+              "course_codes": [
+                "AIT202",
+                "AIT203",
+                "BDT102"
+              ],
+              "total_credits": 7.0,
+              "valid": true,
+              "has_unknown": true,
+              "checks": {
+                "COURSE_EXISTS": "UNKNOWN",
+                "ALREADY_COMPLETED": "PASS",
+                "PREREQUISITE_MET": "UNKNOWN",
+                "TIME_CONFLICT": "UNKNOWN",
+                "CREDIT_BOUNDS": "PASS"
+              },
+              "soft_score_detail": {
+                "total_score": 0.0,
+                "item_scores": {},
+                "neutral_scored_items": {},
+                "weights": {},
+                "unknown_items": [],
+                "unmet_preferences": [],
+                "summary": "未启用可计分的软偏好项，总分为 0.0。",
+                "based_on_simulated_schedule": false
+              }
+            }
+          ]
+        }
+      ],
+      "message": "# 4–7 学分选课草案\n\n## 先说明已核验与待核验的信息\n\n- **已核验（学籍）**：目前没有已修或在读课程记录，也没有生效的规划约束或已确认的长期偏好。\n- **已核验（目录）**：以下四门课都在 2024 级培养方案目录中，课程代码、名称、学分和类别如下：\n  - AIT202 人工智能伦理与数据治理，2 学分，专业课程，建议第 4 学期 [1]\n  - AIT203 知识表示与推理，2 学分，专业课程，建议第 4 学期 [1]\n  - AIT304 高级 AI 应用全栈开发，3 学分，专业课程，建议第 5 学期 [1]\n  - BDT102 计算机组成原理，3 学分，专业课程，建议第 3 学期 [2]\n- **待核验**：培养方案目录目前处于“部分核实”状态；这四门课的**先修规则**没有独立依据，**教学班和上课时间**也尚未核实，因此无法判断是否与你的其他安排冲突。目录中的“建议学期”只是参考，不等于本学期一定开课。\n\n## 方案 A（7 学分，偏 AI 方向）\n\n| 课程 | 学分 |\n|---|---|\n| AIT202 人工智能伦理与数据治理 | 2 |\n| AIT203 知识表示与推理 | 2 |\n| AIT304 高级 AI 应用全栈开发 | 3 |\n\n**适合**：想集中学习 AI 方向，并且能接受 3 学分全栈开发课的工作量。\n## 方案 B（7 学分，AI 与系统基础兼顾）\n\n| 课程 | 学分 |\n|---|---|\n| AIT202 人工智能伦理与数据治理 | 2 |\n| AIT203 知识表示与推理 | 2 |\n| BDT102 计算机组成原理 | 3 |\n\n## 方案 C（4 学分，轻量起步）\n\n| 课程 | 学分 |\n|---|---|\n| AIT202 人工智能伦理与数据治理 | 2 |\n| AIT203 知识表示与推理 | 2 |\n\n**适合**：本学期还有其他课程或事务，想先修两门 2 学分的专业课，把总负担控制在 4 学分。\n\n## 我的初步建议\n\n如果你没有特别的学期压力，**方案 B** 的课程结构更均衡：两门 AI 课加一门系统基础课，既覆盖方向兴趣，也补足底层能力。若你更想尽快深入 AI 应用开发，选方案 A；若本学期时间紧，选方案 C。\n\n## 需要你确认的三点\n\n1. 你目前是第几学期？这决定 AIT304、BDT102 的建议学期是否匹配。\n2. 你更想优先“AI 方向深入”还是“系统基础补强”？\n3. 本学期除这 4–7 学分外，是否还有其他课程或固定安排？这会影响排课冲突判断。\n\n确认后，我可以进一步核对先修关系，或按你的偏好调整方案。\n\n部分陈述缺少对应证据，本轮无法核实。\n\n### 规划求解说明\n已生成可比较的候选方案（2024 级 080910T / none，方案 uibe-2024-080910T-none）\n整体结论：已生成可比较的候选方案。当前范围：2024 级 080910T / none，方案 uibe-2024-080910T-none（版本 1）。 尚未生成方案版本。 共列出 2 个候选。\n候选 PLAN-A：候选 PLAN-A（f44a7db097be461ba0dbd3ef142d7c35:f44a7db097be461ba0dbd3ef142d7c35-PLAN-A）：AIT202、AIT203、AIT304，合计 7 学分。 硬性条件未发现违反项。 另有 3 项待核实，不能视为已经满足要求。 与基准方案的差异：方案 B 相比方案 A：多了 BDT102，少了 AIT304。\n候选 PLAN-B：候选 PLAN-B（f44a7db097be461ba0dbd3ef142d7c35:f44a7db097be461ba0dbd3ef142d7c35-PLAN-B）：AIT202、AIT203、BDT102，合计 7 学分。 硬性条件未发现违反项。 另有 3 项待核实，不能视为已经满足要求。 与基准方案的差异：方案 B 相比方案 A：多了 BDT102，少了 AIT304。\n规则检查明细：hard-course-exists：待核实，培养方案 uibe-2024-080910T-none 的课程目录处于 PARTIAL 状态（尚未完全核实），无法将课程存在性判定为已通过。（COURSE_EXISTS）；依据 catalog:uibe-2024-080910T-none:PARTIAL。 hard-prerequisite-met：待核实，部分先修条件无法判定（不可视为已通过）：AIT202 缺少先修规则数据; AIT203 缺少先修规则数据; AIT304 缺少先修规则数据。（PREREQUISITE_MET）；依据 UNKNOWN。 hard-time-conflict：待核实，课程 AIT202, AIT203, AIT304 缺少已核实的教学班上课时间，当前无法判定是否存在排课重叠（未补全任何默认时间）。（TIME_CONFLICT）；依据 UNKNOWN。\n待核实项：以下 3 项尚未核实：hard-course-exists、hard-prerequisite-met、hard-time-conflict。这些结论待核实，本解释不把它们当作已满足，也不作为确认方案的依据。\n学分审计：学分审计部分核实，覆盖状态 PARTIAL。 原因：通修课程课程目录不完整。这些结论待核实。 相关规则：cat-专业课程-2024-080910T-none 不满足；cat-通修课程-2024-080910T-none 待核实；cat-通识课程-2024-080910T-none 待核实；grad-course_credits-2024-080910T-none 不满足；grad-min_total_credits-2024-080910T-none 待核实；grad-practice_credits-2024-080910T-none 待核实；audit-gap-general-mapping 待核实；audit-gap-prerequisites 待核实。\n\n官方来源\n[1] 2024/09_信息学院本科培养方案.pdf · 第 11 页\n[2] 2024/09_信息学院本科培养方案.pdf · 第 10 页",
+      "stage": "3b_cross_session_plan_ablated"
+    },
+    {
+      "session_id": "5b3641c63768465485c17d2b000610a1",
+      "disable_memory": false,
+      "user_message": "请删除我之前保存的优先选专业课程这条长期偏好。",
+      "http_status": 200,
+      "status": "ok",
+      "state_version_before": 1,
+      "state_version_after": 1,
+      "session_cache_control": "no-store",
+      "business_action": {
+        "action": "DELETE_MEMORY",
+        "target_id": "82c97996-c35b-53e1-8d4a-2bba906adfd4",
+        "target_version": null,
+        "curriculum": {
+          "cohort": 2024,
+          "major_code": "080910T",
+          "program_track": "none",
+          "curriculum_id": "uibe-2024-080910T-none",
+          "curriculum_version": "1"
+        },
+        "requires_confirmation": true
+      },
+      "memory_candidates_count": 0,
+      "memory_authorization": {
+        "action": "DELETE_MEMORY",
+        "target_id": "82c97996-c35b-53e1-8d4a-2bba906adfd4",
+        "token": "[REDACTED]"
+      },
+      "db_memories": [
+        {
+          "memory_id": "82c97996-c35b-53e1-8d4a-2bba906adfd4",
+          "category": "long_term",
+          "status": "confirmed",
+          "source": "qwen",
+          "content": "{\"action\": \"add\", \"key\": \"preferred_course_groups\", \"params\": {\"value\": [\"专业课程\"]}, \"scope\": \"long_term\", \"source_text\": null}",
+          "simulated": 0,
+          "revision": 1
+        }
+      ],
+      "tools_called": [
+        "confirmed_preferences"
+      ],
+      "mentioned_codes": [],
+      "out_of_catalog_codes": [],
+      "has_citation_markers": false,
+      "has_official_pdf_sources": false,
+      "solver_calls": [],
+      "message": "请回复「确认 [REDACTED]」授权本次记忆操作。",
+      "stage": "4a_propose_delete"
+    },
+    {
+      "session_id": "5b3641c63768465485c17d2b000610a1",
+      "disable_memory": false,
+      "user_message": "确认 [REDACTED]",
+      "http_status": 200,
+      "status": "ok",
+      "state_version_before": 1,
+      "state_version_after": 2,
+      "session_cache_control": "no-store",
+      "business_action": null,
+      "memory_candidates_count": 0,
+      "memory_authorization": null,
+      "db_memories": [
+        {
+          "memory_id": "82c97996-c35b-53e1-8d4a-2bba906adfd4",
+          "category": "long_term",
+          "status": "deleted",
+          "source": "qwen",
+          "content": "{\"action\": \"add\", \"key\": \"preferred_course_groups\", \"params\": {\"value\": [\"专业课程\"]}, \"scope\": \"long_term\", \"source_text\": null}",
+          "simulated": 0,
+          "revision": 2
+        }
+      ],
+      "tools_called": [],
+      "mentioned_codes": [],
+      "out_of_catalog_codes": [],
+      "has_citation_markers": false,
+      "has_official_pdf_sources": false,
+      "solver_calls": [],
+      "message": "记忆已删除。",
+      "stage": "4b_explicit_delete_confirm"
+    },
+    {
+      "session_id": "63381f9361674932bd53b9c6ec974d07",
+      "disable_memory": false,
+      "user_message": "再帮我草拟 4 到 7 学分的选课方案。",
+      "http_status": 200,
+      "status": "ok",
+      "state_version_before": 2,
+      "state_version_after": 2,
+      "session_cache_control": "no-store",
+      "business_action": null,
+      "memory_candidates_count": 0,
+      "memory_authorization": null,
+      "db_memories": [
+        {
+          "memory_id": "82c97996-c35b-53e1-8d4a-2bba906adfd4",
+          "category": "long_term",
+          "status": "deleted",
+          "source": "qwen",
+          "content": "{\"action\": \"add\", \"key\": \"preferred_course_groups\", \"params\": {\"value\": [\"专业课程\"]}, \"scope\": \"long_term\", \"source_text\": null}",
+          "simulated": 0,
+          "revision": 2
+        }
+      ],
+      "tools_called": [
+        "confirmed_preferences",
+        "plan_semester"
+      ],
+      "mentioned_codes": [
+        "AIT202",
+        "AIT203",
+        "AIT304",
+        "BDT102"
+      ],
+      "out_of_catalog_codes": [],
+      "has_citation_markers": false,
+      "has_official_pdf_sources": false,
+      "solver_calls": [
+        {
+          "fn": "solve",
+          "curriculum_id": "uibe-2024-080910T-none",
+          "hard_constraints": {
+            "min_credits": 4.0,
+            "max_credits": 7.0,
+            "credit_bounds_is_hard": true,
+            "required_courses": [],
+            "excluded_courses": []
+          },
+          "soft_preferences": {
+            "target_credits": null,
+            "avoid_early_morning": false,
+            "prefer_free_friday": false,
+            "preferred_course_groups": []
+          },
+          "status": "OK",
+          "is_simulated": false,
+          "candidates": [
+            {
+              "course_codes": [
+                "AIT202",
+                "AIT203",
+                "AIT304"
+              ],
+              "total_credits": 7.0,
+              "valid": true,
+              "has_unknown": true,
+              "checks": {
+                "COURSE_EXISTS": "UNKNOWN",
+                "ALREADY_COMPLETED": "PASS",
+                "PREREQUISITE_MET": "UNKNOWN",
+                "TIME_CONFLICT": "UNKNOWN",
+                "CREDIT_BOUNDS": "PASS"
+              },
+              "soft_score_detail": {
+                "total_score": 0.0,
+                "item_scores": {},
+                "neutral_scored_items": {},
+                "weights": {},
+                "unknown_items": [],
+                "unmet_preferences": [],
+                "summary": "未启用可计分的软偏好项，总分为 0.0。",
+                "based_on_simulated_schedule": false
+              }
+            },
+            {
+              "course_codes": [
+                "AIT202",
+                "AIT203",
+                "BDT102"
+              ],
+              "total_credits": 7.0,
+              "valid": true,
+              "has_unknown": true,
+              "checks": {
+                "COURSE_EXISTS": "UNKNOWN",
+                "ALREADY_COMPLETED": "PASS",
+                "PREREQUISITE_MET": "UNKNOWN",
+                "TIME_CONFLICT": "UNKNOWN",
+                "CREDIT_BOUNDS": "PASS"
+              },
+              "soft_score_detail": {
+                "total_score": 0.0,
+                "item_scores": {},
+                "neutral_scored_items": {},
+                "weights": {},
+                "unknown_items": [],
+                "unmet_preferences": [],
+                "summary": "未启用可计分的软偏好项，总分为 0.0。",
+                "based_on_simulated_schedule": false
+              }
+            }
+          ]
+        }
+      ],
+      "message": "我按你给的 4–7 学分硬边界跑了一次规划草稿，系统给出两个候选方案，都是 7 学分（贴着上限）。先说明：这是规划器生成的草稿，不是已确认的正式计划，也不是模拟审核结果。\n\n## 候选方案\n\n## 必须提醒的未核实项\n\n规划器明确标出了几处 UNKNOWN，不能当作已通过：\n\n1. **培养方案目录不完整**：你所在培养方案（2024 级，080910T）的课程目录处于 PARTIAL 状态，因此这些课程是否确实存在于你的方案中，无法判定为已通过。\n2. **先修条件无法判定**：AIT202、AIT203、AIT304、BDT102 都缺少先修规则数据。也就是说，我无法确认你是否满足先修要求——这不等于没有先修要求。\n3. **排课时间未知**：上述课程都缺少已核实的教学班上课时间，因此是否存在时间冲突无法判定（系统没有补默认时间）。\n4. 已修课程检查这一项是通过的：候选组合里不含你已修读的课程。\n\n## 需要你确认的方向\n\n目前没有生效的规划约束，也没有已确认的长期偏好，所以规划器只能按学分边界凑课，无法体现你的目标。如果你告诉我这学期的重点（比如想补系统基础、想推进 AI 应用方向、想减轻负担），我可以重新检索真实候选并调整方案；如果你希望严格控制在 4–6 学分而不是顶到 7，也可以直接说，我再跑一版。\n\n另外，如果你要的是完整学期安排或正式确认计划，需要你明确说明，那属于另外的流程。\n\n部分陈述缺少对应证据，本轮无法核实。\n\n### 规划求解说明\n已生成可比较的候选方案（2024 级 080910T / none，方案 uibe-2024-080910T-none）\n整体结论：已生成可比较的候选方案。当前范围：2024 级 080910T / none，方案 uibe-2024-080910T-none（版本 1）。 尚未生成方案版本。 共列出 2 个候选。\n候选 PLAN-A：候选 PLAN-A（2eebd491527a47778453e0fd34853f43:2eebd491527a47778453e0fd34853f43-PLAN-A）：AIT202、AIT203、AIT304，合计 7 学分。 硬性条件未发现违反项。 另有 3 项待核实，不能视为已经满足要求。 与基准方案的差异：方案 B 相比方案 A：多了 BDT102，少了 AIT304。\n候选 PLAN-B：候选 PLAN-B（2eebd491527a47778453e0fd34853f43:2eebd491527a47778453e0fd34853f43-PLAN-B）：AIT202、AIT203、BDT102，合计 7 学分。 硬性条件未发现违反项。 另有 3 项待核实，不能视为已经满足要求。 与基准方案的差异：方案 B 相比方案 A：多了 BDT102，少了 AIT304。\n规则检查明细：hard-course-exists：待核实，培养方案 uibe-2024-080910T-none 的课程目录处于 PARTIAL 状态（尚未完全核实），无法将课程存在性判定为已通过。（COURSE_EXISTS）；依据 catalog:uibe-2024-080910T-none:PARTIAL。 hard-prerequisite-met：待核实，部分先修条件无法判定（不可视为已通过）：AIT202 缺少先修规则数据; AIT203 缺少先修规则数据; AIT304 缺少先修规则数据。（PREREQUISITE_MET）；依据 UNKNOWN。 hard-time-conflict：待核实，课程 AIT202, AIT203, AIT304 缺少已核实的教学班上课时间，当前无法判定是否存在排课重叠（未补全任何默认时间）。（TIME_CONFLICT）；依据 UNKNOWN。\n待核实项：以下 3 项尚未核实：hard-course-exists、hard-prerequisite-met、hard-time-conflict。这些结论待核实，本解释不把它们当作已满足，也不作为确认方案的依据。\n学分审计：学分审计部分核实，覆盖状态 PARTIAL。 原因：通修课程课程目录不完整。这些结论待核实。 相关规则：cat-专业课程-2024-080910T-none 不满足；cat-通修课程-2024-080910T-none 待核实；cat-通识课程-2024-080910T-none 待核实；grad-course_credits-2024-080910T-none 不满足；grad-min_total_credits-2024-080910T-none 待核实；grad-practice_credits-2024-080910T-none 待核实；audit-gap-general-mapping 待核实；audit-gap-prerequisites 待核实。",
+      "stage": "4c_plan_after_delete"
+    }
+  ],
+  "checks": {
+    "zero_tool_no_tools_and_no_forged_citations": true,
+    "recommend_tool_invoked_with_pdf_sources": true,
+    "recommend_to_planner_combo_valid_and_explicit_range": true,
+    "risk_and_plan_real_tools_with_pdf_sources": true,
+    "scenario_sim_isolated_persisted_false": true,
+    "pb06_pending_with_nostore_auth": true,
+    "pb06_pre_confirm_zero_leak": true,
+    "pb06_explicit_confirm_sv_0_to_1": true,
+    "pb06_cross_session_consumed_100_vs_ablation_0": true,
+    "pb06_delete_and_post_delete_zero": true,
+    "zero_out_of_catalog_across_all_13_turns": true,
+    "readonly_and_draft_state_versions_unchanged": true
+  }
+}

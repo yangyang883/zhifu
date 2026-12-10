@@ -48,3 +48,11 @@
 ### 合并前说明
 - 本轮云端交付分支 `feature/member4-final-delivery` **未修改任何已有 Python 业务代码或测试文件**，不会影响已通过的 86/86 Planner 单测与 543/543 Runtime 回归。
 - 本轮 `deepseek-chat` 预演实验全程通过本地 `.env` 注入凭据，仓库与报告中**不含任何明文密钥或敏感信息**。
+---
+
+## 四、冻结 RC（`48693d83`）正式盲评接手与独立复验增量（PR #2）
+
+- **冻结被测 RC SHA**：`48693d83ad52d34c358a12e490634db6ae1cd69c`（已选择性纳入 `docs/member4/final-independent-verification.md` 及 4 份早期基线脱敏证据，并保留统一分支 `eval/member4/summarize_blind_eval.py` 正式统计口径）。
+- **本轮新增收口文件（严格仅 `docs/member4/` 与 `eval/member4/`，不改动 `summarize_blind_eval.py` 及任何业务/测试代码）**：
+  - `docs/member4/rc-blind-eval-protocol.md`：固定 RC `48693d83` 正式独立盲评与科学对照实验的输入、脚本、合成学生状态、培养方案范围、四项核验口径（实际工具、状态变更、D08 来源对应、PB-06 生命周期）及当前 `qwen-plus` `BLOCKED` 状态。
+  - `eval/member4/rc_48693d83_deepseek_verify.json`：同一 RC `48693d83` 上的 `deepseek-chat` 13 回合专项独立复验脱敏原始记录（12/12 检查项全通过，严格作为独立材料保留，不计入正式 Qwen 盲评成绩）。
