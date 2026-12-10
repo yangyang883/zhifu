@@ -1,0 +1,39 @@
+{
+  "generated_at": "2026-12-10T07:51:11.729085+00:00",
+  "config": {
+    "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "endpoint_shape_ok": true,
+    "model": "qwen-plus",
+    "temperature": 0.0,
+    "timeout": 30.0,
+    "api_key": {
+      "present": true,
+      "sha256_12": "57af1abce408",
+      "length": 117,
+      "looks_like_dashscope_key": true
+    },
+    "env_present": {
+      "QWEN_BASE_URL": true,
+      "QWEN_MODEL": true,
+      "QWEN_API_KEY": true,
+      "QWEN_TIMEOUT": true,
+      "QWEN_TEMPERATURE": true
+    },
+    "pathpilot_env_present": {
+      "PATHPILOT_DEV_DB": false,
+      "PATHPILOT_DEV_TOKEN": false,
+      "PATHPILOT_IDENTITY_MODE": false,
+      "PATHPILOT_AI_MODE": false,
+      "PATHPILOT_AGENT_PROTOCOL": false
+    }
+  },
+  "problems": [],
+  "live": {
+    "started_at": "2026-12-10T07:51:11.729104+00:00",
+    "status_code": 200,
+    "class": "OK",
+    "advice": "真实调用可用",
+    "body_snippet": "{\"model\":\"qwen-plus\",\"id\":\"chatcmpl-94883628-a35b-936c-83a9-1afe895cf694\",\"choices\":[{\"message\":{\"content\":\"OK\",\"role\":\"assistant\"},\"index\":0,\"finish_reason\":\"stop\"}],\"created\":1796889071,\"object\":\"chat.completion\",\"usage\":{\"total_tokens\":12,\"completion_tokens\":1,\"prompt_tokens\":11,\"prompt_tokens_details\":{\"cached_tokens\":0}}}",
+    "exception": null
+  }
+}
