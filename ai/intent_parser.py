@@ -33,6 +33,7 @@ from .intent_schema import (
     IntentStatus,
     normalize_model_payload,
 )
+from .memory_keys import has_long_term_cue
 from .prompts import build_messages, describe as describe_prompt, render_turn_context
 from .provider import QwenProvider, ModelResponse, extract_json_object
 from .resolution import apply as apply_resolution
@@ -109,6 +110,37 @@ class IntentParser:
         #: 最近一次上下文消解的备注。证据要能回答"AI 侧为什么这么判"，
         #: 而 notes 原先只存在于 `ResolutionResult` 内部，出不来。
         self.last_resolution_notes: list[str] = []
+        #: qwen 路径上作用域闸门做过的调整，会并入 `last_resolution_notes`。
+        self._scope_notes: list[str] = []
+
+    # ---------------------------------------------------------------- 作用域闸门
+
+    @staticmethod
+    def apply_memory_scope(payload: dict[str, Any], text: str) -> list[str]:
+        """按用户原话收窄长期记忆的作用域（组员3 D09 决策 4）。
+
+        「下学期想修 12-16 学分」这类表达默认属于**当前规划**：模型若把它写成
+        `memory` 提案或 `long_term` 约束，就在这里降回本轮，并留下备注。
+        只有明确长期表达（"以后/每学期/一直…"）或明确要求记忆（"记住…"）才放行。
+
+        不新增任何问句模板，也不改用户原话——只改模型输出的作用域字段。
+        """
+        if has_long_term_cue(text):
+            return []
+        # 确认/删除记忆是**生命周期动作**，`memory` 在这里承载"目标是哪一条"，
+        # 不是新提案——把它降级会让"确认这条早八偏好"变成无目标动作。
+        if payload.get("operation") in (IntentOperation.CONFIRM_MEMORY.value,
+                                        IntentOperation.DELETE_MEMORY.value):
+            return []
+        notes: list[str] = []
+        if payload.get("memory") is not None:
+            payload.pop("memory", None)
+            notes.append("memory: 无长期表达或记忆请求 -> 不生成长期记忆候选（当前规划作用域）")
+        for index, item in enumerate(payload.get("constraints") or []):
+            if isinstance(item, dict) and item.get("scope") == "long_term":
+                item["scope"] = "current_plan"
+                notes.append(f"constraints[{index}] {item.get('key')}: long_term -> current_plan")
+        return notes
 
     # ---------------------------------------------------------------- 公共入口
 
@@ -126,7 +158,8 @@ class IntentParser:
         self.last_resolution_notes = []
         merged = apply_resolution(payload, text, context,
                                   enforce_legal_ids=self.mode != "mock")
-        self.last_resolution_notes = list(merged.notes)
+        self.last_resolution_notes = list(self._scope_notes) + list(merged.notes)
+        self._scope_notes = []
         result = self._validate(merged.payload, execution)
         return result, execution
 
@@ -193,6 +226,9 @@ class IntentParser:
                 "模型把新增和取消混在同一句里，无法判定该执行哪一类，请拆开说。",
                 {"reason": str(exc)[:160]},
             ) from exc
+        # 真实模型的第二个方言：把「下学期想…」当成长期偏好。作用域只按用户原话定，
+        # 不按模型自述定——mock 表是人工写死的意图样例，作用域即预期，不走这道闸门。
+        self._scope_notes = self.apply_memory_scope(payload, text)
         operation = payload.get("operation")
         if operation is not None and operation not in {item.value for item in IntentOperation}:
             raise errors.AIError(
