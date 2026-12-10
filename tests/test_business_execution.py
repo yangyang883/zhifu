@@ -8,6 +8,7 @@ from ai.provider import ModelResponse, ProviderConfig, QwenProvider
 from backend.app.business_http import app, initialize_dev
 from backend.app.contracts.v3 import BusinessAction, IntentResult
 from backend.app.db.connection import connect
+from backend.app.db.transactions import transaction
 from backend.app.intent_gateway import IntentGateway
 
 
@@ -87,6 +88,98 @@ def test_formal_gate_rejects_real_persisted_planner_candidate(workflow, monkeypa
     with connect(database) as db:
         assert db.execute("SELECT count(*) FROM plan_versions").fetchone()[0] == 0
         assert db.execute("SELECT state_version FROM students").fetchone()[0] == 0
+
+
+def test_eligible_candidate_creates_draft_then_confirms(workflow, monkeypatch):
+    import backend.app.business_http as http
+    from backend.app.contracts.v3 import PlanCandidatePayload, PlanningResultPayload, RuleIssue
+
+    client, database = workflow
+    key = client.get("/curricula").json()[0]
+    session = client.post("/sessions").json()["session_id"]
+
+    def fake_planning(db, context, intent, state, *, synthetic_catalog=None, audit=None):
+        candidate = PlanCandidatePayload(
+            candidate_id="eligible-1", course_codes=["DS201"], total_credits=3,
+            valid=True, has_unknown=False, unknown_count=0,
+            hard_issues=[RuleIssue(rule_id="R1", status="PASS", message="ok",
+                                   curriculum=context.curriculum)],
+            is_simulated=False, label="REAL",
+        )
+        return PlanningResultPayload(
+            request_id=context.request_id, student_id=context.student_id,
+            curriculum=context.curriculum, is_simulated=False,
+            plan_candidates=[candidate], planning_status="OK",
+        )
+
+    monkeypatch.setattr(http, "planning_workflow", fake_planning)
+    planned = turn(client, session, "请规划下学期", 0).json()
+    candidate_id = planned["planning"]["plan_candidates"][0]["candidate_id"]
+    assert planned["planning"]["plan_version"] is not None
+    assert planned["planning"]["plan_version"]["plan_id"] == candidate_id
+    assert planned["planning"]["plan_version"]["status"] == "draft"
+    with connect(database) as db:
+        row = db.execute("SELECT status, version FROM plan_versions WHERE plan_id=?",
+                         (candidate_id,)).fetchone()
+        assert row["status"] == "draft" and row["version"] == 1
+
+    action = BusinessAction(action="CONFIRM_PLAN", target_id=candidate_id,
+                            target_version=1, curriculum=key)
+    monkeypatch.setattr(IntentGateway, "__call__", lambda self, text, ctx: (None, IntentResult(
+        intent_type="CONFIRM_PLAN", source="mock", prompt_version="gate-fixture",
+        request_id=ctx.request_id, business_action=action, requires_confirmation=True)))
+    confirmed = turn(client, session, "请正式确认刚才那个规划", 0)
+    assert confirmed.status_code == 200
+    body = confirmed.json()
+    assert body["status"] == "ok" and "已确认" in body["message"]
+    with connect(database) as db:
+        assert db.execute("SELECT status FROM plan_versions WHERE plan_id=?",
+                          (candidate_id,)).fetchone()["status"] == "confirmed"
+
+
+def test_rollback_plan_restores_previous_version(workflow, monkeypatch):
+    from datetime import datetime, timezone
+
+    client, database = workflow
+    key = client.get("/curricula").json()[0]
+    session = client.post("/sessions").json()["session_id"]
+    with connect(database) as db:
+        owner = db.execute("SELECT student_id, curriculum_fk FROM chat_sessions WHERE session_id=?",
+                           (session,)).fetchone()
+        stamp = datetime(2026, 1, 1, tzinfo=timezone.utc).isoformat()
+        with transaction(db, immediate=True):
+            db.execute("""INSERT INTO plan_versions
+                (student_id, session_id, curriculum_fk, plan_id, version, status, created_at, simulated)
+                VALUES (?, ?, ?, 'p1', 1, 'superseded', ?, 0)""",
+                       (owner["student_id"], session, owner["curriculum_fk"], stamp))
+            db.execute("""INSERT INTO plan_versions
+                (student_id, session_id, curriculum_fk, plan_id, version, status, created_at, simulated)
+                VALUES (?, ?, ?, 'p1', 2, 'confirmed', ?, 0)""",
+                       (owner["student_id"], session, owner["curriculum_fk"], stamp))
+
+    action = BusinessAction(action="ROLLBACK_PLAN", target_id="p1", target_version=1, curriculum=key)
+    monkeypatch.setattr(IntentGateway, "__call__", lambda self, text, ctx: (None, IntentResult(
+        intent_type="ROLLBACK_PLAN", source="mock", prompt_version="gate-fixture",
+        request_id=ctx.request_id, business_action=action, requires_confirmation=True)))
+    rolled = turn(client, session, "请回滚到上一版规划", 0)
+    assert rolled.status_code == 200, rolled.text
+    body = rolled.json()
+    assert body["status"] == "ok" and "回滚" in body["message"]
+    with connect(database) as db:
+        assert db.execute("SELECT status FROM plan_versions WHERE plan_id='p1' AND version=1").fetchone()["status"] == "confirmed"
+        assert db.execute("SELECT status FROM plan_versions WHERE plan_id='p1' AND version=2").fetchone()["status"] == "superseded"
+
+
+def test_rollback_plan_without_previous_is_rejected(workflow, monkeypatch):
+    client, database = workflow
+    key = client.get("/curricula").json()[0]
+    session = client.post("/sessions").json()["session_id"]
+    action = BusinessAction(action="ROLLBACK_PLAN", target_id="missing", target_version=1, curriculum=key)
+    monkeypatch.setattr(IntentGateway, "__call__", lambda self, text, ctx: (None, IntentResult(
+        intent_type="ROLLBACK_PLAN", source="mock", prompt_version="gate-fixture",
+        request_id=ctx.request_id, business_action=action, requires_confirmation=True)))
+    response = turn(client, session, "请回滚到上一版规划", 0)
+    assert response.status_code == 403
 
 
 def test_verified_group_changes_actual_candidate_ranking():

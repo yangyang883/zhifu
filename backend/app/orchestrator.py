@@ -18,7 +18,8 @@ from .db.transactions import transaction
 from .memory.classifier import classify_memory
 from .memory.service import MemoryService
 from .memory.lifecycle import ACTIONS as MEMORY_ACTIONS, MemoryLifecycle
-from .plan_candidates import candidates_enabled, check_confirmation, store_candidates
+from .plan_candidates import (candidates_enabled, check_confirmation, create_draft_plan,
+                              store_candidates)
 
 WRITABLE = {
     "goal.target_credits", "goal.horizon", "constraints.credit_bounds",
@@ -174,8 +175,10 @@ class AgentOrchestrator:
             "CONFIRM_PLAN", "ROLLBACK_PLAN",
         }:
             if intent.business_action.action == "CONFIRM_PLAN":
-                check_confirmation(self.db, context, key_id, intent.business_action)
-            raise ScopeError("No authorized persisted planner candidate is available for this action")
+                return self._confirm_plan(context, key_id, revision, state, history, message,
+                                          intent.business_action)
+            return self._rollback_plan(context, key_id, revision, state, history, message,
+                                       intent.business_action)
         classification = None
         if native is not None and context.curriculum is not None:
             classification = classify_memory(native, context, datetime.now(timezone.utc))
@@ -273,9 +276,71 @@ class AgentOrchestrator:
                         )
             if response.planning is not None and candidates_enabled(self.db):
                 store_candidates(self.db, context, key_id, response.planning, context.state_version + bool(deltas))
+                draft = create_draft_plan(self.db, context, key_id, response.planning)
+                if draft is not None:
+                    planning_payload = response.planning.model_copy(update={"plan_version": draft})
+                    response = ChatTurnResponse.model_validate(
+                        response.model_dump() | {"planning": planning_payload})
             self.conversations.save(trusted_student_id, session_id, key_id, revision, updated, history, pending)
         return response
 
+    def _confirm_plan(self, context, key_id, revision, state, history, message, action):
+        """Resolve an authorized CONFIRM_PLAN: draft -> confirmed, older versions superseded.
+
+        Raises PlanIneligible/ScopeError (mapped to 403) when the persisted candidate is
+        absent or ineligible; re-validates the target inside the write transaction.
+        """
+        check_confirmation(self.db, context, key_id, action)
+        identity = dict(trusted_student_id=context.student_id, session_id=context.session_id)
+        with transaction(self.db, immediate=True):
+            target = self.contexts.validate_plan_proposal(
+                action, **identity, expected_state_version=context.state_version)
+            self.db.execute("""UPDATE plan_versions SET status='confirmed'
+                               WHERE student_id=? AND plan_id=? AND version=?
+                               AND status='draft' AND simulated=0""",
+                            (context.student_id, target.plan_id, target.version))
+            self.db.execute("""UPDATE plan_versions SET status='superseded'
+                               WHERE student_id=? AND plan_id=? AND version < ?
+                               AND status='confirmed' AND simulated=0""",
+                            (context.student_id, target.plan_id, target.version))
+            note = "规划方案已确认。"
+            history.extend([{"role": "user", "text": message, "turn_index": revision},
+                            {"role": "assistant", "text": note, "turn_index": revision}])
+            self.conversations.save(context.student_id, context.session_id, key_id,
+                                    revision, state, history, None)
+        return ChatTurnResponse(request_id=context.request_id, source="system", coverage="PENDING",
+                                status="ok", curriculum=context.curriculum, student_id=context.student_id,
+                                session_id=context.session_id, message=note)
+
+    def _rollback_plan(self, context, key_id, revision, state, history, message, action):
+        """Resolve an authorized ROLLBACK_PLAN: restore the previous superseded version.
+
+        The target is the latest superseded version of the current confirmed plan.
+        Newer draft/confirmed versions of the same plan are superseded so the restored
+        version becomes current again. validate_plan_proposal re-reads the target inside
+        the write transaction and raises ScopeError (mapped to 403) when it is absent,
+        stale, or outside scope.
+        """
+        identity = dict(trusted_student_id=context.student_id, session_id=context.session_id)
+        with transaction(self.db, immediate=True):
+            target = self.contexts.validate_plan_proposal(
+                action, **identity, expected_state_version=context.state_version)
+            self.db.execute("""UPDATE plan_versions SET status='superseded'
+                               WHERE student_id=? AND plan_id=? AND version > ?
+                               AND status IN ('draft', 'confirmed') AND simulated=0""",
+                            (context.student_id, target.plan_id, target.version))
+            self.db.execute("""UPDATE plan_versions SET status='confirmed'
+                               WHERE student_id=? AND plan_id=? AND version=?
+                               AND status='superseded' AND simulated=0""",
+                            (context.student_id, target.plan_id, target.version))
+            note = "已回滚到上一版规划方案。"
+            history.extend([{"role": "user", "text": message, "turn_index": revision},
+                            {"role": "assistant", "text": note, "turn_index": revision}])
+            self.conversations.save(context.student_id, context.session_id, key_id,
+                                    revision, state, history, None)
+        return ChatTurnResponse(request_id=context.request_id, source="system", coverage="PENDING",
+                                status="ok", curriculum=context.curriculum, student_id=context.student_id,
+                                session_id=context.session_id, message=note)
 
     @staticmethod
     def _memory_response(context, note):

@@ -1,7 +1,10 @@
 """Persist server-issued candidates and enforce the formal plan eligibility gate."""
-from .contracts.v3 import PlanCandidatePayload
+from datetime import datetime, timezone
+
+from .contracts.v3 import PlanCandidatePayload, PlanVersion
 from .db.connection import ConflictError, ScopeError
 from .db.migration_runner import apply_migration
+from .db.repository import PlanRepository
 
 
 class PlanIneligible(ScopeError):
@@ -33,6 +36,36 @@ def store_candidates(db, context, key_id, planning, state_version):
                     state_version, candidate.model_dump_json()))
 
 
+def _is_eligible(candidate):
+    """A candidate may become a formal plan only when real and fully hard-verified."""
+    return (not candidate.is_simulated and candidate.valid and not candidate.has_unknown
+            and bool(candidate.hard_issues)
+            and all(issue.status == "PASS" for issue in candidate.hard_issues))
+
+
+def create_draft_plan(db, context, key_id, planning):
+    """Persist a draft PlanVersion for the top eligible candidate, if any.
+
+    Must run inside the caller's transaction. Returns the created PlanVersion or None.
+    The draft's plan_id equals the candidate's candidate_id so that a later
+    CONFIRM_PLAN can resolve its target back to the persisted candidate via
+    check_confirmation; version is the next integer for that (student, plan_id).
+    """
+    eligible = next((candidate for candidate in planning.plan_candidates
+                     if _is_eligible(candidate)), None)
+    if eligible is None:
+        return None
+    row = db.execute("""SELECT COALESCE(MAX(version), 0) AS v FROM plan_versions
+                        WHERE student_id=? AND plan_id=?""",
+                     (context.student_id, eligible.candidate_id)).fetchone()
+    version = (row["v"] if row else 0) + 1
+    plan = PlanVersion(plan_id=eligible.candidate_id, student_id=context.student_id,
+                       curriculum=context.curriculum, version=version, status="draft",
+                       created_at=datetime.now(timezone.utc))
+    PlanRepository(db).add(context.student_id, context.session_id, plan, simulated=False)
+    return plan
+
+
 def check_confirmation(db, context, key_id, action):
     if not candidates_enabled(db) or action.curriculum != context.curriculum or action.target_version != 1:
         raise ScopeError("Plan proposal target is unavailable")
@@ -44,10 +77,8 @@ def check_confirmation(db, context, key_id, action):
     if row["state_version"] != context.state_version:
         raise ConflictError("Planner candidate version changed")
     candidate = PlanCandidatePayload.model_validate_json(row["payload"])
-    if candidate.is_simulated:
-        raise PlanIneligible("模拟候选不能转为正式规划。")
-    if not candidate.valid or candidate.has_unknown or not candidate.hard_issues or any(
-        issue.status != "PASS" for issue in candidate.hard_issues
-    ):
+    if not _is_eligible(candidate):
+        if candidate.is_simulated:
+            raise PlanIneligible("模拟候选不能转为正式规划。")
         raise PlanIneligible("必要硬约束尚未全部核验通过。")
     return candidate
