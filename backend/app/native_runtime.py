@@ -7,6 +7,7 @@ from typing import Any, Literal
 
 from ai import errors
 from ai.agent_protocol import ToolCall
+from ai.profile import read as profile_read
 from ai.resolution import credit_interval, scope_from_text
 from ai.intent_schema import Scope
 
@@ -34,7 +35,13 @@ SYSTEM = """你是智辅 PathPilot 学业助手。用用户的语言回答当前
 学籍的已核验、自述、模拟、未知必须分别标明。学分总额不能证明某门课已修读。
 引用课程目录仅能支持目录对应字段；先修须有独立关系依据。规划、模拟和学籍计算不写 PDF 引用。
 个性化推荐调用 recommend_courses，结合原话中的目标、能力、兴趣和负担，临时声明不得写入记忆。解释具体课程为何值得了解。
+推荐类问题第一句就用 recommend_courses，不要先用 search_courses 试探，也不要为凑理由额外调用 student_records；只有用户点名了具体课程、学分或先修时才用 course_details。
+user_profile 里的目标、兴趣、基础与学习困难都是用户自述：只用于调整建议措辞与候选顺序，不得写成官方事实，也不因此提议记忆。
+user_profile 为空只表示用户本轮没有自述，不构成追问理由；bound_curriculum 是服务端的绑定方案，用户没点名方向时先在该方案内检索，再给出可确认的部分。
+目标相对历史发生变化时，按新目标重新检索并重排候选与阶段，旧阶段只能作为历史说明。
+回答里要让读者分得清官方事实、本轮计算结果与一般知识/建议，不要用同一语气混写。
 跨学期学习或职业路径先检索真实候选，再用 academic_pathway 提议阶段、技能和实践；目标变化后重新选择候选。阶段建议不等于开课安排。
+问「到毕业的路径/长期规划」用 academic_pathway；只有明确问毕业资格、学分够不够或风险才用 academic_risk，两者不要互相替代。
 综合风险或毕业条件检查调用 academic_risk；区分已有核验记录的结果、未知、模型建议。
 允许组合工具，并按结果调整后续查询。先提供能确认的部分，缺少关键条件时才具体追问。
 规划软目标、明确硬边界、暂时兴趣和已确认偏好分开。局部修改仅修改用户要求的字段。
@@ -173,13 +180,21 @@ class NativeAcademicAgent(AcademicAgent):
                                 prompt_version="native-runtime-v1", intent_type=kind, read_only=True, **kwargs)
 
         log.info("agent_entry request=%s protocol=native provider=qwen", context.request_id)
-        scope = AcademicTools(self.db, context, state, self.planning, intent)
+        # 个人目标/兴趣/基础/负担：只读用户自己的原话，只用于排序与建议措辞。
+        # 不写记忆、不进证据集合，也不参与下面的接地判定（三层接线仍由组员3 维护）。
+        signals = profile_read(message, "\n".join(
+            turn.text for turn in context.recent_turns if turn.role == "user"))
+        scope = AcademicTools(self.db, context, state, self.planning, intent, profile=signals)
         executor = ToolExecutor(scope, message)
         history = [{"role": turn.role, "text": turn.text[:1400]} for turn in context.recent_turns[-6:]]
         messages = [
             {"role": "system", "content": SYSTEM},
             {"role": "user", "content": wire({
-                "question": message, "history": history, "active_constraints": state,
+                "question": message, "user_profile": signals.brief(), "history": history,
+                "active_constraints": state,
+                # 绑定方案是服务端事实：不给模型，它会因为"不知道学生专业"先追问，
+                # 而不是先在方案内检索（D10 真实验收里正是这样退化成澄清）。
+                "bound_curriculum": context.curriculum.model_dump(mode="json") if context.curriculum else None,
                 "previous_question": context.pending_clarification.question if context.pending_clarification else None,
             })},
         ]
@@ -203,7 +218,11 @@ class NativeAcademicAgent(AcademicAgent):
             available = [] if final_only else [item.wire() for item in executor.available.values()]
             try:
                 reply = self.provider.chat_tools(messages, tools=available, evidence_ids=frozenset(refs),
-                                                request_id=context.request_id, timeout=min(16, remaining),
+                                                request_id=context.request_id,
+                                                # 16s 只够短回答：1400 token 的中文综合回答实测要 18–26s，
+                                                # 卡在 16s 会出现"工具都跑完了却没有正文"。放开到 32s，
+                                                # 仍受 TURN_SECONDS 约束。
+                                                timeout=min(32, remaining),
                                                 max_tokens=1400)
             except errors.AIError:
                 if not results:

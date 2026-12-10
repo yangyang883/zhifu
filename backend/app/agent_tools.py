@@ -82,6 +82,9 @@ class Recommendation(Args):
 
 
 class PathStage(Args):
+    #: 阶段落在哪个学期（如「2026-2027 学年第一学期」）。可选：拿不准就不填，
+    #: 由正文如实说明"未求解跨学期硬约束"，不许猜一个学期名凑结构。
+    semester: AdviceText | None = None
     title: AdviceText
     objective: AdviceText
     skills: list[AdviceText] = Field(min_length=1, max_length=3)
@@ -116,8 +119,8 @@ class FollowUp(Args):
 TOOLS = {
     "search_courses": (Search, "Search names, codes or groups in the official catalog. Use short Chinese topic terms or exact names. Returns up to 18 matches with evidence and available groups."),
     "recommend_courses": (Recommendation, "Use for personalized course recommendations. Supply the user's current goal, stated background and short course/topic search terms. Verified passed and current enrollment are excluded; user-declared records are labeled. For different goals revise the query terms. General skills and official prerequisites are distinct."),
-    "academic_pathway": (AcademicPathway, "Use to assemble advisory, multi-stage academic/career development after retrieving courses. Copy exact course codes from scoped tool results. Skills, exercises, priorities and risk notes are advice. Does not solve across semesters or verify offerings."),
-    "academic_risk": (Args, "Read authoritative CreditAudit and verified record coverage for graduation/risk questions; include actual Planner checks if already run. Rule states, incomplete evidence and advice must remain distinct."),
+    "academic_pathway": (AcademicPathway, "Use for multi-semester study or career paths, including 'from now until graduation'. Retrieve real courses first, then propose stages with exact codes from scoped results. Skills, exercises, priorities and risk notes are advice. Does not solve across semesters or verify offerings."),
+    "academic_risk": (Args, "Use only for graduation-requirement, credit-shortfall or risk questions; include actual Planner checks if already run. Not for study-path or course-recommendation questions. Rule states, incomplete evidence and advice must remain distinct."),
     "course_details": (Courses, "Look up exact course codes, credits, categories, suggested term and known prerequisite/dependent relations. An empty relation list means unknown. Teaching content and offerings may be unavailable."),
     "search_rules": (Search, "Find scoped official rule excerpts and cohort-wide general requirements text. Supply short Chinese phrases. Returns at most 8 excerpts with source and page. No match is not proof the rule does not exist."),
     "student_records": (Records, "Read current student's passed/failed/in-progress records, optionally filtered by status and codes. Returns at most 25 plus pagination, with verification status. Empty does not establish that the student took no courses."),
@@ -152,10 +155,25 @@ def rank(rows, queries, key, limit):
     return [row for _, row in sorted(scored, key=lambda pair: -pair[0])[:limit]]
 
 
+def pdf_backend():
+    """PDF 解析组件。缺依赖时返回 None，由调用方如实说明"通识文件未检索"。
+
+    为什么不在导入期直接报错：`search_rules` 还有培养方案内的规则摘录可用，
+    整个工具因为一个可选依赖缺失而 500，等于把能回答的部分也一起吞掉。
+    """
+    try:
+        import pymupdf
+    except ImportError:  # pragma: no cover - 依赖缺失属于部署问题，正常环境不会走到
+        return None
+    return pymupdf
+
+
 @lru_cache(maxsize=4)
 def common_text(file, sha256):
     """Search the cohort-wide PDF only. Program PDFs can contain several majors."""
-    import pymupdf
+    pymupdf = pdf_backend()
+    if pymupdf is None:
+        return []
 
     path = DATA / "curriculum-source" / file
     if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != sha256:
@@ -173,13 +191,16 @@ def common_text(file, sha256):
 
 
 class AcademicTools:
-    def __init__(self, db, context, state, planning, make_intent):
+    def __init__(self, db, context, state, planning, make_intent, profile=None):
         self.db = db
         self.context = context
         self.key = context.curriculum
         self.state = state
         self.planning = planning
         self.make_intent = make_intent
+        #: 本轮个人目标/兴趣/基础/负担的信号（`ai.profile` 产出）。只用于排序与建议措辞，
+        #: 不写记忆、不当官方事实；缺省为 None 时所有派生措辞自动跳过。
+        self.profile = profile
         self.repo = StagedCurriculumRepository(db)
         self.audit = None
         self.audited = False
@@ -252,13 +273,21 @@ class AcademicTools:
         rows = list(self.staged.get("rules", []))
         general = json.loads((DATA / "general_requirements.json").read_bytes())
         common = next((row for row in general["cohorts"] if row["cohort"] == self.key.cohort), None)
-        if common and self.staged:
+        readable = pdf_backend() is not None
+        if common and self.staged and readable:
             source = common["source"]
             rows.extend(common_text(source["file"], source["sha256"]))
+        limitation = (
+            "当前检索未纳入校级或院系专项政策通知。关键词命中不能证明政策存在或适用于学生。"
+            if readable else
+            "当前运行环境缺少 PDF 解析组件（pymupdf），本轮的培养方案规则摘录可用，但同届通识文件未能检索；"
+            "这不是文件不存在，请安装依赖后重试。"
+        )
         return {"matches": [self.evidence(row) for row in rank(rows, args.queries, lambda row: row["description"], 8)],
                 "coverage": self.staged.get("coverage", "PENDING"),
                 "scope": "绑定专业的培养方案规则摘录和同届通识通修文件",
-                "limitation": "当前检索未纳入校级或院系专项政策通知。关键词命中不能证明政策存在或适用于学生。"}
+                "limitation": limitation,
+                "pdf_backend": readable}
 
     def student_records(self, args):
         rows = [row.model_dump(mode="json", exclude={"student_id", "curriculum"})

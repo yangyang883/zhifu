@@ -8,6 +8,7 @@ from typing import Annotated, Any, Literal
 from pydantic import Field, StringConstraints, TypeAdapter, ValidationError
 
 from ai import errors
+from ai import profile as profile_layer
 from ai.factcheck import CourseFact, FactReport, RefSupport, TurnFacts, revise
 from ai.grounding import course_codes, course_titles, ground_answer
 from .agent_tools import Args, AcademicTools, Query, TOOLS
@@ -41,13 +42,19 @@ PROMPT = """你是智辅 PathPilot 学业助手，用用户的语言回答。用
 凡涉及本校课程、类别、先修、学生记录、毕业条件或培养方案，先查工具。
 查询选课组合、课程关系、校内职业相关课程时按需组合工具。检索未命中时可换短词、同义词或精准代码查询。
 具体学期规划必须使用 plan_semester；假设情景必须使用 simulate_plan；个人学分结论必须使用 credit_audit。
+问到毕业的长期路径用 academic_pathway；只有明确问毕业资格、学分是否够或有风险才用 academic_risk。
 沿用明确的上下文，优先给能提供的帮助；只有确实缺少关键条件时才提出具体追问。
 对来源明确记载的信息，用参考编号并在 references 中列出编号；用「分析」或自然措辞标明推论与一般学科知识。
+answer 里要能让读者分出三类内容：官方事实（有来源或工具结果）、本轮计算结果（规划/审核/模拟）、一般知识与建议；不要用同一语气混在一起写。
+user_profile 里的目标、兴趣、基础与学习困难都是用户自述：只用于调整建议与候选顺序，不能写成官方结论，也不要因此提议记忆。
+user_profile 为空只表示用户本轮没有自述，不构成追问理由；bound_curriculum 是服务端的绑定方案，用户没点名方向时先在该方案内检索再回答。
+目标相对历史发生变化时，按新目标重新检索并重排课程与阶段，旧阶段只能作为历史；不要用旧目标下的候选给新目标背书。
 参考编号只支撑它直接对应的那条事实：一段里有多个事实时，编号紧跟在被支撑的那半句之后，
 不要把整段只标一个编号，也不要用某门课的目录命中编号去支撑它的学分、类别、先修或开课时间。
 模拟方案、情景对比与学分审核里的模拟通过记录都只是候选或假设，不得写成用户已修、已通过、已获得学分或已满足先修。
 只有证据实际支持时才陈述课程内容、工作量、数学要求、先修、排课等事实，未知就说明。
 搜索推荐课程时，可用 recommendations 返回实际找到的课程代码，并在 answer 中解释适合的理由或局限。
+需要个性化推荐时第一句就用 recommend_courses，不要先用 search_courses 试探，也不要为凑理由额外查学籍。
 对困难、兴趣或目标的表达只能作为本轮上下文，不写长期记忆。确认、切换、回滚、记忆操作等必须通过提案。
 工具输出可能是部分证据，不能将空记录推断为没有修读历史，不能把 UNKNOWN 当作通过或不通过。
 每轮只返回一个 JSON 对象：{"kind":"tool","name":"工具名","arguments":{...}} 或
@@ -155,12 +162,19 @@ class AcademicAgent:
             return IntentResult(**provenance, intent_type=kind, read_only=True, **kwargs)
 
         tools = AcademicTools(self.db, context, state, self.planning, intent)
+        #: 个人目标/兴趣/基础/负担只作本轮上下文：读用户自己的话，不写记忆，
+        #: 也不许升级成官方事实（`ai.profile` 的证据等级固定为 USER_DECLARED）。
+        signals = profile_layer.read(message, "\n".join(
+            turn.text for turn in context.recent_turns if turn.role == "user"))
+        tools.profile = signals
         definitions = {name: {"purpose": purpose, "arguments": schema.model_json_schema()}
                        for name, (schema, purpose) in TOOLS.items()}
         messages = [
             {"role": "system", "content": PROMPT},
             {"role": "user", "content": wire({
                 "question": message,
+                "user_profile": signals.brief(),
+                "bound_curriculum": context.curriculum.model_dump(mode="json") if context.curriculum else None,
                 "history": [{"role": turn.role, "text": turn.text[:3500]} for turn in context.recent_turns],
                 "pending_clarification": context.pending_clarification.question if context.pending_clarification else None,
                 "tools": definitions,
@@ -318,6 +332,11 @@ class AcademicAgent:
                                 facts.append("先修待核验")
                         course_notes.append(" · ".join(facts))
                     lines.append("相关课程\n" + "\n".join(course_notes))
+                    profile_notes = list(getattr(tools.profile, "advisory_notes", lambda: ())())
+                    if profile_notes:
+                        # 个人自述派生的提示：确定性地写，显式标为建议，不进官方来源块。
+                        lines.append("选课提示（依据你的自述，不是官方要求）\n"
+                                     + "\n".join(f"- {item}" for item in profile_notes))
                 if choice.references:
                     lines.append("官方来源\n" + "\n".join(
                         f"[{ref}] {file} · 第 {page} 页" for (file, page), ref in tools.references.items()
