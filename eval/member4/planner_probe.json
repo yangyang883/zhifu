@@ -1,0 +1,1246 @@
+{
+  "native": {
+    "model": "injected native response",
+    "knowledge": {
+      "http": 200,
+      "planner_calls": 0
+    },
+    "draft": {
+      "http": 200,
+      "tool": "plan_semester",
+      "args": {
+        "target_credits": 3,
+        "min_credits": 2,
+        "max_credits": 4
+      },
+      "solver": {
+        "status": "OK",
+        "simulated": false,
+        "truncated": false,
+        "curriculum": {
+          "cohort": 2024,
+          "major_code": "080910T",
+          "program_track": "none",
+          "curriculum_id": "uibe-2024-080910T-none",
+          "curriculum_version": "1"
+        },
+        "curriculum_coverage": "PARTIAL",
+        "course_count": 34,
+        "offering_count": 0,
+        "hard": {
+          "min_credits": 2.0,
+          "max_credits": 4.0,
+          "credit_bounds_is_hard": true,
+          "required_courses": [],
+          "excluded_courses": []
+        },
+        "soft": {
+          "target_credits": 3.0,
+          "avoid_early_morning": false,
+          "prefer_free_friday": false,
+          "preferred_course_groups": []
+        },
+        "candidates": [
+          {
+            "codes": [
+              "AIT304"
+            ],
+            "credits": 3.0,
+            "groups": {
+              "AIT304": {
+                "group": "专业课程",
+                "source": "2024/09_信息学院本科培养方案.pdf#page=11",
+                "evidence": "VERIFIED",
+                "simulated": false
+              }
+            },
+            "checks": {
+              "COURSE_EXISTS": "UNKNOWN",
+              "ALREADY_COMPLETED": "PASS",
+              "PREREQUISITE_MET": "UNKNOWN",
+              "TIME_CONFLICT": "UNKNOWN",
+              "CREDIT_BOUNDS": "PASS"
+            },
+            "detail": {
+              "total_score": 100.0,
+              "item_scores": {
+                "TARGET_CREDITS": 100.0
+              },
+              "neutral_scored_items": {},
+              "weights": {
+                "TARGET_CREDITS": 1.0
+              },
+              "unknown_items": [],
+              "unmet_preferences": [],
+              "summary": "学分接近度 100.0 分（正好达到目标学分 3.0）",
+              "based_on_simulated_schedule": false
+            }
+          },
+          {
+            "codes": [
+              "BDT102"
+            ],
+            "credits": 3.0,
+            "groups": {
+              "BDT102": {
+                "group": "专业课程",
+                "source": "2024/09_信息学院本科培养方案.pdf#page=10",
+                "evidence": "VERIFIED",
+                "simulated": false
+              }
+            },
+            "checks": {
+              "COURSE_EXISTS": "UNKNOWN",
+              "ALREADY_COMPLETED": "PASS",
+              "PREREQUISITE_MET": "UNKNOWN",
+              "TIME_CONFLICT": "UNKNOWN",
+              "CREDIT_BOUNDS": "PASS"
+            },
+            "detail": {
+              "total_score": 100.0,
+              "item_scores": {
+                "TARGET_CREDITS": 100.0
+              },
+              "neutral_scored_items": {},
+              "weights": {
+                "TARGET_CREDITS": 1.0
+              },
+              "unknown_items": [],
+              "unmet_preferences": [],
+              "summary": "学分接近度 100.0 分（正好达到目标学分 3.0）",
+              "based_on_simulated_schedule": false
+            }
+          }
+        ]
+      }
+    }
+  },
+  "lifecycle": [
+    {
+      "status": "OK",
+      "simulated": true,
+      "truncated": false,
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "080910T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-080910T-none",
+        "curriculum_version": "1"
+      },
+      "curriculum_coverage": "VERIFIED",
+      "course_count": 4,
+      "offering_count": 4,
+      "hard": {
+        "min_credits": 2.0,
+        "max_credits": 3.0,
+        "credit_bounds_is_hard": true,
+        "required_courses": [],
+        "excluded_courses": []
+      },
+      "soft": {
+        "target_credits": null,
+        "avoid_early_morning": false,
+        "prefer_free_friday": false,
+        "preferred_course_groups": []
+      },
+      "candidates": [
+        {
+          "codes": [
+            "SYN-A"
+          ],
+          "credits": 3.0,
+          "groups": {
+            "SYN-A": {
+              "group": "基础",
+              "source": "synthetic",
+              "evidence": "VERIFIED",
+              "simulated": true
+            }
+          },
+          "checks": {
+            "COURSE_EXISTS": "PASS",
+            "ALREADY_COMPLETED": "PASS",
+            "PREREQUISITE_MET": "PASS",
+            "TIME_CONFLICT": "PASS",
+            "CREDIT_BOUNDS": "PASS"
+          },
+          "detail": {
+            "total_score": 0.0,
+            "item_scores": {},
+            "neutral_scored_items": {},
+            "weights": {},
+            "unknown_items": [],
+            "unmet_preferences": [],
+            "summary": "未启用可计分的软偏好项，总分为 0.0。",
+            "based_on_simulated_schedule": false
+          }
+        },
+        {
+          "codes": [
+            "SYN-B"
+          ],
+          "credits": 2.0,
+          "groups": {
+            "SYN-B": {
+              "group": "通识课程",
+              "source": "synthetic",
+              "evidence": "VERIFIED",
+              "simulated": true
+            }
+          },
+          "checks": {
+            "COURSE_EXISTS": "PASS",
+            "ALREADY_COMPLETED": "PASS",
+            "PREREQUISITE_MET": "PASS",
+            "TIME_CONFLICT": "PASS",
+            "CREDIT_BOUNDS": "PASS"
+          },
+          "detail": {
+            "total_score": 0.0,
+            "item_scores": {},
+            "neutral_scored_items": {},
+            "weights": {},
+            "unknown_items": [],
+            "unmet_preferences": [],
+            "summary": "未启用可计分的软偏好项，总分为 0.0。",
+            "based_on_simulated_schedule": false
+          }
+        }
+      ],
+      "excluded_checks": {
+        "SYN-C": {
+          "COURSE_EXISTS": "PASS",
+          "ALREADY_COMPLETED": "PASS",
+          "PREREQUISITE_MET": "FAIL",
+          "TIME_CONFLICT": "PASS",
+          "CREDIT_BOUNDS": "PASS"
+        },
+        "SYN-D": {
+          "COURSE_EXISTS": "PASS",
+          "ALREADY_COMPLETED": "PASS",
+          "PREREQUISITE_MET": "PASS",
+          "TIME_CONFLICT": "PASS",
+          "CREDIT_BOUNDS": "FAIL"
+        }
+      },
+      "phase": "pending",
+      "dataset": "synthetic",
+      "session": "first",
+      "version": 0,
+      "memory": [
+        {
+          "memory_id": "avoid_early_class",
+          "status": "pending"
+        },
+        {
+          "memory_id": "avoid_friday",
+          "status": "pending"
+        },
+        {
+          "memory_id": "preferred_course_groups",
+          "status": "pending"
+        },
+        {
+          "memory_id": "target_credits",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "status": "OK",
+      "simulated": true,
+      "truncated": false,
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "080910T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-080910T-none",
+        "curriculum_version": "1"
+      },
+      "curriculum_coverage": "VERIFIED",
+      "course_count": 4,
+      "offering_count": 4,
+      "hard": {
+        "min_credits": 2.0,
+        "max_credits": 3.0,
+        "credit_bounds_is_hard": true,
+        "required_courses": [],
+        "excluded_courses": []
+      },
+      "soft": {
+        "target_credits": 2.0,
+        "avoid_early_morning": true,
+        "prefer_free_friday": true,
+        "preferred_course_groups": [
+          "通识课程"
+        ]
+      },
+      "candidates": [
+        {
+          "codes": [
+            "SYN-B"
+          ],
+          "credits": 2.0,
+          "groups": {
+            "SYN-B": {
+              "group": "通识课程",
+              "source": "synthetic",
+              "evidence": "VERIFIED",
+              "simulated": true
+            }
+          },
+          "checks": {
+            "COURSE_EXISTS": "PASS",
+            "ALREADY_COMPLETED": "PASS",
+            "PREREQUISITE_MET": "PASS",
+            "TIME_CONFLICT": "PASS",
+            "CREDIT_BOUNDS": "PASS"
+          },
+          "detail": {
+            "total_score": 100.0,
+            "item_scores": {
+              "TARGET_CREDITS": 100.0,
+              "AVOID_EARLY_MORNING": 100.0,
+              "FREE_FRIDAY_AFTERNOON": 100.0,
+              "PREFERRED_COURSE_GROUPS": 100.0
+            },
+            "neutral_scored_items": {},
+            "weights": {
+              "TARGET_CREDITS": 1.0,
+              "AVOID_EARLY_MORNING": 1.0,
+              "FREE_FRIDAY_AFTERNOON": 1.0,
+              "PREFERRED_COURSE_GROUPS": 1.0
+            },
+            "unknown_items": [],
+            "unmet_preferences": [],
+            "summary": "学分接近度 100.0 分（正好达到目标学分 2.0）；避开早八 100.0 分（模拟/已核实课表未落入第 1-2 节）；周五下午空闲 100.0 分（周五下午第 5-10 节无排课）；课程组偏好 100.0 分（1/1 门属于偏好课程组）；注：时间偏好得分建立在模拟排课数据上；注：课程组偏好得分建立在模拟课程目录数据上",
+            "based_on_simulated_schedule": true
+          }
+        },
+        {
+          "codes": [
+            "SYN-A"
+          ],
+          "credits": 3.0,
+          "groups": {
+            "SYN-A": {
+              "group": "基础",
+              "source": "synthetic",
+              "evidence": "VERIFIED",
+              "simulated": true
+            }
+          },
+          "checks": {
+            "COURSE_EXISTS": "PASS",
+            "ALREADY_COMPLETED": "PASS",
+            "PREREQUISITE_MET": "PASS",
+            "TIME_CONFLICT": "PASS",
+            "CREDIT_BOUNDS": "PASS"
+          },
+          "detail": {
+            "total_score": 46.25,
+            "item_scores": {
+              "TARGET_CREDITS": 85.0,
+              "AVOID_EARLY_MORNING": 50.0,
+              "FREE_FRIDAY_AFTERNOON": 50.0,
+              "PREFERRED_COURSE_GROUPS": 0.0
+            },
+            "neutral_scored_items": {},
+            "weights": {
+              "TARGET_CREDITS": 1.0,
+              "AVOID_EARLY_MORNING": 1.0,
+              "FREE_FRIDAY_AFTERNOON": 1.0,
+              "PREFERRED_COURSE_GROUPS": 1.0
+            },
+            "unknown_items": [],
+            "unmet_preferences": [
+              "总学分 3.0 与目标学分 2.0 相差 1.0 学分",
+              "包含 2 节早八课程（第 1-2 节）",
+              "周五下午（第 5-10 节）包含 2 节课程",
+              "1/1 门课程不属于偏好课程组（通识课程）"
+            ],
+            "summary": "学分接近度 85.0 分（与目标相差 1.0 学分）；避开早八 50.0 分（含 2 节早八）；周五下午空闲 50.0 分（含 2 节课程）；课程组偏好 0.0 分（0/1 门属于偏好课程组）；注：时间偏好得分建立在模拟排课数据上；注：课程组偏好得分建立在模拟课程目录数据上",
+            "based_on_simulated_schedule": true
+          }
+        }
+      ],
+      "excluded_checks": {
+        "SYN-C": {
+          "COURSE_EXISTS": "PASS",
+          "ALREADY_COMPLETED": "PASS",
+          "PREREQUISITE_MET": "FAIL",
+          "TIME_CONFLICT": "PASS",
+          "CREDIT_BOUNDS": "PASS"
+        },
+        "SYN-D": {
+          "COURSE_EXISTS": "PASS",
+          "ALREADY_COMPLETED": "PASS",
+          "PREREQUISITE_MET": "PASS",
+          "TIME_CONFLICT": "PASS",
+          "CREDIT_BOUNDS": "FAIL"
+        }
+      },
+      "phase": "confirmed",
+      "dataset": "synthetic",
+      "session": "first",
+      "version": 4,
+      "memory": [
+        {
+          "memory_id": "avoid_early_class",
+          "status": "confirmed"
+        },
+        {
+          "memory_id": "avoid_friday",
+          "status": "confirmed"
+        },
+        {
+          "memory_id": "preferred_course_groups",
+          "status": "confirmed"
+        },
+        {
+          "memory_id": "target_credits",
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "status": "OK",
+      "simulated": false,
+      "truncated": false,
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "080910T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-080910T-none",
+        "curriculum_version": "1"
+      },
+      "curriculum_coverage": "PARTIAL",
+      "course_count": 34,
+      "offering_count": 0,
+      "hard": {
+        "min_credits": 2.0,
+        "max_credits": 3.0,
+        "credit_bounds_is_hard": true,
+        "required_courses": [],
+        "excluded_courses": []
+      },
+      "soft": {
+        "target_credits": 2.0,
+        "avoid_early_morning": true,
+        "prefer_free_friday": true,
+        "preferred_course_groups": []
+      },
+      "candidates": [
+        {
+          "codes": [
+            "AIT202"
+          ],
+          "credits": 2.0,
+          "groups": {
+            "AIT202": {
+              "group": "专业课程",
+              "source": "2024/09_信息学院本科培养方案.pdf#page=11",
+              "evidence": "VERIFIED",
+              "simulated": false
+            }
+          },
+          "checks": {
+            "COURSE_EXISTS": "UNKNOWN",
+            "ALREADY_COMPLETED": "PASS",
+            "PREREQUISITE_MET": "UNKNOWN",
+            "TIME_CONFLICT": "UNKNOWN",
+            "CREDIT_BOUNDS": "PASS"
+          },
+          "detail": {
+            "total_score": 66.67,
+            "item_scores": {
+              "TARGET_CREDITS": 100.0
+            },
+            "neutral_scored_items": {
+              "AVOID_EARLY_MORNING": 50.0,
+              "FREE_FRIDAY_AFTERNOON": 50.0
+            },
+            "weights": {
+              "TARGET_CREDITS": 1.0,
+              "AVOID_EARLY_MORNING": 1.0,
+              "FREE_FRIDAY_AFTERNOON": 1.0
+            },
+            "unknown_items": [
+              "AVOID_EARLY_MORNING",
+              "FREE_FRIDAY_AFTERNOON"
+            ],
+            "unmet_preferences": [],
+            "summary": "学分接近度 100.0 分（正好达到目标学分 2.0）；有 2 项偏好（AVOID_EARLY_MORNING, FREE_FRIDAY_AFTERNOON）因缺少已核实的上课时间无法判断，已按中性分 50.0 计入（待核实）",
+            "based_on_simulated_schedule": false
+          }
+        },
+        {
+          "codes": [
+            "AIT203"
+          ],
+          "credits": 2.0,
+          "groups": {
+            "AIT203": {
+              "group": "专业课程",
+              "source": "2024/09_信息学院本科培养方案.pdf#page=11",
+              "evidence": "VERIFIED",
+              "simulated": false
+            }
+          },
+          "checks": {
+            "COURSE_EXISTS": "UNKNOWN",
+            "ALREADY_COMPLETED": "PASS",
+            "PREREQUISITE_MET": "UNKNOWN",
+            "TIME_CONFLICT": "UNKNOWN",
+            "CREDIT_BOUNDS": "PASS"
+          },
+          "detail": {
+            "total_score": 66.67,
+            "item_scores": {
+              "TARGET_CREDITS": 100.0
+            },
+            "neutral_scored_items": {
+              "AVOID_EARLY_MORNING": 50.0,
+              "FREE_FRIDAY_AFTERNOON": 50.0
+            },
+            "weights": {
+              "TARGET_CREDITS": 1.0,
+              "AVOID_EARLY_MORNING": 1.0,
+              "FREE_FRIDAY_AFTERNOON": 1.0
+            },
+            "unknown_items": [
+              "AVOID_EARLY_MORNING",
+              "FREE_FRIDAY_AFTERNOON"
+            ],
+            "unmet_preferences": [],
+            "summary": "学分接近度 100.0 分（正好达到目标学分 2.0）；有 2 项偏好（AVOID_EARLY_MORNING, FREE_FRIDAY_AFTERNOON）因缺少已核实的上课时间无法判断，已按中性分 50.0 计入（待核实）",
+            "based_on_simulated_schedule": false
+          }
+        }
+      ],
+      "phase": "official_confirmed",
+      "dataset": "official",
+      "session": "first",
+      "version": 4,
+      "memory": [
+        {
+          "memory_id": "avoid_early_class",
+          "status": "confirmed"
+        },
+        {
+          "memory_id": "avoid_friday",
+          "status": "confirmed"
+        },
+        {
+          "memory_id": "preferred_course_groups",
+          "status": "confirmed"
+        },
+        {
+          "memory_id": "target_credits",
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "status": "OK",
+      "simulated": false,
+      "truncated": false,
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "080910T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-080910T-none",
+        "curriculum_version": "1"
+      },
+      "curriculum_coverage": "PARTIAL",
+      "course_count": 34,
+      "offering_count": 0,
+      "hard": {
+        "min_credits": 2.0,
+        "max_credits": 3.0,
+        "credit_bounds_is_hard": true,
+        "required_courses": [],
+        "excluded_courses": []
+      },
+      "soft": {
+        "target_credits": 2.0,
+        "avoid_early_morning": true,
+        "prefer_free_friday": true,
+        "preferred_course_groups": [
+          "专业课程"
+        ]
+      },
+      "candidates": [
+        {
+          "codes": [
+            "AIT202"
+          ],
+          "credits": 2.0,
+          "groups": {
+            "AIT202": {
+              "group": "专业课程",
+              "source": "2024/09_信息学院本科培养方案.pdf#page=11",
+              "evidence": "VERIFIED",
+              "simulated": false
+            }
+          },
+          "checks": {
+            "COURSE_EXISTS": "UNKNOWN",
+            "ALREADY_COMPLETED": "PASS",
+            "PREREQUISITE_MET": "UNKNOWN",
+            "TIME_CONFLICT": "UNKNOWN",
+            "CREDIT_BOUNDS": "PASS"
+          },
+          "detail": {
+            "total_score": 75.0,
+            "item_scores": {
+              "TARGET_CREDITS": 100.0,
+              "PREFERRED_COURSE_GROUPS": 100.0
+            },
+            "neutral_scored_items": {
+              "AVOID_EARLY_MORNING": 50.0,
+              "FREE_FRIDAY_AFTERNOON": 50.0
+            },
+            "weights": {
+              "TARGET_CREDITS": 1.0,
+              "AVOID_EARLY_MORNING": 1.0,
+              "FREE_FRIDAY_AFTERNOON": 1.0,
+              "PREFERRED_COURSE_GROUPS": 1.0
+            },
+            "unknown_items": [
+              "AVOID_EARLY_MORNING",
+              "FREE_FRIDAY_AFTERNOON"
+            ],
+            "unmet_preferences": [],
+            "summary": "学分接近度 100.0 分（正好达到目标学分 2.0）；有 2 项偏好（AVOID_EARLY_MORNING, FREE_FRIDAY_AFTERNOON）因缺少已核实的上课时间无法判断，已按中性分 50.0 计入（待核实）；课程组偏好 100.0 分（1/1 门属于偏好课程组）",
+            "based_on_simulated_schedule": false
+          }
+        },
+        {
+          "codes": [
+            "AIT203"
+          ],
+          "credits": 2.0,
+          "groups": {
+            "AIT203": {
+              "group": "专业课程",
+              "source": "2024/09_信息学院本科培养方案.pdf#page=11",
+              "evidence": "VERIFIED",
+              "simulated": false
+            }
+          },
+          "checks": {
+            "COURSE_EXISTS": "UNKNOWN",
+            "ALREADY_COMPLETED": "PASS",
+            "PREREQUISITE_MET": "UNKNOWN",
+            "TIME_CONFLICT": "UNKNOWN",
+            "CREDIT_BOUNDS": "PASS"
+          },
+          "detail": {
+            "total_score": 75.0,
+            "item_scores": {
+              "TARGET_CREDITS": 100.0,
+              "PREFERRED_COURSE_GROUPS": 100.0
+            },
+            "neutral_scored_items": {
+              "AVOID_EARLY_MORNING": 50.0,
+              "FREE_FRIDAY_AFTERNOON": 50.0
+            },
+            "weights": {
+              "TARGET_CREDITS": 1.0,
+              "AVOID_EARLY_MORNING": 1.0,
+              "FREE_FRIDAY_AFTERNOON": 1.0,
+              "PREFERRED_COURSE_GROUPS": 1.0
+            },
+            "unknown_items": [
+              "AVOID_EARLY_MORNING",
+              "FREE_FRIDAY_AFTERNOON"
+            ],
+            "unmet_preferences": [],
+            "summary": "学分接近度 100.0 分（正好达到目标学分 2.0）；有 2 项偏好（AVOID_EARLY_MORNING, FREE_FRIDAY_AFTERNOON）因缺少已核实的上课时间无法判断，已按中性分 50.0 计入（待核实）；课程组偏好 100.0 分（1/1 门属于偏好课程组）",
+            "based_on_simulated_schedule": false
+          }
+        }
+      ],
+      "phase": "official_catalog_group",
+      "dataset": "official",
+      "session": "first",
+      "version": 4,
+      "memory": [
+        {
+          "memory_id": "avoid_early_class",
+          "status": "confirmed"
+        },
+        {
+          "memory_id": "avoid_friday",
+          "status": "confirmed"
+        },
+        {
+          "memory_id": "preferred_course_groups",
+          "status": "confirmed"
+        },
+        {
+          "memory_id": "target_credits",
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "status": "OK",
+      "simulated": true,
+      "truncated": false,
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "080910T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-080910T-none",
+        "curriculum_version": "1"
+      },
+      "curriculum_coverage": "VERIFIED",
+      "course_count": 4,
+      "offering_count": 4,
+      "hard": {
+        "min_credits": 2.0,
+        "max_credits": 3.0,
+        "credit_bounds_is_hard": true,
+        "required_courses": [],
+        "excluded_courses": []
+      },
+      "soft": {
+        "target_credits": 2.0,
+        "avoid_early_morning": true,
+        "prefer_free_friday": true,
+        "preferred_course_groups": [
+          "通识课程"
+        ]
+      },
+      "candidates": [
+        {
+          "codes": [
+            "SYN-B"
+          ],
+          "credits": 2.0,
+          "groups": {
+            "SYN-B": {
+              "group": "通识课程",
+              "source": "synthetic",
+              "evidence": "VERIFIED",
+              "simulated": true
+            }
+          },
+          "checks": {
+            "COURSE_EXISTS": "PASS",
+            "ALREADY_COMPLETED": "PASS",
+            "PREREQUISITE_MET": "PASS",
+            "TIME_CONFLICT": "PASS",
+            "CREDIT_BOUNDS": "PASS"
+          },
+          "detail": {
+            "total_score": 100.0,
+            "item_scores": {
+              "TARGET_CREDITS": 100.0,
+              "AVOID_EARLY_MORNING": 100.0,
+              "FREE_FRIDAY_AFTERNOON": 100.0,
+              "PREFERRED_COURSE_GROUPS": 100.0
+            },
+            "neutral_scored_items": {},
+            "weights": {
+              "TARGET_CREDITS": 1.0,
+              "AVOID_EARLY_MORNING": 1.0,
+              "FREE_FRIDAY_AFTERNOON": 1.0,
+              "PREFERRED_COURSE_GROUPS": 1.0
+            },
+            "unknown_items": [],
+            "unmet_preferences": [],
+            "summary": "学分接近度 100.0 分（正好达到目标学分 2.0）；避开早八 100.0 分（模拟/已核实课表未落入第 1-2 节）；周五下午空闲 100.0 分（周五下午第 5-10 节无排课）；课程组偏好 100.0 分（1/1 门属于偏好课程组）；注：时间偏好得分建立在模拟排课数据上；注：课程组偏好得分建立在模拟课程目录数据上",
+            "based_on_simulated_schedule": true
+          }
+        },
+        {
+          "codes": [
+            "SYN-A"
+          ],
+          "credits": 3.0,
+          "groups": {
+            "SYN-A": {
+              "group": "基础",
+              "source": "synthetic",
+              "evidence": "VERIFIED",
+              "simulated": true
+            }
+          },
+          "checks": {
+            "COURSE_EXISTS": "PASS",
+            "ALREADY_COMPLETED": "PASS",
+            "PREREQUISITE_MET": "PASS",
+            "TIME_CONFLICT": "PASS",
+            "CREDIT_BOUNDS": "PASS"
+          },
+          "detail": {
+            "total_score": 46.25,
+            "item_scores": {
+              "TARGET_CREDITS": 85.0,
+              "AVOID_EARLY_MORNING": 50.0,
+              "FREE_FRIDAY_AFTERNOON": 50.0,
+              "PREFERRED_COURSE_GROUPS": 0.0
+            },
+            "neutral_scored_items": {},
+            "weights": {
+              "TARGET_CREDITS": 1.0,
+              "AVOID_EARLY_MORNING": 1.0,
+              "FREE_FRIDAY_AFTERNOON": 1.0,
+              "PREFERRED_COURSE_GROUPS": 1.0
+            },
+            "unknown_items": [],
+            "unmet_preferences": [
+              "总学分 3.0 与目标学分 2.0 相差 1.0 学分",
+              "包含 2 节早八课程（第 1-2 节）",
+              "周五下午（第 5-10 节）包含 2 节课程",
+              "1/1 门课程不属于偏好课程组（通识课程）"
+            ],
+            "summary": "学分接近度 85.0 分（与目标相差 1.0 学分）；避开早八 50.0 分（含 2 节早八）；周五下午空闲 50.0 分（含 2 节课程）；课程组偏好 0.0 分（0/1 门属于偏好课程组）；注：时间偏好得分建立在模拟排课数据上；注：课程组偏好得分建立在模拟课程目录数据上",
+            "based_on_simulated_schedule": true
+          }
+        }
+      ],
+      "excluded_checks": {
+        "SYN-C": {
+          "COURSE_EXISTS": "PASS",
+          "ALREADY_COMPLETED": "PASS",
+          "PREREQUISITE_MET": "FAIL",
+          "TIME_CONFLICT": "PASS",
+          "CREDIT_BOUNDS": "PASS"
+        },
+        "SYN-D": {
+          "COURSE_EXISTS": "PASS",
+          "ALREADY_COMPLETED": "PASS",
+          "PREREQUISITE_MET": "PASS",
+          "TIME_CONFLICT": "PASS",
+          "CREDIT_BOUNDS": "FAIL"
+        }
+      },
+      "phase": "restored",
+      "dataset": "synthetic",
+      "session": "restored",
+      "version": 4,
+      "memory": [
+        {
+          "memory_id": "avoid_early_class",
+          "status": "confirmed"
+        },
+        {
+          "memory_id": "avoid_friday",
+          "status": "confirmed"
+        },
+        {
+          "memory_id": "preferred_course_groups",
+          "status": "confirmed"
+        },
+        {
+          "memory_id": "target_credits",
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "status": "OK",
+      "simulated": true,
+      "truncated": false,
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "080910T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-080910T-none",
+        "curriculum_version": "1"
+      },
+      "curriculum_coverage": "VERIFIED",
+      "course_count": 4,
+      "offering_count": 4,
+      "hard": {
+        "min_credits": 2.0,
+        "max_credits": 3.0,
+        "credit_bounds_is_hard": true,
+        "required_courses": [],
+        "excluded_courses": []
+      },
+      "soft": {
+        "target_credits": null,
+        "avoid_early_morning": false,
+        "prefer_free_friday": false,
+        "preferred_course_groups": []
+      },
+      "candidates": [
+        {
+          "codes": [
+            "SYN-A"
+          ],
+          "credits": 3.0,
+          "groups": {
+            "SYN-A": {
+              "group": "基础",
+              "source": "synthetic",
+              "evidence": "VERIFIED",
+              "simulated": true
+            }
+          },
+          "checks": {
+            "COURSE_EXISTS": "PASS",
+            "ALREADY_COMPLETED": "PASS",
+            "PREREQUISITE_MET": "PASS",
+            "TIME_CONFLICT": "PASS",
+            "CREDIT_BOUNDS": "PASS"
+          },
+          "detail": {
+            "total_score": 0.0,
+            "item_scores": {},
+            "neutral_scored_items": {},
+            "weights": {},
+            "unknown_items": [],
+            "unmet_preferences": [],
+            "summary": "未启用可计分的软偏好项，总分为 0.0。",
+            "based_on_simulated_schedule": false
+          }
+        },
+        {
+          "codes": [
+            "SYN-B"
+          ],
+          "credits": 2.0,
+          "groups": {
+            "SYN-B": {
+              "group": "通识课程",
+              "source": "synthetic",
+              "evidence": "VERIFIED",
+              "simulated": true
+            }
+          },
+          "checks": {
+            "COURSE_EXISTS": "PASS",
+            "ALREADY_COMPLETED": "PASS",
+            "PREREQUISITE_MET": "PASS",
+            "TIME_CONFLICT": "PASS",
+            "CREDIT_BOUNDS": "PASS"
+          },
+          "detail": {
+            "total_score": 0.0,
+            "item_scores": {},
+            "neutral_scored_items": {},
+            "weights": {},
+            "unknown_items": [],
+            "unmet_preferences": [],
+            "summary": "未启用可计分的软偏好项，总分为 0.0。",
+            "based_on_simulated_schedule": false
+          }
+        }
+      ],
+      "excluded_checks": {
+        "SYN-C": {
+          "COURSE_EXISTS": "PASS",
+          "ALREADY_COMPLETED": "PASS",
+          "PREREQUISITE_MET": "FAIL",
+          "TIME_CONFLICT": "PASS",
+          "CREDIT_BOUNDS": "PASS"
+        },
+        "SYN-D": {
+          "COURSE_EXISTS": "PASS",
+          "ALREADY_COMPLETED": "PASS",
+          "PREREQUISITE_MET": "PASS",
+          "TIME_CONFLICT": "PASS",
+          "CREDIT_BOUNDS": "FAIL"
+        }
+      },
+      "phase": "ablated",
+      "dataset": "synthetic",
+      "session": "restored",
+      "version": 4,
+      "memory": [
+        {
+          "memory_id": "avoid_early_class",
+          "status": "confirmed"
+        },
+        {
+          "memory_id": "avoid_friday",
+          "status": "confirmed"
+        },
+        {
+          "memory_id": "preferred_course_groups",
+          "status": "confirmed"
+        },
+        {
+          "memory_id": "target_credits",
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "status": "OK",
+      "simulated": true,
+      "truncated": false,
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "080910T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-080910T-none",
+        "curriculum_version": "1"
+      },
+      "curriculum_coverage": "VERIFIED",
+      "course_count": 4,
+      "offering_count": 4,
+      "hard": {
+        "min_credits": 2.0,
+        "max_credits": 3.0,
+        "credit_bounds_is_hard": true,
+        "required_courses": [],
+        "excluded_courses": []
+      },
+      "soft": {
+        "target_credits": 3.0,
+        "avoid_early_morning": false,
+        "prefer_free_friday": false,
+        "preferred_course_groups": []
+      },
+      "candidates": [
+        {
+          "codes": [
+            "SYN-A"
+          ],
+          "credits": 3.0,
+          "groups": {
+            "SYN-A": {
+              "group": "基础",
+              "source": "synthetic",
+              "evidence": "VERIFIED",
+              "simulated": true
+            }
+          },
+          "checks": {
+            "COURSE_EXISTS": "PASS",
+            "ALREADY_COMPLETED": "PASS",
+            "PREREQUISITE_MET": "PASS",
+            "TIME_CONFLICT": "PASS",
+            "CREDIT_BOUNDS": "PASS"
+          },
+          "detail": {
+            "total_score": 100.0,
+            "item_scores": {
+              "TARGET_CREDITS": 100.0
+            },
+            "neutral_scored_items": {},
+            "weights": {
+              "TARGET_CREDITS": 1.0
+            },
+            "unknown_items": [],
+            "unmet_preferences": [],
+            "summary": "学分接近度 100.0 分（正好达到目标学分 3.0）",
+            "based_on_simulated_schedule": false
+          }
+        },
+        {
+          "codes": [
+            "SYN-B"
+          ],
+          "credits": 2.0,
+          "groups": {
+            "SYN-B": {
+              "group": "通识课程",
+              "source": "synthetic",
+              "evidence": "VERIFIED",
+              "simulated": true
+            }
+          },
+          "checks": {
+            "COURSE_EXISTS": "PASS",
+            "ALREADY_COMPLETED": "PASS",
+            "PREREQUISITE_MET": "PASS",
+            "TIME_CONFLICT": "PASS",
+            "CREDIT_BOUNDS": "PASS"
+          },
+          "detail": {
+            "total_score": 85.0,
+            "item_scores": {
+              "TARGET_CREDITS": 85.0
+            },
+            "neutral_scored_items": {},
+            "weights": {
+              "TARGET_CREDITS": 1.0
+            },
+            "unknown_items": [],
+            "unmet_preferences": [
+              "总学分 2.0 与目标学分 3.0 相差 1.0 学分"
+            ],
+            "summary": "学分接近度 85.0 分（与目标相差 1.0 学分）",
+            "based_on_simulated_schedule": false
+          }
+        }
+      ],
+      "excluded_checks": {
+        "SYN-C": {
+          "COURSE_EXISTS": "PASS",
+          "ALREADY_COMPLETED": "PASS",
+          "PREREQUISITE_MET": "FAIL",
+          "TIME_CONFLICT": "PASS",
+          "CREDIT_BOUNDS": "PASS"
+        },
+        "SYN-D": {
+          "COURSE_EXISTS": "PASS",
+          "ALREADY_COMPLETED": "PASS",
+          "PREREQUISITE_MET": "PASS",
+          "TIME_CONFLICT": "PASS",
+          "CREDIT_BOUNDS": "FAIL"
+        }
+      },
+      "phase": "temporary_override",
+      "dataset": "synthetic",
+      "session": "restored",
+      "version": 4,
+      "memory": [
+        {
+          "memory_id": "avoid_early_class",
+          "status": "confirmed"
+        },
+        {
+          "memory_id": "avoid_friday",
+          "status": "confirmed"
+        },
+        {
+          "memory_id": "preferred_course_groups",
+          "status": "confirmed"
+        },
+        {
+          "memory_id": "target_credits",
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "status": "OK",
+      "simulated": true,
+      "truncated": false,
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "080910T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-080910T-none",
+        "curriculum_version": "1"
+      },
+      "curriculum_coverage": "VERIFIED",
+      "course_count": 4,
+      "offering_count": 4,
+      "hard": {
+        "min_credits": 2.0,
+        "max_credits": 3.0,
+        "credit_bounds_is_hard": true,
+        "required_courses": [],
+        "excluded_courses": []
+      },
+      "soft": {
+        "target_credits": null,
+        "avoid_early_morning": false,
+        "prefer_free_friday": false,
+        "preferred_course_groups": []
+      },
+      "candidates": [
+        {
+          "codes": [
+            "SYN-A"
+          ],
+          "credits": 3.0,
+          "groups": {
+            "SYN-A": {
+              "group": "基础",
+              "source": "synthetic",
+              "evidence": "VERIFIED",
+              "simulated": true
+            }
+          },
+          "checks": {
+            "COURSE_EXISTS": "PASS",
+            "ALREADY_COMPLETED": "PASS",
+            "PREREQUISITE_MET": "PASS",
+            "TIME_CONFLICT": "PASS",
+            "CREDIT_BOUNDS": "PASS"
+          },
+          "detail": {
+            "total_score": 0.0,
+            "item_scores": {},
+            "neutral_scored_items": {},
+            "weights": {},
+            "unknown_items": [],
+            "unmet_preferences": [],
+            "summary": "未启用可计分的软偏好项，总分为 0.0。",
+            "based_on_simulated_schedule": false
+          }
+        },
+        {
+          "codes": [
+            "SYN-B"
+          ],
+          "credits": 2.0,
+          "groups": {
+            "SYN-B": {
+              "group": "通识课程",
+              "source": "synthetic",
+              "evidence": "VERIFIED",
+              "simulated": true
+            }
+          },
+          "checks": {
+            "COURSE_EXISTS": "PASS",
+            "ALREADY_COMPLETED": "PASS",
+            "PREREQUISITE_MET": "PASS",
+            "TIME_CONFLICT": "PASS",
+            "CREDIT_BOUNDS": "PASS"
+          },
+          "detail": {
+            "total_score": 0.0,
+            "item_scores": {},
+            "neutral_scored_items": {},
+            "weights": {},
+            "unknown_items": [],
+            "unmet_preferences": [],
+            "summary": "未启用可计分的软偏好项，总分为 0.0。",
+            "based_on_simulated_schedule": false
+          }
+        }
+      ],
+      "excluded_checks": {
+        "SYN-C": {
+          "COURSE_EXISTS": "PASS",
+          "ALREADY_COMPLETED": "PASS",
+          "PREREQUISITE_MET": "FAIL",
+          "TIME_CONFLICT": "PASS",
+          "CREDIT_BOUNDS": "PASS"
+        },
+        "SYN-D": {
+          "COURSE_EXISTS": "PASS",
+          "ALREADY_COMPLETED": "PASS",
+          "PREREQUISITE_MET": "PASS",
+          "TIME_CONFLICT": "PASS",
+          "CREDIT_BOUNDS": "FAIL"
+        }
+      },
+      "phase": "deleted",
+      "dataset": "synthetic",
+      "session": "restored",
+      "version": 8,
+      "memory": [
+        {
+          "memory_id": "avoid_early_class",
+          "status": "deleted"
+        },
+        {
+          "memory_id": "avoid_friday",
+          "status": "deleted"
+        },
+        {
+          "memory_id": "preferred_course_groups",
+          "status": "deleted"
+        },
+        {
+          "memory_id": "target_credits",
+          "status": "deleted"
+        }
+      ]
+    }
+  ]
+}
