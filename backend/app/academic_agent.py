@@ -8,7 +8,7 @@ from typing import Annotated, Any, Literal
 from pydantic import Field, StringConstraints, TypeAdapter, ValidationError
 
 from ai import errors
-from ai.grounding import course_codes, ground_answer
+from ai.grounding import course_codes, course_titles, ground_answer
 from .agent_tools import Args, AcademicTools, Query, TOOLS
 from .contracts.v3 import IntentResult
 
@@ -150,22 +150,39 @@ class AcademicAgent:
         evidence = []
         repaired = False
 
-        def ground(text: str) -> str:
-            """删掉正文里不在本轮证据中的课程代码，返回剩余文字。
+        history_text = "\n".join(turn.text for turn in context.recent_turns)
 
-            允许集合来自三处，缺一不可：本轮工具真正返回过的课程、用户原话里
-            出现过的代码（用户自己说的不算杜撰）、对话历史里出现过的代码
-            （跨轮沿用合法）。工具结果的 JSON 再扫一遍作为兜底。
+        def ground(text: str) -> str:
+            """按三层语义删掉越界内容，返回剩余文字。
+
+            已核验：本轮工具返回且该行自身证据状态为 verified，可作官方事实；
+            本轮结果：工具返回但属于模拟/目录未核验，可叙述结果、不可升级为官方；
+            仅可提及：只在用户原话或历史里出现，可回显、可作查询对象，
+            一旦与学分/必修/先修/开课这类官方事实断言同句就删句。
+            三层都不是的代码视为幻觉，直接删。
             """
-            allowed = (set(tools.seen_courses)
-                       | course_codes(message)
-                       | course_codes("\n".join(turn.text for turn in context.recent_turns))
-                       | course_codes(wire(evidence)))
-            result = ground_answer(text, allowed_codes=allowed)
-            if result.dropped_codes:
-                log.warning("academic_agent request=%s ungrounded_codes=%s withheld=%d tools=%s",
+            verified, reported = set(), set()
+            for code, row in tools.seen_courses.items():
+                evidence_state = (row.get("evidence") or {}).get("verification")
+                (verified if evidence_state == "verified" else reported).add(code)
+            reported |= course_codes(wire(evidence)) - verified
+            result = ground_answer(
+                text,
+                verified_codes=verified,
+                reported_codes=reported,
+                mentionable_codes=course_codes(message) | course_codes(history_text),
+                verified_names=[row.get("name") or "" for code, row in tools.seen_courses.items()
+                                if code in verified],
+                mentionable_names=course_titles(message) | course_titles(history_text),
+                current_curriculum=getattr(tools.key, "curriculum_id", None),
+            )
+            if result.dropped_codes or result.unverified_claims or result.cross_curriculum:
+                log.warning("academic_agent request=%s ungrounded=%s unverified=%s cross=%s withheld=%d tools=%s",
                             context.request_id, list(result.dropped_codes),
+                            list(result.unverified_claims), list(result.cross_curriculum),
                             result.withheld_blocks, calls)
+            if result.text and result.truthful_drops:
+                return result.text + "\n\n" + result.caveat
             return result.text
         for index in range(MAX_CALLS + 1):
             remaining = deadline - monotonic()

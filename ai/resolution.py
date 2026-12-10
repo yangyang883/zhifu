@@ -68,6 +68,13 @@ CREDIT_LIMIT_OBJECTS = ("学分上限", "学分下限", "学分限制", "学分�
 HARD_CREDIT_MARKERS = ("必须", "最少", "至少", "最低", "最多", "至多", "不超过",
                        "不低于", "不高于", "上限", "下限", "固定", "区间", "范围")
 
+#: 用户把**两端都说了**的区间（「12 到 16 学分」「12-16 学分」）。
+#: 这类表达即使不带「必须/上限/区间」也明确是硬边界——真实 Qwen 对
+#: 「规划下学期 12 到 16 学分的方案」正确产出 `credit_range=[12,16]`，
+#: 但 D07 的软硬兜底只认硬性措辞，会把它当软目标撤掉，规划就丢了学分边界。
+_EXPLICIT_CREDIT_RANGE = re.compile(
+    r"(\d{1,2})\s*(?:到|至|-|~|～|—|–|/)\s*(\d{1,2})\s*(?:个)?\s*学分")
+
 COURSE_CODE_RE = re.compile(r"\b([A-Z]{2,4}\d{3,4})\b")
 QUOTED_COURSE_RE = re.compile(r"[《「“\"]([^》」”\"]{2,24})[》」”\"]")
 
@@ -499,11 +506,16 @@ def apply(payload: dict[str, Any], text: str,
     # 0c) 软硬分流兜底：模型会把「目标学分改成 15」也塞进 `credit_range=[15,15]`，
     #     一旦带上区间，下游会当成硬约束（实测整轮被降级成"请说明想做什么"）。
     #     没有硬性说法就撤掉区间，只留软目标。
+    #     例外：用户把两端都说了（「12 到 16 学分」）——这就是硬边界，
+    #     不能因为没有"必须/上限"这类词就撤掉，否则规划会丢掉用户明确给的区间。
     goal = data.get("goal")
-    if isinstance(goal, dict) and goal.get("credit_range") is not None \
-            and not any(marker in text for marker in HARD_CREDIT_MARKERS):
-        goal["credit_range"] = None
-        notes.append("软目标：无硬性措辞 -> 撤销 credit_range")
+    if isinstance(goal, dict) and goal.get("credit_range") is not None:
+        explicit_range = _EXPLICIT_CREDIT_RANGE.search(text) is not None
+        if not explicit_range and not any(marker in text for marker in HARD_CREDIT_MARKERS):
+            goal["credit_range"] = None
+            notes.append("软目标：无硬性措辞 -> 撤销 credit_range")
+        elif explicit_range:
+            notes.append("显式区间：用户给了两端 -> 保留 credit_range")
 
     # 1) 否定/纠正：先于作用域判断，避免被改写后的约束再推一次 scope
     revised = revise_constraints(text, context, constraints) if constraints else None

@@ -63,7 +63,9 @@ def test_native_parallel_call_and_tool_result_round_trip(caplog):
         end = provider.chat_tools(history, tools=TOOLS, evidence_ids=frozenset({"e1"}))
     assert requests[0]["messages"][1:] == START[1:]
     assert requests[0]["messages"][0]["content"].startswith(START[0]["content"])
-    assert '为 []' in requests[0]["messages"][0]["content"]
+    # D08 方案 a：引用规则按本轮证据集合条件化，空集走"禁止任何标记"分支。
+    assert "本轮没有任何可引用的证据 ID" in requests[0]["messages"][0]["content"]
+    assert "不得出现 [[...]]" in requests[0]["messages"][0]["content"]
     assert requests[0]["tool_choice"] == "auto"
     assert requests[0]["tools"] == requests[1]["tools"] == TOOLS
     assert "response_format" not in requests[0]

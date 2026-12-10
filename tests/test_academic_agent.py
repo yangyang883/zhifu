@@ -176,3 +176,45 @@ def test_course_code_returned_by_a_tool_is_kept(configured_client, monkeypatch):
     assert seen and seen[0] in body["message"]
     assert "暂时缺少能支持更具体回答的资料" not in body["message"]
 
+
+def test_user_mentioned_code_cannot_become_official_fact(configured_client, monkeypatch):
+    """D08 语义修正：用户提过的代码只是查询对象，不能当官方事实依据。
+
+    旧实现把用户原话并进允许集合，模型照抄一句"CS428 是 3 学分"就能过闸门。
+    """
+    client, send, session = configured_client
+
+    def model(self, messages, **kwargs):
+        if kwargs.get("max_tokens") == 320:
+            return SimpleNamespace(content='{"keep":[]}')
+        return SimpleNamespace(content=json.dumps({
+            "kind": "answer", "answer": "CS428 是必修课，共 3 学分。",
+        }, ensure_ascii=False))
+
+    monkeypatch.setattr(QwenProvider, "chat_json", model)
+    body = send("CS428 这门课是必修吗？").json()
+
+    assert body["status"] == "ok"
+    assert "3 学分" not in body["message"]
+    assert "必修课" not in body["message"]
+
+
+def test_honest_limitation_about_mentioned_code_survives(configured_client, monkeypatch):
+    """反过来：说"查不到"必须保留，否则用户拿不到任何有效信息。"""
+    client, send, session = configured_client
+
+    def model(self, messages, **kwargs):
+        if kwargs.get("max_tokens") == 320:
+            return SimpleNamespace(content='{"keep":[0]}')
+        return SimpleNamespace(content=json.dumps({
+            "kind": "answer",
+            "answer": "CS428 的学分与先修要求本轮没有官方记录，无法核实。",
+        }, ensure_ascii=False))
+
+    monkeypatch.setattr(QwenProvider, "chat_json", model)
+    body = send("CS428 这门课是必修吗？").json()
+
+    assert body["status"] == "ok"
+    assert "无法核实" in body["message"]
+
+
