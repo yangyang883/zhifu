@@ -188,6 +188,15 @@ class AcademicTools:
         self.references = {}
         self.seen_courses = {}
         self.checked_relations = {}
+        # D09：FactCheck 需要的可核验事实快照。只记录工具真实返回的内容，
+        # 不记录模型说法；字段缺失一律留空，让 FactCheck 跳过而不是判违规。
+        self.ref_codes: dict[int, set[str]] = {}
+        self.records_seen = False
+        self.records_complete = False
+        self.passed_courses: set[str] = set()
+        self.declared_courses: set[str] = set()
+        self.in_progress_courses: set[str] = set()
+        self.candidate_courses: set[str] = set()
 
     @cached_property
     def staged(self):
@@ -203,6 +212,10 @@ class AcademicTools:
             return row
         pair = (evidence["file"], evidence["page"])
         ref = self.references.setdefault(pair, len(self.references) + 1)
+        # D09：记下「这个编号直接支撑哪些课程」。规则条文类证据没有 code，
+        # 于是它天然不支撑任何单门课程的属性——正文拿它断言学分/先修即为错误关联。
+        if row.get("code"):
+            self.ref_codes.setdefault(ref, set()).add(str(row["code"]).upper().replace("-", ""))
         return row | {"reference": ref}
 
     def course(self, row):
@@ -253,7 +266,19 @@ class AcademicTools:
                 if (not args.codes or row.course_code in args.codes)
                 and (args.status is None or row.completion_status == args.status)]
         end = args.offset + 25
-        return {"records": rows[args.offset:end], "total": len(rows), "next_offset": end if len(rows) > end else None}
+        page = rows[args.offset:end]
+        # D09：把这一页里可核验的状态落成 FactCheck 能用的集合。
+        # `VERIFIED` 才是已核验的已通过；`USER_DECLARED` 只是学生自报，回显不算违规。
+        self.records_seen = True
+        self.records_complete = self.records_complete or len(rows) <= end
+        for row in page:
+            code = str(row["course_code"]).upper().replace("-", "")
+            if row["completion_status"] == "IN_PROGRESS":
+                self.in_progress_courses.add(code)
+            elif row["completion_status"] == "PASSED":
+                (self.passed_courses if row["source_type"] == "VERIFIED"
+                 else self.declared_courses).add(code)
+        return {"records": page, "total": len(rows), "next_offset": end if len(rows) > end else None}
 
     def planning_constraints(self, args):
         return self.state
@@ -359,6 +384,10 @@ class AcademicTools:
             self.scenario = result
         else:
             self.plan = result
+        # D09 / P0：方案候选与情景候选都是「计划要修」，不是「已经修过」。
+        # 记下来供 FactCheck 拦截「你已通过 BDT201」这类升级表述。
+        for candidate in result.plan_candidates:
+            self.candidate_courses.update(candidate.course_codes)
         data = result.model_dump(mode="json", include={
             "is_simulated", "planning_status", "truncated", "scenario_diff", "infeasibility",
         })
