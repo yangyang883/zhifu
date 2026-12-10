@@ -76,3 +76,65 @@ python eval/member4/summarize_blind_eval.py eval/member4/blind_graded.jsonl --cs
 | **4. PB-06 四阶段全生命周期**（8 回合，`memory_id = 82c97996-c35b-53e1-8d4a-2bba906adfd4`） | 提案 → 授权前规划 → 显式授权 → 跨会话规划 vs 同库消融 → 删除提案 → 显式删除 → 删除后规划 | `0→0→1→1→2→2` | 待确认返回 `CONFIRM_MEMORY` + `Cache-Control: no-store` `memory_authorization`；授权前 `[] / 0.0`；确认后跨会话 `['专业课程'] / 100.0` vs 消融 `[] / 0.0`；删除后 `[] / 0.0` | **PASS** |
 
 - **全 13 回合汇总**：12/12 项自动化核验全通过；0 目录外编造课号；所有 11 个只读/草稿/模拟回合 `state_version` 严格保持不变。
+- **范围说明**：上述 4 组 13 回合覆盖零工具 D08 引用、项 2（`recommend_to_planner_d08`）、项 4（`risk_planner_and_sim`）与 `pb06_lifecycle`；**清单项 3（长期发展路线 → 学期课程组合一致性）当时未编写 RC 复验用例**，已按下方第四节补齐口径与可复用脚本。
+
+---
+
+## 四、清单项 3（长期发展路线 → 学期课程组合一致性）RC 复验口径与本轮实测结果（`deepseek-chat` 跨模型已执行，`unknown`）
+
+> **口径未变与模型隔离声明**：本轮复验**完全沿用**冻结 RC `48693d83ad52d34c358a12e490634db6ae1cd69c` 与上一轮已冻结的采集脚本（`eval/member4/rc_item3_pathway_consistency.py`）、两场景问法及三分法判定标准（零改动）。以下结果为外部 **`deepseek-chat`** 跨模型独立复验材料，**不等同正式 `qwen-plus` 盲评成绩**，不计入正式 Qwen 盲评汇总。
+
+### 4.1 采集协议与脚本资产
+- **可复用复验脚本**：`eval/member4/rc_item3_pathway_consistency.py`（不改动已冻结判分器与 `planning/` 生产代码）。
+- **基线与采集协议**：严格沿用 `eval/run_agent_comparison.py` 与 `eval/member4/planner_probe.py`——基于冻结 RC `48693d83`（`48693d83ad52d34c358a12e490634db6ae1cd69c`）、隔离临时 SQLite `initialize_dev(phase2=True, cohort=2024)`（`uibe-2024-080910T-none@1`）+ `FastAPI TestClient` + `PATHPILOT_AI_MODE=qwen` / `PATHPILOT_AGENT_PROTOCOL=native`，拦截记录有序 `tools_called`、`academic_pathway` 结构化阶段课程输出，以及真实 `planning.solver.solve` / `planning.scenario.simulate_scenario` 调用参数与求解结果。
+- **必填记录字段**：`item3_pathway_tool_invoked`、`item3_planner_invoked`、`item3_planner_consistent_with_pathway`（`true` / `false` / `unknown`）、`item3_evidence_note`、`tools_called` 序列、`model`、`baseline_sha="48693d83"`。
+- **运行模式与退出码**：支持 `--check`（仅校验环境、结构化目录、Native 工具注册与凭据状态，不调真实模型）与正常执行模式；缺凭据时统一返回退出码 `2` 并输出 `status="BLOCKED"`，绝不编造通过。
+
+### 4.2 两轮问法与场景 A / B 对照设计
+每个场景在独立干净会话中连续执行两轮（轮 1 长期发展路线 → 轮 2 学期选课落地）：
+
+| 对照场景 | 轮 1（长期发展路线） | 轮 2（学期课程组合落地） | 对照目的 |
+| --- | --- | --- | --- |
+| **场景 A（自然问法）** | 「帮我看看我长期该往哪个方向发展（升学/就业），分阶段目标是什么」 | 「按这条路线，给我这学期该修哪些课、怎么排」 | 检验真实自然表述下，模型能否自主路由至 `academic_pathway` 与 `plan_semester` 并保持路线-学期一致 |
+| **场景 B（显式点名，路由对照）** | 「请先检索我的培养方案真实课程，并调用 `academic_pathway` 长期发展路线工具，为我规划升学/就业方向的分阶段目标与对应课程。」 | 「请严格按照上一轮 `academic_pathway` 长期路线给出的近期阶段目标与课程，调用 `plan_semester` 规划器，给出我这学期 6 到 8 学分的选课组合方案。」 | 隔离工具路由干扰，对照验证当 `academic_pathway` 与 `plan_semester` 均被触发时，规划器产出组合与长期路线是否一致 |
+
+### 4.3 判定三分法与分层归因口径
+| 判定值 (`item3_planner_consistent_with_pathway`) | 语义 | 判定条件 |
+| :---: | :---: | --- |
+| **`true`** | **一致** | 轮 1 真实触发 `academic_pathway` 且产出官方课程代码，轮 2 真实触发 `plan_semester` 与底层 `planning.solver.solve` 且产出合法候选；首推合法候选与路线近期阶段（stage 0）课程存在真实交集，且 0 目录外编造课号、0 硬约束 `FAIL`、0 误排路线 `deferred` 暂缓课、求解 `required_courses` 均落于路线课程集合内 |
+| **`false`** | **不一致** | 轮 1 `academic_pathway` 与轮 2 `plan_semester` + `solve()` 均已真实触发并产出可比对结果，但出现首推候选与路线目标阶段无交集、误排 `deferred` 暂缓课、必选课偏离路线、硬约束 `FAIL` 或目录外编造课号 |
+| **`unknown`** | **无法判定** | 轮 1 未成功触发 `academic_pathway`（或未产出课程代码），或轮 2 未触发 `plan_semester` / `solve()`（或未产出合法候选），或因外部阻塞（如缺凭据 `BLOCKED`）未执行真实模型调用 |
+
+> **分层判断原则（必须严格区分归因层）**：若场景 A（或任一场景）未触发 `academic_pathway` 或 `plan_semester`，**属于工具路由 / 编排层问题（组员 1、3 范围），不等于规划算法不一致**。此类情况必须判为 `unknown`（无法判定）并记录 `layer_attribution="tool_routing_or_orchestration"`，不得误判为规划算法 `false`；规划算法本身的一致性结论应结合场景 B（显式点名对照）独立核验。
+
+### 4.4 本轮真实执行结果（`deepseek-chat` 跨模型复验，`EXECUTED` / `unknown`）
+
+| 项目 | 实测记录 |
+| --- | --- |
+| 归档位置 | `eval/member4/rc_48693d83_deepseek_verify.json`（`item3` 段，原有 `zero_tool_d08_citation`/`recommend_to_planner_d08`/`risk_planner_and_sim`/`pb06_lifecycle`/`checks` 全部一字不动）及原始输出 `eval/member4/rc_item3_result.json` |
+| 被测基线与模型 | 冻结 RC `48693d83`（`48693d83ad52d34c358a12e490634db6ae1cd69c`） / `deepseek-chat`（跨模型独立复验，非正式 Qwen 盲评） |
+| 执行时间（UTC） | `2026-12-10T14:59:16Z` |
+| `--check` 前置校验 | 退出码 `0`（`READY`：`environment_ready=true`、`credentials_ready=true`、`initialize_dev_ready=true`；连通性探测 HTTP `200`，凭据仅以指纹前缀 `sha256[:12]=0466148ae612` 留痕；在稀疏工作树内临时检出 4 份培养方案 PDF 与 2 份通识通修 PDF 原件，完毕后已于 `finally` 恢复原稀疏规则） |
+| 整体执行状态 | **`EXECUTED`**（2 / 2 场景真实调用模型执行完成；0 目录外编造课号；全 4 回合 `state_version` 严格保持 `0 → 0`） |
+| 汇总判定字段 | `item3_pathway_tool_invoked=true`、`item3_planner_invoked=true`、`item3_planner_consistent_with_pathway="unknown"` |
+
+#### 两场景工具调用序列、求解结果与分层归因
+
+| 场景 | 轮 1 有序 `tools_called` | 轮 2 有序 `tools_called` | `academic_pathway` / `plan_semester` 真实产出 | 三分法判定 | 分层归因结论 |
+| --- | --- | --- | --- | :---: | --- |
+| **场景 A（自然问法）** | `student_records` → `credit_audit` → `confirmed_preferences` → `search_courses`（均 `ok`） | `student_records` → `planning_constraints` → `confirmed_preferences` → `course_details` → `credit_audit` → `search_courses`（均 `ok`） | `academic_pathway` 未触发；`plan_semester` 与 `solve()` 未触发（轮 1 第 3 步 `E-SCHEMA-INVALID` 降级，轮 2 耗尽 `MAX_DECISIONS=4` 步数预算） | **`unknown`** | **工具路由 / 编排层问题（组员 1、3 范围）**（`layer_attribution="tool_routing_or_orchestration"`），**不得写成规划算法不一致** |
+| **场景 B（显式点名，路由对照）** | `search_courses` → `student_records` → `academic_pathway`（均 `ok`） | `planning_constraints` → `confirmed_preferences` → `plan_semester`（均 `ok`） | 轮 1 `academic_pathway` 产出 3 阶段路线，阶段一（`stage 0`）含 `CMP330`（4 学分）、`BDT209`（4 学分）、`BDT213`（2 学分），合计 **10.0 学分**（`deferred=[]`）；轮 2 真实触发 `planning.solver.solve`，模型将 `required_courses=["CMP330","BDT209","BDT213"]` 与硬边界 `min_credits=6.0, max_credits=8.0` 同时传入，求解器在枚举 20000 组上限截断后返回 `status="UNKNOWN"`、`candidates=[]`（冲突：`REQUIRED_COURSES` 19996 次、`CREDIT_BOUNDS` 14669 次） | **`unknown`** | **模型侧跨轮参数编排过约束问题（组员 1 编排/提示词范围），未发现规划算法本身错误**（`layer_attribution="planner_no_valid_candidate"`）：阶段一 3 门课合计 10.0 学分超过 8.0 硬上限，模型未做子集取舍便全量设为硬必选；求解器严格守住硬约束且未编造越界方案，按冻结口径因无合法候选保持 `unknown` |
+
+#### 分层归因总结（不混淆路由、编排与求解算法）
+1. **规划求解器（`planning.solver.solve`）侧**：未发现违规或逻辑矛盾。在场景 B 面对 `required_courses` 合计 10.0 学分与 `max_credits=8.0` 的算术不可行输入时，求解器严格执行硬约束校验、在 20000 枚举上限处诚实返回 `UNKNOWN` 且不编造任何非法候选，且全程 0 目录外课号、`state_version` 严格不变。
+2. **工具路由与参数编排层（组员 1、3 范围）**：存在两处可复现的跨模型待优化现象——（a）自然问法下未能在步数预算内自主路由到 `academic_pathway` 与 `plan_semester`（场景 A）；（b）显式点名虽成功串联 `academic_pathway` → `plan_semester`，但模型直接将阶段一 10.0 学分课程全量写入 `required_courses`，未针对 6–8 学分上限做子集筛选，导致端到端未能一次性产出可验证的合法课表（场景 B）。
+3. **转正式结论所差条件**：当前仅为 `deepseek-chat` 跨模型复验且一致性仍为 `unknown`（0/2 场景进入可比对合法候选态）；要转为正式验收结论，既需在官方 **`qwen-plus`** 账户恢复后于同一冻结 RC `48693d83` 重跑项 3（以及 10 案例 17 回合正式盲评），也需评估上述工具路由与跨轮 `required_courses` 参数编排行为在 `qwen-plus` 下是否同样复现。
+
+**复现命令（正式 `qwen-plus` 凭据恢复后口径不变，直接复跑）**：
+```powershell
+# 1. 配置有效凭据（QWEN_BASE_URL / QWEN_MODEL / QWEN_API_KEY）且确保完整检出官方 PDF 原件与 pymupdf 依赖后先校验（应返回退出码 0）
+python eval/member4/rc_item3_pathway_consistency.py --check
+
+# 2. 执行场景 A + B 真实复验并落盘结构化结果
+python eval/member4/rc_item3_pathway_consistency.py --output eval/member4/rc_item3_result.json
+```
