@@ -16,6 +16,7 @@ QWEN_BASE_URL / QWEN_MODEL / QWEN_API_KEY / QWEN_TIMEOUT / QWEN_TEMPERATURE
 from __future__ import annotations
 
 import json
+import hashlib
 import logging
 import os
 import re
@@ -25,6 +26,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from time import perf_counter
 from typing import Any, Callable
+from urllib.parse import urlparse
 
 import httpx
 from typing_extensions import Self
@@ -132,6 +134,21 @@ class ProviderConfig:
         temperature: float = 0.0,
     ) -> "ProviderConfig":
         return cls(base_url.rstrip("/"), model, api_key, timeout, temperature)
+
+    def descriptor(self) -> dict[str, Any]:
+        """可对外的配置描述：端点主机、模型名、密钥指纹。**不含密钥**。
+
+        存在的理由：组员3 的环境报 `Arrearage` 而本机可用，两侧日志若只有
+        "HTTP 400"，无法判断是"换了一把 Key"还是"同一把 Key 额度不同"。
+        带上指纹与端点主机，两份日志一比就能定位，且指纹不可反推密钥。
+        """
+        key = self.api_key or ""
+        return {
+            "endpoint_host": urlparse(self.base_url).netloc or self.base_url or "(missing)",
+            "endpoint_shape_ok": self.base_url.endswith("/compatible-mode/v1"),
+            "model": self.model or "(missing)",
+            "key_fingerprint": hashlib.sha256(key.encode("utf-8")).hexdigest()[:12] if key else None,
+        }
 
     def check_real_call(self) -> None:
         missing = [
@@ -335,6 +352,11 @@ class QwenProvider:
                         code = errors.ACCOUNT_UNAVAILABLE
                 except (ValueError, KeyError, TypeError):
                     pass
+            descriptor = self.config.descriptor()
+            # 非 2xx 一律带配置指纹：组员3 与本机各贴一行日志即可判断是否同一账户。
+            logger.warning("qwen.http status=%s endpoint=%s model=%s key_fp=%s code=%s",
+                           resp.status_code, descriptor["endpoint_host"], descriptor["model"],
+                           descriptor["key_fingerprint"], code)
             raise errors.AIError(
                 code=code,
                 message=f"模型服务返回 HTTP {resp.status_code}",
@@ -342,6 +364,7 @@ class QwenProvider:
                     "status_code": resp.status_code,
                     "body": self._safe_snippet(resp.text) if diagnostics else "",
                     "latency_ms": round(latency_ms, 2),
+                    "provider": descriptor,
                 },
                 retryable=resp.status_code in (408, 429, 500, 502, 503, 504),
             )
