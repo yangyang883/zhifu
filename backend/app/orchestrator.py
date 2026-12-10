@@ -21,7 +21,7 @@ from .memory.classifier import classify_memory
 from .memory.service import MemoryService
 from .memory.lifecycle import ACTIONS as MEMORY_ACTIONS, MemoryLifecycle
 from .formal_actions import FormalActions, OPERATIONS as FORMAL_ACTIONS
-from .plan_candidates import candidates_enabled, check_confirmation, store_candidates
+from .plan_candidates import candidates_enabled, check_confirmation, create_draft_plan, store_candidates
 
 WRITABLE = {
     "goal.target_credits", "goal.horizon", "constraints.credit_bounds",
@@ -360,6 +360,11 @@ class AgentOrchestrator:
             if (response.planning is not None and candidates_enabled(self.db)
                     and not (academic and (response.planning.is_simulated or academic.action))):
                 store_candidates(self.db, context, key_id, response.planning, context.state_version + bool(deltas))
+                draft = create_draft_plan(self.db, context, key_id, response.planning)
+                if draft is not None:
+                    response = ChatTurnResponse.model_validate(response.model_dump() | {
+                        "planning": response.planning.model_dump() | {"plan_version": draft},
+                    })
             if self.save_board and (response.audit or response.planning) and not (
                 response.planning and response.planning.scenario_diff
             ) and not (academic and academic.action):
@@ -367,7 +372,6 @@ class AgentOrchestrator:
             self.conversations.save(trusted_student_id, session_id, key_id, revision, updated, history,
                                     prior_pending if read_only_agent else pending)
         return response
-
 
     @staticmethod
     def _memory_response(context, note):

@@ -1,7 +1,10 @@
 """Persist server-issued candidates and enforce the formal plan eligibility gate."""
-from .contracts.v3 import PlanCandidatePayload
+from datetime import datetime, timezone
+
+from .contracts.v3 import PlanCandidatePayload, PlanVersion
 from .db.connection import ConflictError, ScopeError
 from .db.migration_runner import apply_migration
+from .db.repository import PlanRepository
 
 
 class PlanIneligible(ScopeError):
@@ -31,6 +34,35 @@ def store_candidates(db, context, key_id, planning, state_version):
         db.execute("INSERT INTO planner_candidates VALUES (?, ?, ?, ?, ?, ?)",
                    (context.student_id, context.session_id, key_id, candidate.candidate_id,
                     state_version, candidate.model_dump_json()))
+
+
+def create_draft_plan(db, context, key_id, planning):
+    """Persist a draft PlanVersion for the top eligible candidate, if any.
+
+    Must run inside the caller's transaction. Returns the created PlanVersion or None.
+    The draft's plan_id equals the candidate's candidate_id so that a later
+    CONFIRM_PLAN can resolve its target back to the persisted candidate via
+    check_confirmation; version is the next integer for that (student, plan_id).
+    """
+    eligible = None
+    for candidate in planning.plan_candidates:
+        try:
+            require_eligible(candidate)
+        except PlanIneligible:
+            continue
+        eligible = candidate
+        break
+    if eligible is None:
+        return None
+    row = db.execute("""SELECT COALESCE(MAX(version), 0) AS v FROM plan_versions
+                        WHERE student_id=? AND plan_id=?""",
+                     (context.student_id, eligible.candidate_id)).fetchone()
+    version = (row["v"] if row else 0) + 1
+    plan = PlanVersion(plan_id=eligible.candidate_id, student_id=context.student_id,
+                       curriculum=context.curriculum, version=version, status="draft",
+                       created_at=datetime.now(timezone.utc))
+    PlanRepository(db).add(context.student_id, context.session_id, plan, simulated=False)
+    return plan
 
 
 def check_confirmation(db, context, key_id, action):

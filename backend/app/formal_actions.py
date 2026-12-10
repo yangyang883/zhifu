@@ -46,6 +46,12 @@ class FormalActions:
               WHERE student_id=? AND session_id=? AND token=?""", (student, session, token)).fetchone()
         return ChatTurnResponse.model_validate_json(row["payload"]) if row else None
 
+    def current_confirmed(self, context, key_id):
+        row = self.db.execute("""SELECT plan_id, version, status, created_at FROM plan_versions
+            WHERE student_id=? AND curriculum_fk=? AND status='confirmed' AND simulated=0
+            ORDER BY created_at DESC, version DESC LIMIT 1""", (context.student_id, key_id)).fetchone()
+        return PlanVersion(student_id=context.student_id, curriculum=context.curriculum, **dict(row)) if row else None
+
     def target(self, context, key_id, action):
         if action.action == "SWITCH_CURRICULUM":
             key = action.curriculum
@@ -66,7 +72,7 @@ class FormalActions:
             raise ScopeError("正式操作超出作用域。")
         repo = PlanRepository(self.db)
         version = repo.get(context.student_id, context.curriculum, action.target_id, action.target_version)
-        current = context.current_plan
+        current = self.current_confirmed(context, key_id)
         if (version is None or version["simulated"] or version["status"] != "superseded"
                 or current is None or current.status != "confirmed" or current.plan_id != action.target_id):
             raise ScopeError("目标历史版本不属于当前正式规划。")
@@ -111,18 +117,30 @@ class FormalActions:
             SessionRepository(self.db).add(student, session)
             note = "已切换培养方案。原会话、规划和修读记录保留在原方案下。"
         else:
-            current = context.current_plan
+            current = self.current_confirmed(context, key_id)
             if current and current.status == "confirmed":
                 changed = self.db.execute("""UPDATE plan_versions SET status='superseded'
                     WHERE student_id=? AND curriculum_fk=? AND plan_id=? AND version=? AND status='confirmed'""",
                     (student, key_id, current.plan_id, current.version))
                 if changed.rowcount != 1:
                     raise ConflictError("Current plan changed")
-            plan_id = current.plan_id if current and current.status == "confirmed" else uuid4().hex
-            version = current.version + 1 if current and current.status == "confirmed" else 1
+            draft = None
+            if action.action == "CONFIRM_PLAN":
+                draft = PlanRepository(self.db).get(student, key, action.target_id, action.target_version)
+                if draft and (draft["status"] != "draft" or draft["simulated"] or draft["session_id"] != session):
+                    raise ScopeError("持久化草稿不在当前会话或已过期。")
+            plan_id = current.plan_id if current else draft["plan_id"] if draft else uuid4().hex
+            version = current.version + 1 if current else 1
             plan = PlanVersion(plan_id=plan_id, student_id=student, curriculum=key,
                                version=version, status="confirmed", created_at=datetime.now(timezone.utc))
-            PlanRepository(self.db).add(student, session, plan, simulated=False)
+            if draft:
+                promote = draft["plan_id"] == plan_id and draft["version"] == version
+                self.db.execute("""UPDATE plan_versions SET status=?, created_at=? WHERE student_id=?
+                    AND plan_id=? AND version=? AND status='draft'""",
+                    ("confirmed" if promote else "superseded", plan.created_at.isoformat(),
+                     student, draft["plan_id"], draft["version"]))
+            if not draft or not promote:
+                PlanRepository(self.db).add(student, session, plan, simulated=False)
             self.db.execute("INSERT INTO formal_plan_snapshots VALUES (?, ?, ?, ?, ?)",
                             (student, plan_id, version, candidate.model_dump_json(), candidate.candidate_id))
             changed = self.db.execute("UPDATE students SET state_version=state_version+1 WHERE student_id=? AND state_version=?",
