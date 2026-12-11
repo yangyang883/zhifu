@@ -11,7 +11,7 @@
 | SQLite | `C:/Users/y1878/Desktop/自然语言处理大作业/.integration/p0-native/.venv/pathpilot-local.sqlite`，由 `PATHPILOT_DEV_DB` 指定。培养方案版本为 `1`，第二轮咨询来源迁移为 `11` |
 | 隔离与备份 | 使用 SQLite 在线备份到同目录 `pathpilot-pre-round2.sqlite`。迁移前后 `integrity_check=ok`。会话、对话状态、修读、规划版本、学生和长期记忆的逐表行摘要一致。真实验收随后按正常入口增加合成会话与授权回执 |
 | 其他工作树 | 主工作树的受控夹具是两套模拟方案。历史集成工作树留有官方资料和导入记录。当前有效的14套数据已经在产品 SQLite 的 `official` 暂存区，本次无需从另一库搬数据或重建学生库 |
-| 冻结 refs | `origin/integration/system-v1` 仍为 D10 `afbc8eb1b84261d691e0d1e0e0050837fbb2d24c`，`origin/main` 为 `623a2176d5389477e85c1f3463ea14d9ffd3b3f0`，RC4 Tag 解引用为 `d0a0d4f4df621ac7dc316fc961d460660d08c86b`。公共 RC4 契约无改动 |
+| Git 远端与冻结基线 | 本轮仅推送 `codex/p0-native-launch`。完成推送时另外观察到 `origin/main` 与 `origin/integration/system-v1` 均已推进至 `458b39476192b32e5ff0d49846e1f34e423d009e`，其父提交之一仍为 D10 冻结版本 `afbc8eb1b84261d691e0d1e0e0050837fbb2d24c`。另一个父提交包含 Phase 1 样本与 Mason 项目变更，不属于本次产品 SQLite 和验收。远端 RC4 Tag 解引用仍为 `d0a0d4f4df621ac7dc316fc961d460660d08c86b`。公共 RC4 契约无改动 |
 
 当前学生五字段绑定为 `2024 / 080910T / none / uibe-2024-080910T-none / 1`。14套均来自真实官方材料，覆盖状态均为 PARTIAL。实际校验了7个激活目录的暂存内容指纹；其余7套2025级目录留在暂存范围，未变更当前学生届别或绑定。完整键、文件和状态见[SQLite 迁移后清单](../../artifacts/integration/official-knowledge-round2/database-after-migration.json)。
 
