@@ -2,13 +2,13 @@
 课程目录、学分要求与先修状态，产出对齐 ImportBundle（data/curriculum-structured/schema.json）
 的结构化数据。
 
-与英语学院样例脚本（extract_course_prereq.py）的差异：
-  1. 分节方式：目标学院的教学计划表可能出现在「专业代码」行之前（如 2024 电子商务大类、
-     2025 大数据专业大类），因此按「教学计划表」标题分节，再把每节映射到专业/方向，
-     而不是简单按专业代码切块。
+`extract_course_prereq.py` 默认复用本脚本的分节解析结果生成信息学院 Phase 1 样例。
+目标学院解析具有以下特点：
+  1. 分节方式：教学计划表可能出现在「专业代码」行之前（如 2024 电子商务大类、
+     2025 大数据专业大类），因此按「教学计划表」标题分节，再把每节映射到专业/方向。
   2. 课程表列：类别 / 课程代码 / 课程名称 / 学时 / 学分 / 开课学期 / 子组类别，
      分组标题常拆成两行（「学科基础」+「必修课」），且含「…合计」汇总行需跳过。
-  3. 先修：目标学院培养方案全文未出现「需先修」表述，故不产出任何先修规则，
+  3. 先修：目标学院培养方案全文未出现「需先修」表述，故不产出任何已声明先修规则，
      课程先修状态一律保持 UNMENTIONED/PENDING（不冒充「无先修」）。
   4. 学分要求：从「二、课程学分要求」抽取课程学分/最低总学分/实践学分与分类学分，
      作为结构化审核规则（rules）并逐条带官方页码证据；缺失项记为缺口，不推算。
@@ -724,10 +724,155 @@ def process_file(txt_path: Path, dictionary, apply_filter=None, extra_gaps=None)
         if id(s) not in attributed
         and any(a <= s["anchor"] < b for a, b in processed_ranges)
     ]
-    if leftover and curricula:
+
+    # specific=True 且 classify_plan 能返回 codes/track 的独立 section
+    # （如 2025 乔治梅森中外合作办学项目）——用最近前面的同 major_code block
+    # 复用学分要求和 evidence，独立成 curriculum 条目。
+    orphan_entries = []
+    for sec in leftover:
+        ccodes, strack, note = classify_plan(sec["title"], cohort, None)
+        if not ccodes or strack is None or not sec.get("specific"):
+            continue
+        primary = ccodes[0]
+        ref_block = None
+        for b_codes, b_name, b_start, b_end in blocks:
+            if b_codes and primary in b_codes and b_start <= sec["anchor"]:
+                ref_block = (b_codes, b_name, b_start, b_end)
+        orphan_entries.append((sec, primary, strack, note, ref_block))
+
+    for sec, primary, track, note, ref_block in orphan_entries:
+        curriculum_id = f"uibe-{cohort}-{primary}-{track}"
+        gaps = []
+        if note:
+            gaps.append(note)
+        if ref_block is None:
+            gaps.append(
+                f"该教学计划无对应专业代码块，学分要求与培养目标无法定位，"
+                "复用同 major_code 最近前面的培养方案条目作为语义参考"
+            )
+            req = {"course_credits": None, "min_total_credits": None, "practice_credits": None, "categories": []}
+            req_ev = {}
+            b_start = sec["anchor"]
+            b_end = sec.get("end", len(lines))
+            name = primary
+        else:
+            b_codes, name, b_start, b_end = ref_block
+            req, req_ev = extract_credit_requirements(lines, b_start, b_end)
+
+        raw_rows = []
+        for r in iter_plan_rows(lines, sec["anchor"] + 1, sec.get("end", len(lines))):
+            raw_rows.append((r, sec))
+        canon = build_canonical_values([r for r, _ in raw_rows])
+        best = {}
+        for r, s in raw_rows:
+            resolved = resolve_plan_row(r, canon)
+            if resolved is None:
+                continue
+            hours, credits, term = resolved
+            if credits is None or not (0 <= credits <= 25):
+                continue
+            score = sum(v is not None for v in (hours, credits, term))
+            prev = best.get(r["course_code"])
+            if prev is None or score > prev["score"]:
+                best[r["course_code"]] = {"score": score, "row": r, "sec": s, "parsed": (hours, credits, term)}
+        courses = []
+        for code_, item in best.items():
+            c, s, (hours, credits, term) = item["row"], item["sec"], item["parsed"]
+            ev = make_evidence(
+                pdf_lines, pdf_rel, rel, c["source_line"],
+                lines[c["source_line"] - 1] if 1 <= c["source_line"] <= len(lines) else c["course_code"],
+                s.get("pdf_start", 0), s.get("pdf_end", len(pdf_lines)),
+            )
+            if ev["page"] is None:
+                gaps.append(f"课程 {c['course_code']} 未能在 PDF 定位页码，已跳过并入缺口")
+                continue
+            courses.append({
+                "code": c["course_code"],
+                "name": c["course_name"],
+                "credits": credits,
+                "category": map_category(c["course_group"]),
+                "suggested_term": _first_int(term),
+                "evidence": ev,
+            })
+        if not courses:
+            gaps.append("未解析到课程目录（该独立教学计划节无有效课程行）")
+        else:
+            sum_credits = sum((c["credits"] or 0) for c in courses)
+            if req["course_credits"] and sum_credits + 0.01 < req["course_credits"]:
+                gaps.append(
+                    f"教学计划表课程学分合计 {sum_credits:g} 低于同 major_code 主培养方案的课程学分要求 "
+                    f"{req['course_credits']:g}，差额含共享通修/通识课程，未补齐"
+                )
+        gaps.append("目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修")
+
+        b_pdf_start = ref_block[2] if ref_block else sec.get("pdf_start", 0)
+        b_pdf_end = ref_block[3] if ref_block else sec.get("pdf_end", len(pdf_lines))
+        # orphan curriculum 级 evidence 先求出来，后面 rule evidence page=None 时 fallback 用
+        cur_ev = make_evidence(
+            pdf_lines, pdf_rel, rel, sec["anchor"] + 1,
+            sec["title"],
+            sec.get("pdf_start", 0) or 0,
+            sec.get("pdf_end", len(pdf_lines)) or len(pdf_lines),
+        )
+        fallback_page = cur_ev.get("page") or (courses[0]["evidence"]["page"] if courses else None)
+        rules = []
+        for key, label in (
+            ("course_credits", "课程学分要求"),
+            ("min_total_credits", "毕业最低总学分要求（含课程学分与实践教学学分）"),
+            ("practice_credits", "实践教学学分要求"),
+        ):
+            val = req.get(key)
+            if val is None:
+                continue
+            ln = req_ev.get(key)
+            excerpt = lines[ln - 1] if ln and 1 <= ln <= len(lines) else ""
+            ev = make_evidence(pdf_lines, pdf_rel, rel, ln or 1, excerpt, b_pdf_start, b_pdf_end)
+            if ev["page"] is None and fallback_page:
+                ev["page"] = fallback_page
+                ev["verification"] = "pending"
+            rules.append({
+                "rule_id": f"grad-{key}-{cohort}-{primary}-{track}".replace("+", "-"),
+                "description": f"{label}：{val:g} 学分",
+                "evidence": ev,
+            })
+        for cat in req["categories"]:
+            excerpt = lines[cat["line"] - 1] if 1 <= cat["line"] <= len(lines) else cat["name"]
+            ev = make_evidence(pdf_lines, pdf_rel, rel, cat["line"], excerpt, b_pdf_start, b_pdf_end)
+            if ev["page"] is None and fallback_page:
+                ev["page"] = fallback_page
+                ev["verification"] = "pending"
+            rules.append({
+                "rule_id": f"cat-{cat['name']}-{cohort}-{primary}-{track}".replace("+", "-"),
+                "description": f"{cat['name']}学分要求：{cat['credits']:g} 学分",
+                "evidence": ev,
+            })
+
+        curricula.append({
+            "key": {
+                "cohort": int(cohort), "major_code": primary, "program_track": track,
+                "curriculum_id": curriculum_id, "curriculum_version": "1",
+            },
+            "major_name": name,
+            "track_name": track if track != "none" else None,
+            "evidence": cur_ev,
+            "coverage": "PARTIAL",
+            "courses": courses, "rules": rules, "prerequisites": [], "gaps": gaps,
+            "_audit": {
+                "course_credits": req["course_credits"],
+                "min_total_credits": req["min_total_credits"],
+                "practice_credits": req["practice_credits"],
+                "categories": req["categories"],
+            },
+        })
+
+    leftover_generic = [
+        s for s in leftover
+        if not (any(id(e[0]) == id(s) for e in orphan_entries) and s.get("specific"))
+    ]
+    if leftover_generic and curricula:
         curricula[0]["gaps"].append(
-            "存在未归属到任何专业方向的教学计划，未计入课程目录："
-            + "；".join(s["title"] for s in leftover)
+            "以下教学计划节未归属到任何专业方向（通用标题或无法映射）："
+            + "；".join(s["title"] for s in leftover_generic)
         )
 
     return source, curricula

@@ -6620,8 +6620,7 @@
         "教学计划《大数据专业大类专业教学计划（2025）》：大数据专业大类共享教学计划，同时归属数据科学与大数据技术、信息管理与信息系统",
         "教学计划《十、教学计划表（2025 年）》：该教学计划无独立标题，按前一专业块归属",
         "教学计划表课程学分合计 129 低于培养方案课程学分要求 145，差额可能来自未列出的通识通修课程或合并单元格课程行，未补齐",
-        "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修",
-        "存在未归属到任何专业方向的教学计划，未计入课程目录：表7  对外经济贸易大学与美国乔治梅森大学合作数据科学与大数据技术本科教育项目教学计划表"
+        "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修"
       ]
     },
     {
@@ -10768,6 +10767,775 @@
       "prerequisites": [],
       "gaps": [
         "教学计划表课程学分合计 90 低于培养方案课程学分要求 142，差额可能来自未列出的通识通修课程或合并单元格课程行，未补齐",
+        "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "major_code": "080910T",
+        "program_track": "中外合作办学项目（乔治梅森）",
+        "curriculum_id": "uibe-2025-080910T-中外合作办学项目（乔治梅森）",
+        "curriculum_version": "1"
+      },
+      "major_name": "数据科学与大数据技术专业（数字贸易实验班）",
+      "track_name": "中外合作办学项目（乔治梅森）",
+      "evidence": {
+        "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+        "page": 42,
+        "excerpt": "表7  对外经济贸易大学与美国乔治梅森大学合作数据科学与大数据技术本科教育项目教学计划表",
+        "extraction": "extracted",
+        "verification": "verified"
+      },
+      "coverage": "PARTIAL",
+      "courses": [
+        {
+          "code": "CMP330",
+          "name": "程序设计基础",
+          "credits": 4.0,
+          "category": "专业课程",
+          "suggested_term": 1,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 42,
+            "excerpt": "CMP330",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT220",
+          "name": "软件体系结构与设计模式",
+          "credits": 4.0,
+          "category": "专业课程",
+          "suggested_term": 2,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 42,
+            "excerpt": "BDT220",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT209",
+          "name": "数据结构与算法分析",
+          "credits": 4.0,
+          "category": "专业课程",
+          "suggested_term": 2,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "BDT209",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT105",
+          "name": "计算科学",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 2,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "BDT105",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT106",
+          "name": "计算与数据科学导论",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 2,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "BDT106",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "ECON109",
+          "name": "微观经济学",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 3,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "ECON109",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT227",
+          "name": "计算社会科学导论",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 3,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "BDT227",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT222",
+          "name": "科学编程导论",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 3,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "BDT222",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT223",
+          "name": "建模与仿真I",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 3,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "BDT223",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT201",
+          "name": "操作系统原理",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 4,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "BDT201",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "CMP302",
+          "name": "计算机网络",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 4,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "CMP302",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT228",
+          "name": "高性能计算基础要素",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 4,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "BDT228",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT320",
+          "name": "自然语言处理要素",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 5,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "BDT320",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT224",
+          "name": "数据科学与数据库",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 6,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "BDT224",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "STAT344",
+          "name": "工程师和科学家的概率论和统计学I",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 7,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "STAT344",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "CDS501",
+          "name": "科学编程入门",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 8,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "CDS501",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT225",
+          "name": "科学信息和数据可视化",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 4,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "BDT225",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT226",
+          "name": "社会网络分析导论",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 4,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "BDT226",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT229",
+          "name": "计算与数据科学专题",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 4,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "BDT229",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT211",
+          "name": "大数据分析技术基础",
+          "credits": 4.0,
+          "category": "专业课程",
+          "suggested_term": 5,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "BDT211",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT313",
+          "name": "科学数据挖掘",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 5,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "BDT313",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT317",
+          "name": "交互性人群建模",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 5,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "BDT317",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT315",
+          "name": "计算数据科学",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 6,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "BDT315",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT401",
+          "name": "大数据分析实践",
+          "credits": 2.0,
+          "category": "专业课程",
+          "suggested_term": 6,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "BDT401",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT318",
+          "name": "图像运算与处理",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 6,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "BDT318",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT321",
+          "name": "计算与数据科学高级专题",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 6,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "BDT321",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "CDS411",
+          "name": "建模与仿真II",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 7,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "CDS411",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "CDS151",
+          "name": "信息社会中的数据伦理",
+          "credits": 1.0,
+          "category": "专业课程",
+          "suggested_term": 7,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 43,
+            "excerpt": "CDS151",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "ENG591",
+          "name": "大学英语自主听力",
+          "credits": 2.0,
+          "category": "通识课程",
+          "suggested_term": null,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 44,
+            "excerpt": "ENG591",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "MAT108",
+          "name": "高等数学（一）",
+          "credits": 4.0,
+          "category": "通修课程",
+          "suggested_term": 1,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 45,
+            "excerpt": "MAT108",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "MAT109",
+          "name": "高等数学（二）",
+          "credits": 4.0,
+          "category": "通修课程",
+          "suggested_term": 2,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 45,
+            "excerpt": "MAT109",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "CMP104",
+          "name": "线性代数",
+          "credits": 4.0,
+          "category": "通修课程",
+          "suggested_term": 2,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 45,
+            "excerpt": "CMP104",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "CMP206",
+          "name": "概率论与数理统计",
+          "credits": 4.0,
+          "category": "通修课程",
+          "suggested_term": 3,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 45,
+            "excerpt": "CMP206",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "CMP226",
+          "name": "随机过程",
+          "credits": 2.0,
+          "category": "通修课程",
+          "suggested_term": 4,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 51,
+            "excerpt": "CMP226",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "MGT215",
+          "name": "管理学原理",
+          "credits": 3.0,
+          "category": "通修课程",
+          "suggested_term": 3,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 51,
+            "excerpt": "MGT215",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT215",
+          "name": "应用工程数学",
+          "credits": 4.0,
+          "category": "专业课程",
+          "suggested_term": 3,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 51,
+            "excerpt": "BDT215",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "AIT209",
+          "name": "机器学习与项目实践",
+          "credits": 4.0,
+          "category": "专业课程",
+          "suggested_term": 4,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 51,
+            "excerpt": "AIT209",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT208",
+          "name": "深度学习理论与实践",
+          "credits": 2.0,
+          "category": "专业课程",
+          "suggested_term": 5,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 51,
+            "excerpt": "BDT208",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "AIT101",
+          "name": "人工智能创新项目",
+          "credits": 8.0,
+          "category": "专业课程",
+          "suggested_term": 4,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 51,
+            "excerpt": "AIT101",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "CMP252",
+          "name": "数据库系统",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 2,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 53,
+            "excerpt": "CMP252",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "CMP245",
+          "name": "Python 与大数据分析",
+          "credits": 2.0,
+          "category": "专业课程",
+          "suggested_term": 3,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 53,
+            "excerpt": "CMP245",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT322",
+          "name": "大数据处理系统",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 4,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 53,
+            "excerpt": "BDT322",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT311",
+          "name": "自然语言处理",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 5,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 53,
+            "excerpt": "BDT311",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "AIT201",
+          "name": "数字图像处理",
+          "credits": 2.0,
+          "category": "专业课程",
+          "suggested_term": 5,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 53,
+            "excerpt": "AIT201",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "AIT305",
+          "name": "人工智能系统实践",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 6,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 53,
+            "excerpt": "AIT305",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT102",
+          "name": "计算机组成原理",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 3,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 53,
+            "excerpt": "BDT102",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "AIT207",
+          "name": "信号与系统",
+          "credits": 3.0,
+          "category": "专业课程",
+          "suggested_term": 4,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 53,
+            "excerpt": "AIT207",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "BDT205",
+          "name": "机器视觉",
+          "credits": 2.0,
+          "category": "专业课程",
+          "suggested_term": 5,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 53,
+            "excerpt": "BDT205",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "code": "AIT303",
+          "name": "强化学习",
+          "credits": 2.0,
+          "category": "专业课程",
+          "suggested_term": 6,
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 53,
+            "excerpt": "AIT303",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        }
+      ],
+      "rules": [
+        {
+          "rule_id": "grad-course_credits-2025-080910T-中外合作办学项目（乔治梅森）",
+          "description": "课程学分要求：146 学分",
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 42,
+            "excerpt": "1. 课程学分为146 学分。",
+            "extraction": "extracted",
+            "verification": "pending"
+          }
+        },
+        {
+          "rule_id": "grad-practice_credits-2025-080910T-中外合作办学项目（乔治梅森）",
+          "description": "实践教学学分要求：28 学分",
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 30,
+            "excerpt": "1. 实践教学学分为28 学分",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "rule_id": "cat-通识课程-2025-080910T-中外合作办学项目（乔治梅森）",
+          "description": "通识课程学分要求：14 学分",
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 25,
+            "excerpt": "通识课程",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "rule_id": "cat-通修课程-2025-080910T-中外合作办学项目（乔治梅森）",
+          "description": "通修课程学分要求：67 学分",
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 25,
+            "excerpt": "通修课程",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "rule_id": "cat-专业课程-2025-080910T-中外合作办学项目（乔治梅森）",
+          "description": "专业课程学分要求：65 学分",
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 25,
+            "excerpt": "专业课程",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        }
+      ],
+      "prerequisites": [],
+      "gaps": [
+        "该方向未收录于官方专业方向字典，暂按 PARTIAL 记录",
         "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修"
       ]
     },

@@ -23,8 +23,8 @@ def test_phase2_file_reopen_and_conflict(tmp_path):
         raw = json.loads(bundle.read_bytes())
         repo = StagedCurriculumRepository(db)
         keys = [CurriculumKey.model_validate(row["key"]) for row in raw["curricula"]]
-        assert len({tuple(k.model_dump().values()) for k in keys}) == len(load_supplement()) == 14
-        assert sum(len(repo.payload(k)["courses"]) for k in keys) == 985
+        assert len({tuple(k.model_dump().values()) for k in keys}) == len(load_supplement()) == 15
+        assert sum(len(repo.payload(k)["courses"]) for k in keys) == 1034
         assert all(repo.prerequisites(k) == [] for k in keys)
         assert repo.payload(keys[0].model_copy(update={"curriculum_version": "other"})) is None
         raw["curricula"][0]["key"]["curriculum_version"] = "other"
@@ -33,7 +33,7 @@ def test_phase2_file_reopen_and_conflict(tmp_path):
         changed.write_text(json.dumps(raw), encoding="utf-8")
         with pytest.raises(ConflictError):
             import_bundle(db, changed, source, apply=True)
-        assert db.execute("SELECT count(*) FROM curriculum_import_stage").fetchone()[0] == 14
+        assert db.execute("SELECT count(*) FROM curriculum_import_stage").fetchone()[0] == 15
 
 
 def test_phase2_http_audit_and_planning(tmp_path, monkeypatch):

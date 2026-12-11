@@ -38,14 +38,17 @@ npm run dev
 
 [初始 V3 契约](docs/contracts-v3.md)
 
-## 英语学院 Phase 1 数据暂存
+## 信息学院 Phase 1 数据暂存
 
-从仓库根目录运行。省略 --apply 可执行只读验证。指定本地 SQLite 文件，导入器会创建暂存表。
+当前样例为 2024 信息学院及 2025 人工智能与数据科学学院，共 10 套培养方案、703 门课程。原文未提及先修，所有课程保持 `UNMENTIONED/PENDING`。从仓库根目录运行；省略 `--apply` 可执行只读验证。
 
 ```powershell
+python scripts/extract_course_prereq.py --college info
 python -m backend.app.db.importer data/course_prereq.sample.json --source-root data/curriculum-source --db local-phase1.sqlite --apply
 python -m pytest -q tests/test_phase1_import.py
 ```
+
+旧英语学院样例保存在 `data/course_prereq.english.sample.json`，仅用于历史回归；可用 `python scripts/extract_course_prereq.py --college english` 重新生成，不会覆盖信息学院样例。
 
 遇到源文件哈希错误时，核对 --source-root 与分支上的 PDF 文件。遇到方案键冲突时，核对方案版本和证据变更。/chat/turn 当前仍为演示入口。阶段记录见 [system-v1 验收](docs/integration/system-v1-acceptance.md)。
 

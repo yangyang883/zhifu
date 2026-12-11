@@ -1,6 +1,22 @@
 # 组员2课程与先修样例验收
 
-验收对象为 `data/course-prereq-sample` 的 `5e9879019f3f749825f600b5f15ba015c3855ad8`，检查了该提交的原始 JSON 和提取脚本。原始文件是英语学院样例，供验证格式。
+## 当前信息学院样例
+
+当前 `data/course_prereq.sample.json` 已切换为信息学院样例，由 `scripts/extract_course_prereq.py --college info` 生成。2024 年来源于 `2024/09_信息学院本科培养方案.pdf`，2025 年来源于机构调整后的 `2025/09_人工智能与数据科学学院本科培养方案.pdf`。
+
+| 年级 | 培养方案 | 课程数 | HAS_PREREQ / VERIFIED | UNMENTIONED / PENDING | EXPLICIT_NONE |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 2024 | 5 | 385 | 0 | 385 | 0 |
+| 2025 | 5 | 318 | 0 | 318 | 0 |
+| 合计 | 10 | 703 | 0 | 703 | 0 |
+
+两届原文均未出现「需先修」或「明确无先修」表述，因此不把空规则解释为无先修。703 门课程均保留官方 PDF 文件、物理页码和摘录；先修记录保持 `required_courses=null`、`evidence_state=PENDING`、`evidence=null`。课程覆盖仍为 PARTIAL，不因完成样例切换而升级为 VERIFIED。
+
+专项测试 `tests/test_phase1_import.py` 覆盖信息学院正式暂存、重复导入幂等、版本缺失隔离、事务冲突回滚、完整方案键及三态约束。旧英语学院样例保存在 `data/course_prereq.english.sample.json`，通过同一导入回归保留 6 套方案、641 门课程和 34 条已声明先修记录；可用 `--college english` 独立重建，不覆盖当前信息学院文件。
+
+## 历史英语学院验收
+
+历史验收对象为 `data/course-prereq-sample` 的 `5e9879019f3f749825f600b5f15ba015c3855ad8`，检查了该提交的原始 JSON 和提取脚本。原始文件是英语学院样例，供验证格式。
 
 | 年级 | 行数 | 年级内不同编码 | HAS_PREREQ / VERIFIED | UNMENTIONED / PENDING | PARTIAL | EXPLICIT_NONE |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -17,7 +33,7 @@
 
 以固定来源提交 `c6e918b13664cbc208829839ad5c03077c6a7aeb` 的来源索引关联两届 PDF 和 TXT，四个文件均已读取。PDF 实测 50 页和 42 页，12 条先修记录的 PDF 页和 TXT 行均在范围内。逐条对照完整句，10 条课程名称、编码与先修数组一致。两届 ENG186 原文跨行，均明确要求 ENG183、ENG184、ENG185，样例漏掉 ENG185。两条原始 VERIFIED 标签仅作为提取记录保留，语义复核结论为不完整。应修正跨行提取并重发样例，修正前正式规则保持待核实。原文摘录与文件哈希见逐条证据。
 
-## 当前结论
+## 历史验收结论
 
 - 样例格式兼容 **PASS**，适用 `course-prereq-sample-v1`。
 - 隔离暂存导入 **PASS**，290 条均保留。

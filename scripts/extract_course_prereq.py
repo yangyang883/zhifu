@@ -1,7 +1,9 @@
 """提取培养方案文本中的课程目录与先修关系（样例验证版，Phase 1 修复）。
 
-当前仅适配英语学院（2024/2025）格式，产出对齐 contracts-v3.0-rc3 候选 schema 的
-ImportBundle 结构样例，用于组员3 导入验证；不代表全量交付。
+默认提取信息学院（2024）及人工智能与数据科学学院（2025）样例，复用目标学院
+教学计划分节解析器，产出对齐 contracts-v3.0-rc3 候选 schema 的 ImportBundle
+结构样例。信息学院原文未提及先修，所有课程保持 UNMENTIONED/PENDING。
+使用 --college english 可重新生成旧英语学院历史回归样例；不代表全量交付。
 
 Phase 1 修复项（对照组员4 验收 P0/P1）：
   P0-1  先修跨行截断：句子拼接至句号「。」再正则抽取，分隔符兼容「和」「、」
@@ -47,6 +49,7 @@ REPO = Path(__file__).resolve().parent.parent
 TEXT_DIR = REPO / "data" / "curriculum-source" / "text"
 DICT_PATH = REPO / "data" / "curriculum_dictionary.json"
 OUT_PATH = REPO / "data" / "course_prereq.sample.json"
+ENGLISH_OUT_PATH = REPO / "data" / "course_prereq.english.sample.json"
 
 # 课程代码锚点：整行只有 字母+数字（如 ENG183）
 RX_CODE_LINE = re.compile(r"^\s*([A-Z]{2,}\d{3})\s*$")
@@ -589,26 +592,109 @@ def process_file(txt_path: Path, dictionary):
     return source_entry, curricula
 
 
+def process_info_file(txt_path: Path):
+    """复用目标学院分节解析器，转换为 Phase 1 信息学院样例。"""
+    from extract_target_curricula import process_file as process_target_file
+
+    source, curricula = process_target_file(txt_path, {})
+    if source is None:
+        raise FileNotFoundError(f"Missing source PDF for {txt_path}")
+    cohort = int(txt_path.parent.name)
+    txt_rel = txt_path.relative_to(TEXT_DIR).as_posix()
+    source_id = f"info-{cohort}"
+    source.update({"source_id": source_id, "txt_file": txt_rel, "cohort": cohort})
+
+    converted = []
+    for curriculum in curricula:
+        course_records = []
+        for course in curriculum["courses"]:
+            catalog_evidence = {
+                **course["evidence"], "source_id": source_id, "txt_file": txt_rel,
+            }
+            course_records.append({
+                "course_code": course["code"],
+                "course_name": course["name"],
+                "curriculum_id": curriculum["key"]["curriculum_id"],
+                "curriculum_version": curriculum["key"]["curriculum_version"],
+                "credits": course["credits"],
+                "hours": course.get("hours"),
+                "suggested_term": course["suggested_term"],
+                "course_group": course.get("category") or "未分类",
+                "course_note": course.get("course_note"),
+                "is_simulated": False,
+                "catalog_evidence_state": (
+                    "VERIFIED" if catalog_evidence["verification"] == "verified" else "PENDING"
+                ),
+                "catalog_evidence": catalog_evidence,
+                "prereq_status": "UNMENTIONED",
+                "required_courses": None,
+                "prereq_evidence_state": "PENDING",
+                "prereq_evidence": None,
+                "rule_id": None,
+            })
+        total = len(course_records)
+        gaps = list(curriculum["gaps"])
+        gaps.append(
+            "信息学院样例复用目标学院课程分类；hours/course_note 未结构化时保持 null，未推测补全"
+        )
+        converted.append({
+            "key": curriculum["key"],
+            "major_name": curriculum["major_name"],
+            "track_name": curriculum.get("track_name"),
+            "coverage": curriculum["coverage"],
+            "is_simulated": False,
+            "course_count": total,
+            "prereq_coverage": {
+                "total": total, "has_prereq": 0, "explicit_none": 0, "unmentioned": total,
+            },
+            "courses": course_records,
+            "prerequisites": [],
+            "rules": curriculum["rules"],
+            "gaps": gaps,
+        })
+    return source, converted
+
+
 def main():
-    ap = argparse.ArgumentParser(description="提取课程目录与先修关系（英语学院样例，Phase 1 修复）")
-    ap.add_argument("--out", default=str(OUT_PATH), help="输出 JSON 路径")
+    ap = argparse.ArgumentParser(description="提取课程目录与先修关系（默认信息学院样例）")
+    ap.add_argument("--college", choices=("info", "english"), default="info",
+                    help="info 为当前样例；english 仅用于历史回归")
+    ap.add_argument("--out", help="输出 JSON 路径；缺省按 --college 选择对应文件")
     args = ap.parse_args()
 
     dictionary = load_dictionary()
-    targets = [
-        TEXT_DIR / "2024" / "07_英语学院本科培养方案.txt",
-        TEXT_DIR / "2025" / "06_英语学院本科培养方案.txt",
-    ]
+    if args.college == "info":
+        targets = [
+            TEXT_DIR / "2024" / "09_信息学院本科培养方案.txt",
+            TEXT_DIR / "2025" / "09_人工智能与数据科学学院本科培养方案.txt",
+        ]
+        processor = process_info_file
+        default_out = OUT_PATH
+        note = ("信息学院样例（2024）及人工智能与数据科学学院样例（2025）；"
+                "复用目标学院教学计划分节解析，课程目录带官方 PDF 页码证据。"
+                "原文未提及先修，全部课程保持 UNMENTIONED/PENDING，未冒充无先修；"
+                "curriculum_version=1 为已确认的内部数据版本。")
+    else:
+        targets = [
+            TEXT_DIR / "2024" / "07_英语学院本科培养方案.txt",
+            TEXT_DIR / "2025" / "06_英语学院本科培养方案.txt",
+        ]
+        processor = process_file
+        default_out = ENGLISH_OUT_PATH
+        note = ("英语学院历史回归样例（2024/2025）；不再作为当前目标学院样例。"
+                "先修跨行已拼接；课程目录带 credits/hours/term/group；"
+                "证据含 PDF 路径+页码+摘录+TXT 行号，页码搜索限定在当前专业块范围内。")
+
     sources = []
     curricula = []
-    for t in targets:
-        if not t.exists():
-            print(f"[WARN] missing: {t}", file=sys.stderr)
+    for target in targets:
+        if not target.exists():
+            print(f"[WARN] missing: {target}", file=sys.stderr)
             continue
-        src, curs = process_file(t, dictionary)
+        src, curs = processor(target, dictionary) if args.college == "english" else processor(target)
         sources.append(src)
         curricula.extend(curs)
-        print(f"[OK] {t.name}: {len(curs)} curricula, "
+        print(f"[OK] {target.name}: {len(curs)} curricula, "
               f"courses={sum(c['course_count'] for c in curs)}, "
               f"prereq_rules={sum(len(c['prerequisites']) for c in curs)}")
 
@@ -616,14 +702,11 @@ def main():
         "schema_version": SCHEMA_VERSION,
         "is_simulated": False,
         "generated_by": "scripts/extract_course_prereq.py",
-        "note": "英语学院样例（2024/2025）；对准 RC3 候选 schema，不声称兼容最终冻结版。"
-                "先修跨行已拼接；课程目录带 credits/hours/term/group；证据含 PDF 路径+页码+摘录+TXT 行号，"
-                "且页码搜索限定在当前专业块范围内（不跨专业串码）；"
-                "curriculum_id=uibe-{cohort}-{major}-{track}、curriculum_version=1 已获组员3 确认。",
+        "note": note,
         "sources": sources,
         "curricula": curricula,
     }
-    out_path = Path(args.out)
+    out_path = Path(args.out) if args.out else default_out
     tmp = out_path.with_suffix(out_path.suffix + ".tmp")
     tmp.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     tmp.replace(out_path)
