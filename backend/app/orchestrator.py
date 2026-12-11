@@ -393,13 +393,11 @@ class AgentOrchestrator:
                                 context.request_id, getattr(exc, "code", type(exc).__name__))
                 else:
                     text = response.message
-                    split = text.find("\n\n相关课程\n")
-                    if split < 0:
-                        split = text.find("\n\n官方来源\n")
-                    if split < 0:
-                        split = len(text)
+                    # Keep RC4 wire fields stable while giving the presentation an explicit boundary.
+                    split = min((index for heading in ("相关课程", "规划课程", "工具调用", "官方来源")
+                                 if (index := text.find(f"\n\n{heading}\n")) >= 0), default=len(text))
                     response = response.model_copy(update={
-                        "message": text[:split] + "\n\n### 规划求解说明\n" + explanation.text + text[split:],
+                        "message": text[:split] + "\n\n### 规划求解说明\n" + explanation.text + "\n<!-- /planning-details -->" + text[split:],
                     })
             if self.save_board and (response.audit or response.planning) and not (
                 response.planning and response.planning.scenario_diff

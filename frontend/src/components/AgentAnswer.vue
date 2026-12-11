@@ -1,12 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import MarkdownIt from 'markdown-it'
+import type { ChatTurnResponse } from '../types/contracts'
 import { splitAnswer } from '../domain'
 
-const props = defineProps<{ text: string }>()
+const props = defineProps<{ text: string; planning?: ChatTurnResponse["planning"] }>()
 const markdown = new MarkdownIt({html: false, breaks: true}).disable('image')
 const answer = computed(() => splitAnswer(props.text))
 const body = computed(() => markdown.render(answer.value.body))
+const candidates = computed(() => props.planning?.plan_candidates ?? [])
+const shared = computed(() => candidates.value.length < 2 ? [] :
+  candidates.value[0]!.course_codes.filter(code => candidates.value.every(row => row.course_codes.includes(code))))
+function courseLabel(code: string) {
+  const row = answer.value.planCourses.find(item => item.title.endsWith('（' + code + '）'))
+  return row ? [row.title, row.details].filter(Boolean).join(' · ') : code
+}
 </script>
 
 <template>
@@ -18,8 +26,33 @@ const body = computed(() => markdown.render(answer.value.body))
       <p v-if="course.details">{{course.details}}</p>
     </article>
   </section>
+  <section v-if="planning" class="answer-courses" aria-label="课程修读结果">
+    <h4>{{planning.is_simulated ? '情景模拟 · 只读' : '学期课程修读建议'}}</h4>
+    <p v-if="shared.length">共同课程</p>
+    <ul v-if="shared.length"><li v-for="code in shared" :key="code">{{courseLabel(code)}}</li></ul>
+    <article v-for="(candidate, index) in candidates" :key="candidate.candidate_id" class="evidence-item">
+      <strong>方案 {{index + 1}} · {{candidate.total_credits}} 学分</strong>
+      <ul><li v-for="code in candidate.course_codes.filter(code => !shared.includes(code))" :key="code">{{courseLabel(code)}}</li></ul>
+      <p v-if="!candidate.valid">这个组合存在未满足的条件。</p>
+    </article>
+    <p v-if="!candidates.length">当前条件下没有可展示的课程组合。</p>
+    <p v-if="candidates.some(candidate => candidate.has_unknown)">部分条件尚待核实，请在选课前确认先修和实际开课安排。</p>
+    <p v-if="planning.truncated">以上是已找到的组合，仍可能有其他可行方案。</p>
+  </section>
+  <details v-if="answer.calculation || answer.tools.length" class="request-info">
+    <summary>查看计算依据</summary>
+    <div v-if="answer.calculation" class="calculation-text">{{answer.calculation}}</div>
+    <template v-if="answer.tools.length">
+      <h4>工具调用记录</h4>
+      <ul><li v-for="(item, index) in answer.tools" :key="index">{{item}}</li></ul>
+    </template>
+  </details>
   <details v-if="answer.sources.length" class="request-info">
     <summary>展开官方来源（{{answer.sources.length}}）</summary>
     <ul><li v-for="source in answer.sources" :key="source">{{source}}</li></ul>
   </details>
 </template>
+
+<style scoped>
+.calculation-text { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: .75rem; }
+</style>

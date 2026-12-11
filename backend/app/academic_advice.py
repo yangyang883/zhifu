@@ -337,6 +337,10 @@ def advice_panels(results):
             details = [item["reason"]]
             if row.get("credits") is not None:
                 details.append(f"{row['credits']:g} 学分")
+            if row.get("category"):
+                details.append(row["category"])
+            if item.get("caution"):
+                details.append(f"提示：{item['caution']}")
             if not item["prerequisites"]:
                 details.append("官方先修待核验")
             else:
@@ -353,8 +357,6 @@ def advice_panels(results):
             if row.get("reference"):
                 details.append(f"目录来源 [{row['reference'].rsplit(':', 1)[-1]}]")
             rows.append(f"{row['name']}（{row['code']}） · " + " · ".join(details))
-            if item.get("caution"):
-                rows.append(f"  · 提示：{item['caution']}")
         if rows:
             panels.append("相关课程\n" + "\n".join(rows))
         else:

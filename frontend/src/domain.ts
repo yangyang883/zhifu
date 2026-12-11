@@ -1,6 +1,6 @@
 import type { CurriculumKey, ChatTurnResponse, PlanCandidatePayload } from './types/contracts'
 export type Mode = 'mock' | 'api'
-export type Message = { id: string; role: 'user' | 'assistant'; text: string; requestId?: string; source?: string; status?: ChatTurnResponse["status"]; plan?: ChatTurnResponse["plan"]; issues?: ChatTurnResponse["issues"] }
+export type Message = { id: string; role: 'user' | 'assistant'; text: string; requestId?: string; source?: string; status?: ChatTurnResponse["status"]; plan?: ChatTurnResponse["plan"]; issues?: ChatTurnResponse["issues"]; planning?: ChatTurnResponse["planning"] }
 export type LocalPreference = { id: string; content: string; scope: 'long_term' | 'current_plan'; status: 'pending' | 'confirmed' }
 export type Snapshot = { id: string; title: string; createdAt: string; curriculum: CurriculumKey; response: ChatTurnResponse; mode: Mode }
 export const keyOf = (c: CurriculumKey | null | undefined) => c ? JSON.stringify([c.cohort,c.major_code,c.program_track,c.curriculum_id,c.curriculum_version]) : ''
@@ -38,20 +38,31 @@ export function safeExternalUrl(value?: string | null) {
 }
 
 export function splitAnswer(text: string) {
-  const sections = text.trimEnd().split(/\r?\n\r?\n/)
+  const sections = text.replace(/\r\n/g, '\n').trimEnd().split(/\r?\n\r?\n/)
   const sources = sections.at(-1)?.match(/^官方来源\r?\n([\s\S]+)$/)?.[1].split(/\r?\n/) ?? []
   if (sources.length && sources.every(line => /^\[\d+\] .+ · 第 \d+ 页$/.test(line))) sections.pop()
   else sources.length = 0
 
-  const rows = sections.at(-1)?.match(/^相关课程\r?\n([\s\S]+)$/)?.[1].split(/\r?\n/) ?? []
-  const courses = rows.every(line => /^.+（[A-Za-z0-9_-]+）(?: · .+)?$/.test(line))
-    ? rows.map(line => {
-        const [title, ...details] = line.split(' · ')
-        return {title, details: details.join(' · ')}
-      })
-    : []
-  if (courses.length) sections.pop()
-  return {body: sections.join('\n\n'), sources, courses}
+  function take(label: string) {
+    const last = sections.at(-1)
+    const prefix = label + '\n'
+    if (!last?.startsWith(prefix)) return []
+    sections.pop()
+    return last.slice(prefix.length).split(/\r?\n/)
+  }
+  function courseRows(label: string) {
+    return take(label).flatMap(line => {
+      const match = line.match(/^(.+)（([A-Za-z0-9_-]+)）(?: · (.+))?$/)
+      return match ? [{title: match[1] + '（' + match[2] + '）', details: match[3] || ''}] : []
+    })
+  }
+  const tools = take('工具调用')
+  const planCourses = courseRows('规划课程')
+  const courses = courseRows('相关课程')
+  const remaining = sections.join('\n\n')
+  const details = remaining.match(/(?:^|\n\n)### 规划求解说明\r?\n([\s\S]*?)(?:\r?\n<!-- \/planning-details -->|$)/)
+  const body = details ? remaining.replace(details[0], '').trim() : remaining
+  return {body, sources, courses, planCourses, tools, calculation: details?.[1] || ''}
 }
 
 export function eligibleCandidate(candidate: PlanCandidatePayload) {
