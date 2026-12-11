@@ -52,3 +52,23 @@ python -m pytest -q tests/test_phase1_import.py
 ```
 
 遇到源文件哈希错误时，核对 --source-root 与分支上的 PDF 文件。遇到方案键冲突时，核对方案版本和证据变更。Phase 1 仅暂存；本地业务启动使用上述 Phase 2 初始化。阶段记录见 [system-v1 验收](docs/integration/system-v1-acceptance.md)。
+
+## Windows 本机 Native 工作台
+
+在 PowerShell 7 中，从所选集成工作树的根目录准备依赖。
+
+```powershell
+py -3.13 -m venv .venv
+& .venv/Scripts/python.exe -m pip install -r requirements.txt -c constraints-contracts.txt
+npm.cmd --prefix frontend ci
+```
+
+将 `QWEN_BASE_URL`、`QWEN_MODEL=qwen-plus` 和 `QWEN_API_KEY` 配置在仓库根目录的私有 `.env`，或通过 `-QwenEnvFile` 指定现有私有配置。启动后访问脚本输出的地址，默认为 http://127.0.0.1:4182/。
+
+```powershell
+./scripts/start-native.ps1
+./scripts/start-native.ps1 -Action Restart
+./scripts/start-native.ps1 -Action Stop
+```
+
+首次诊断可加 `-CheckQwen`。端口冲突时请停止原预览，或传入 `-WebPort` 和 `-ApiPort`。此入口只监听本机，使用隔离开发身份和独立 SQLite。浏览器默认进入真实 Native 工作台，Vite 为同源浏览器请求代加本地开发凭据。日志和数据库位于 `.venv`。模型请求失败时页面会显示业务错误，可检查 Qwen 配置并重新启动。
