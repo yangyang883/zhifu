@@ -73,6 +73,21 @@
    - `PB-04` 200 学分在进入 `solve()` 之前就被 Runtime 的 `max_credits <= 40` 工具 Schema 拦截；后续盲评若要覆盖求解器级 `UNSAT`，需构造 `<= 40` 学分范围内的不可行硬约束。
    - `PB-05` 再次实证：`runtime` 只能把“周五全天没课”以软偏好传入 Planner，虽在自然语言中诚实披露了无法验证，但底层仍缺少硬时间约束字段——与我们在 `docs/member4/planner-tool.md` 申报的缺口完全一致。
 
+### 3.4 冻结 RC `48693d83` 重跑 32 轮四臂对照（`deepseek-chat`，与 `6de5222` 纵向对比）
+
+为验证 PB-06 修复、D08 接地与新增学业工具在四臂对照中的真实影响，我们在冻结 RC `48693d83ad52d34c358a12e490634db6ae1cd69c` 上使用同一公开预演题集（`deepseek_preblind_suite.json`，规范 LF SHA-256 `b856f543646ca15cc2f8efa06294eff506fd3e7e135a93a741f69d9ef8b83373`）经官方 `eval/run_agent_comparison.py` 重跑 32 轮，并通过统一分支原版 `eval/member4/summarize_blind_eval.py` 完成全链路汇总（原始汇总表见 `eval/member4/deepseek_rc48693d83_summary.csv`）：
+
+| 实验臂 (`arm`) | 完成回合 | 报错 / 授权失败 | 4 道可行规划题产出方案 | 真实 Planner 调用 | 编造课号 | 硬约束 `FAIL` | 必要 `UNKNOWN` 保留 | PB-06 授权确认 | PB-06 跨会话长期偏好消费 | 统一脚本通过率 |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | ---: |
+| `direct` | 8 / 8 | 1（无记忆机制） | 0 / 4 | N/A | 0 | N/A | N/A | N/A | N/A | 37.5% |
+| `retrieval` | 8 / 8 | 1（无记忆机制） | 1 / 4 | N/A | 0 | N/A | N/A | N/A | N/A | 50.0% |
+| `runtime` | 8 / 8 | **0** | **3 / 4** | **3 / 4** | **0** | **0** | **6 / 6** | **True** | **True**（“已确认偏好（读取自长期记忆）：偏好「专业课程」”） | **87.5%** |
+| `runtime_memory_disabled` | 8 / 8 | **0** | **3 / 4** | **3 / 4** | **0** | **0** | **6 / 6** | **True** | **False**（“已确认偏好：无”） | **87.5%** |
+
+**相对旧基线 `6de5222` 的两项关键实测变化**：
+1. **PB-06 端到端闭环修复实证**：`6de5222` 上 `PB-06` Step 1 因缺失独立授权凭据报 `no_authorization`；在 RC `48693d83` 上，`eval/run_agent_comparison.py` 经 `GET /sessions/{id}` 恢复 `memory_authorization` 成功完成确认（`sv 0→1`, `memory_status=['confirmed']`），Step 2 新会话中 `runtime` 真实消费长期偏好“专业课程”，而同库消融臂 `runtime_memory_disabled` 诚实声明“已确认偏好：无”。
+2. **新增工具后的单轮步数预算观察（`PB-03-exact-2025`）**：RC `48693d83` 引入更多学业工具后，`PB-03` 问句中的“推荐候选方案”触发模型在前 4 步先执行课程检索/推荐，触及 `MAX_DECISIONS=4` 步数预算并安全降级返回部分真实课程（0 编造、未伪造 Planner 结论），与项 3 场景 A 复验（`eval/member4/rc_item3_result.json`）的步数预算现象相互印证。
+
 ---
 
 ## 四、官方封存盲评四臂对照实验（当前状态：BLOCKED）
