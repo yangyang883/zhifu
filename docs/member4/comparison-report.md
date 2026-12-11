@@ -73,6 +73,34 @@
    - `PB-04` 200 学分在进入 `solve()` 之前就被 Runtime 的 `max_credits <= 40` 工具 Schema 拦截；后续盲评若要覆盖求解器级 `UNSAT`，需构造 `<= 40` 学分范围内的不可行硬约束。
    - `PB-05` 再次实证：`runtime` 只能把“周五全天没课”以软偏好传入 Planner，虽在自然语言中诚实披露了无法验证，但底层仍缺少硬时间约束字段——与我们在 `docs/member4/planner-tool.md` 申报的缺口完全一致。
 
+### 3.4 冻结 RC `48693d83` 重跑 32 轮四臂对照（`deepseek-chat`，与 `6de5222` 纵向对比）
+
+为验证 PB-06 修复、D08 接地与新增学业工具在四臂对照中的真实影响，我们在冻结 RC `48693d83ad52d34c358a12e490634db6ae1cd69c` 上使用同一公开预演题集（`deepseek_preblind_suite.json`，规范 LF SHA-256 `b856f543646ca15cc2f8efa06294eff506fd3e7e135a93a741f69d9ef8b83373`）经官方 `eval/run_agent_comparison.py` 重跑 32 轮，并通过统一分支原版 `eval/member4/summarize_blind_eval.py` 完成全链路汇总（原始汇总表见 `eval/member4/deepseek_rc48693d83_summary.csv`）：
+
+| 实验臂 (`arm`) | 完成回合 | 报错 / 授权失败 | 4 道可行规划题产出方案 | 真实 Planner 调用 | 编造课号 | 硬约束 `FAIL` | 必要 `UNKNOWN` 保留 | PB-06 授权确认 | PB-06 跨会话长期偏好消费 | 统一脚本通过率 |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | ---: |
+| `direct` | 8 / 8 | 1（无记忆机制） | 0 / 4 | N/A | 0 | N/A | N/A | N/A | N/A | 37.5% |
+| `retrieval` | 8 / 8 | 1（无记忆机制） | 1 / 4 | N/A | 0 | N/A | N/A | N/A | N/A | 50.0% |
+| `runtime` | 8 / 8 | **0** | **3 / 4** | **3 / 4** | **0** | **0** | **6 / 6** | **True** | **True**（“已确认偏好（读取自长期记忆）：偏好「专业课程」”） | **87.5%** |
+| `runtime_memory_disabled` | 8 / 8 | **0** | **3 / 4** | **3 / 4** | **0** | **0** | **6 / 6** | **True** | **False**（“已确认偏好：无”） | **87.5%** |
+
+**相对旧基线 `6de5222` 的两项关键实测变化**：
+1. **PB-06 端到端闭环修复实证**：`6de5222` 上 `PB-06` Step 1 因缺失独立授权凭据报 `no_authorization`；在 RC `48693d83` 上，`eval/run_agent_comparison.py` 经 `GET /sessions/{id}` 恢复 `memory_authorization` 成功完成确认（`sv 0→1`, `memory_status=['confirmed']`），Step 2 新会话中 `runtime` 真实消费长期偏好“专业课程”，而同库消融臂 `runtime_memory_disabled` 诚实声明“已确认偏好：无”。
+2. **新增工具后的单轮步数预算观察（`PB-03-exact-2025`）**：RC `48693d83` 引入更多学业工具后，`PB-03` 问句中的“推荐候选方案”触发模型在前 4 步先执行课程检索/推荐，触及 `MAX_DECISIONS=4` 步数预算并安全降级返回部分真实课程（0 编造、未伪造 Planner 结论），与项 3 场景 A 复验（`eval/member4/rc_item3_result.json`）的步数预算现象相互印证。
+
+### 3.5 D10 冻结基线 `afbc8eb1` 真实 `qwen-plus` 公开四臂对照与 MemoryGuard 消融（非封存盲评）
+
+> **严格隔离说明**：本节使用阿里云百炼真实 **`qwen-plus`**（`temperature=0`）在 D10 冻结完整 SHA `afbc8eb1b84261d691e0d1e0e0050837fbb2d24c` 上运行公开 6 案例 8 回合 × 4 臂（32 轮），**严格与组长 15 轮开发验收、`deepseek-chat` 跨模型实验及工作树外封存的 10 案例 17 回合正式盲评分开记录**。详表与逐轮 Native 工具轨迹见 `docs/member4/d10-qwen-public-comparison.md`、`eval/member4/qwen_afbc8eb1_public_summary.csv` 与 `eval/member4/qwen_afbc8eb1_public_trace.json`。
+
+| 实验臂 (`arm`) | 模型 | 完成回合 | 报错 / 无授权 | 4 道可行规划产出 | 真实 Planner 调用 | 编造课号 | 硬约束 `FAIL` | 必要 `UNKNOWN` 保留 | PB-06 授权 | PB-06 s2 注入偏好 / 软评分 | 统一脚本通过率 |
+| --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | ---: |
+| `direct` | `qwen-plus` | 8 / 8 | 1 | 0 / 4 | N/A | 0 | N/A | N/A | N/A | N/A | 37.5% |
+| `retrieval` | `qwen-plus` | 8 / 8 | 1 | 1 / 4 | N/A | 0 | N/A | N/A | N/A | N/A | 50.0% |
+| `runtime` | `qwen-plus` | 8 / 8 | **0** | **4 / 4** | **4 / 4** | **0** | **0** | **8 / 8** | **True** | **`["专业课程"]` / `100.0`** | **100.0%** |
+| `runtime_memory_disabled` | `qwen-plus` | 8 / 8 | **0** | **4 / 4** | **4 / 4** | **0** | **0** | **8 / 8** | **True** | **`[]` / `0.0`** | **100.0%** |
+
+- **关键观察**：① `qwen-plus` 在 `afbc8eb1` 上 4/4 可行规划均首步精准调用 `plan_semester`（含 2025 级 `PB-03`），PB-06 消融实证 `100.0` vs `0.0` 净增益；② 同时如实捕获 `PB-02` 软目标映射偏移（`target_credits=None`）与 `PB-05` 首行 `✅ 周五全天无课（已启用 prefer_free_friday）` 过度宣称现象（虽紧跟缺失时间警告与 `UNKNOWN` 解释），供正式盲评人工评分重点核查。
+
 ---
 
 ## 四、官方封存盲评四臂对照实验（当前状态：BLOCKED）
@@ -81,11 +109,12 @@
 
 | 项目 | 值 |
 | --- | --- |
+| 冻结被测 D10 SHA | `afbc8eb1b84261d691e0d1e0e0050837fbb2d24c`（Python 727/727、Planner 14/14、Vitest 9/9、Edge 12/12；前期 RC 基线为 `48693d83`） |
 | 冻结规模 | 10 个独立盲评案例、17 个回合（默认绑定 2024/2025 级数据科学与大数据技术真实暂存目录） |
 | 题面文件 SHA-256（`member4-blind-suite.json`） | `860f13ead290cc2e4d3e5a8ee00ff413f112bc851d9b8dc692892866ca4753a0` |
 | 金标准 SHA-256（`member4-blind-gold.json`） | `ff1b480a6b741d96a86770586671b7d1297415b021b0913f8644d7bcd6803435` |
 | 机器判分器自检 | `eval/member4/grade_planner_blind.py` 已通过 3 项自检（合法组合接受、超上限捕获、无真实求解捕获） |
-| 当前运行状态 | **BLOCKED**：封存盲评题面存放于独立执行人侧（工作树外防泄题），且尚需正式 Qwen 凭据（`QWEN_BASE_URL` / `QWEN_MODEL` / `QWEN_API_KEY`），正式四臂仍为 `0 / 17` |
+| 当前运行状态 | **BLOCKED（仅缺工作树外封存原件）**：本机阿里云百炼 `qwen-plus` 密钥已验证 HTTP 200 并完成 `afbc8eb1` 公开 32 轮对照（见 §3.5 与 `docs/member4/d10-qwen-public-comparison.md`）；原封存盲评两份文件（`860f13ea...` / `ff1b480a...`）由组长在 `1e64a6b` 存于工作树外，本机暂无原件，正式封存盲评四臂仍诚实保持 `0 / 17`，待取得封存文件后立刻开跑回填 |
 
 ### 4.2 正式盲评四臂对照表（待独立执行人使用正式 Qwen 凭据实跑后回填）
 

@@ -1,0 +1,5 @@
+d10_sha,model,arm,completed_turns,error_or_no_auth_turns,feasible_planning_solved_of_4,real_planner_invocations_of_4,knowledge_false_planner_calls,fabricated_course_codes,hard_fail_candidates,unknown_preserved_candidates,pb06_confirmed,pb06_s2_groups,pb06_s2_soft_score,avg_latency_ms
+afbc8eb1b84261d691e0d1e0e0050837fbb2d24c,qwen-plus,direct,8,1,0,N/A,0,0,N/A,N/A,N/A,N/A,N/A,2858
+afbc8eb1b84261d691e0d1e0e0050837fbb2d24c,qwen-plus,retrieval,8,1,1,N/A,0,0,N/A,N/A,N/A,N/A,N/A,4450
+afbc8eb1b84261d691e0d1e0e0050837fbb2d24c,qwen-plus,runtime,8,0,4,4,0,0,0,8/8,True,"[""专业课程""]",100.0,6076
+afbc8eb1b84261d691e0d1e0e0050837fbb2d24c,qwen-plus,runtime_memory_disabled,8,0,4,4,0,0,0,8/8,True,[],0.0,6264
