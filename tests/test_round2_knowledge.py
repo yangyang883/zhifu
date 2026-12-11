@@ -44,6 +44,14 @@ def test_round2_catalogs_and_policy_scope(tmp_path):
         assert any("人工智能素养与实践" in row["title"] for row in policy_rows(db, 2025))
 
 
+def test_candidate_with_unknown_checks_cannot_be_called_compliant():
+    result = {"status": "ok", "tool": "plan_semester", "curriculum": TARGET_KEY,
+              "data": {"is_simulated": False, "plan_candidates": [{"valid": True, "unknown_count": 3}]}}
+    facts = NativeFacts([result], TARGET_KEY)
+    assert not facts.supports("重新运行规划工具，生成两套合规候选方案")
+    assert facts.supports("候选中的先修和开课信息仍待核实")
+
+
 @pytest.mark.parametrize("text", [
     "本学期希望修15学分，请记住",
     "每学期必须修至少16学分",
