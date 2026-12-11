@@ -128,8 +128,7 @@ def pathway(tools, args):
     catalog = scoped_courses(tools)
     signals = profile_of(tools)
     codes = {code for stage in args.stages for code in stage.courses}
-    if codes - catalog.keys():
-        return {"available": False, "unknown_courses": sorted(codes - catalog.keys())}
+    excluded_count = len(codes - catalog.keys())
     records = records_for(tools)
     passed = {row.course_code for row in records if row.source_type == "VERIFIED" and row.confirmed
               and row.completion_status == "PASSED"}
@@ -143,7 +142,7 @@ def pathway(tools, args):
     for stage in args.stages:
         accepted, deferred = [], []
         for code in dict.fromkeys(stage.courses):
-            if code in prior:
+            if code not in catalog or code in prior:
                 continue
             blocking = [rule for rule in verified_rules.get(code, []) if set(rule.required_courses) - prior]
             if blocking:
@@ -166,6 +165,7 @@ def pathway(tools, args):
     structured = {
         "stage_count": len(stages),
         "course_count": sum(len(stage["courses"]) for stage in stages),
+        "unverified_course_count": excluded_count,
         "deferred_count": sum(len(stage["deferred"]) for stage in stages),
         "credits_total": round(sum(stage["credits_total"] for stage in stages), 2),
         "credits_unknown": sum(stage["credits_unknown"] for stage in stages),
@@ -185,7 +185,8 @@ def pathway(tools, args):
             "structured": structured, "goal_change_note": goal_change_note,
             "profile_notes": list(signals.advisory_notes()) if signals else [],
             "advisory_risks": args.advisory_risks,
-            "limitations": "阶段是学习建议；未求解跨学期硬约束，实际开课、先修可修性和教学班时间需单独核验。"}
+            "limitations": "阶段是学习建议；未求解跨学期硬约束，实际开课、先修可修性和教学班时间需单独核验。"
+            + (f"已省略 {excluded_count} 门不在本方案核验目录中的课程。" if excluded_count else "")}
 
 
 def risk(tools, args):
