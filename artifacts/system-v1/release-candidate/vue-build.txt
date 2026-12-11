@@ -1,0 +1,13 @@
+
+> build
+> vue-tsc --noEmit && vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 1589 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.50 kB │ gzip:  0.35 kB
+dist/assets/index-Bhz2UtpQ.css   25.74 kB │ gzip:  6.56 kB
+dist/assets/index-DXcbISZs.js   244.04 kB │ gzip: 94.27 kB
+✓ built in 4.08s

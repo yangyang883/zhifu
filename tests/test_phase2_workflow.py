@@ -40,6 +40,7 @@ def test_phase2_http_audit_and_planning(tmp_path, monkeypatch):
     db_path = tmp_path / "phase2.sqlite"
     initialize_dev(db_path, phase2=True)
     monkeypatch.setenv("PATHPILOT_DEV_DB", str(db_path))
+    monkeypatch.setenv("PATHPILOT_AI_MODE", "mock")
     monkeypatch.setenv("PATHPILOT_DEV_TOKEN", "t" * 32)
     monkeypatch.setenv("PATHPILOT_IDENTITY_MODE", "isolated-dev")
     headers = {"Authorization": "Bearer " + "t" * 32, "X-State-Version": "0"}
@@ -78,11 +79,14 @@ def test_phase2_qwen_planning_uses_real_catalog(tmp_path, monkeypatch):
     monkeypatch.setenv("PATHPILOT_DEV_TOKEN", "t" * 32)
     monkeypatch.setenv("PATHPILOT_IDENTITY_MODE", "isolated-dev")
     monkeypatch.setenv("PATHPILOT_AI_MODE", "qwen")
+    monkeypatch.setenv("PATHPILOT_AGENT_PROTOCOL", "json")
     monkeypatch.setattr(ProviderConfig, "from_env", lambda: ProviderConfig("http://unused", "fixture", "fake"))
 
     def create_plan(self, messages, *, request_id, **kwargs):
-        result = {"operation": "CREATE_PLAN", "status": "ok", "confidence": 1,
-                  "read_only": False, "requires_confirmation": False}
+        if kwargs.get("max_tokens") == 320:
+            return ModelResponse('{"keep":[0]}', request_id, "fixture", "qwen", "")
+        result = ({"kind": "tool", "name": "plan_semester", "arguments": {}} if len(messages) == 2
+                  else {"kind": "answer", "answer": "已生成候选，请核验未知规则。"})
         return ModelResponse(json.dumps(result), request_id, "fixture", "qwen", "")
 
     monkeypatch.setattr(QwenProvider, "chat_json", create_plan)

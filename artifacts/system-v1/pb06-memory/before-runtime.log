@@ -1,0 +1,2 @@
+INFO:backend.app.native_runtime:agent_entry request=5fee80a68b3c45a4950cbd6de087ce41 protocol=native provider=qwen
+INFO:backend.app.native_runtime:agent_tool request=5fee80a68b3c45a4950cbd6de087ce41 call=1 name=propose_action status=ok evidence=()

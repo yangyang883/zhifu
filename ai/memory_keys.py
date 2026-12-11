@@ -52,6 +52,21 @@ FORGET_MARKERS = (
 #: 会话里提到"记住"的语气：只是强化已有偏好，不必新开一条。
 REMEMBER_MARKERS = ("记住", "记一下", "记着")
 
+#: 明确的**长期**表达。组员3 D09 决策 4：只有这些或显式记忆请求才算长期偏好；
+#: "下学期想修 12-16 学分"属于当前规划作用域，默认不进长期记忆。
+#:
+#: 词表刻意只收"跨学期/跨方案仍然成立"的说法，不收"想要/打算"这类一次性意愿。
+LONG_TERM_CUES = (
+    "以后", "今后", "往后", "从今", "长期", "永久", "每学期", "每次都", "每回",
+    "一直", "始终", "一贯", "向来", "我习惯", "习惯上",
+)
+
+#: 明确限定在**本轮/本学期**的说法。出现它们又没有长期表达时，作用域只能是当前规划。
+CURRENT_TERM_CUES = (
+    "下学期", "下个学期", "这学期", "本学期", "这一学期", "这个学期",
+    "本次", "这次", "本轮", "这一轮", "今年",
+)
+
 #: 换培养方案的说法。用于识别"换专业"而不是"改偏好"。
 SWITCH_MARKERS = (
     "转专业", "换了专业", "换专业", "转到", "换成", "改成", "调到",
@@ -216,6 +231,30 @@ def is_remember_request(text: str) -> bool:
     return any(marker in text for marker in REMEMBER_MARKERS)
 
 
+def has_long_term_cue(text: str) -> bool:
+    """用户是否明确表达「长期/以后都这样」，或明确要求记住。
+
+    这是长期记忆候选的唯一准入条件（组员3 D09 决策 4）。刻意不做语义推理：
+    认不出就是否，宁可让偏好留在本轮（用户下一轮可以再说一次"以后都这样"），
+    也不要默认把一次性意愿沉淀成跨学期偏好。
+    """
+    text = text or ""
+    return is_remember_request(text) or any(cue in text for cue in LONG_TERM_CUES)
+
+
+def is_current_term_scoped(text: str) -> bool:
+    """文本是否把范围明确限定在本轮/本学期（且没有长期表达）。"""
+    text = text or ""
+    if has_long_term_cue(text):
+        return False
+    return any(cue in text for cue in CURRENT_TERM_CUES)
+
+
+def memory_scope_for(text: str) -> Scope:
+    """按用户原话判定作用域：有长期表达才给 `long_term`，否则一律当前规划。"""
+    return Scope.LONG_TERM if has_long_term_cue(text) else Scope.CURRENT_PLAN
+
+
 def is_switch_request(text: str) -> bool:
     return any(marker in text for marker in SWITCH_MARKERS)
 
@@ -226,8 +265,10 @@ def asks_about_old_facts(text: str) -> bool:
 
 
 __all__ = [
+    "CURRENT_TERM_CUES",
     "FACT_QUESTION_MARKERS",
     "FORGET_MARKERS",
+    "LONG_TERM_CUES",
     "LONG_TERM_KEYS",
     "MEMORY_LABELS",
     "MEMORY_VALUES",
@@ -240,11 +281,14 @@ __all__ = [
     "canonical_memory_key",
     "canonical_value",
     "dedup_curriculum_component",
+    "has_long_term_cue",
+    "is_current_term_scoped",
     "is_forget_request",
     "is_portable",
     "is_remember_request",
     "is_switch_request",
     "memory_proposal_for",
+    "memory_scope_for",
     "normalize_text",
     "proposal_content",
 ]

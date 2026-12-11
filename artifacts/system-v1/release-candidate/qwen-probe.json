@@ -1,0 +1,1 @@
+{"host": "dashscope.aliyuncs.com", "path": "/compatible-mode/v1", "model": "qwen-plus", "timeout": 30.0, "temperature": 0.0, "credential_configured": true, "member1_separate_env": false, "status": "error", "code": "E-QWEN-ACCOUNT-UNAVAILABLE", "http": 400, "vendor_code": "Arrearage"}

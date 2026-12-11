@@ -19,9 +19,29 @@ def workflow(tmp_path, monkeypatch):
     for field, value in {"DEV_DB": str(database), "DEV_TOKEN": "x" * 32,
                          "IDENTITY_MODE": "isolated-dev", "AI_MODE": "qwen"}.items():
         monkeypatch.setenv("PATHPILOT_" + field, value)
+    monkeypatch.setenv("PATHPILOT_AGENT_PROTOCOL", "json")
     monkeypatch.setattr(ProviderConfig, "from_env", lambda: ProviderConfig("http://unused", "fixture", "fake"))
 
     def provider(self, messages, *, request_id, **kwargs):
+        if kwargs.get("max_tokens") == 320:
+            return ModelResponse('{"keep":[0]}', request_id, "fixture", "qwen", "")
+        if kwargs.get("max_tokens"):
+            text = json.loads(messages[1]["content"])["question"]
+            if len(messages) > 2:
+                result = dict(kind="answer", answer="请核验候选方案中的未知规则。")
+            elif "优先选择通识课程" in text:
+                result = dict(kind="tool", name="propose_action", arguments={"kind": "MEMORY_CANDIDATE"})
+            elif "回滚" in text:
+                result = dict(kind="tool", name="propose_action", arguments={"kind": "ROLLBACK_PLAN"})
+            elif "正式确认" in text:
+                result = dict(kind="tool", name="propose_action", arguments={"kind": "CONFIRM_PLAN"})
+            elif "确认刚才" in text:
+                result = dict(kind="tool", name="propose_action", arguments={"kind": "CONFIRM_MEMORY"})
+            elif "删掉" in text:
+                result = dict(kind="tool", name="propose_action", arguments={"kind": "DELETE_MEMORY"})
+            else:
+                result = dict(kind="tool", name="plan_semester", arguments={})
+            return ModelResponse(json.dumps(result), request_id, "fixture", "qwen", "")
         text = messages[-1]["content"].rsplit("【用户输入】", 1)[-1]
         result = dict(operation="CREATE_PLAN", status="ok", confidence=1, read_only=False,
                       requires_confirmation=False)
@@ -29,7 +49,7 @@ def workflow(tmp_path, monkeypatch):
             result.update(operation="ADD_CONSTRAINT", requires_confirmation=True, constraints=[
                 dict(key="preferred_course_groups", action="add", scope="long_term", params={"value": ["通识课程"]})
             ])
-        elif "确认刚才的长期偏好" in text or "删除记忆 " in text:
+        elif "确认记忆 " in text or "删除记忆 " in text:
             result.update(operation="CLARIFY", status="needs_clarification", clarification={
                 "reason": "missing_field", "question": "请指明对象。", "missing_fields": ["memory_id"],
             })
@@ -48,8 +68,10 @@ def turn(client, session, message, version):
 def test_same_candidate_survives_new_session_and_is_deleted(workflow):
     client, database = workflow
     first = client.post("/sessions").json()["session_id"]
-    pending = turn(client, first, "我希望以后都优先选择通识课程。", 0).json()["memory_candidates"][0]
+    pending = turn(client, first, "请记住，我希望以后都优先选择通识课程。", 0).json()["memory_candidates"][0]
     memory_id = pending["memory_id"]
+    listed = client.get(f"/sessions/{first}").json()["memories"]
+    assert [(memory["memory_id"], memory["status"]) for memory in listed] == [(memory_id, "pending")]
     before = turn(client, first, "请规划", 0).json()["planning"]["plan_candidates"][0]
     assert "PREFERRED_COURSE_GROUPS" not in before["soft_score"]
     proposed = turn(client, first, "请确认刚才那条长期偏好。", 0).json()
@@ -60,11 +82,14 @@ def test_same_candidate_survives_new_session_and_is_deleted(workflow):
     assert turn(client, first, "确认 " + token, 0).status_code == 200
     assert turn(client, first, "确认 " + token, 0).status_code == 200
     second = client.post("/sessions").json()["session_id"]
+    listed = client.get(f"/sessions/{second}").json()["memories"]
+    assert [(memory["memory_id"], memory["status"]) for memory in listed] == [(memory_id, "confirmed")]
     after = turn(client, second, "请规划", 1).json()["planning"]["plan_candidates"][0]
     assert after["soft_score"]["PREFERRED_COURSE_GROUPS"] > 0
     proposed = turn(client, second, "把那条通识课程偏好删掉", 1).json()
     token = re.search(r"确认 ([a-f0-9]{32})", proposed["message"])[1]
     assert turn(client, second, "确认 " + token, 1).status_code == 200
+    assert client.get(f"/sessions/{second}").json()["memories"] == []
     deleted = turn(client, second, "请规划", 2).json()["planning"]["plan_candidates"][0]
     assert "PREFERRED_COURSE_GROUPS" not in deleted["soft_score"]
     with connect(database) as db:
@@ -98,12 +123,13 @@ def test_eligible_candidate_creates_draft_then_confirms(workflow, monkeypatch):
     key = client.get("/curricula").json()[0]
     session = client.post("/sessions").json()["session_id"]
 
-    def fake_planning(db, context, intent, state, *, synthetic_catalog=None, audit=None):
+    def fake_planning(db, context, intent, state, *, synthetic_catalog=None, audit=None, change=None):
         candidate = PlanCandidatePayload(
             candidate_id="eligible-1", course_codes=["DS201"], total_credits=3,
             valid=True, has_unknown=False, unknown_count=0,
-            hard_issues=[RuleIssue(rule_id="R1", status="PASS", message="ok",
-                                   curriculum=context.curriculum)],
+            hard_issues=[RuleIssue(rule_id=code, code=code, status="PASS", message="ok",
+                                   curriculum=context.curriculum) for code in
+                         ("COURSE_EXISTS", "ALREADY_COMPLETED", "PREREQUISITE_MET", "TIME_CONFLICT")],
             is_simulated=False, label="REAL",
         )
         return PlanningResultPayload(
@@ -123,12 +149,10 @@ def test_eligible_candidate_creates_draft_then_confirms(workflow, monkeypatch):
                          (candidate_id,)).fetchone()
         assert row["status"] == "draft" and row["version"] == 1
 
-    action = BusinessAction(action="CONFIRM_PLAN", target_id=candidate_id,
-                            target_version=1, curriculum=key)
-    monkeypatch.setattr(IntentGateway, "__call__", lambda self, text, ctx: (None, IntentResult(
-        intent_type="CONFIRM_PLAN", source="mock", prompt_version="gate-fixture",
-        request_id=ctx.request_id, business_action=action, requires_confirmation=True)))
-    confirmed = turn(client, session, "请正式确认刚才那个规划", 0)
+    proposal = turn(client, session, f"申请确认规划 {candidate_id}", 0)
+    assert proposal.status_code == 200, proposal.text
+    token = re.search(r"确认 [a-f0-9]{32}", proposal.json()["message"])[0]
+    confirmed = turn(client, session, token, 0)
     assert confirmed.status_code == 200
     body = confirmed.json()
     assert body["status"] == "ok" and "已确认" in body["message"]
@@ -137,7 +161,7 @@ def test_eligible_candidate_creates_draft_then_confirms(workflow, monkeypatch):
                           (candidate_id,)).fetchone()["status"] == "confirmed"
 
 
-def test_rollback_plan_restores_previous_version(workflow, monkeypatch):
+def test_rollback_requires_a_recoverable_snapshot(workflow, monkeypatch):
     from datetime import datetime, timezone
 
     client, database = workflow
@@ -159,15 +183,12 @@ def test_rollback_plan_restores_previous_version(workflow, monkeypatch):
 
     action = BusinessAction(action="ROLLBACK_PLAN", target_id="p1", target_version=1, curriculum=key)
     monkeypatch.setattr(IntentGateway, "__call__", lambda self, text, ctx: (None, IntentResult(
-        intent_type="ROLLBACK_PLAN", source="mock", prompt_version="gate-fixture",
+        intent_type="ROLLBACK_PLAN", source="qwen", model="fixture", prompt_version="gate-fixture",
         request_id=ctx.request_id, business_action=action, requires_confirmation=True)))
     rolled = turn(client, session, "请回滚到上一版规划", 0)
-    assert rolled.status_code == 200, rolled.text
-    body = rolled.json()
-    assert body["status"] == "ok" and "回滚" in body["message"]
+    assert rolled.status_code == 403, rolled.text
     with connect(database) as db:
-        assert db.execute("SELECT status FROM plan_versions WHERE plan_id='p1' AND version=1").fetchone()["status"] == "confirmed"
-        assert db.execute("SELECT status FROM plan_versions WHERE plan_id='p1' AND version=2").fetchone()["status"] == "superseded"
+        assert db.execute("SELECT status FROM plan_versions WHERE plan_id='p1' AND version=2").fetchone()["status"] == "confirmed"
 
 
 def test_rollback_plan_without_previous_is_rejected(workflow, monkeypatch):
@@ -176,7 +197,7 @@ def test_rollback_plan_without_previous_is_rejected(workflow, monkeypatch):
     session = client.post("/sessions").json()["session_id"]
     action = BusinessAction(action="ROLLBACK_PLAN", target_id="missing", target_version=1, curriculum=key)
     monkeypatch.setattr(IntentGateway, "__call__", lambda self, text, ctx: (None, IntentResult(
-        intent_type="ROLLBACK_PLAN", source="mock", prompt_version="gate-fixture",
+        intent_type="ROLLBACK_PLAN", source="qwen", model="fixture", prompt_version="gate-fixture",
         request_id=ctx.request_id, business_action=action, requires_confirmation=True)))
     response = turn(client, session, "请回滚到上一版规划", 0)
     assert response.status_code == 403

@@ -1,0 +1,3 @@
+INFO:backend.app.native_runtime:agent_entry request=aa7e3df486a145e1b8976fcfd89de691 protocol=native provider=qwen
+INFO:backend.app.native_runtime:agent_tool request=aa7e3df486a145e1b8976fcfd89de691 call=1 name=propose_action status=ok evidence=()
+INFO:backend.app.orchestrator:memory_candidate request=aa7e3df486a145e1b8976fcfd89de691 persisted=1 authorization=True projection=CONFIRM_MEMORY

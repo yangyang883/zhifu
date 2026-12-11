@@ -44,7 +44,7 @@ from .memory_keys import (
     memory_proposal_for,
     proposal_content,
 )
-from .turn_context import TurnContext
+from .turn_context import PendingMemory, TurnContext
 
 # ---------------------------------------------------------------- 词表（单一来源）
 
@@ -58,6 +58,33 @@ TURN_MARKERS = ("这次", "本次", "暂时", "这学期", "这轮", "先", "当
 COURSE_ANAPHORS = ("这门课", "那门课", "刚才那门", "刚说的课", "这门", "那门", "它")
 PLAN_ANAPHORS = ("刚才的方案", "刚才那个方案", "上一个方案", "之前的方案", "原方案", "原来的方案")
 ROLLBACK_MARKERS = ("改回去", "回退", "撤回", "撤销", "还原", "还是按原来的")
+
+#: 学分上下限的宾语词。`撤销` 同时是方案回滚词，靠这张表把"撤销学分限制"挡回去：
+#: 该句要撤的是**本轮的学分条件**，不是把课表退回上一版（实测会被误判成 ROLLBACK_PLAN）。
+CREDIT_LIMIT_OBJECTS = ("学分上限", "学分下限", "学分限制", "学分区间", "学分范围",
+                        "学分约束", "学分要求", "目标学分", "学分目标")
+
+#: 只有这些说法才构成**硬性**学分条件；「尽量 / 希望 / 目标学分」是软目标。
+HARD_CREDIT_MARKERS = ("必须", "最少", "至少", "最低", "最多", "至多", "不超过",
+                       "不低于", "不高于", "上限", "下限", "固定", "区间", "范围")
+
+#: 用户把**两端都说了**的区间（「12 到 16 学分」「12-16 学分」）。
+#: 这类表达即使不带「必须/上限/区间」也明确是硬边界——真实 Qwen 对
+#: 「规划下学期 12 到 16 学分的方案」正确产出 `credit_range=[12,16]`，
+#: 但 D07 的软硬兜底只认硬性措辞，会把它当软目标撤掉，规划就丢了学分边界。
+_EXPLICIT_CREDIT_RANGE = re.compile(
+    r"(?<![\d.])(\d{1,2}(?:\.\d{1,2})?)\s*(?:到|至|-|~|～|—|–|/)\s*"
+    r"(\d{1,2}(?:\.\d{1,2})?)\s*(?:个)?\s*学分")
+
+def credit_interval(text: str) -> tuple[float, float, bool] | None:
+    match = _EXPLICIT_CREDIT_RANGE.search(text)
+    if not match:
+        return None
+    clause = re.split(r"[，,；;。！？]", text[:match.start()])[-1]
+    strong = any(word in clause for word in HARD_CREDIT_MARKERS if word not in {"范围", "区间"})
+    soft = any(word in clause for word in ("尽量", "希望", "最好", "优先", "目标", "可以的话", "争取"))
+    return float(match[1]), float(match[2]), strong or not soft
+
 
 COURSE_CODE_RE = re.compile(r"\b([A-Z]{2,4}\d{3,4})\b")
 QUOTED_COURSE_RE = re.compile(r"[《「“\"]([^》」”\"]{2,24})[》」”\"]")
@@ -78,6 +105,7 @@ KEY_LABELS = {
     ConstraintKey.AVOID_FRIDAY: ("周五", "星期五"),
     ConstraintKey.FREE_WEEKDAY_AFTERNOON: ("下午没课", "下午空着"),
     ConstraintKey.TARGET_CREDITS: ("学分目标", "目标学分"),
+    ConstraintKey.PREFERRED_COURSE_GROUPS: ("课程类别", "类别偏好", "通识课程", "通识"),
     ConstraintKey.MAX_WEEKLY_LOAD: ("每周上限", "每周课时"),
     ConstraintKey.BALANCED_LOAD: ("均衡", "别太累"),
 }
@@ -103,6 +131,21 @@ def has_rollback_marker(text: str) -> bool:
     return any(marker in text for marker in ROLLBACK_MARKERS)
 
 
+def mentions_credit_limit(text: str) -> bool:
+    """这句撤的是**学分条件**（不是方案版本）。"""
+    return any(item in text for item in CREDIT_LIMIT_OBJECTS)
+
+
+def _is_known_constraint(key: object) -> bool:
+    """键是否在 AI 自己的约束词表里（模型自造的键不算）。"""
+
+    try:
+        ConstraintKey(str(key))
+    except (KeyError, ValueError):
+        return False
+    return True
+
+
 def has_correction_marker(text: str) -> bool:
     return any(marker in text for marker in CORRECTION_MARKERS)
 
@@ -119,8 +162,18 @@ def weekday_in(text: str) -> str | None:
 
 
 def scope_from_text(text: str, default: Scope = Scope.CURRENT_PLAN) -> Scope:
-    """长期标记优先于本轮标记；都没有则用默认值（本轮）。"""
-    if any(marker in text for marker in LONG_TERM_MARKERS):
+    """学期限定和明确拒绝保存优先，长期表达才可跨会话。"""
+    if re.search(r"(?:这|本|下|当前)(?:个)?学期|(?:仅|只)限本轮", text):
+        return Scope.CURRENT_PLAN
+    if re.search(r"(?:不(?:需要|用|要)|无需|别)\s*(?:长期)?(?:记住|记下|保存)", text):
+        return Scope.CURRENT_PLAN
+    if re.search(r"(?:按|沿用|读取|查看|参考|使用).{0,18}(?:偏好|记忆)", text) and not re.search(
+        r"(?:记住|记下|存为偏好|保存为.{0,4}偏好)", text,
+    ):
+        return Scope.CURRENT_PLAN
+    if any(marker in text for marker in LONG_TERM_MARKERS) or re.search(
+        r"(?:记住|记下|存为偏好|保存为.{0,4}偏好)", text,
+    ):
         return Scope.LONG_TERM
     if any(marker in text for marker in TURN_MARKERS):
         return Scope.CURRENT_PLAN
@@ -164,7 +217,70 @@ def named_active_keys(text: str, context: TurnContext | None) -> list[Constraint
     return sorted(set(hits), key=lambda item: item.value)
 
 
-# ---------------------------------------------------------------- 指代消解
+# ---------------------------------------------------------------- 记忆目标指认
+
+
+def memory_label(item: PendingMemory) -> str:
+    """候选的人类可读标签（沿用约束标签表，回落到键名）。"""
+
+    try:
+        labels = KEY_LABELS.get(ConstraintKey(item.key), ())
+    except ValueError:
+        labels = ()
+    head = labels[0] if labels else item.key
+    return f"{head}={item.value}"
+
+
+def _pick_memory_target(text: str, model_key: str | None,
+                        legal: list[PendingMemory]) -> PendingMemory | None:
+    """在"不擅自选取"的前提下，从合法目标里找出**唯一**能指认的那一条。
+
+    判定顺序：
+    1. 只有一条候选：模型给的 key 与它冲突就算没指认；不冲突就用它。
+    2. 多条候选：**只认用户原句里的标签**（"那条早八的"）。模型自己挑的 key 不算证据——
+       实测模型会在两条候选里随手挑一条，用户并没有说哪条（真实调用第 4 例）。
+    3. 其余全部视为未指认，交给澄清。
+    """
+
+    if not legal:
+        return None
+    if len(legal) == 1:
+        only = legal[0]
+        return None if model_key is not None and model_key != only.key else only
+    by_text = []
+    for item in legal:
+        try:
+            labels = KEY_LABELS.get(ConstraintKey(item.key), ())
+        except ValueError:
+            labels = ()
+        if item.key in text or any(label in text for label in labels):
+            by_text.append(item)
+    return by_text[0] if len(by_text) == 1 else None
+
+
+def _memory_question(action: str, legal: list[PendingMemory],
+                     pool: list[PendingMemory], text: str) -> str:
+    """澄清问句：把"没候选"和"候选不止一条"分开说清楚。"""
+
+    verb = "确认" if action == "confirm" else "删除"
+    if legal:
+        listed = "、".join(f"「{memory_label(item)}」" for item in legal)
+        if len(legal) == 1:
+            return f"要{verb}这条 {listed} 吗？请明确回复。"
+        return f"现在有 {len(legal)} 条可{verb}的偏好：{listed}。请指明要{verb}哪一条。"
+    if pool:
+        if action == "delete":
+            return ("这条偏好还没确认过，删除只作用于已生效的偏好；"
+                    "要说撤掉这个提议，或者先确认再删。")
+        return "眼下没有待确认的偏好，先说说你想长期保持什么，我建候选后再确认。"
+    return ("要确认哪一条长期偏好？我这边没有拿到可确认的候选。"
+            if action == "confirm"
+            else "要删除哪一条长期偏好？我这边没有拿到可删除的条目。")
+
+
+# ---------------------------------------------------------------- 主流程
+
+
 
 
 def resolve_course_references(text: str, context: TurnContext | None,
@@ -354,8 +470,8 @@ def _recover_context_clarification(payload: dict[str, Any], text: str,
 
 
 def apply(payload: dict[str, Any], text: str,
-          context: TurnContext | None) -> ResolutionResult:
-    """在已解析出的结构上做上下文相关消解，返回可校验的 payload。"""
+          context: TurnContext | None, *, enforce_legal_ids: bool = True) -> ResolutionResult:
+    """解析真实模型时校验服务端记忆 ID，离线脚本保留既有后端授权测试。"""
     data, notes = _recover_context_clarification(payload, text, context)
     operation = IntentOperation(data["operation"])
     constraints = [dict(item) for item in data.get("constraints", [])]
@@ -383,20 +499,74 @@ def apply(payload: dict[str, Any], text: str,
             ), notes + ["缺记忆目标 ID，转澄清"])
         operation = IntentOperation(data["operation"])
 
+    # 0b) 学分上下限是经 `goal.credit_range` 表达，由后端 `credit_limits.py` 负责业务状态。
+    #    AI 词表里没有这个键，真实模型会自造 `credit_target` / `credit_bounds`——留着必然
+    #    schema 拒绝（整轮 500），而它的语义也不是"删掉某条本轮约束"。
+    #    只在句子确实在说学分条件时清掉，免得掩盖别的字段错误。
+    if mentions_credit_limit(text) and constraints:
+        kept = [item for item in constraints if _is_known_constraint(item.get("key"))]
+        if len(kept) != len(constraints):
+            notes.append("学分条件：丢弃非词表学分键 "
+                         + ", ".join(str(item.get("key")) for item in constraints
+                                     if not _is_known_constraint(item.get("key"))))
+            constraints = kept
+            data["constraints"] = constraints
+            if not constraints and operation in (
+                    IntentOperation.ADD_CONSTRAINT, IntentOperation.REMOVE_CONSTRAINT):
+                # 这一句整个是"改学分上下限"。AI 词表里没有这个键（上下限归后端
+                # `credit_limits.py`），硬塞一个自造键只会
+                # 让 schema 拒绝整轮。如实交回：说清这是学分条件操作，由后端解析执行，
+                # 不再伪装成方案回滚，也不假装已经改好。
+                return ResolutionResult(_clarify(
+                    data, ClarifyReason.UNSUPPORTED_OPERATION,
+                    "学分上下限由后端的学分条件解析处理：我可以识别到你在改学分限制，"
+                    "但具体是撤全部还是只撤单边，请再说清楚一点（例如「撤销学分上限」）。",
+                    ["credit_bounds"],
+                ), notes + ["学分条件：AI 词表无此键，交回后端学分解析"])
+
+    # 0c) 软硬分流兜底：模型会把「目标学分改成 15」也塞进 `credit_range=[15,15]`，
+    #     一旦带上区间，下游会当成硬约束（实测整轮被降级成"请说明想做什么"）。
+    #     没有硬性说法就撤掉区间，只留软目标。
+    #     例外：用户把两端都说了（「12 到 16 学分」）——这就是硬边界，
+    #     不能因为没有"必须/上限"这类词就撤掉，否则规划会丢掉用户明确给的区间。
+    goal = data.get("goal")
+    if isinstance(goal, dict) and goal.get("credit_range") is not None:
+        interval = credit_interval(text)
+        if interval and not interval[2]:
+            low, high, _ = interval
+            if 0 <= low <= high <= 40:
+                goal["target_credits"] = round((low + high) / 2)
+            goal["credit_range"] = None
+            notes.append("软区间：以区间中点为目标，撤销 credit_range")
+        elif not interval and not any(marker in text for marker in HARD_CREDIT_MARKERS):
+            goal["credit_range"] = None
+            notes.append("软目标：无硬性措辞且未明确给出两端 -> 撤销 credit_range")
+        elif interval:
+            notes.append("显式区间：用户给了两端 -> 保留 credit_range")
+
     # 1) 否定/纠正：先于作用域判断，避免被改写后的约束再推一次 scope
     revised = revise_constraints(text, context, constraints) if constraints else None
     if revised is not None:
         constraints = [dict(item) for item in revised]
         notes.append("修订：" + ", ".join(f"{i['key']}:{i['action']}" for i in constraints))
 
-    # 2) 作用域：只在调用方没显式给 scope 时按措辞判定
+    # 只有用户的原话能授权把偏好提议为长期记忆。
+    user_scope = scope_from_text(text)
+    enforce_user_scope = data.get("source") == "qwen"
+    downgraded = False
     for item in constraints:
-        if "scope" in item:
-            continue
-        item["scope"] = scope_from_text(text).value
-        notes.append(f"scope {item['key']} <- {item['scope']}（措辞推断）")
+        if "scope" not in item or (enforce_user_scope and item["scope"] == Scope.LONG_TERM.value
+                                   and user_scope is Scope.CURRENT_PLAN):
+            downgraded |= item.get("scope") == Scope.LONG_TERM.value
+            item["scope"] = user_scope.value
+            notes.append(f"scope {item['key']} <- {item['scope']}（用户原话）")
     if constraints:
         data["constraints"] = constraints
+    if (enforce_user_scope and user_scope is Scope.CURRENT_PLAN
+            and operation not in {IntentOperation.CONFIRM_MEMORY, IntentOperation.DELETE_MEMORY}):
+        if data.pop("memory", None) is not None or downgraded:
+            if operation in {IntentOperation.ADD_CONSTRAINT, IntentOperation.REMOVE_CONSTRAINT}:
+                data["requires_confirmation"] = False
 
     # 2b) 长期偏好只提案：漏掉这个标志，投影出的 PREFERENCE_UPDATE 会被当成
     #     "可直接生效的本轮约束"，与 D5「「以后」触发待确认」的判据相反。
@@ -522,8 +692,11 @@ def apply(payload: dict[str, Any], text: str,
                 ), notes + ["缺版本号，转澄清"])
 
     # 5) "改回去"但原操作不是回滚：纠正方向（模型常把撤销判成新建/改约束）
-    if has_rollback_marker(text) and operation not in (
-            IntentOperation.ROLLBACK_PLAN, IntentOperation.CONFIRM_PLAN):
+    #    D07：「撤销学分限制」里的"撤销"撤的是**本轮学分条件**，不是把课表退回上一版。
+    #    之前无差别命中 `撤销` 会被改写成 ROLLBACK_PLAN，再去要版本号——用户只是想改条件。
+    if (has_rollback_marker(text) and not mentions_credit_limit(text)
+            and operation not in (
+                IntentOperation.ROLLBACK_PLAN, IntentOperation.CONFIRM_PLAN)):
         plan = context.previous_plan if context else None
         version = context.effective_previous_version if context else None
         if version is None:
@@ -540,51 +713,81 @@ def apply(payload: dict[str, Any], text: str,
         data.pop("constraints", None)
         notes.append(f"撤销纠正：{operation.value} -> ROLLBACK_PLAN v{version}")
 
-    # 6) 记忆确认/删除：必须指定目标记忆**且拿到它的 ID**。
-    #    D5 起不再靠投影层兜底（只给 key 不给 ID，v3 生成不了 target_id），
-    #    解析阶段就澄清，避免"看起来有个提案、实际执行不了"。
-    #    ID 优先用模型显式给出的；没给时从上下文里后端下发的 pending_memory 指认，
-    #    但**必须核对 key**——"删掉那条周五偏好"不能删掉待确认的早八。
+    # 6) 记忆确认/删除：目标必须落在**后端本轮下发的合法集合**里，AI 不造 ID、不挑候选。
+    #    D07：先前"模型给了 ID 就信任"是漏洞——模型拿不到 ID 时会自己拼一个
+    #    （`preferred_course_groups_long_term_2025_080910T`），放行后后端查不到 → 403。
+    #    现在的口径：确认只认 pending，删除只认 confirmed（与 `action_targets(status=)` 一致）；
+    #    多个合法目标而用户没点名 → 澄清，不擅自选取。
     if operation in (IntentOperation.CONFIRM_MEMORY, IntentOperation.DELETE_MEMORY):
+        action = "confirm" if operation is IntentOperation.CONFIRM_MEMORY else "delete"
+        legal = context.memory_candidates(action) if context is not None else []
+        legal_ids = {item.memory_id for item in legal}
+        pool = context.memory_pool() if context is not None else []
         target = data.get("memory") or {}
-        candidate = context.pending_memory if context else None
-        if data.get("memory_id"):
-            pass  # 模型给出了 ID，信任它，交给后端校验归属
-        else:
-            target_key = target.get("key")
-            if candidate is not None and (target_key is None or target_key == candidate.key):
-                data["memory_id"] = candidate.memory_id
-                notes.append(f"记忆目标 <- 上下文 pending_memory {candidate.memory_id}"
-                             f"（source={candidate.source}, status={candidate.status}）")
-                target = data.get("memory") or {}
-        # 真实联调：模型常常把 ID 认对了，却把条目写成 {id, value} 或干脆只给 ID。
-        # 候选是后端下发的，内容以它为准——按 ID 精确指认后补齐 key/value，
-        # 不是"猜一条"，也不会把待确认的早八错认成周五。
-        if (candidate is not None and data.get("memory_id") == candidate.memory_id
-                and not target.get("key")):
+        claimed = data.get("memory_id")
+
+        # 6a) 自报 ID 必须属于合法目标集合，否则当作"没指认"——不能交给后端兜底。
+        if enforce_legal_ids and claimed is not None and claimed not in legal_ids:
+            data.pop("memory_id", None)
+            known = next((item for item in pool if item.memory_id == claimed), None)
+            note = (f"拒绝非合法目标 ID：{claimed}"
+                    + (f"（该条 status={known.status}，不能用于{action}）" if known else "（后端未下发）"))
+            return ResolutionResult(_clarify(
+                data, ClarifyReason.TARGET_CONFIRMATION_REQUIRED,
+                _memory_question(action, legal, pool, text),
+                ["memory_id"],
+            ), notes + [note])
+
+        # 6a-2) 合法目标不止一条时，只认**用户原句**的点名。
+        #       实测：提示词里列出两条候选后，模型会自己挑第一条填进 memory_id——
+        #       那不是用户指认，接受它等于让模型替用户选（组员3 明确禁止）。
+        if len(legal) > 1:
+            named = _pick_memory_target(text, None, legal)
+            if named is None or (claimed is not None and named.memory_id != claimed):
+                return ResolutionResult(_clarify(
+                    data, ClarifyReason.TARGET_CONFIRMATION_REQUIRED,
+                    _memory_question(action, legal, pool, text),
+                    ["memory_id"],
+                ), notes + [f"多条合法目标且用户未点名（claimed={claimed}）"])
+
+        if claimed is None:
+            chosen = _pick_memory_target(
+                text, None if len(legal) > 1 else target.get("key"), legal)
+            if chosen is None:
+                # 候选不止一条而用户没点名 → 必须澄清；一条都没有才是"没得选"。
+                reason = (ClarifyReason.TARGET_CONFIRMATION_REQUIRED if legal or pool
+                          else ClarifyReason.MISSING_FIELD)
+                pending = context.pending_clarification if context else None
+                question = _memory_question(action, legal, pool, text)
+                if (pending is not None and pending.field in ("memory_id", "memory")
+                        and not legal):
+                    question = pending.question
+                return ResolutionResult(_clarify(
+                    data, reason, question, ["memory_id"],
+                ), notes + [f"记忆目标未指认：{action} 合法候选 {len(legal)} 条 / 下发 {len(pool)} 条"])
+            data["memory_id"] = chosen.memory_id
+            notes.append(f"记忆目标 <- 上下文候选 {chosen.memory_id}"
+                         f"（key={chosen.key}, source={chosen.source}, status={chosen.status}）")
+            claimed = chosen.memory_id
+
+        # 6b) 条目内容以候选为准：模型常只给 ID，或把 key 写错。指认成立后按候选补齐，
+        #     不猜——"删掉那条周五偏好"不能删掉待确认的早八。
+        exact = next((item for item in legal if item.memory_id == claimed), None)
+        if exact is not None:
+            if target.get("key") and target["key"] != exact.key:
+                return ResolutionResult(_clarify(
+                    data, ClarifyReason.TARGET_CONFIRMATION_REQUIRED,
+                    "你指的这条和目标 ID 对不上，请确认要操作哪一条。",
+                    ["memory_id"],
+                ), notes + [f"ID 与条目不一致：{claimed} ≠ {target['key']}"])
             data["memory"] = {
-                "key": candidate.key, "value": candidate.value,
-                "scope": candidate.scope.value, "confirm_required": True,
+                "key": exact.key, "value": exact.value,
+                "scope": exact.scope.value, "confirm_required": True,
                 "source_text": text,
             }
-            target = data["memory"]
-            notes.append("记忆条目 <- 上下文候选（模型只给了 ID，key/value 以候选为准）")
-        if data.get("memory") is None or not data.get("memory_id"):
-            pending = context.pending_clarification if context else None
-            question = ("要确认哪一条长期偏好？" if operation is IntentOperation.CONFIRM_MEMORY
-                        else "要删除哪一条长期偏好？")
-            if pending is not None and pending.field in ("memory_id", "memory"):
-                question = pending.question
-            missing = ["memory"] if data.get("memory") is None else ["memory_id"]
-            return ResolutionResult(_clarify(
-                data, ClarifyReason.MISSING_FIELD, question, missing,
-            ), notes + ["缺目标记忆或 ID，转澄清"])
-        # 上下文只给了待确认的候选时，"确认"是有意义的；但 mock 来源的候选不得声称可生效，
-        # 这一点由后端 MemoryGuard 按 (status, source) 约束裁决，AI 侧只记录来源。
-        if (operation is IntentOperation.CONFIRM_MEMORY and context is not None
-                and context.pending_memory is not None
-                and context.pending_memory.source == "mock"):
-            notes.append("提醒：该候选 source=mock，按后端约束不可跨会话生效")
+            notes.append("记忆条目 <- 上下文候选（key/value 以候选为准）")
+            if exact.source == "mock":
+                notes.append("提醒：该候选 source=mock，按后端约束不可跨会话生效")
 
     # 7) 课程查询但没有任何课程线索：问清，不猜
     if operation is IntentOperation.COURSE_QUERY and not data.get("course_references"):
@@ -609,7 +812,9 @@ __all__ = [
     "has_correction_marker",
     "has_dismissal_marker",
     "has_rollback_marker",
+    "memory_label",
     "mentions_course_anaphor",
+    "mentions_credit_limit",
     "mentions_plan_anaphor",
     "named_active_keys",
     "resolve_course_references",

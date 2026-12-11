@@ -1,14 +1,21 @@
-import type { ChatTurnRequest, ChatTurnResponse, CurriculumKey } from '../types/contracts'
+import { sameCurriculum } from '../domain'
+import type { ChatTurnRequest, ChatTurnResponse, CurriculumKey, Memory } from '../types/contracts'
 const base=(import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/,'')
 export class ApiError extends Error { constructor(message:string,public requestId='',public code='NETWORK_ERROR') {super(message)} }
 async function request(path:string,init:RequestInit={}) {
-  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),20000)
+  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),120000)
   try {
     const token=sessionStorage.getItem('pathpilot-dev-token')
     const auth=token ? {Authorization:'Bearer '+token} : undefined
     const r=await fetch(base+path,{...init,signal:controller.signal,headers:{'Content-Type':'application/json',...auth,...init.headers}})
-    const body=await r.json().catch(()=>{throw new ApiError('服务返回了无法读取的内容。')})
-    if (!r.ok) throw new ApiError(typeof body.message==='string'?body.message:'请求未成功，请稍后重试。',body.request_id || '',body.error?.code || `HTTP_${r.status}`)
+    const body=await r.json().catch(()=>null)
+    if (r.status===401) throw new ApiError('请输入后端启动时设置的开发访问令牌。','','DEV_AUTH_REQUIRED')
+    if (r.status===404) throw new ApiError('后端没有此接口。请确认 8000 端口启动的是 backend.app.business_http:app。','','API_ENTRYPOINT')
+    if (!body && (r.status===502 || r.status===504)) {
+      throw new ApiError(r.status===504 ? '网关等待后端超时。可刷新查看会话状态。' : '网关暂时无法连接业务后端。', '', `HTTP_${r.status}`)
+    }
+    if (!body) throw new ApiError('无法读取业务后端响应。请检查 Uvicorn 是否运行，以及 /api 代理地址。','','NETWORK_ERROR')
+    if (!r.ok) throw new ApiError(typeof body.message==='string'?body.message:typeof body.detail==='string'?body.detail:'请求未成功，请稍后重试。',body.request_id || '',body.error?.code || `HTTP_${r.status}`)
     return body
   } catch(e) {if(e instanceof ApiError)throw e;throw new ApiError(e instanceof Error && e.name==='AbortError'?'请求超时，请稍后重试。':'无法连接后端，请检查服务是否已启动。')} finally {clearTimeout(timer)}
 }
@@ -17,15 +24,46 @@ export async function getCurricula():Promise<CurriculumKey[]> {
   if (!Array.isArray(rows) || rows.some(c=>!c || ![2024,2025].includes(c.cohort) || ['major_code','program_track','curriculum_id','curriculum_version'].some(k=>typeof c[k]!=='string' || !c[k]))) throw new ApiError('培养方案目录格式与 RC4 契约不一致。')
   return rows
 }
-type Session = {session_id:string; state_version:number}
-
-export async function getSession(id?:string):Promise<Session> {
-  return id ? request('/sessions/'+encodeURIComponent(id)) : request('/sessions',{method:'POST'})
+type Session = { session_id:string; state_version:number }
+export type SessionState = Session & {
+  curriculum: CurriculumKey
+  revision: number
+  result: { turn:number; state_version:number; response:ChatTurnResponse } | null
+  memories: Memory[]
+  memory_authorization?: {action:'CONFIRM_MEMORY'|'DELETE_MEMORY';target_id:string;token:string} | null
 }
 
-export async function chatTurn(payload:ChatTurnRequest, version=0):Promise<ChatTurnResponse> {
+export async function getSession(id?:string):Promise<Session> {
+  const body = id ? await request('/sessions/'+encodeURIComponent(id)) : await request('/sessions',{method:'POST'})
+  if (!body || typeof body.session_id !== 'string' || !body.session_id ||
+      (id && body.session_id !== id) || !Number.isSafeInteger(body.state_version) || body.state_version < 0) {
+    throw new ApiError('会话格式与后端契约不一致。')
+  }
+  return body
+}
+
+export async function readSession(id:string, curriculum:CurriculumKey):Promise<SessionState> {
+  const session = await getSession(id) as SessionState
+  if (!sameCurriculum(session.curriculum,curriculum) || !Array.isArray(session.memories) ||
+      (session.memory_authorization && (!['CONFIRM_MEMORY','DELETE_MEMORY'].includes(session.memory_authorization.action) ||
+        !/^[a-f0-9]{32}$/.test(session.memory_authorization.token) ||
+        !session.memories.some(memory=>memory.memory_id===session.memory_authorization?.target_id))) ||
+      !Number.isSafeInteger(session.revision) || session.revision < 0 ||
+      (session.result && (!Number.isSafeInteger(session.result.turn) ||
+        !Number.isSafeInteger(session.result.state_version) || session.result.response?.session_id !== id))) {
+    throw new ApiError('会话状态与当前培养方案不匹配。')
+  }
+  return session
+}
+
+export async function chatTurn(payload:ChatTurnRequest, version=0, switchAuthorized=false):Promise<ChatTurnResponse> {
   const b=await request('/chat/turn',{method:'POST',headers:{'X-State-Version':String(version)},body:JSON.stringify(payload)})
   if (!b || typeof b.request_id!=='string' || typeof b.message!=='string' || !['mock','ok','clarify','error'].includes(b.status) || !['VERIFIED','PARTIAL','PENDING'].includes(b.coverage) || !('curriculum' in b)) throw new ApiError('回复格式与 RC4 契约不一致。')
+  if (b.source==='mock' || b.status==='mock') throw new ApiError(
+    '后端正在使用演示模式。请将 PATHPILOT_AI_MODE 设为 qwen 并重启后端。',b.request_id,'BACKEND_MOCK')
   for(const k of ['plans','issues','state_delta','memory_candidates']) if(!Array.isArray(b[k]))throw new ApiError(`回复列表 ${k} 格式不正确。`)
+  if (!['clarify','error'].includes(b.status) && ((b.session_id !== payload.session_id && !switchAuthorized) || !b.source)) {
+    throw new ApiError('回复来源或会话不匹配。',b.request_id)
+  }
   return b
 }

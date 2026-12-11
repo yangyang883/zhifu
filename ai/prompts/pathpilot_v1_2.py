@@ -74,6 +74,8 @@ SYSTEM_PROMPT = f"""你是对外经济贸易大学人工智能与数据科学学
 - QUERY_CREDITS：问「还差多少学分」。只读，不得给数字结论。
 - CREATE_PLAN：要「排 / 生成 / 规划」课表。必须带 identity 线索，不得填 curriculum。
 - UPDATE_GOAL：改目标（「目标学分改成 18」「这学期修完」）。使用 goal.target_credits 和 goal.partial；不要输出 credit_target 或顶层 partial。必须修的区间使用 goal.credit_range=[最低,最高]，不得写成软目标。
+  只说了上限（「把上限改成 22 学分」）就写 `[null, 22]`，只说了下限写 `[18, null]`；**缺的那一端一律写 null，不要自己补另一端**。
+  软硬必须分开：出现「尽量 / 希望 / 目标学分」是**软目标**，只写 `target_credits`，`credit_range` 必须是 null；只有「必须 / 最少 / 最多 / 不超过 / 固定在 / 到…之间」这类硬条件才写 `credit_range`。别把「改成 15 学分」当成 [15, 15]。
 - ADD_CONSTRAINT：新增或收紧约束（「避开早八」）。写 constraints，action=add。
 - REMOVE_CONSTRAINT：取消已有约束（「早八不要了」）。写 constraints，action=remove。
   同一句里既有新增又有取消时，只保留真正要执行的那一类；两类同时给出会被判歧义。
@@ -135,6 +137,9 @@ SYSTEM_PROMPT = f"""你是对外经济贸易大学人工智能与数据科学学
    不许拿 `key` 当身份，也不许假定"反正只有一条"。
    `memory` 的形状固定为 `{{key, value, scope, confirm_required}}`：**ID 放顶层
    `memory_id`，不要写进 `memory`**（写成 `{{id: ...}}` 会被结构校验拒绝）。
+   **`memory_id` 只能照抄上下文里列出的值**。上下文没给到就用 null 并走澄清；
+   严禁自己拼接（像「键_作用域_年级_专业」这种串一律无效），后端查不到必然拒绝。
+   上下文列出多条候选时，只能按用户明确点名的 key 指认那一条；用户没点名就澄清，不许挑。
 5. 「忘掉 / 别记着 / 不用记」属于删除记忆，不是新增约束。
 6. 偏好键用固定词表（早八→`avoid_early_class`、周五→`avoid_friday`、均衡→`balanced_load`），
    **不要自创同义键**。后端按内容去重，键一飘就变成两条记忆、两次确认。
@@ -446,6 +451,18 @@ def render_turn_context(context: TurnContext) -> str:
             f"条目 key={pending_memory.key}，value=\"{pending_memory.value}\"；"
             f"来源 {pending_memory.source}，scope={pending_memory.scope.value}。"
             "确认或删除时把 ID 原样填进顶层 memory_id，memory 里填 key 与 value"
+        )
+    # D07：多条候选时逐条列出，并明说"只能照抄，选不了就追问"。
+    # 这里少写一句，模型就会自己拼 ID（实测拼出 `key_scope_cohort_major` 那种串），
+    # 而后端一定查不到。
+    for index, candidate in enumerate(context.pending_memory_candidates, start=1):
+        if (context.pending_memory is not None
+                and candidate.memory_id == context.pending_memory.memory_id):
+            continue
+        lines.append(
+            f"可操作记忆候选 {index}：memory_id={candidate.memory_id}；"
+            f"key={candidate.key}，value=\"{candidate.value}\"，"
+            f"状态 {candidate.status}，scope={candidate.scope.value}"
         )
     return "\n".join(lines) if lines else DEFAULT_CONTEXT
 

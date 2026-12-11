@@ -1,0 +1,364 @@
+"""Read-only recommendation, pathway and risk results for the existing Agent tools."""
+from collections import Counter
+from typing import Annotated
+
+from pydantic import StringConstraints
+
+from .catalog_activation import catalog_binding_status
+from .db.repository import CourseRecordRepository, CurriculumRepository
+
+AdviceText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160,
+                                             pattern=r"^[^\r\n\[\]<>]+$")]
+ADVICE_TOOLS = {"recommend_courses", "academic_pathway", "academic_risk"}
+
+#: 三类信息的标签口径，直接写进用户可见的说明行。组员3 的决策 7 要求在正文里能区分
+#: 官方事实、一般知识与模型建议，这里给出唯一措辞，避免两处渲染各写一套。
+EVIDENCE_LABELS = ("官方事实：工具返回且带官方来源的目录、规则与学籍记录；"
+                   "本轮计算：Planner、CreditAudit 与情景模拟的输出；"
+                   "建议与一般知识：技能、实践、负担、方向判断以及由个人自述派生的提示。")
+
+#: 风险解释的两张表：一条规则不满足时"会怎样"与"下一步做什么"。后者是建议，
+#: 不是官方要求，因此正文里统一加"建议"字样。
+IMPACT_TEXT = {
+    "PASS": "按现有记录已满足，暂不构成缺口。",
+    "FAIL": "按现有记录尚缺，可能影响毕业或选课进度。",
+    "UNKNOWN": "证据不足，不能判定是否满足。",
+}
+NEXT_STEP = {
+    "PASS": "建议保留记录，学分或规则变动后复算。",
+    "FAIL": "建议先确认缺哪些课程或学分，再安排下学期修读。",
+    "UNKNOWN": "建议补齐学籍记录，或向教务核实该条口径。",
+}
+
+
+def profile_of(tools):
+    """本轮个人信号；缺失时返回 None，所有派生措辞自动跳过。"""
+    return getattr(tools, "profile", None)
+
+
+def records_for(tools):
+    return CourseRecordRepository(tools.db).completed(tools.context.student_id, tools.key)
+
+
+def scoped_courses(tools):
+    return {code: row for code, row in tools.courses.items()
+            if row.get("evidence", {}).get("verification") == "verified" and row["evidence"].get("page")}
+
+
+def _row_text(row):
+    return " ".join([row.get("name") or "", row.get("category") or "", row.get("course_note") or ""])
+
+
+def _interest_hits(row, signals):
+    """目录文字里命中的兴趣方向标签，用于排序与理由措辞。"""
+    if signals is None:
+        return []
+    text = _row_text(row)
+    return [label for label in signals.interests if label in text]
+
+
+def _gap_hits(row, signals):
+    """目录文字里命中的"自述弱项"方向，用于追加降低难度的建议（不是官方难度）。"""
+    if signals is None:
+        return []
+    text = _row_text(row)
+    return [area for area in signals.gaps if area in text]
+
+
+def recommendations(tools, args, rank):
+    catalog = scoped_courses(tools)
+    records = records_for(tools)
+    signals = profile_of(tools)
+    covered = {row.course_code for row in records if row.source_type == "VERIFIED" and row.confirmed
+               and row.completion_status in {"PASSED", "IN_PROGRESS"}}
+    groups = next((item.params.get("value", []) for item in tools.context.effective_state
+                   if item.scope == "long_term" and item.key == "preferred_course_groups"), [])
+    available = [row for row in catalog.values() if row["code"] not in covered]
+    # 排序键先放"兴趣命中数"，再放"是否符合已确认类别偏好"。`rank` 内部按词面得分排序，
+    # 同分时保持这里给的相对顺序，所以个人信号只在同分处起作用，不会压过真正的字面命中。
+    available.sort(key=lambda row: (-len(_interest_hits(row, signals)), row["category"] not in groups))
+    matches = rank(available, args.queries, lambda row: " ".join([
+        row["code"], row["name"], row.get("category") or "", row.get("course_note") or "",
+    ]), args.limit)
+    related = tools.course_details(args.course_args([row["code"] for row in matches])) if matches else {}
+    prerequisites = {}
+    for item in related.get("known_relations", []):
+        if item.get("evidence_state") == "VERIFIED":
+            prerequisites.setdefault(item["course_code"], []).append(item)
+    goal_label = signals.goal_label if signals else None
+    results = []
+    for row in related.get("courses", []):
+        code = row["code"]
+        rules = prerequisites.get(code, [])
+        exact = [query for query in args.queries
+                 if query.casefold() in (row["name"] + " " + (row.get("course_note") or "")).casefold()]
+        interests = _interest_hits(row, signals)
+        reasons = []
+        if exact:
+            reasons.append("课程名称或目录说明命中「" + "、".join(exact[:2]) + "」")
+        if interests:
+            reasons.append("目录说明与你在意的「" + "、".join(interests[:2]) + "」方向一致")
+        if not reasons:
+            reasons.append("与检索方向相关，可优先核对教学大纲")
+        if goal_label:
+            reasons.insert(0, f"对照你本轮提到的目标「{goal_label}」")
+        reason = "；".join(reasons) + "。"
+        if row.get("category") in groups:
+            reason += "符合已确认的课程类别偏好。"
+        gaps = _gap_hits(row, signals)
+        caution = ("目录说明涉及" + "、".join(gaps[:2]) + "方向，而你把该方向列为弱项："
+                   "建议先补基础再选，或先看教学大纲确认工作量（一般学习建议，不是官方要求）。"
+                   if gaps else None)
+        results.append({"course": row, "reason": reason, "reason_signals": {
+                            "goal": goal_label, "interests": interests, "exact": exact,
+                            "category_preference": row.get("category") in groups,
+                            "evidence": "catalog_match + user_declared",
+                        },
+                        "caution": caution,
+                        "prerequisites": rules,
+                        "prerequisite_status": "VERIFIED" if rules else "UNKNOWN",
+                        "records": [item.model_dump(mode="json", include={"completion_status", "source_type", "confirmed"})
+                                    for item in records if item.course_code == code]})
+    return {"goal": args.goal, "stated_background": args.background, "recommendations": results,
+            "profile_notes": list(signals.advisory_notes()) if signals else [],
+            "limitations": "相关性用于缩小候选范围。一般学习基础建议独立于官方先修；实际开课和教学班时间待核实。"}
+
+
+def pathway(tools, args):
+    catalog = scoped_courses(tools)
+    signals = profile_of(tools)
+    codes = {code for stage in args.stages for code in stage.courses}
+    excluded_count = len(codes - catalog.keys())
+    records = records_for(tools)
+    passed = {row.course_code for row in records if row.source_type == "VERIFIED" and row.confirmed
+              and row.completion_status == "PASSED"}
+    verified_rules = {}
+    if codes:
+        for rule in tools.repo.prerequisites(tools.key):
+            if rule.course_code in codes and rule.evidence_state == "VERIFIED" and rule.required_courses:
+                verified_rules.setdefault(rule.course_code, []).append(rule)
+    prior = set(passed)
+    stages = []
+    for stage in args.stages:
+        accepted, deferred = [], []
+        for code in dict.fromkeys(stage.courses):
+            if code not in catalog or code in prior:
+                continue
+            blocking = [rule for rule in verified_rules.get(code, []) if set(rule.required_courses) - prior]
+            if blocking:
+                deferred.append({
+                    "course": tools.course(catalog[code]),
+                    "needed": sorted({ref for rule in blocking for ref in rule.required_courses} - prior),
+                    "sources": [tools.evidence(rule.model_dump(mode="json", exclude={"curriculum"})) for rule in blocking],
+                })
+            else:
+                accepted.append(code)
+        rows = [catalog[code] for code in accepted]
+        credits = [row["credits"] for row in rows if row.get("credits") is not None]
+        stages.append(stage.model_dump(exclude={"courses"}) | {
+            "courses": [tools.course(catalog[code]) for code in accepted], "deferred": deferred,
+            # 阶段学分合计只加目录里已核验的学分数，缺学分的课程单独计数，不按 0 计入。
+            "credits_total": round(sum(credits), 2), "credits_unknown": len(rows) - len(credits),
+        })
+        prior.update(accepted)
+    semesters = [stage["semester"] for stage in stages if stage.get("semester")]
+    structured = {
+        "stage_count": len(stages),
+        "course_count": sum(len(stage["courses"]) for stage in stages),
+        "unverified_course_count": excluded_count,
+        "deferred_count": sum(len(stage["deferred"]) for stage in stages),
+        "credits_total": round(sum(stage["credits_total"] for stage in stages), 2),
+        "credits_unknown": sum(stage["credits_unknown"] for stage in stages),
+        "semesters": semesters,
+        "labels": {
+            "courses_credits": "官方事实：目录已核验课程及其学分数",
+            "prerequisites": "官方事实：先修关系仅取已核验规则",
+            "stages_skills_practice": "建议：阶段划分、技能与实践来自模型建议",
+            "unknowns": "未知：开课学期、教学班时间、实际可修性与跨学期硬约束均未求解",
+        },
+    }
+    goal_change_note = None
+    if signals is not None and signals.goal_changed:
+        goal_change_note = (f"目标已从「{signals.previous_label}」变成「{signals.goal_label}」："
+                            f"以下阶段按新目标重排，旧路径不再作为当前方案。")
+    return {"goal": args.goal, "current_stage": args.current_stage, "gaps": args.gaps, "stages": stages,
+            "structured": structured, "goal_change_note": goal_change_note,
+            "profile_notes": list(signals.advisory_notes()) if signals else [],
+            "advisory_risks": args.advisory_risks,
+            "limitations": "阶段是学习建议；未求解跨学期硬约束，实际开课、先修可修性和教学班时间需单独核验。"
+            + (f"已省略 {excluded_count} 门不在本方案核验目录中的课程。" if excluded_count else "")}
+
+
+def risk(tools, args):
+    binding = CurriculumRepository(tools.db).find(tools.key)
+    activated = binding is not None and catalog_binding_status(tools.db, tools.key, binding["id"]) is True
+    if activated:
+        tools.run_audit()
+    records = records_for(tools)
+    counts = Counter(row.completion_status for row in records if row.source_type == "VERIFIED" and row.confirmed)
+    coverage = tools.audit.coverage if tools.audit else "PENDING"
+    audit_rows = tools.credit_audit(args).get("rule_issues", []) if tools.audit else []
+    issues = []
+    for row in audit_rows:
+        # A shortage on the available records alone cannot establish a complete transcript or graduation verdict.
+        status = row["status"]
+        if status == "FAIL" and not counts.get("PASSED"):
+            status = "UNKNOWN"
+        issues.append({"rule_id": row["rule_id"], "assessment": status, "observed_audit_status": row["status"],
+                       "message": row["message"], **({"description": row["description"]} if "description" in row else {}),
+                       **({"reference": row["reference"]} if "reference" in row else {})})
+    planning = tools.scenario or tools.plan
+    planning_issues = list(planning.errors) if planning else []
+    if planning and planning.plan_candidates:
+        planning_issues += planning.plan_candidates[0].hard_issues
+    mandatory_rows = [row for row in scoped_courses(tools).values() if "必修" in (row.get("category") or "")]
+    passed = {row.course_code for row in records if row.source_type == "VERIFIED" and row.confirmed
+              and row.completion_status == "PASSED"}
+    unchecked = [tools.course(row) for row in mandatory_rows if row["code"] not in passed][:5] if activated else []
+    # 自然语言解释：每条规则给出「依据 / 影响 / 下一步」三件事，下一步一律标为建议，
+    # 不让它读起来像官方要求。措辞由三张固定表拼出，同一输入永远同一输出。
+    narrative = [{"rule_id": row["rule_id"], "basis": row["message"],
+                  "assessment": row["assessment"],
+                  "impact": IMPACT_TEXT[row["assessment"]], "next": NEXT_STEP[row["assessment"]],
+                  "official": bool(row.get("reference"))} for row in issues]
+    summary = Counter(row["assessment"] for row in issues)
+    return {"coverage": coverage, "catalog_status": "activated" if activated else "not_activated",
+            "verified_records": dict(counts), "rules": issues, "narrative": narrative,
+            "summary": {"checked_rules": len(issues), "satisfied": summary.get("PASS", 0),
+                        "shortfall": summary.get("FAIL", 0), "insufficient_evidence": summary.get("UNKNOWN", 0)},
+            "mandatory": {"labelled_count": len(mandatory_rows), "without_verified_pass": unchecked},
+            "plan_checks": [row.model_dump(mode="json", include={"status", "code", "message"})
+                            for row in planning_issues[:8]],
+            "limitations": "学分差额仅基于现有核验记录。记录完整性、未覆盖规则、实际开课或课表未知时，不能判断完整毕业资格。负担与发展匹配属于建议。"}
+
+def advice_panels(results):
+    """Compose RC4's existing message blocks from structured tool results."""
+    latest = {row["tool"]: row["data"] for row in results
+              if row["status"] == "ok" and row["tool"] in ADVICE_TOOLS}
+    panels, advisory, refs = [], [], set()
+
+    def reference(row):
+        return f" [[{row['reference']}]]" if row.get("reference") else ""
+
+    path = latest.get("academic_pathway")
+    if path:
+        advisory.append("### 跨学期学业与职业路径建议\n"
+                        f"当前阶段：{path['current_stage']}\n发展目标：{path['goal']}\n"
+                        f"能力缺口：{'、'.join(path['gaps']) or '待进一步评估'}")
+        structured = path.get("structured") or {}
+        if structured:
+            if structured["course_count"]:
+                advisory.append(
+                    f"共 {structured['stage_count']} 个阶段、{structured['course_count']} 门课程，"
+                    f"目录已核验学分合计 {structured['credits_total']:g}"
+                    + (f"（另有 {structured['credits_unknown']} 门缺学分，未计入）"
+                       if structured.get("credits_unknown") else "")
+                    + f"；暂缓 {structured['deferred_count']} 门先修未满足的课程。")
+            else:
+                # 阶段里没有具体课程时学分合计恒为 0，写出来会被读成"毕业只需 0 学分"。
+                advisory.append(f"共 {structured['stage_count']} 个阶段；本轮未点名具体课程，学分无法合计。")
+        if path.get("goal_change_note"):
+            advisory.append(path["goal_change_note"])
+        for stage in path["stages"]:
+            courses = "、".join(f"{row['name']}（{row['code']}）{reference(row)}" for row in stage["courses"])
+            heading = f"**阶段：{stage['title']}**" if not stage.get("semester") else \
+                f"**阶段（{stage['semester']}）：{stage['title']}**"
+            credit_note = (f"阶段学分：{stage['credits_total']:g}"
+                           if stage.get("courses") and stage.get("credits_total") is not None else "")
+            if stage.get("credits_unknown"):
+                credit_note += f"（另有 {stage['credits_unknown']} 门缺学分）"
+            advisory.append(f"{heading}\n目标：{stage['objective']}\n"
+                            f"技能：{'、'.join(stage['skills'])}\n实践：{stage['practice']}\n"
+                            f"建议了解：{courses or '按阶段技能选择练习材料'}"
+                            + (f"\n{credit_note}" if credit_note else ""))
+            for entry in stage["deferred"]:
+                course = entry["course"]
+                citations = "".join(dict.fromkeys(reference(row) for row in [course, *entry["sources"]]))
+                advisory.append(f"- {course['name']}（{course['code']}）暂缓：已核验的先修 "
+                                f"{'、'.join(entry['needed'])} 未在可用记录或较早阶段满足。{citations}")
+        if path["advisory_risks"]:
+            advisory.append("**建议关注的风险**\n" + "\n".join(f"- {item}" for item in path["advisory_risks"]))
+        for note in path.get("profile_notes") or []:
+            advisory.append(f"- {note}")
+        panels.append(path["limitations"])
+
+    risks = latest.get("academic_risk")
+    if risks:
+        lines = ["### 学业风险与毕业条件", f"规则审核覆盖：{risks['coverage']}。"]
+        records = risks["verified_records"]
+        lines.append(f"现有核验记录：通过 {records.get('PASSED', 0)} 门，在修 {records.get('IN_PROGRESS', 0)} 门，"
+                     f"未通过 {records.get('FAILED', 0)} 门。")
+        summary = risks.get("summary") or {}
+        if summary:
+            lines.append(f"风险总览：共核对 {summary['checked_rules']} 条规则，已满足 {summary['satisfied']} 条、"
+                         f"存在缺口 {summary['shortfall']} 条、证据不足 {summary['insufficient_evidence']} 条。")
+        if risks["catalog_status"] != "activated":
+            lines.append("绑定方案未正式激活，暂不提供正式规则核算。")
+        states = {"PASS": "已满足（现有记录）", "FAIL": "未满足（现有记录）", "UNKNOWN": "证据不足"}
+        for row in risks["rules"]:
+            suffix = ""
+            if row.get("reference"):
+                ref = row["reference"]
+                refs.add(ref)
+                suffix = f" [{ref.rsplit(':', 1)[-1]}]"
+            lines.append(f"- {states[row['assessment']]}：{row['message']}{suffix}")
+        # 逐条影响与下一步：影响属于对结果的解释，下一步属于建议，与官方要求分开写。
+        narrative = risks.get("narrative") or []
+        if narrative:
+            lines.append("**逐条影响**")
+            for item in narrative:
+                lines.append(f"- {item['basis']} → {item['impact']}")
+            steps = []
+            for item in narrative:
+                if item["next"] not in steps:
+                    steps.append(item["next"])
+            lines.append("**建议下一步（非官方要求）**\n" + "\n".join(f"- {step}" for step in steps[:4]))
+        mandatory = risks["mandatory"]
+        if mandatory["labelled_count"] == 0:
+            lines.append("- 缺少明确标注的必修课程清单，无法逐门核对。")
+        for row in mandatory["without_verified_pass"]:
+            lines.append(f"- 未找到必修课 {row['name']}（{row['code']}）的核验通过记录。")
+            if row.get("reference"):
+                refs.add(row["reference"])
+        for row in risks["plan_checks"]:
+            lines.append(f"- 本轮修读建议规则 · {states[row['status']]}：{row['message']}")
+        lines.append(risks["limitations"])
+        panels.append("\n".join(lines))
+
+    recommendation = latest.get("recommend_courses")
+    if recommendation:
+        panels.append(recommendation["limitations"])
+        rows = []
+        for item in recommendation["recommendations"]:
+            row = item["course"]
+            details = [item["reason"]]
+            if row.get("credits") is not None:
+                details.append(f"{row['credits']:g} 学分")
+            if not item["prerequisites"]:
+                details.append("官方先修待核验")
+            else:
+                codes = sorted({code for rule in item["prerequisites"] for code in rule.get("required_courses") or []})
+                if codes:
+                    details.append("已收录的官方先修：" + "、".join(codes))
+                elif all(rule.get("prereq_status") == "EXPLICIT_NONE" for rule in item["prerequisites"]):
+                    details.append("官方来源明确无先修")
+                else:
+                    details.append("官方先修待核验")
+            for source in (row, *item["prerequisites"]):
+                if source.get("reference"):
+                    refs.add(source["reference"])
+            if row.get("reference"):
+                details.append(f"目录来源 [{row['reference'].rsplit(':', 1)[-1]}]")
+            rows.append(f"{row['name']}（{row['code']}） · " + " · ".join(details))
+            if item.get("caution"):
+                rows.append(f"  · 提示：{item['caution']}")
+        if rows:
+            panels.append("相关课程\n" + "\n".join(rows))
+        else:
+            panels.append("未找到同时匹配目标且具有可核验目录来源的课程。")
+        for note in recommendation.get("profile_notes") or []:
+            panels.append("选课提示（依据你的自述，不是官方要求）\n- " + note)
+
+    if panels:
+        panels.append("判定口径：" + EVIDENCE_LABELS)
+    return panels, advisory, refs

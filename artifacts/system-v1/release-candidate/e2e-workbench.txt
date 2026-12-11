@@ -1,0 +1,34 @@
+[WebServer] (node:41284) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 10 tests using 1 worker
+
+(node:35240) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 3:42:44 PM [vite] http proxy error: /curricula
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:2083:16)
+  ok  1 e2e\workbench.spec.ts:6:1 › planning, memory confirmation and curriculum isolation (2.4s)
+[WebServer] 3:42:46 PM [vite] http proxy error: /curricula
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:2083:16)
+  ok  2 e2e\workbench.spec.ts:14:1 › mobile has no horizontal overflow and supports results tab (693ms)
+  ok  3 e2e\workbench.spec.ts:20:1 › backend failure is visible without demo fallback (524ms)
+[WebServer] 3:42:48 PM [vite] http proxy error: /curricula
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:2083:16)
+  ok  4 e2e\workbench.spec.ts:23:1 › free-form questions in demo leave the existing sample plan intact (1.4s)
+[WebServer] 3:42:49 PM [vite] http proxy error: /curricula
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:2083:16)
+  ok  5 e2e\workbench.spec.ts:31:1 › desktop preview (617ms)
+[WebServer] 3:42:50 PM [vite] http proxy error: /curricula
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:2083:16)
+  ok  6 e2e\workbench.spec.ts:32:1 › ultrawide workspace fills available width and college logo loads (861ms)
+  ok  7 e2e\workbench.spec.ts:41:1 › a delayed response cannot populate a different curriculum (574ms)
+  ok  8 e2e\workbench.spec.ts:68:1 › trusted switch receipt replaces the old session after authorization (641ms)
+  ok  9 e2e\workbench.spec.ts:101:1 › default mode recovers from missing token and sends open consultation to HTTP (803ms)
+  ok 10 e2e\workbench.spec.ts:133:1 › RC4 answer renders Markdown and evidence with raw HTML and unsafe links disabled (620ms)
+
+  10 passed (44.1s)

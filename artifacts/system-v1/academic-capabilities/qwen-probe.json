@@ -1,0 +1,1 @@
+{"host": "dashscope.aliyuncs.com", "path": "/compatible-mode/v1", "model": "qwen-plus", "timeout": 30.0, "temperature": 0.0, "credential_configured": true, "separate_member1_credentials_available": false, "status": "error", "error": "E-QWEN-ACCOUNT-UNAVAILABLE", "http": 400}

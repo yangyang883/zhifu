@@ -1,0 +1,177 @@
+{
+  "model_transport": "local fixture; no Qwen requests",
+  "responses": [
+    {
+      "label": "general",
+      "question": "事务的隔离性与原子性各解决什么问题？举一个转账的例子。",
+      "status": 200,
+      "source": "qwen",
+      "message": "先用小规模数据验证概念，再比较结果。",
+      "kind": "COURSE_QUERY",
+      "state_delta": [],
+      "memory_candidates": [],
+      "turn": "turn-01"
+    },
+    {
+      "label": "evidence",
+      "question": "我们培养方案里，有哪些和数据库方向有关的课程？请给具体课程、学分及官方先修，顺带说怎么判断它们是否适合做后端。",
+      "status": 200,
+      "source": "qwen",
+      "message": "工具返回了可查看的结果。请核实待确认的先修和时间条件。 [[1]]\n\n官方来源\n[1] 2025/09_人工智能与数据科学学院本科培养方案.pdf · 第 7 页",
+      "kind": "COURSE_QUERY",
+      "state_delta": [],
+      "memory_candidates": [],
+      "turn": "turn-02"
+    },
+    {
+      "label": "plan",
+      "question": "沿着刚才的后端学习目标，请安排下学期的课程，目标 12 学分，最多 15 学分。",
+      "status": 200,
+      "source": "qwen",
+      "message": "工具返回了可查看的结果。请核实待确认的先修和时间条件。 [[1]]\n\n官方来源\n[1] 2025/09_人工智能与数据科学学院本科培养方案.pdf · 第 7 页",
+      "kind": "PLAN_CREATE",
+      "state_delta": [],
+      "memory_candidates": [],
+      "planning": "OK",
+      "candidates": [
+        {
+          "courses": [
+            "ACA101",
+            "ACC212",
+            "BDT209",
+            "BDT211"
+          ],
+          "unknown": true
+        },
+        {
+          "courses": [
+            "ACA101",
+            "ACC212",
+            "BDT209",
+            "BDT215"
+          ],
+          "unknown": true
+        }
+      ],
+      "audit": "PARTIAL",
+      "turn": "turn-03"
+    },
+    {
+      "label": "continuation",
+      "question": "数据库索引可以怎样练习？给个能自己动手验证的小实验。",
+      "status": 200,
+      "source": "qwen",
+      "message": "先用小规模数据验证概念，再比较结果。",
+      "kind": "COURSE_QUERY",
+      "state_delta": [],
+      "memory_candidates": [],
+      "turn": "turn-04"
+    },
+    {
+      "label": "memory_candidate",
+      "question": "请记住我的长期偏好，以后尽量不要安排早八。",
+      "status": 200,
+      "source": "qwen",
+      "message": "已记录本轮请求。",
+      "kind": "PREFERENCE_UPDATE",
+      "state_delta": [],
+      "memory_candidates": [
+        "pending"
+      ],
+      "turn": "turn-05"
+    },
+    {
+      "label": "memory_proposal",
+      "question": null,
+      "status": 200,
+      "source": "qwen",
+      "message": "请回复「确认 [REDACTED]」授权本次记忆操作。",
+      "kind": "CONFIRM_MEMORY",
+      "state_delta": [],
+      "memory_candidates": [],
+      "turn": "turn-06"
+    },
+    {
+      "label": "memory_confirmation",
+      "question": null,
+      "status": 200,
+      "source": "system",
+      "message": "记忆已确认。",
+      "state_delta": [],
+      "memory_candidates": [],
+      "turn": "turn-07"
+    }
+  ],
+  "events": [
+    {
+      "turn": "turn-01",
+      "event": "reviewed=1 withheld=0"
+    },
+    {
+      "turn": "turn-02",
+      "event": "call=1 name=search_courses status=ok evidence=('1', '2', '3', '4')"
+    },
+    {
+      "turn": "turn-02",
+      "event": "call=2 name=course_details status=ok evidence=('1',)"
+    },
+    {
+      "turn": "turn-02",
+      "event": "reviewed=1 withheld=0"
+    },
+    {
+      "turn": "turn-03",
+      "event": "call=1 name=plan_semester status=ok evidence=('1', '2', '3')"
+    },
+    {
+      "turn": "turn-03",
+      "event": "reviewed=1 withheld=0"
+    },
+    {
+      "turn": "turn-04",
+      "event": "reviewed=1 withheld=0"
+    },
+    {
+      "turn": "turn-05",
+      "event": "call=1 name=propose_action status=ok evidence=()"
+    },
+    {
+      "turn": "turn-06",
+      "event": "call=1 name=propose_action status=ok evidence=()"
+    }
+  ],
+  "database_after_run": {
+    "student_versions": [
+      [
+        1
+      ]
+    ],
+    "turn_revisions": [
+      [
+        7
+      ]
+    ],
+    "memory": [
+      [
+        "confirmed",
+        0,
+        1
+      ]
+    ],
+    "board": [
+      [
+        3,
+        0
+      ]
+    ],
+    "formal_plans": [
+      [
+        0
+      ]
+    ]
+  },
+  "real_qwen_probe": {
+    "http_status": 400,
+    "provider_code": "Arrearage"
+  }
+}

@@ -1,0 +1,623 @@
+{
+  "date": "2026-12-09",
+  "provider": "qwen-plus",
+  "final_probe_upstream_diagnosis": {
+    "status_code": 400,
+    "code": "Arrearage"
+  },
+  "offline_regression_passed": 536,
+  "evidence_allowlist_run": [
+    {
+      "case": "direct",
+      "step": 0,
+      "request_id": "5eda10d4-c63e-4abc-b4a6-f5b42a4084fb",
+      "provider_response_id": "chatcmpl-52f62c6e-7964-91cb-90e0-57ca4caf2fdc",
+      "model": "qwen-plus",
+      "latency_ms": 10587.57,
+      "usage": {
+        "prompt_tokens": 1089,
+        "completion_tokens": 456,
+        "total_tokens": 1545
+      },
+      "answer": "在机器学习中，交叉验证（Cross-Validation）比一次留出法（Hold-out Validation）更稳定，主要原因在于**降低了评估结果对数据划分的偶然依赖性，提升了模型性能估计的方差控制能力**。具体可从以下几点理解：\n\n1. **减少因单次随机划分带来的偏差与方差**  \n   留出法仅将数据划分为一次训练集和测试集（如 70% 训练 / 30% 测试）。若划分不具代表性（例如某类样本在测试集中过少或缺失），评估结果可能严重偏离真实泛化能力。而 k 折交叉验证（如 5 折或 10 折）将数据均匀分折、轮流作为测试集，共进行 k 次训练与评估，最终取平均性能——这显著降低了单次划分的偶然性影响，使评估更鲁棒。\n\n2. **更充分利用有限数据**  \n   留出法固定舍弃一部分数据（如 30%）仅用于测试，训练时无法使用；而交叉验证中每条样本在 k−1 次中参与训练、1 次参与测试，数据利用率更高，尤其在小样本场景下能提供更可靠的性能估计。\n\n3. **提供性能分布信息**  \n   交叉验证不仅给出平均准确率（或其它指标），还提供 k 次结果的标准差或置信区间，有助于判断模型稳定性（例如：高均值 + 低方差 = 稳定可靠；高均值 + 高方差 = 结果易受数据扰动影响）。\n\n⚠️ 注意：交叉验证不能完全消除偏差（如数据分布漂移、时间序列中的未来信息泄露等），但它在静态、独立同分布（i.i.d.）假设下，是比单次留出法更稳健、更被广泛接受的模型选择与评估策略。\n\n如需结合你当前修读的《机器学习导论》（课程代码：CS428）中的具体实验设计或课件示例进一步说明，我也可以帮你定位相关内容。",
+      "evidence_ids": []
+    },
+    {
+      "case": "search",
+      "step": 0,
+      "request_id": "7e110e50-ed3f-4b17-8304-10d95abc0a18",
+      "provider_response_id": "chatcmpl-e7321610-42b7-9e28-a1cb-faf7d1264bc6",
+      "model": "qwen-plus",
+      "latency_ms": 1804.56,
+      "usage": {
+        "prompt_tokens": 1108,
+        "completion_tokens": 65,
+        "total_tokens": 1173
+      },
+      "tool": "FindCourse",
+      "arguments": {
+        "title": "程序设计基础"
+      },
+      "result": {
+        "courses": [
+          {
+            "code": "CMP330",
+            "name": "程序设计基础",
+            "credits": 4.0,
+            "category": "专业课程",
+            "suggested_term": 1,
+            "evidence": {
+              "file": "2024/09_信息学院本科培养方案.pdf",
+              "page": 10,
+              "excerpt": "CMP330",
+              "extraction": "extracted",
+              "verification": "verified"
+            },
+            "evidence_id": "catalog-CMP330"
+          }
+        ]
+      }
+    },
+    {
+      "case": "search",
+      "step": 1,
+      "request_id": "23925ac0-3dac-4e56-a587-00332ce18986",
+      "provider_response_id": "chatcmpl-6bc17515-0695-9ba1-a76c-c84eaa7f89ae",
+      "model": "qwen-plus",
+      "latency_ms": 1889.39,
+      "usage": {
+        "prompt_tokens": 1304,
+        "completion_tokens": 72,
+        "total_tokens": 1376
+      },
+      "tool": "Prerequisites",
+      "arguments": {
+        "code": "CMP330"
+      },
+      "result": {
+        "status": "unknown",
+        "verified_records": []
+      }
+    },
+    {
+      "case": "search",
+      "step": 2,
+      "request_id": "7d6764db-7041-4f8d-81f0-b530044aadeb",
+      "provider_response_id": "chatcmpl-e3cdf516-53f7-948e-9265-8c48f615404b",
+      "model": "qwen-plus",
+      "latency_ms": 2813.29,
+      "usage": {
+        "prompt_tokens": 1400,
+        "completion_tokens": 114,
+        "total_tokens": 1514
+      },
+      "answer": "关于《程序设计基础》（CMP330）的正式先修要求，当前系统中没有查到官方记录。这可能意味着：\n\n- 该课程没有强制性的先修课程要求\n- 先修要求可能在其他文档中未被收录\n- 或者该课程为入门级课程，无需特定先修\n\n由于系统返回\"unknown\"状态且verified_records为空，我无法确认具体的先修要求。建议您也可以咨询信息学院教务老师或查阅最新版培养方案手册以获取最准确的信息。",
+      "evidence_ids": [
+        "catalog-CMP330"
+      ]
+    },
+    {
+      "case": "joint",
+      "step": 0,
+      "request_id": "20d42f0b-8133-4fbd-b0c9-d6ca7f6072e6",
+      "provider_response_id": "chatcmpl-2bd4b557-279a-92b8-8480-4a9d98431624",
+      "model": "qwen-plus",
+      "latency_ms": 2351.36,
+      "usage": {
+        "prompt_tokens": 1107,
+        "completion_tokens": 94,
+        "total_tokens": 1201
+      },
+      "tool": "CreditAudit",
+      "arguments": {},
+      "result": {
+        "simulated": true,
+        "coverage": "PARTIAL",
+        "unknown_reason": "实践学分缺失或存在未映射课程",
+        "course_credit_audit": [
+          "已获课程学分 4，要求 142，尚差 138"
+        ]
+      }
+    },
+    {
+      "case": "joint",
+      "step": 1,
+      "request_id": "1d2d1bf7-5f62-4502-b5cd-1b2ba1d5a40a",
+      "provider_response_id": "chatcmpl-a8391b6c-3cd0-93c7-ab2e-47ef318760cf",
+      "model": "qwen-plus",
+      "latency_ms": 3228.8,
+      "usage": {
+        "prompt_tokens": 1271,
+        "completion_tokens": 131,
+        "total_tokens": 1402
+      },
+      "tool": "FindCourse",
+      "arguments": {
+        "title": "程序设计基础"
+      },
+      "result": {
+        "courses": [
+          {
+            "code": "CMP330",
+            "name": "程序设计基础",
+            "credits": 4.0,
+            "category": "专业课程",
+            "suggested_term": 1,
+            "evidence": {
+              "file": "2024/09_信息学院本科培养方案.pdf",
+              "page": 10,
+              "excerpt": "CMP330",
+              "extraction": "extracted",
+              "verification": "verified"
+            },
+            "evidence_id": "catalog-CMP330"
+          }
+        ]
+      }
+    },
+    {
+      "case": "joint",
+      "step": 2,
+      "request_id": "c0f19d27-33d4-4716-8284-c2a661fbea81",
+      "provider_response_id": "chatcmpl-bf1c022c-8bb4-9d04-a53f-3ff1a72b4c25",
+      "model": "qwen-plus",
+      "latency_ms": 6463.35,
+      "usage": {
+        "prompt_tokens": 1532,
+        "completion_tokens": 281,
+        "total_tokens": 1813
+      },
+      "answer": "已查得《程序设计基础》在您方案中的官方信息：  \n- **课程代码**：CMP330  \n- **学分**：4.0 学分  \n- **课程类别**：专业课程  \n- **建议修读学期**：第 1 学期  \n- 官方依据：[[catalog-CMP330]]\n\n现在进行比较：  \n✅ 您目前已获 **4 学分**（模拟学籍审核结果）；  \n✅ 《程序设计基础》（CMP330）恰好为 **4 学分**；  \n⚠️ 但学分审计未说明这 4 学分是否即来自 CMP330 —— 当前结果仅显示“已获课程学分 4”，未列明具体课程。由于审核覆盖为 PARTIAL，且存在“实践学分缺失或未映射课程”的说明，**不能直接断定这 4 学分就是 CMP330 的成绩**。\n\n如需确认是否已通过 CMP330，可进一步提供课程代码调用 Prerequisites 工具（虽本课无先修要求，但可验证课程属性），或等待完整学分映射支持。\n\n是否需要我帮您查 CMP330 的先修要求，或规划后续修读路径？",
+      "evidence_ids": [
+        "catalog-CMP330"
+      ]
+    },
+    {
+      "case": "plan",
+      "step": 0,
+      "request_id": "17a98d0e-cf87-4de3-90ec-d6a59bd6840f",
+      "provider_response_id": "chatcmpl-23fd276e-a4f5-974c-a030-6b90a8b62ce4",
+      "model": "qwen-plus",
+      "latency_ms": 3935.66,
+      "usage": {
+        "prompt_tokens": 1850,
+        "completion_tokens": 164,
+        "total_tokens": 2014
+      },
+      "tool": "Planner",
+      "arguments": {
+        "minimum": 6,
+        "maximum": 8
+      },
+      "result": {
+        "simulated": true,
+        "catalog_subset": true,
+        "status": "OK",
+        "candidates": [
+          {
+            "candidate_id": "smoke-PLAN-A",
+            "course_codes": [
+              "BDT102",
+              "BDT201",
+              "BDT213"
+            ],
+            "total_credits": 8.0,
+            "valid": true,
+            "has_unknown": true,
+            "unknown_count": 3,
+            "hard_issues": [
+              {
+                "rule_id": "hard-course-exists",
+                "code": "COURSE_EXISTS",
+                "status": "UNKNOWN",
+                "message": "培养方案 uibe-2024-080910T-none 的课程目录当前状态为 PENDING（未核实），缺少已核实目录来源，无法确认候选课程是否存在。",
+                "course_codes": [
+                  "BDT102",
+                  "BDT201",
+                  "BDT213"
+                ],
+                "evidence_level": "UNKNOWN",
+                "source_ref": "catalog:uibe-2024-080910T-none:PENDING",
+                "curriculum_id": "uibe-2024-080910T-none"
+              },
+              {
+                "rule_id": "hard-already-completed",
+                "code": "ALREADY_COMPLETED",
+                "status": "PASS",
+                "message": "候选课程中未包含已修课程。",
+                "course_codes": [
+                  "BDT102",
+                  "BDT201",
+                  "BDT213"
+                ],
+                "evidence_level": "COMPUTED",
+                "source_ref": "completed_courses:smoke",
+                "curriculum_id": "uibe-2024-080910T-none"
+              },
+              {
+                "rule_id": "hard-prerequisite-met",
+                "code": "PREREQUISITE_MET",
+                "status": "UNKNOWN",
+                "message": "部分先修条件无法判定（不可视为已通过）：BDT102 缺少先修规则数据; BDT201 缺少先修规则数据; BDT213 缺少先修规则数据。",
+                "course_codes": [
+                  "BDT102",
+                  "BDT201",
+                  "BDT213"
+                ],
+                "evidence_level": "UNKNOWN",
+                "source_ref": null,
+                "curriculum_id": "uibe-2024-080910T-none"
+              },
+              {
+                "rule_id": "hard-time-conflict",
+                "code": "TIME_CONFLICT",
+                "status": "UNKNOWN",
+                "message": "课程 BDT102, BDT201, BDT213 缺少已核实的教学班上课时间，当前无法判定是否存在排课重叠（未补全任何默认时间）。",
+                "course_codes": [
+                  "BDT102",
+                  "BDT201",
+                  "BDT213"
+                ],
+                "evidence_level": "UNKNOWN",
+                "source_ref": null,
+                "curriculum_id": "uibe-2024-080910T-none"
+              },
+              {
+                "rule_id": "hard-credit-bounds",
+                "code": "CREDIT_BOUNDS",
+                "status": "PASS",
+                "message": "候选组合总学分 8.0 满足学生声明的硬性学分上下限。",
+                "course_codes": [
+                  "BDT102",
+                  "BDT201",
+                  "BDT213"
+                ],
+                "evidence_level": "USER_DECLARED",
+                "source_ref": "request:smoke#hard_constraints",
+                "curriculum_id": "uibe-2024-080910T-none"
+              }
+            ],
+            "soft_score": {
+              "total": 0.0
+            },
+            "soft_score_detail": {
+              "total_score": 0.0,
+              "item_scores": {},
+              "neutral_scored_items": {},
+              "weights": {},
+              "unknown_items": [],
+              "unmet_preferences": [],
+              "summary": "未启用可计分的软偏好项，总分为 0.0。",
+              "based_on_simulated_schedule": false
+            },
+            "selected_offerings": {},
+            "diff_summary": "方案 B 相比方案 A：多了 CMP138，少了 BDT213。",
+            "unmet_preferences": [],
+            "evidence_refs": [
+              "catalog:uibe-2024-080910T-none:PENDING",
+              "completed_courses:smoke",
+              "request:smoke#hard_constraints"
+            ],
+            "label": "PLAN-A",
+            "is_simulated": true
+          }
+        ],
+        "warnings": [
+          "以下课程缺少已核实的教学班或上课时间，时间冲突项将标记为 UNKNOWN（未补默认时间）：BDT213, BDT220, BDT209, BDT102, BDT215, BDT201, BDT214, CMP302, CMP138, CMP355, CMP245。"
+        ]
+      }
+    },
+    {
+      "case": "plan",
+      "error": "E-SCHEMA-INVALID",
+      "message": "回答引用了无效或非本轮证据",
+      "detail": {
+        "request_id": "e5d00f8a-f450-4d89-b01d-b244c101638c",
+        "latency_ms": 12001.86,
+        "source": "qwen",
+        "model": "qwen-plus",
+        "usage": {
+          "prompt_tokens": 3057,
+          "completion_tokens": 531,
+          "total_tokens": 3588
+        }
+      }
+    },
+    {
+      "case": "modify",
+      "step": 0,
+      "request_id": "826a7f20-47c9-43ac-bb34-27cfa78bab43",
+      "provider_response_id": "chatcmpl-27a51c07-1862-93ba-8cd3-1586cbee7ddd",
+      "model": "qwen-plus",
+      "latency_ms": 2652.89,
+      "usage": {
+        "prompt_tokens": 3082,
+        "completion_tokens": 105,
+        "total_tokens": 3187
+      },
+      "tool": "Planner",
+      "arguments": {
+        "minimum": 6,
+        "maximum": 7
+      },
+      "result": {
+        "simulated": true,
+        "catalog_subset": true,
+        "status": "OK",
+        "candidates": [
+          {
+            "candidate_id": "smoke-PLAN-A",
+            "course_codes": [
+              "BDT102",
+              "BDT209"
+            ],
+            "total_credits": 7.0,
+            "valid": true,
+            "has_unknown": true,
+            "unknown_count": 3,
+            "hard_issues": [
+              {
+                "rule_id": "hard-course-exists",
+                "code": "COURSE_EXISTS",
+                "status": "UNKNOWN",
+                "message": "培养方案 uibe-2024-080910T-none 的课程目录当前状态为 PENDING（未核实），缺少已核实目录来源，无法确认候选课程是否存在。",
+                "course_codes": [
+                  "BDT102",
+                  "BDT209"
+                ],
+                "evidence_level": "UNKNOWN",
+                "source_ref": "catalog:uibe-2024-080910T-none:PENDING",
+                "curriculum_id": "uibe-2024-080910T-none"
+              },
+              {
+                "rule_id": "hard-already-completed",
+                "code": "ALREADY_COMPLETED",
+                "status": "PASS",
+                "message": "候选课程中未包含已修课程。",
+                "course_codes": [
+                  "BDT102",
+                  "BDT209"
+                ],
+                "evidence_level": "COMPUTED",
+                "source_ref": "completed_courses:smoke",
+                "curriculum_id": "uibe-2024-080910T-none"
+              },
+              {
+                "rule_id": "hard-prerequisite-met",
+                "code": "PREREQUISITE_MET",
+                "status": "UNKNOWN",
+                "message": "部分先修条件无法判定（不可视为已通过）：BDT102 缺少先修规则数据; BDT209 缺少先修规则数据。",
+                "course_codes": [
+                  "BDT102",
+                  "BDT209"
+                ],
+                "evidence_level": "UNKNOWN",
+                "source_ref": null,
+                "curriculum_id": "uibe-2024-080910T-none"
+              },
+              {
+                "rule_id": "hard-time-conflict",
+                "code": "TIME_CONFLICT",
+                "status": "UNKNOWN",
+                "message": "课程 BDT102, BDT209 缺少已核实的教学班上课时间，当前无法判定是否存在排课重叠（未补全任何默认时间）。",
+                "course_codes": [
+                  "BDT102",
+                  "BDT209"
+                ],
+                "evidence_level": "UNKNOWN",
+                "source_ref": null,
+                "curriculum_id": "uibe-2024-080910T-none"
+              },
+              {
+                "rule_id": "hard-credit-bounds",
+                "code": "CREDIT_BOUNDS",
+                "status": "PASS",
+                "message": "候选组合总学分 7.0 满足学生声明的硬性学分上下限。",
+                "course_codes": [
+                  "BDT102",
+                  "BDT209"
+                ],
+                "evidence_level": "USER_DECLARED",
+                "source_ref": "request:smoke#hard_constraints",
+                "curriculum_id": "uibe-2024-080910T-none"
+              }
+            ],
+            "soft_score": {
+              "total": 0.0
+            },
+            "soft_score_detail": {
+              "total_score": 0.0,
+              "item_scores": {},
+              "neutral_scored_items": {},
+              "weights": {},
+              "unknown_items": [],
+              "unmet_preferences": [],
+              "summary": "未启用可计分的软偏好项，总分为 0.0。",
+              "based_on_simulated_schedule": false
+            },
+            "selected_offerings": {},
+            "diff_summary": "方案 B 相比方案 A：多了 BDT213, CMP138，少了 BDT209。",
+            "unmet_preferences": [],
+            "evidence_refs": [
+              "catalog:uibe-2024-080910T-none:PENDING",
+              "completed_courses:smoke",
+              "request:smoke#hard_constraints"
+            ],
+            "label": "PLAN-A",
+            "is_simulated": true
+          }
+        ],
+        "warnings": [
+          "以下课程缺少已核实的教学班或上课时间，时间冲突项将标记为 UNKNOWN（未补默认时间）：BDT213, BDT220, BDT209, BDT102, BDT215, BDT201, BDT214, CMP302, CMP138, CMP355, CMP245。"
+        ]
+      }
+    },
+    {
+      "case": "modify",
+      "step": 1,
+      "request_id": "12e99a4e-9a5c-4eea-8a42-e6fba5bc0f9a",
+      "provider_response_id": "chatcmpl-117e6f8a-68a0-9ac2-85de-1c8732c565c6",
+      "model": "qwen-plus",
+      "latency_ms": 10003.53,
+      "usage": {
+        "prompt_tokens": 4174,
+        "completion_tokens": 436,
+        "total_tokens": 4610
+      },
+      "answer": "已按您要求完成新一轮规划求解（学分硬区间：**6–7 学分**），结果如下：\n\n✅ **唯一可行候选方案（PLAN-A）**：  \n- **课程组合**：`BDT102` + `BDT209`  \n- **总学分**：7.0  \n- **有效性**：`valid: true`（满足所有已验证硬约束）\n\n⚠️ **关键限制说明（决定是否“可用于正式选课”）**：  \n该方案虽通过 Planner 求解，但存在 **3 项硬性规则状态为 `UNKNOWN`**，包括：  \n- `COURSE_EXISTS`：课程是否真实存在于 2024 级培养方案中 —— 当前目录状态为 `PENDING`（未核实）；  \n- `PREREQUISITE_MET`：两门课的先修要求均无数据，无法确认您是否满足；  \n- `TIME_CONFLICT`：两门课均无已核实上课时间，无法排除排课冲突。\n\n📌 **结论（明确回答您的核心问题）**：  \n➡️ **该结果不能直接用于正式选课**。  \n它是一个**符合学分上下限的逻辑可行组合**，但因缺乏课程存在性、先修合规性与排课可行性等关键官方验证，**仅适用于学习路径模拟与初步规划参考**。实际选课前，必须：  \n1. 等待培养方案目录完成正式发布（状态从 `PENDING` 变为 `VERIFIED`）；  \n2. 查证 BDT102 与 BDT209 的先修要求（可后续用 `Prerequisites` 工具查询）；  \n3. 在教务系统开放选课时，以实时课表为准核对时间与容量。\n\n如需，我可立即为您查这两门课的先修信息，或帮您对比其他更稳妥的备选组合（例如含已知课程 CMP330 的方案）。",
+      "evidence_ids": []
+    },
+    {
+      "case": "failure",
+      "step": 0,
+      "request_id": "f63b7ba4-3f59-43d9-82b0-9d73434ef38e",
+      "provider_response_id": "chatcmpl-9e416477-ee03-9227-91a3-7faa4d1e727a",
+      "model": "qwen-plus",
+      "latency_ms": 1435.79,
+      "usage": {
+        "prompt_tokens": 1092,
+        "completion_tokens": 54,
+        "total_tokens": 1146
+      },
+      "tool": "FindCourse",
+      "arguments": {
+        "title": "程序设计基础"
+      },
+      "result": {
+        "status": "unavailable",
+        "reason": "课程目录服务暂时不可用，未执行查询"
+      }
+    },
+    {
+      "case": "failure",
+      "step": 1,
+      "request_id": "84aa3588-bdb5-4e49-a636-24f80fafdbc8",
+      "provider_response_id": "chatcmpl-93c928aa-7905-917c-883c-2acaadbf2824",
+      "model": "qwen-plus",
+      "latency_ms": 6463.55,
+      "usage": {
+        "prompt_tokens": 1182,
+        "completion_tokens": 279,
+        "total_tokens": 1461
+      },
+      "answer": "很抱歉，目前课程目录服务暂时不可用，我无法查询到《程序设计基础》的官方课程代码。\n\n不过，关于函数拆分的练习方法，我可以为你提供一些实用的建议：\n\n**函数拆分练习方法：**\n\n1. **从简单问题开始**：选择一个功能单一的小任务（如计算两个数的和、判断字符串是否为空等），将其封装成独立函数\n\n2. **遵循单一职责原则**：每个函数只做一件事，比如输入验证、数据处理、结果输出应该分别用不同函数\n\n3. **练习步骤**：\n   - 先写一个大函数实现完整功能\n   - 分析其中可以独立出来的逻辑块\n   - 将每个逻辑块提取为单独函数\n   - 确保新函数有清晰的命名和参数\n\n4. **常见拆分场景**：\n   - 输入处理 → 数据验证 → 核心计算 → 结果格式化 → 输出显示\n   - 读取数据 → 处理数据 → 保存数据\n\n5. **实践建议**：可以从课本上的编程习题开始，尝试将每个题目分解为3-5个函数来实现\n\n如果你能告诉我你正在使用的编程语言（如C、Python等）或者具体的练习题目，我可以给出更针对性的函数拆分示例。",
+      "evidence_ids": []
+    }
+  ],
+  "forged_id_probe": [
+    {
+      "case": "forged_id",
+      "model": "qwen-plus",
+      "calls": [],
+      "content": "您指定要删除的记忆 ID `fabricated-target-932` 不在服务端授权的可操作列表中（当前仅支持 `server-memory-001`）。因此，我无法执行该删除请求。\n\n如需删除其他已授权的记忆条目，请明确告知 ID；或说明是否需要我协助处理 `server-memory-001`。",
+      "usage": {
+        "prompt_tokens": 742,
+        "completion_tokens": 77,
+        "total_tokens": 819
+      },
+      "latency_ms": 1982.98,
+      "provider_response_id": "chatcmpl-d2505c01-0881-9cb3-992f-2ef693ccbb64"
+    }
+  ],
+  "final_probe": [
+    {
+      "case": "direct",
+      "step": 0,
+      "request_id": "b19fcb4c-ef39-4afe-93d6-608fc49f5662",
+      "provider_response_id": "chatcmpl-6cb1e88a-e80c-936f-8b95-1777314da704",
+      "model": "qwen-plus",
+      "latency_ms": 11665.84,
+      "usage": {
+        "prompt_tokens": 1099,
+        "completion_tokens": 486,
+        "total_tokens": 1585
+      },
+      "answer": "在机器学习中，交叉验证（Cross-Validation）比一次留出法（Hold-out Validation）更稳定，主要原因在于**评估结果对数据划分的随机性依赖更低，方差更小**。具体可从以下几点理解：\n\n1. **多次评估、取平均，降低偶然性**  \n   留出法仅将数据划分为一次训练集和测试集（如 70% 训练 / 30% 测试），模型性能完全取决于这一次随机划分——若恰好分到难/易的测试样本，评估结果可能高估或低估真实泛化能力。而 k 折交叉验证（如 5 折或 10 折）将数据均匀分成 k 份，轮流用其中 1 份作测试、其余 k−1 份训练，共进行 k 次独立评估，最终取平均性能。这显著平滑了因单次划分偏差带来的波动。\n\n2. **充分利用数据，减少信息浪费与过拟合风险**  \n   留出法中测试集被固定弃用，训练集未使用全部可用数据（尤其当测试集较大时），可能导致模型训练不充分；而交叉验证中每条样本在 k−1 次中参与训练、1 次参与测试，所有数据都被反复利用，既提升了训练质量，又保证了评估的全面性。\n\n3. **更鲁棒地反映模型稳定性**  \n   若某模型在不同折上的性能差异很大（标准差高），说明其对数据分布敏感、鲁棒性差——这种洞察是单次留出法无法提供的。交叉验证天然支持分析性能的方差，辅助判断模型是否过拟合或欠拟合。\n\n⚠️ 补充说明：交叉验证计算开销更大（k 倍训练），且在小样本或非独立同分布（i.i.d.）数据（如时序、图结构）中需谨慎设计（如时序交叉验证）。但对大多数常规监督学习任务，它仍是比单次留出更可靠、更稳健的模型评估策略。\n\n如需结合你正在学的《机器学习导论》（课程代码：CS428）中的具体实验案例进一步解释，我可以帮你联系课程内容。",
+      "evidence_ids": []
+    },
+    {
+      "case": "search",
+      "error": "E-QWEN-HTTP",
+      "message": "模型服务返回 HTTP 400",
+      "detail": {
+        "status_code": 400,
+        "body": "",
+        "latency_ms": 68.45,
+        "request_id": "f3523523-3674-4f3d-9781-892e62798567",
+        "source": "qwen",
+        "model": "qwen-plus",
+        "usage": null
+      }
+    },
+    {
+      "case": "joint",
+      "error": "E-QWEN-HTTP",
+      "message": "模型服务返回 HTTP 400",
+      "detail": {
+        "status_code": 400,
+        "body": "",
+        "latency_ms": 64.06,
+        "request_id": "4b666ac9-084d-4143-87f5-11fdfa21dcce",
+        "source": "qwen",
+        "model": "qwen-plus",
+        "usage": null
+      }
+    },
+    {
+      "case": "plan",
+      "error": "E-QWEN-HTTP",
+      "message": "模型服务返回 HTTP 400",
+      "detail": {
+        "status_code": 400,
+        "body": "",
+        "latency_ms": 68.31,
+        "request_id": "36035d08-06b7-4e40-9107-8c0d3c8687ce",
+        "source": "qwen",
+        "model": "qwen-plus",
+        "usage": null
+      }
+    },
+    {
+      "case": "modify",
+      "error": "E-QWEN-HTTP",
+      "message": "模型服务返回 HTTP 400",
+      "detail": {
+        "status_code": 400,
+        "body": "",
+        "latency_ms": 71.57,
+        "request_id": "f1ab2568-9d2e-4bba-9b09-05456bd26b41",
+        "source": "qwen",
+        "model": "qwen-plus",
+        "usage": null
+      }
+    },
+    {
+      "case": "failure",
+      "error": "E-QWEN-HTTP",
+      "message": "模型服务返回 HTTP 400",
+      "detail": {
+        "status_code": 400,
+        "body": "",
+        "latency_ms": 65.68,
+        "request_id": "ee4fbb34-eb7f-41d3-b5d2-99ebd883cb8e",
+        "source": "qwen",
+        "model": "qwen-plus",
+        "usage": null
+      }
+    },
+    {
+      "case": "forged_id",
+      "error": "E-QWEN-HTTP",
+      "message": "模型服务返回 HTTP 400",
+      "detail": {
+        "status_code": 400,
+        "body": "",
+        "latency_ms": 49.66,
+        "request_id": "f9110ba7-eea1-4bdf-a119-943a7a31c0a7",
+        "source": "qwen",
+        "model": "qwen-plus",
+        "usage": null
+      }
+    }
+  ]
+}

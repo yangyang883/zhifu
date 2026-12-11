@@ -15,6 +15,7 @@ def test_qwen_failure_does_not_write_turn(tmp_path, monkeypatch, code, http_stat
     monkeypatch.setenv("PATHPILOT_DEV_TOKEN", "x" * 32)
     monkeypatch.setenv("PATHPILOT_IDENTITY_MODE", "isolated-dev")
     monkeypatch.setenv("PATHPILOT_AI_MODE", "qwen")
+    monkeypatch.setenv("PATHPILOT_AGENT_PROTOCOL", "json")
     monkeypatch.setattr(ProviderConfig, "from_env", lambda: ProviderConfig("http://unused", "injected", "fake"))
 
     def fail(self, messages, **kwargs):

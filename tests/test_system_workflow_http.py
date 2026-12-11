@@ -21,6 +21,7 @@ def test_persisted_http_planning(tmp_path, monkeypatch):
     monkeypatch.setattr("backend.app.business_http.demo_catalog", lambda: catalog)
     initialize_dev(path)
     monkeypatch.setenv("PATHPILOT_DEV_DB", str(path))
+    monkeypatch.setenv("PATHPILOT_AI_MODE", "mock")
     monkeypatch.setenv("PATHPILOT_DEV_TOKEN", "x" * 32)
     with TestClient(app) as client:
         assert client.post("/sessions").status_code == 503
@@ -66,11 +67,19 @@ def test_persisted_http_planning(tmp_path, monkeypatch):
         invalid = client.post("/chat/turn", headers=headers | {"X-State-Version": "5"},
                               json=query | {"message": "最少20学分、最多10学分"}).json()
         assert invalid["status"] == "clarify"
-        assert client.get(f"/sessions/{session}", headers=headers).json()["state_version"] == 5
+        restored = client.get(f"/sessions/{session}", headers=headers).json()
+        assert restored["state_version"] == 5
+        assert restored["revision"] == 7
+        assert restored["result"]["turn"] == 6
+        assert restored["result"]["state_version"] == 5
+        assert restored["result"]["response"] == body
+        assert client.get("/sessions/missing", headers=headers).status_code == 403
         scenario = client.post("/chat/turn", headers=headers | {"X-State-Version": "5"},
                                json=query | {"message": "如果下学期少修3学分"})
         assert scenario.status_code == 200, scenario.text
         assert scenario.json()["planning"]["scenario_diff"] is not None
         assert scenario.json()["planning"]["is_simulated"]
         assert scenario.json()["state_delta"] == []
-        assert client.get(f"/sessions/{session}", headers=headers).json()["state_version"] == 5
+        after_scenario = client.get(f"/sessions/{session}", headers=headers).json()
+        assert after_scenario["state_version"] == 5
+        assert after_scenario["result"] == restored["result"]

@@ -1,6 +1,6 @@
 import type { CurriculumKey, ChatTurnResponse, PlanCandidatePayload } from './types/contracts'
 export type Mode = 'mock' | 'api'
-export type Message = { id: string; role: 'user' | 'assistant'; text: string; requestId?: string; source?: string }
+export type Message = { id: string; role: 'user' | 'assistant'; text: string; requestId?: string; source?: string; status?: ChatTurnResponse["status"]; plan?: ChatTurnResponse["plan"]; issues?: ChatTurnResponse["issues"] }
 export type LocalPreference = { id: string; content: string; scope: 'long_term' | 'current_plan'; status: 'pending' | 'confirmed' }
 export type Snapshot = { id: string; title: string; createdAt: string; curriculum: CurriculumKey; response: ChatTurnResponse; mode: Mode }
 export const keyOf = (c: CurriculumKey | null | undefined) => c ? JSON.stringify([c.cohort,c.major_code,c.program_track,c.curriculum_id,c.curriculum_version]) : ''
@@ -9,6 +9,17 @@ export function acceptsResponse(response: ChatTurnResponse, selected: Curriculum
   if (requestGeneration !== currentGeneration) return false
   if (response.status === 'clarify' || response.status === 'error') return response.curriculum === null
   if (!sameCurriculum(response.curriculum, selected)) return false
+  const planning = response.planning
+  if (planning) {
+    if (planning.request_id !== response.request_id || planning.student_id !== response.student_id ||
+        typeof planning.is_simulated !== 'boolean' || !Object.hasOwn(planLabel, planning.planning_status)) return false
+    const candidates = planning.plan_candidates ?? []
+    if (!Array.isArray(candidates) || candidates.some(candidate =>
+      !candidate?.candidate_id || !Number.isFinite(candidate.total_credits) ||
+      typeof candidate.valid !== 'boolean' || typeof candidate.has_unknown !== 'boolean' ||
+      typeof candidate.is_simulated !== 'boolean' || !Array.isArray(candidate.course_codes) ||
+      !Array.isArray(candidate.hard_issues) || candidate.hard_issues.some(issue => !issue))) return false
+  }
   return [response.audit?.curriculum,response.planning?.curriculum,response.profile?.curriculum,response.plan?.curriculum,
     ...(response.memory_candidates || []).map(m=>m.curriculum),...(response.issues || []).map(i=>i.curriculum),
     ...(response.audit?.rule_issues || []).map(i=>i.curriculum),...(response.planning?.plan_candidates || []).flatMap(c=>(c.hard_issues || []).map(i=>i.curriculum))]
@@ -24,4 +35,29 @@ export const coverageLabel = { VERIFIED:'已核验', PARTIAL:'部分核验', PEN
 export const planLabel = { OK:'候选已生成', INSUFFICIENT_CANDIDATES:'候选不足', UNSAT:'当前条件无解', UNKNOWN:'数据不足，待核实', INVALID:'输入条件无效' }
 export function safeExternalUrl(value?: string | null) {
   try { const u=new URL(value || ''); return ['https:','http:'].includes(u.protocol) ? u.href : null } catch { return null }
+}
+
+export function splitAnswer(text: string) {
+  const sections = text.trimEnd().split(/\r?\n\r?\n/)
+  const sources = sections.at(-1)?.match(/^官方来源\r?\n([\s\S]+)$/)?.[1].split(/\r?\n/) ?? []
+  if (sources.length && sources.every(line => /^\[\d+\] .+ · 第 \d+ 页$/.test(line))) sections.pop()
+  else sources.length = 0
+
+  const rows = sections.at(-1)?.match(/^相关课程\r?\n([\s\S]+)$/)?.[1].split(/\r?\n/) ?? []
+  const courses = rows.every(line => /^.+（[A-Za-z0-9_-]+）(?: · .+)?$/.test(line))
+    ? rows.map(line => {
+        const [title, ...details] = line.split(' · ')
+        return {title, details: details.join(' · ')}
+      })
+    : []
+  if (courses.length) sections.pop()
+  return {body: sections.join('\n\n'), sources, courses}
+}
+
+export function eligibleCandidate(candidate: PlanCandidatePayload) {
+  const checks = candidate.hard_issues ?? []
+  return candidate.valid && !candidate.is_simulated && !candidate.has_unknown &&
+    checks.every(issue => issue.status === 'PASS') &&
+    ['COURSE_EXISTS', 'ALREADY_COMPLETED', 'PREREQUISITE_MET', 'TIME_CONFLICT']
+      .every(code => checks.some(issue => issue.code === code))
 }

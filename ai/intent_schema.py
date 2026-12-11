@@ -49,7 +49,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from backend.app.contracts.v3 import CurriculumKey
 
 INTENT_SCHEMA_VERSION = "intent-v1"
-PROMPT_VERSION = "pathpilot-intent-v1.2.6"
+PROMPT_VERSION = "pathpilot-intent-v1.2.9"
 
 Cohort = Literal[2024, 2025]
 # C2 已采纳结构化实体：约束参数同样要能承载真实类型，不能一律字符串化。
@@ -125,6 +125,68 @@ def _coerce_cohort(holder: dict) -> bool:
     return False
 
 
+def _credit_number(value: object) -> int | None:
+    """学分值：只收整数与数字字符串；null / 空串 / 非数字一律视作"这一端没说"。"""
+
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        return int(value) if value.is_integer() else None
+    if isinstance(value, str) and value.strip().isdigit():
+        return int(value.strip())
+    return None
+
+
+_TRUE_WORDS = {"true", "yes", "y", "1", "是", "对", "全量", "全部"}
+_FALSE_WORDS = {"false", "no", "n", "0", "否", "不", "局部", "部分"}
+
+
+def _coerce_bool(value: object) -> bool | None:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        token = value.strip().lower()
+        if token in _TRUE_WORDS:
+            return True
+        if token in _FALSE_WORDS:
+            return False
+    return None
+
+
+def _coerce_credit_range(goal: dict) -> bool:
+    """把 `goal.credit_range` 收敛成 `[最低, 最高]`（任一端可以是 None）。
+
+    真实模型的三种写法都要认：
+    - `[18, null]` / `[null, 22]`（局部修改，D07 的主要形态）
+    - `{"min": 18, "max": 22}` / `{"min_credits": ...}`
+    - 两端都为 null 或长度不对 → 视为没给区间，删掉该字段而不是让整条意图被拒。
+    """
+
+    if "credit_range" not in goal:
+        return False
+    value = goal["credit_range"]
+    low: object = None
+    high: object = None
+    if isinstance(value, dict):
+        low = next((value[name] for name in ("min", "min_credits", "lower", "from")
+                    if name in value), None)
+        high = next((value[name] for name in ("max", "max_credits", "upper", "to")
+                     if name in value), None)
+    elif isinstance(value, (list, tuple)) and len(value) in (1, 2):
+        low = value[0]
+        high = value[1] if len(value) == 2 else None
+    else:
+        goal["credit_range"] = None
+        return True
+    low_value, high_value = _credit_number(low), _credit_number(high)
+    if low_value is None and high_value is None:
+        goal["credit_range"] = None
+        return True
+    goal["credit_range"] = [low_value, high_value]
+    return True
+
 
 def normalize_model_payload(payload: dict) -> list[str]:
     """就地收敛真实模型的输出方言，返回做过的调整（写进证据，便于复现）。
@@ -165,6 +227,23 @@ def normalize_model_payload(payload: dict) -> list[str]:
             notes.append("partial -> goal.partial")
         if goal.get("scope") == "current_plan":
             goal.pop("scope")
+        # 方言：`min_credits` / `max_credits` / `credit_bounds` 折进 credit_range。
+        # 留在 goal 里会被 `extra="forbid"` 拒绝，整轮变成"模型输出未通过校验"。
+        for alias in ("min_credits", "max_credits", "credit_bounds", "credit_range_bounds"):
+            if alias in goal:
+                if goal.get("credit_range") is None and alias in ("min_credits", "max_credits"):
+                    goal["credit_range"] = [goal.get("min_credits"), goal.get("max_credits")]
+                goal.pop(alias, None)
+                notes.append(f"goal.{alias} -> credit_range")
+        if "partial" in goal and not isinstance(goal["partial"], bool):
+            coerced = _coerce_bool(goal["partial"])
+            if coerced is None:
+                goal.pop("partial")
+            else:
+                goal["partial"] = coerced
+            notes.append("goal.partial: 方言 -> 布尔")
+        if _coerce_credit_range(goal):
+            notes.append("goal.credit_range: 方言 -> [最低, 最高]，允许一端为 null")
     if payload.get("status") == "needs_clarification" and payload.get("operation") == "REMOVE_CONSTRAINT" and not payload.get("constraints"):
         payload["operation"] = "CLARIFY"
         notes.append("unresolved REMOVE_CONSTRAINT -> CLARIFY")
@@ -196,6 +275,11 @@ def normalize_model_payload(payload: dict) -> list[str]:
     operation = payload.get("operation")
     if not isinstance(operation, str):
         return notes
+
+    if (operation in {"SIMULATE_CHANGE", "SCENARIO_SIMULATION"}
+            and payload.get("scope") == "simulation" and payload.get("read_only") is True):
+        payload.pop("scope")
+        notes.append("redundant simulation scope removed")
 
     if operation == _DIRECTIONAL_PROJECTED_OPERATION:
         actions = {
@@ -312,7 +396,11 @@ class GoalUpdate(_Strict):
     """学分目标修改；partial=True 表示只改用户明说的字段，其余保持原值。"""
 
     target_credits: int | None = Field(default=None, ge=0, le=40)
-    credit_range: tuple[int, int] | None = None
+    #: 显式硬性区间 `[最低, 最高]`。**允许只给一端**——「把上限改成 22」本身就是局部修改，
+    #: 真实模型就是这么吐的（`[null, 22]`）。D07 之前这里写死 `tuple[int, int]`，
+    #: 一侧为 null 会整条 E-SCHEMA-INVALID，把局部修改判成"无法解析"。
+    #: 缺的那一端由后端按生效状态合并，AI 不替它猜。
+    credit_range: tuple[int | None, int | None] | None = None
     horizon: Literal["next_term", "this_year", "until_graduation"] | None = None
     partial: bool = True
 

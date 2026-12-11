@@ -1,19 +1,21 @@
 """RC4 business HTTP entry point with an explicitly isolated test identity."""
 import os
+from contextlib import ExitStack
 from functools import partial
 from pathlib import Path
 from secrets import compare_digest
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 
 from ai.errors import AIError
 from ai.intent_parser import IntentParser, MockTable
 from ai.provider import ProviderConfig, QwenProvider
 
+from .academic_agent import AcademicAgent
 from .audit_workflow import DATA, load_supplement
-from .catalog_activation import activate_catalog, migrate_catalog_activation
+from .catalog_activation import activate_catalog, approved_catalog, migrate_catalog_activation
 from .contracts.v3 import ChatTurnRequest, ChatTurnResponse, CurriculumKey, ErrorDetail, StudentProfile
 from .db.importer import import_bundle
 from .db.connection import ConflictError, ScopeError, connect
@@ -21,9 +23,12 @@ from .db.migration_runner import migrate, migrate_conversation, migrate_memory_l
 from .db.repository import CurriculumRepository, SessionRepository, StudentRepository
 from .db.transactions import transaction
 from .error_mapping import public_failure
+from .formal_actions import migrate_formal_actions
 from .intent_gateway import IntentGateway
+from .native_runtime import NativeAcademicAgent
 from .orchestrator import AgentOrchestrator
 from .planning_workflow import demo_catalog, planning_workflow
+from .session_board import SessionReference, SessionState, migrate_board, read_board, save_result
 from .plan_candidates import PlanIneligible, migrate_candidates
 
 app = FastAPI(title="PathPilot", version="3.0.0")
@@ -52,6 +57,8 @@ def initialize_dev(database, *, phase2=False, cohort=2024):
         migrate_memory_lifecycle(db)
         migrate_candidates(db)
         migrate_catalog_activation(db)
+        migrate_board(db)
+        migrate_formal_actions(db)
         if phase2:
             load_supplement()
             import_bundle(db, DATA / "curriculum_target.json", DATA / "curriculum-source", apply=True)
@@ -61,11 +68,17 @@ def initialize_dev(database, *, phase2=False, cohort=2024):
                 curricula.register_demo_track(key.major_code, key.program_track)
                 curricula.add(key)
             if phase2:
-                activate_catalog(db, key)
+                for encoded in approved_catalog():
+                    target = CurriculumKey.model_validate_json(encoded)
+                    if target.cohort == key.cohort:
+                        if curricula.find(target) is None:
+                            curricula.register_demo_track(target.major_code, target.program_track)
+                            curricula.add(target)
+                        activate_catalog(db, target)
             students = StudentRepository(db)
             existing = students.get("workflow-demo")
-            if existing is not None and existing["curriculum_fk"] != curricula.find(key)["id"]:
-                raise ScopeError("Use a different development database for this curriculum")
+            if existing is not None and existing["cohort"] != key.cohort:
+                raise ScopeError("Use a different development database for this cohort")
             if existing is None:
                 students.add(StudentProfile(student_id="workflow-demo", cohort=key.cohort,
                                             major_code=key.major_code, program_track=key.program_track,
@@ -77,7 +90,7 @@ def health():
     return {"status": "ok", "contract_version": "v3", "service": "PathPilot"}
 
 
-@app.get("/curricula")
+@app.get("/curricula", response_model=list[CurriculumKey])
 def curricula(request: Request):
     database, student = development_identity(request)
     with connect(database) as db:
@@ -88,7 +101,7 @@ def curricula(request: Request):
     return [CurriculumKey.model_validate({field: row[field] for field in CurriculumKey.model_fields})]
 
 
-@app.post("/sessions", status_code=201)
+@app.post("/sessions", status_code=201, response_model=SessionReference)
 def create_session(request: Request):
     database, student = development_identity(request)
     session_id = uuid4().hex
@@ -98,14 +111,18 @@ def create_session(request: Request):
     return {"session_id": session_id, "state_version": version}
 
 
-@app.get("/sessions/{session_id}")
-def read_session(session_id: str, request: Request):
+@app.get("/sessions/{session_id}", response_model=SessionState)
+def read_session(session_id: str, request: Request, response: Response):
+    response.headers["Cache-Control"] = "no-store"
     database, student = development_identity(request)
-    with connect(database) as db:
-        if SessionRepository(db).get(student, session_id) is None:
+    with connect(database) as db, transaction(db):
+        session = SessionRepository(db).get(student, session_id)
+        profile = StudentRepository(db).get(student)
+        if session is None or profile["curriculum_fk"] != session["curriculum_fk"]:
             raise HTTPException(403, "Session unavailable")
-        version = StudentRepository(db).get(student)["state_version"]
-    return {"session_id": session_id, "state_version": version}
+        row = db.execute("SELECT * FROM curricula WHERE id=?", (session["curriculum_fk"],)).fetchone()
+        key = CurriculumKey.model_validate({field: row[field] for field in CurriculumKey.model_fields})
+        return read_board(db, student, session_id, session["curriculum_fk"], key, profile["state_version"])
 
 
 @app.post("/chat/turn", response_model=ChatTurnResponse)
@@ -118,11 +135,13 @@ def chat_turn(turn: ChatTurnRequest, request: Request):
     demo = demo_catalog()
     # 仅 SIM-CS 开发目录使用合成数据；Phase 2 培养方案必须读取 staged 真实目录。
     catalog = demo if demo.curriculum == key else None
-    if turn.curriculum is not None and any(
-        getattr(key, field) != value
-        for field, value in turn.curriculum.model_dump(exclude_none=True).items()
-    ):
-        raise HTTPException(403, "Requested curriculum does not match this session")
+    if turn.curriculum is not None:
+        with connect(database) as db:
+            session = SessionRepository(db).get(student, turn.session_id)
+            bound = db.execute("SELECT * FROM curricula WHERE id=?", (session["curriculum_fk"],)).fetchone() if session else None
+        if bound is None or any(bound[field] != value for field, value in
+                                turn.curriculum.model_dump(exclude_none=True).items()):
+            raise HTTPException(403, "Requested curriculum does not match this session")
     parser = IntentParser(mode="mock", table=MockTable([
         {"text": "请规划下学期", "intent": {"operation": "CREATE_PLAN"}},
         {"text": "查学分", "intent": {"operation": "QUERY_CREDITS"}},
@@ -130,16 +149,24 @@ def chat_turn(turn: ChatTurnRequest, request: Request):
         {"text": "改为12学分", "intent": {"operation": "UPDATE_GOAL", "goal": {"target_credits": 12}}},
     ]))
     try:
-        with connect(database) as db:
-            mode = os.environ.get("PATHPILOT_AI_MODE", "mock")
+        with connect(database) as db, ExitStack() as resources:
+            planning = partial(planning_workflow, synthetic_catalog=catalog)
+            agent = None
+            mode = os.environ.get("PATHPILOT_AI_MODE", "qwen")
             if mode == "qwen":
                 config = ProviderConfig.from_env()
                 config.check_real_call()
-                parser = IntentParser(mode="qwen", provider=QwenProvider(config))
+                provider = resources.enter_context(QwenProvider(config))
+                parser = IntentParser(mode="qwen", provider=provider)
+                protocol = os.environ.get("PATHPILOT_AGENT_PROTOCOL", "native")
+                runtime = {"native": NativeAcademicAgent, "json": AcademicAgent}.get(protocol)
+                if runtime is None:
+                    raise HTTPException(503, "Unsupported Agent protocol")
+                agent = runtime(db, provider, planning)
             elif mode != "mock":
                 raise HTTPException(503, "Unsupported AI mode")
             service = AgentOrchestrator(db, IntentGateway(parser, db=db),
-                                       planning=partial(planning_workflow, synthetic_catalog=catalog))
+                                       planning=planning, save_board=save_result, agent=agent)
             return service.turn(trusted_student_id=student, session_id=turn.session_id,
                                 message=turn.message, expected_state_version=int(version))
     except PlanIneligible as exc:
@@ -153,7 +180,7 @@ def chat_turn(turn: ChatTurnRequest, request: Request):
                                     coverage="PENDING", source="system", message="请求作用域或版本冲突。",
                                     error=ErrorDetail(code=code, message="请确认会话和状态版本。"))
     except AIError as exc:
-        status, response = public_failure(exc.code, uuid4().hex)
+        status, response = public_failure(exc.code, exc.detail.get("request_id") or uuid4().hex)
     return JSONResponse(status_code=status, content=response.model_dump(mode="json"))
 
 

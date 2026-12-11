@@ -1,0 +1,114 @@
+INFO:     Started server process [6488]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8006 (Press CTRL+C to quit)
+INFO:backend.app.native_runtime:agent_entry request=3047cce0fec14d41ad18e49c1ad9c03a protocol=native provider=qwen
+INFO:backend.app.native_runtime:agent_entry request=d118de351adc4223834fb0fdce87e710 protocol=native provider=qwen
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ai.provider:qwen.chat_tools request_id=d118de351adc4223834fb0fdce87e710 calls=1 latency_ms=1127.66 usage={'prompt_tokens': 5019, 'completion_tokens': 32, 'total_tokens': 5051} tools=['academic_risk', 'credit_audit'] error=None
+INFO:backend.app.native_runtime:agent_tool request=d118de351adc4223834fb0fdce87e710 call=1 name=academic_risk status=ok evidence=('d118de351adc4223834fb0fdce87e710:1', 'd118de351adc4223834fb0fdce87e710:2')
+INFO:backend.app.native_runtime:agent_tool request=d118de351adc4223834fb0fdce87e710 call=2 name=credit_audit status=ok evidence=('d118de351adc4223834fb0fdce87e710:1', 'd118de351adc4223834fb0fdce87e710:2')
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ai.provider:qwen.chat_tools request_id=3047cce0fec14d41ad18e49c1ad9c03a calls=1 latency_ms=5142.96 usage={'prompt_tokens': 5007, 'completion_tokens': 214, 'total_tokens': 5221} tools=[] error=None
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:backend.app.academic_agent:academic_agent request=3047cce0fec14d41ad18e49c1ad9c03a reviewed=4 withheld=0
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ai.provider:qwen.chat_tools request_id=d118de351adc4223834fb0fdce87e710 calls=1 latency_ms=4385.64 usage={'prompt_tokens': 7787, 'completion_tokens': 168, 'total_tokens': 7955} tools=[] error=None
+INFO:backend.app.native_runtime:agent_grounding request=d118de351adc4223834fb0fdce87e710 withheld=1
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:backend.app.academic_agent:academic_agent request=d118de351adc4223834fb0fdce87e710 reviewed=2 withheld=1
+INFO:backend.app.native_runtime:agent_entry request=70280b1a86b34475826abd43cc15b648 protocol=native provider=qwen
+INFO:backend.app.native_runtime:agent_entry request=97b269268ed843adbbf5e7ec14947782 protocol=native provider=qwen
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ai.provider:qwen.chat_tools request_id=70280b1a86b34475826abd43cc15b648 calls=1 latency_ms=1593.95 usage={'prompt_tokens': 5289, 'completion_tokens': 53, 'total_tokens': 5342} tools=['search_courses', 'search_rules'] error=None
+INFO:backend.app.native_runtime:agent_tool request=70280b1a86b34475826abd43cc15b648 call=1 name=search_courses status=ok evidence=('70280b1a86b34475826abd43cc15b648:1', '70280b1a86b34475826abd43cc15b648:2', '70280b1a86b34475826abd43cc15b648:3', '70280b1a86b34475826abd43cc15b648:4')
+INFO:backend.app.native_runtime:agent_tool request=70280b1a86b34475826abd43cc15b648 call=2 name=search_rules status=ok evidence=('70280b1a86b34475826abd43cc15b648:10', '70280b1a86b34475826abd43cc15b648:11', '70280b1a86b34475826abd43cc15b648:5', '70280b1a86b34475826abd43cc15b648:6', '70280b1a86b34475826abd43cc15b648:7', '70280b1a86b34475826abd43cc15b648:8', '70280b1a86b34475826abd43cc15b648:9')
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ai.provider:qwen.chat_tools request_id=97b269268ed843adbbf5e7ec14947782 calls=1 latency_ms=1370.67 usage={'prompt_tokens': 5960, 'completion_tokens': 40, 'total_tokens': 6000} tools=['plan_semester'] error=None
+INFO:backend.app.native_runtime:agent_tool request=97b269268ed843adbbf5e7ec14947782 call=1 name=plan_semester status=ok evidence=()
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ai.provider:qwen.chat_tools request_id=70280b1a86b34475826abd43cc15b648 calls=1 latency_ms=5527.85 usage={'prompt_tokens': 8135, 'completion_tokens': 217, 'total_tokens': 8352} tools=[] error=None
+INFO:backend.app.native_runtime:agent_grounding request=70280b1a86b34475826abd43cc15b648 withheld=2
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:backend.app.academic_agent:academic_agent request=70280b1a86b34475826abd43cc15b648 reviewed=1 withheld=0
+INFO:backend.app.native_runtime:agent_entry request=8f2e2900e07045cba4d60c0b80057091 protocol=native provider=qwen
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ai.provider:qwen.chat_tools request_id=97b269268ed843adbbf5e7ec14947782 calls=1 latency_ms=4813.07 usage={'prompt_tokens': 7111, 'completion_tokens': 201, 'total_tokens': 7312} tools=[] error=None
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:backend.app.academic_agent:academic_agent request=97b269268ed843adbbf5e7ec14947782 reviewed=4 withheld=2
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ai.provider:qwen.chat_tools request_id=8f2e2900e07045cba4d60c0b80057091 calls=1 latency_ms=1790.44 usage={'prompt_tokens': 5404, 'completion_tokens': 65, 'total_tokens': 5469} tools=['search_courses', 'recommend_courses'] error=None
+INFO:backend.app.native_runtime:agent_tool request=8f2e2900e07045cba4d60c0b80057091 call=1 name=search_courses status=ok evidence=('8f2e2900e07045cba4d60c0b80057091:1', '8f2e2900e07045cba4d60c0b80057091:2', '8f2e2900e07045cba4d60c0b80057091:3', '8f2e2900e07045cba4d60c0b80057091:4')
+INFO:backend.app.native_runtime:agent_tool request=8f2e2900e07045cba4d60c0b80057091 call=2 name=recommend_courses status=ok evidence=('8f2e2900e07045cba4d60c0b80057091:1', '8f2e2900e07045cba4d60c0b80057091:2')
+INFO:backend.app.native_runtime:agent_entry request=bab280d4984b4e028c2fc14d3acde9d1 protocol=native provider=qwen
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ai.provider:qwen.chat_tools request_id=bab280d4984b4e028c2fc14d3acde9d1 calls=1 latency_ms=3526.37 usage={'prompt_tokens': 6084, 'completion_tokens': 142, 'total_tokens': 6226} tools=['plan_semester'] error=None
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ai.provider:qwen.chat_tools request_id=8f2e2900e07045cba4d60c0b80057091 calls=1 latency_ms=8393.15 usage={'prompt_tokens': 7707, 'completion_tokens': 353, 'total_tokens': 8060} tools=[] error=None
+INFO:backend.app.native_runtime:agent_tool request=bab280d4984b4e028c2fc14d3acde9d1 call=1 name=plan_semester status=ok evidence=()
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:backend.app.academic_agent:academic_agent request=8f2e2900e07045cba4d60c0b80057091 reviewed=6 withheld=0
+INFO:backend.app.native_runtime:agent_entry request=5c3d09f8db5849368997b4988ab453fc protocol=native provider=qwen
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ai.provider:qwen.chat_tools request_id=bab280d4984b4e028c2fc14d3acde9d1 calls=1 latency_ms=4336.46 usage={'prompt_tokens': 7296, 'completion_tokens': 181, 'total_tokens': 7477} tools=[] error=None
+INFO:backend.app.native_runtime:agent_grounding request=bab280d4984b4e028c2fc14d3acde9d1 withheld=1
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:backend.app.academic_agent:academic_agent request=bab280d4984b4e028c2fc14d3acde9d1 reviewed=3 withheld=1
+INFO:backend.app.native_runtime:agent_entry request=8f74fd6a8ed8421ab03f9e40fe078238 protocol=native provider=qwen
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ai.provider:qwen.chat_tools request_id=5c3d09f8db5849368997b4988ab453fc calls=1 latency_ms=6510.16 usage={'prompt_tokens': 6084, 'completion_tokens': 278, 'total_tokens': 6362} tools=['search_courses', 'course_details', 'academic_pathway'] error=None
+INFO:backend.app.native_runtime:agent_tool request=5c3d09f8db5849368997b4988ab453fc call=1 name=search_courses status=ok evidence=('5c3d09f8db5849368997b4988ab453fc:1', '5c3d09f8db5849368997b4988ab453fc:2', '5c3d09f8db5849368997b4988ab453fc:3', '5c3d09f8db5849368997b4988ab453fc:4')
+INFO:backend.app.native_runtime:agent_tool request=5c3d09f8db5849368997b4988ab453fc call=2 name=course_details status=ok evidence=('5c3d09f8db5849368997b4988ab453fc:1',)
+INFO:backend.app.native_runtime:agent_tool request=5c3d09f8db5849368997b4988ab453fc call=3 name=academic_pathway status=ok evidence=('5c3d09f8db5849368997b4988ab453fc:1',)
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ai.provider:qwen.chat_tools request_id=8f74fd6a8ed8421ab03f9e40fe078238 calls=1 latency_ms=1690.94 usage={'prompt_tokens': 6218, 'completion_tokens': 49, 'total_tokens': 6267} tools=['simulate_plan', 'academic_risk'] error=None
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ai.provider:qwen.chat_tools request_id=5c3d09f8db5849368997b4988ab453fc calls=1 latency_ms=6169.14 usage={'prompt_tokens': 8831, 'completion_tokens': 245, 'total_tokens': 9076} tools=[] error=None
+INFO:backend.app.native_runtime:agent_grounding request=5c3d09f8db5849368997b4988ab453fc withheld=1
+INFO:backend.app.native_runtime:agent_tool request=8f74fd6a8ed8421ab03f9e40fe078238 call=1 name=simulate_plan status=ok evidence=()
+INFO:backend.app.native_runtime:agent_tool request=8f74fd6a8ed8421ab03f9e40fe078238 call=2 name=academic_risk status=ok evidence=('8f74fd6a8ed8421ab03f9e40fe078238:1', '8f74fd6a8ed8421ab03f9e40fe078238:2')
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:backend.app.academic_agent:academic_agent request=5c3d09f8db5849368997b4988ab453fc reviewed=9 withheld=1
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ai.provider:qwen.chat_tools request_id=8f74fd6a8ed8421ab03f9e40fe078238 calls=1 latency_ms=5469.84 usage={'prompt_tokens': 9166, 'completion_tokens': 209, 'total_tokens': 9375} tools=[] error=None
+INFO:backend.app.native_runtime:agent_grounding request=8f74fd6a8ed8421ab03f9e40fe078238 withheld=2
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:backend.app.academic_agent:academic_agent request=8f74fd6a8ed8421ab03f9e40fe078238 reviewed=1 withheld=0
+INFO:backend.app.native_runtime:agent_entry request=54670d0203f7462ea301203223098e7a protocol=native provider=qwen
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ai.provider:qwen.chat_tools request_id=54670d0203f7462ea301203223098e7a calls=1 latency_ms=1034.50 usage={'prompt_tokens': 5008, 'completion_tokens': 24, 'total_tokens': 5032} tools=['propose_action'] error=None
+INFO:backend.app.native_runtime:agent_tool request=54670d0203f7462ea301203223098e7a call=1 name=propose_action status=ok evidence=()
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:backend.app.orchestrator:memory_candidate request=54670d0203f7462ea301203223098e7a persisted=1 authorization=True projection=CONFIRM_MEMORY
+INFO:backend.app.native_runtime:agent_entry request=0d51f2e817334661ae59bcff82a88e01 protocol=native provider=qwen
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ai.provider:qwen.chat_tools request_id=0d51f2e817334661ae59bcff82a88e01 calls=1 latency_ms=1372.85 usage={'prompt_tokens': 5022, 'completion_tokens': 46, 'total_tokens': 5068} tools=['confirmed_preferences', 'plan_semester'] error=None
+INFO:backend.app.native_runtime:agent_tool request=0d51f2e817334661ae59bcff82a88e01 call=1 name=confirmed_preferences status=ok evidence=()
+INFO:backend.app.native_runtime:agent_tool request=0d51f2e817334661ae59bcff82a88e01 call=2 name=plan_semester status=ok evidence=()
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ai.provider:qwen.chat_tools request_id=0d51f2e817334661ae59bcff82a88e01 calls=1 latency_ms=4309.77 usage={'prompt_tokens': 6312, 'completion_tokens': 182, 'total_tokens': 6494} tools=[] error=None
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:backend.app.academic_agent:academic_agent request=0d51f2e817334661ae59bcff82a88e01 reviewed=4 withheld=0
+INFO:backend.app.native_runtime:agent_entry request=5d42760d8eb64f888683197efeefc79b protocol=native provider=qwen
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ai.provider:qwen.chat_tools request_id=5d42760d8eb64f888683197efeefc79b calls=1 latency_ms=709.78 usage={'prompt_tokens': 5241, 'completion_tokens': 15, 'total_tokens': 5256} tools=['confirmed_preferences'] error=None
+INFO:backend.app.native_runtime:agent_tool request=5d42760d8eb64f888683197efeefc79b call=1 name=confirmed_preferences status=ok evidence=()
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ai.provider:qwen.chat_tools request_id=5d42760d8eb64f888683197efeefc79b calls=1 latency_ms=1761.28 usage={'prompt_tokens': 5401, 'completion_tokens': 68, 'total_tokens': 5469} tools=['propose_action'] error=None
+INFO:backend.app.native_runtime:agent_tool request=5d42760d8eb64f888683197efeefc79b call=2 name=propose_action status=ok evidence=()
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:backend.app.native_runtime:agent_entry request=899a63d6fb344ba28a1581db277b3952 protocol=native provider=qwen
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ai.provider:qwen.chat_tools request_id=899a63d6fb344ba28a1581db277b3952 calls=1 latency_ms=1676.98 usage={'prompt_tokens': 5299, 'completion_tokens': 58, 'total_tokens': 5357} tools=['propose_action'] error=None
+INFO:backend.app.native_runtime:agent_tool request=899a63d6fb344ba28a1581db277b3952 call=1 name=propose_action status=ok evidence=()
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:backend.app.native_runtime:agent_entry request=5763cc73f2cc4ab1919bc3c7832618f1 protocol=native provider=qwen
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ai.provider:qwen.chat_tools request_id=5763cc73f2cc4ab1919bc3c7832618f1 calls=1 latency_ms=1554.03 usage={'prompt_tokens': 5026, 'completion_tokens': 54, 'total_tokens': 5080} tools=['confirmed_preferences', 'plan_semester'] error=None
+INFO:backend.app.native_runtime:agent_tool request=5763cc73f2cc4ab1919bc3c7832618f1 call=1 name=confirmed_preferences status=ok evidence=()
+INFO:backend.app.native_runtime:agent_tool request=5763cc73f2cc4ab1919bc3c7832618f1 call=2 name=plan_semester status=ok evidence=()
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:ai.provider:qwen.chat_tools request_id=5763cc73f2cc4ab1919bc3c7832618f1 calls=1 latency_ms=3259.40 usage={'prompt_tokens': 6208, 'completion_tokens': 132, 'total_tokens': 6340} tools=[] error=None
+INFO:backend.app.native_runtime:agent_grounding request=5763cc73f2cc4ab1919bc3c7832618f1 withheld=1
+INFO:httpx:HTTP Request: POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:backend.app.academic_agent:academic_agent request=5763cc73f2cc4ab1919bc3c7832618f1 reviewed=2 withheld=0

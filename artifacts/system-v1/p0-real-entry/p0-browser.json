@@ -1,0 +1,52 @@
+[
+  {
+    "kind": "general",
+    "question": "跨学科学习时，怎样判断自己是否真正理解一个新概念？",
+    "status": 503,
+    "source": "system",
+    "request_id": "de7b251100d34035b1c048852a92d9d9",
+    "message": "Qwen 服务因账号账务状态不可用。请恢复模型账号服务后重试。",
+    "state_delta": [],
+    "assistant_count": 0
+  },
+  {
+    "kind": "policy",
+    "question": "我想保研，应该怎么选课？学校有哪些已经公布的要求？",
+    "status": 503,
+    "source": "system",
+    "request_id": "180381c9cdf543038a0c6ca4a9583759",
+    "message": "Qwen 服务因账号账务状态不可用。请恢复模型账号服务后重试。",
+    "state_delta": [],
+    "assistant_count": 0
+  },
+  {
+    "kind": "course",
+    "question": "现在这套培养方案里，有哪些与数据库有关的课程？学分和先修有出处吗？",
+    "status": 503,
+    "source": "system",
+    "request_id": "f7f147dcf3a54de3bfdf2fe56cb0e2a2",
+    "message": "Qwen 服务因账号账务状态不可用。请恢复模型账号服务后重试。",
+    "state_delta": [],
+    "assistant_count": 0
+  },
+  {
+    "kind": "planning",
+    "question": "沿着刚才的数据方向做下学期草案，软目标是12学分，硬上限15学分。",
+    "status": 503,
+    "source": "system",
+    "request_id": "4e343dc1a4224070b2eb8b4f74212e87",
+    "message": "Qwen 服务因账号账务状态不可用。请恢复模型账号服务后重试。",
+    "state_delta": [],
+    "assistant_count": 0
+  },
+  {
+    "kind": "follow_up",
+    "question": "如果我想更偏研究方法，应该优先了解什么？",
+    "status": 503,
+    "source": "system",
+    "request_id": "f2126f89906b435ab30001752669e3eb",
+    "message": "Qwen 服务因账号账务状态不可用。请恢复模型账号服务后重试。",
+    "state_delta": [],
+    "assistant_count": 0
+  }
+]

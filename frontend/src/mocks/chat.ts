@@ -13,8 +13,12 @@ export const courses = [
   {code:'DEMO-106',name:'概率统计进阶',credits:3,group:'学科基础',reason:'衔接后续统计建模课程'},
 ]
 export const demoCredits = [{name:'通识教育',earned:24,required:40},{name:'学科基础',earned:28,required:40},{name:'专业课程',earned:20,required:60},{name:'实践环节',earned:6,required:20}]
-export function makeResponse(curriculum: CurriculumKey, message: string, version: number): ChatTurnResponse {
+export function makeResponse(curriculum: CurriculumKey, message: string, version: number, preview=false): ChatTurnResponse {
   const id=`demo-${version}-${curriculum.cohort}`
+  if (!preview) return {request_id:id, session_id:`local-${curriculum.cohort}`, student_id:'demo-student',
+    status:'mock', source:'mock', coverage:'PENDING', curriculum,
+    message:'演示模式只提供示例规划和本机偏好操作。开放式课程、选课和职业咨询需要连接真实后端。',
+    plans:[], issues:[], state_delta:[], memory_candidates:[], audit:null, plan:null, planning:null}
   const issue: RuleIssue={rule_id:'DEMO-SCHEDULE',status:'UNKNOWN',message:'尚未取得真实教学班时间，暂不能判断早八与时间冲突。',unknown_reason:'缺少当期开课时间数据',evidence_level:'UNKNOWN',source_ref:'本地演示 fixture · 非官方课程资料',curriculum}
   const candidate=(label:string,codes:string[]):PlanCandidatePayload=>({candidate_id:`${id}-${label}`,label,course_codes:codes,total_credits:codes.reduce((s,c)=>s+(courses.find(x=>x.code===c)?.credits || 0),0),valid:true,has_unknown:true,unknown_count:1,hard_issues:[issue],is_simulated:true,diff_summary:label==='方案 A'?'优先安排专业核心，保持循序渐进。':'减少一门课程，给自主学习留出空间。',unmet_preferences:['上课时间待核实'],evidence_refs:['frontend/src/mocks/chat.ts']})
   const simulation=/如果|假设|推演|延后/.test(message)

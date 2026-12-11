@@ -1,6 +1,8 @@
 """Parse explicit Chinese credit limits into the existing current-plan state."""
 import re
 
+from ai.resolution import credit_interval
+
 from .contracts.v3 import IntentClarification, IntentResult, StateDelta
 
 TARGET = "constraints.credit_bounds"
@@ -11,7 +13,7 @@ FIXED = rf"(?:下学期|改成|改为)?必须修\s*{NUMBER}(?:\s*(?:到|至|[-�
 REMOVE = r"(?:撤销|取消)(?:刚才的)?(?:学分)?(上限|下限|限制)"
 
 
-def credit_limit_intent(message, context, source, *, model=None, prompt_version="credit-limits-v1"):
+def credit_limit_intent(message, context, source, *, model=None, prompt_version="credit-limits-v1", credit_range=None):
     text = re.sub(r"[，,]其他条件保持不变$", "", message.strip().rstrip("。！"))
     if match := re.fullmatch(r"(?:如果|假设)下学期少修" + NUMBER + r"学分", text):
         target = next((item.params["value"] for item in context.effective_state
@@ -27,7 +29,10 @@ def credit_limit_intent(message, context, source, *, model=None, prompt_version=
                                                                   missing_fields=["target_credits"]))
     previous = next((item.params["value"] for item in context.effective_state if item.key == TARGET), None)
     bounds = dict(previous or {})
-    if match := re.fullmatch(FIXED, text):
+    interval = credit_interval(text)
+    if interval and interval[2] and credit_range is not None:
+        bounds = {"min_credits": interval[0], "max_credits": interval[1]}
+    elif match := re.fullmatch(FIXED, text):
         low, high = match.groups()
         bounds = {"min_credits": float(low), "max_credits": float(high or low)}
     elif match := re.fullmatch(PAIR, text) or re.fullmatch(SINGLE, text):
@@ -39,11 +44,15 @@ def credit_limit_intent(message, context, source, *, model=None, prompt_version=
             bounds.clear()
         else:
             bounds.pop("max_credits" if match[1] == "上限" else "min_credits", None)
+    elif credit_range is not None and (not interval or interval[2]):
+        bounds.update({key: value for key, value in zip(("min_credits", "max_credits"), credit_range)
+                       if value is not None})
     else:
         return None
 
     fields = dict(intent_type="PLAN_UPDATE", source=source, request_id=context.request_id, prompt_version=prompt_version, model=model)
-    if bounds.get("min_credits", 0) > bounds.get("max_credits", float("inf")):
+    if (bounds.get("min_credits", 0) > bounds.get("max_credits", 40)
+            or any(not 0 <= value <= 40 for value in bounds.values())):
         question = "最低学分不能高于最高学分。请重新提供区间。"
         return IntentResult(**fields, needs_clarification=True, clarification_question=question,
                             clarification_info=IntentClarification(reason="MISSING_REQUIRED_FIELD",

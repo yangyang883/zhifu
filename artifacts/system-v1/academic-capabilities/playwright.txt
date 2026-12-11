@@ -1,0 +1,43 @@
+
+> test:e2e
+> playwright test
+
+[WebServer] (node:29232) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 12 tests using 2 workers
+
+(node:24568) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26688) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  -   1 e2e\business-http.spec.ts:5:1 › real workspace rejects a backend explicitly configured with mock AI
+[WebServer] 2:07:56 PM [vite] http proxy error: /curricula
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:2083:16)
+  -   3 e2e\business-http.spec.ts:17:1 › Qwen configuration failure stays visible without demo fallback
+  ok  2 e2e\workbench.spec.ts:6:1 › planning, memory confirmation and curriculum isolation (2.9s)
+[WebServer] 2:07:59 PM [vite] http proxy error: /curricula
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:2083:16)
+  ok  4 e2e\workbench.spec.ts:14:1 › mobile has no horizontal overflow and supports results tab (1.2s)
+  ok  5 e2e\workbench.spec.ts:20:1 › backend failure is visible without demo fallback (594ms)
+[WebServer] 2:08:00 PM [vite] http proxy error: /curricula
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:2083:16)
+  ok  6 e2e\workbench.spec.ts:23:1 › free-form questions in demo leave the existing sample plan intact (1.6s)
+[WebServer] 2:08:02 PM [vite] http proxy error: /curricula
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:2083:16)
+  ok  7 e2e\workbench.spec.ts:31:1 › desktop preview (1.1s)
+[WebServer] 2:08:03 PM [vite] http proxy error: /curricula
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:2083:16)
+  ok  8 e2e\workbench.spec.ts:32:1 › ultrawide workspace fills available width and college logo loads (1.4s)
+  ok  9 e2e\workbench.spec.ts:41:1 › a delayed response cannot populate a different curriculum (638ms)
+  ok 10 e2e\workbench.spec.ts:68:1 › trusted switch receipt replaces the old session after authorization (691ms)
+  ok 11 e2e\workbench.spec.ts:101:1 › default mode recovers from missing token and sends open consultation to HTTP (803ms)
+  ok 12 e2e\workbench.spec.ts:133:1 › RC4 answer renders Markdown and evidence with raw HTML and unsafe links disabled (581ms)
+
+  2 skipped
+  10 passed (50.5s)

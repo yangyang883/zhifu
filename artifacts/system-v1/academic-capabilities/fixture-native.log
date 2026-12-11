@@ -1,0 +1,14 @@
+INFO:     Started server process [31448]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:backend.app.native_runtime:agent_entry request=56b2385fb47549e8b35ab9fde232a2da protocol=native provider=qwen
+INFO:backend.app.native_runtime:agent_tool request=56b2385fb47549e8b35ab9fde232a2da call=1 name=recommend_courses status=ok evidence=('56b2385fb47549e8b35ab9fde232a2da:1', '56b2385fb47549e8b35ab9fde232a2da:2')
+INFO:backend.app.academic_agent:academic_agent request=56b2385fb47549e8b35ab9fde232a2da reviewed=1 withheld=0
+INFO:backend.app.native_runtime:agent_entry request=a2f136523e834265a34c58ad31cf236c protocol=native provider=qwen
+INFO:backend.app.native_runtime:agent_tool request=a2f136523e834265a34c58ad31cf236c call=1 name=recommend_courses status=ok evidence=('a2f136523e834265a34c58ad31cf236c:1', 'a2f136523e834265a34c58ad31cf236c:2')
+INFO:backend.app.native_runtime:agent_tool request=a2f136523e834265a34c58ad31cf236c call=2 name=academic_pathway status=ok evidence=('a2f136523e834265a34c58ad31cf236c:1',)
+INFO:backend.app.academic_agent:academic_agent request=a2f136523e834265a34c58ad31cf236c reviewed=4 withheld=0
+INFO:backend.app.native_runtime:agent_entry request=798f8f167471428da7f3b6533bd2f231 protocol=native provider=qwen
+INFO:backend.app.native_runtime:agent_tool request=798f8f167471428da7f3b6533bd2f231 call=1 name=academic_risk status=ok evidence=('798f8f167471428da7f3b6533bd2f231:1', '798f8f167471428da7f3b6533bd2f231:2')
+INFO:backend.app.academic_agent:academic_agent request=798f8f167471428da7f3b6533bd2f231 reviewed=1 withheld=0

@@ -16,20 +16,27 @@ QWEN_BASE_URL / QWEN_MODEL / QWEN_API_KEY / QWEN_TIMEOUT / QWEN_TEMPERATURE
 from __future__ import annotations
 
 import json
+import hashlib
+import logging
 import os
 import re
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+from time import perf_counter
 from typing import Any, Callable
+from urllib.parse import urlparse
 
 import httpx
 from typing_extensions import Self
 
 from ai import errors
+from ai.agent_protocol import AgentModelResponse, parse_agent_message, tool_validators
+from ai.prompts.academic_agent import citation_clause
 
-PROVIDER_VERSION = "pathpilot-1.0.0"
+PROVIDER_VERSION = "pathpilot-1.1.0"
+logger = logging.getLogger(__name__)
 ENV_BASE_URL = "QWEN_BASE_URL"
 ENV_MODEL = "QWEN_MODEL"
 ENV_API_KEY = "QWEN_API_KEY"
@@ -103,7 +110,7 @@ class ProviderConfig:
     base_url: str
     model: str
     api_key: str | None = None
-    timeout: float = 30.0
+    timeout: float = 32.0
     temperature: float = 0.0
 
     @classmethod
@@ -113,7 +120,7 @@ class ProviderConfig:
             base_url=os.environ.get(ENV_BASE_URL, "").rstrip("/"),
             model=os.environ.get(ENV_MODEL, ""),
             api_key=os.environ.get(ENV_API_KEY) or None,
-            timeout=float(os.environ.get(ENV_TIMEOUT, "30")),
+            timeout=float(os.environ.get(ENV_TIMEOUT, "32")),
             temperature=float(os.environ.get(ENV_TEMPERATURE, "0")),
         )
 
@@ -127,6 +134,21 @@ class ProviderConfig:
         temperature: float = 0.0,
     ) -> "ProviderConfig":
         return cls(base_url.rstrip("/"), model, api_key, timeout, temperature)
+
+    def descriptor(self) -> dict[str, Any]:
+        """可对外的配置描述：端点主机、模型名、密钥指纹。**不含密钥**。
+
+        存在的理由：组员3 的环境报 `Arrearage` 而本机可用，两侧日志若只有
+        "HTTP 400"，无法判断是"换了一把 Key"还是"同一把 Key 额度不同"。
+        带上指纹与端点主机，两份日志一比就能定位，且指纹不可反推密钥。
+        """
+        key = self.api_key or ""
+        return {
+            "endpoint_host": urlparse(self.base_url).netloc or self.base_url or "(missing)",
+            "endpoint_shape_ok": self.base_url.endswith("/compatible-mode/v1"),
+            "model": self.model or "(missing)",
+            "key_fingerprint": hashlib.sha256(key.encode("utf-8")).hexdigest()[:12] if key else None,
+        }
 
     def check_real_call(self) -> None:
         missing = [
@@ -182,6 +204,8 @@ class QwenProvider:
         response_format: dict[str, Any] | None = None,
         request_id: str | None = None,
         mock_fn: Callable[[list[dict[str, str]]], str] | None = None,
+        timeout: float | None = None,
+        max_tokens: int | None = None,
     ) -> ModelResponse:
         rid = request_id or new_request_id()
         if source == "mock":
@@ -201,15 +225,109 @@ class QwenProvider:
             "temperature": self.config.temperature,
             "response_format": response_format or {"type": "json_object"},
         }
+        if max_tokens is not None:
+            body["max_tokens"] = max_tokens
+        payload, message, latency_ms = self._completion(body, timeout=timeout)
+        content = message.get("content")
+        if not isinstance(content, str) or not content.strip():
+            raise errors.AIError(errors.EMPTY_RESPONSE, "模型响应正文为空")
+
+        return ModelResponse(
+            content=content.strip(),
+            request_id=rid,
+            model=self.config.model,
+            source="qwen",
+            raw_snippet=self._safe_snippet(json.dumps(payload, ensure_ascii=False)),
+            usage=payload.get("usage"),
+            latency_ms=latency_ms,
+        )
+
+    def chat_tools(
+        self,
+        messages: list[dict[str, Any]],
+        *,
+        tools: list[dict[str, Any]],
+        evidence_ids: frozenset[str] = frozenset(),
+        request_id: str | None = None,
+        timeout: float | None = None,
+        max_tokens: int | None = None,
+    ) -> AgentModelResponse:
+        """发起一次原生工具调用请求，由 Runtime 提供完整消息及本轮证据集合。"""
+        validators = tool_validators(tools)
+        self.config.check_real_call()
+        rid = request_id or new_request_id()
+        citation_rule = citation_clause(evidence_ids)
+        # Keep the trusted reminder before the conversation and preserve existing system instructions.
+        if messages and messages[0].get("role") == "system":
+            system = {**messages[0], "content": messages[0]["content"] + "\n" + citation_rule}
+            wire_messages = [system, *messages[1:]]
+        else:
+            wire_messages = [{"role": "system", "content": citation_rule}, *messages]
+        body: dict[str, Any] = {
+            "model": self.config.model,
+            "messages": wire_messages,
+            "temperature": self.config.temperature,
+            "enable_thinking": False,
+        }
+        if tools:
+            body.update(tools=tools, tool_choice="auto")
+        if max_tokens is not None:
+            body['max_tokens'] = max_tokens
+
+        started = perf_counter()
+        model = self.config.model
+        usage = None
+        calls = ()
+        error_code = None
+        try:
+            payload, message, latency_ms = self._completion(body, diagnostics=False, timeout=timeout)
+            reported_model = payload.get("model")
+            if isinstance(reported_model, str) and reported_model:
+                model = reported_model
+            raw_usage = payload.get("usage")
+            if isinstance(raw_usage, dict):
+                usage = {key: raw_usage[key] for key in
+                         ("prompt_tokens", "completion_tokens", "total_tokens")
+                         if type(raw_usage.get(key)) is int}
+            choice = payload["choices"][0]
+            content, calls = parse_agent_message(message, choice.get("finish_reason"),
+                                                 validators, evidence_ids)
+            upstream_id = payload.get("id")
+            return AgentModelResponse(
+                content=content, tool_calls=calls, request_id=rid, model=model,
+                provider_response_id=upstream_id if isinstance(upstream_id, str) else None,
+                usage=usage, latency_ms=latency_ms,
+            )
+        except errors.AIError as exc:
+            error_code = exc.code
+            exc.detail.update(request_id=rid, latency_ms=round((perf_counter() - started) * 1000, 2),
+                              source="qwen", model=model, usage=usage)
+            raise
+        finally:
+            logger.info(
+                "qwen.chat_tools request_id=%s calls=1 latency_ms=%.2f usage=%s tools=%s error=%s",
+                self._safe_snippet(rid), (perf_counter() - started) * 1000, usage,
+                [self._safe_snippet(call.name) for call in calls], error_code,
+            )
+
+    def _safe_snippet(self, text: str) -> str:
+        if self.config.api_key:
+            text = text.replace(self.config.api_key, "***MASKED***")
+        return mask_secret(text)[:500]
+
+    def _completion(
+        self, body: dict[str, Any], *, diagnostics: bool = True, timeout: float | None = None,
+    ) -> tuple[dict[str, Any], dict[str, Any], float]:
         headers = {
             "Authorization": "Bearer " + str(self.config.api_key),
             "Content-Type": "application/json",
         }
         url = self.config.base_url + "/chat/completions"
-        started = datetime.now(timezone.utc)
+        started = perf_counter()
 
         try:
-            resp = self._client.post(url, json=body, headers=headers)
+            options = {"timeout": min(timeout, self.config.timeout)} if timeout is not None else {}
+            resp = self._client.post(url, json=body, headers=headers, **options)
         except httpx.TimeoutException as exc:
             raise errors.AIError(
                 code=errors.REQUEST_TIMEOUT,
@@ -225,47 +343,45 @@ class QwenProvider:
                 retryable=True,
             ) from exc
 
-        latency_ms = (datetime.now(timezone.utc) - started).total_seconds() * 1000
+        latency_ms = (perf_counter() - started) * 1000
         if resp.status_code < 200 or resp.status_code >= 300:
+            code = errors.HTTP_ERROR
+            if resp.status_code == 400:
+                try:
+                    if resp.json()["error"]["code"] == "Arrearage":
+                        code = errors.ACCOUNT_UNAVAILABLE
+                except (ValueError, KeyError, TypeError):
+                    pass
+            descriptor = self.config.descriptor()
+            # 非 2xx 一律带配置指纹：组员3 与本机各贴一行日志即可判断是否同一账户。
+            logger.warning("qwen.http status=%s endpoint=%s model=%s key_fp=%s code=%s",
+                           resp.status_code, descriptor["endpoint_host"], descriptor["model"],
+                           descriptor["key_fingerprint"], code)
             raise errors.AIError(
-                code=errors.HTTP_ERROR,
+                code=code,
                 message=f"模型服务返回 HTTP {resp.status_code}",
                 detail={
                     "status_code": resp.status_code,
-                    "body": mask_secret(resp.text[:500]),
+                    "body": self._safe_snippet(resp.text) if diagnostics else "",
                     "latency_ms": round(latency_ms, 2),
+                    "provider": descriptor,
                 },
                 retryable=resp.status_code in (408, 429, 500, 502, 503, 504),
             )
 
         try:
             payload = resp.json()
-            content = payload["choices"][0]["message"]["content"]
+            message = payload["choices"][0]["message"]
+            if not isinstance(message, dict):
+                raise TypeError("message must be an object")
         except (ValueError, KeyError, IndexError, TypeError) as exc:
             raise errors.AIError(
                 code=errors.INVALID_JSON,
                 message="模型响应不是合法的 Chat Completions JSON",
-                detail={"snippet": mask_secret(resp.text[:500])},
+                detail={"snippet": self._safe_snippet(resp.text)} if diagnostics else {},
                 retryable=False,
             ) from exc
-
-        if not isinstance(content, str) or not content.strip():
-            raise errors.AIError(
-                code=errors.EMPTY_RESPONSE,
-                message="模型响应正文为空",
-                detail={},
-                retryable=False,
-            )
-
-        return ModelResponse(
-            content=content.strip(),
-            request_id=rid,
-            model=self.config.model,
-            source="qwen",
-            raw_snippet=mask_secret(json.dumps(payload, ensure_ascii=False)[:500]),
-            usage=payload.get("usage"),
-            latency_ms=round(latency_ms, 2),
-        )
+        return payload, message, round(latency_ms, 2)
 
     def _mock_chat(
         self,

@@ -1,4 +1,4 @@
-// Generated from contracts-v3-rc3/contracts-schema.json. Do not hand-edit.
+// Generated from contracts-v3-rc4/contracts-schema.json. Do not hand-edit.
 export type BusinessAction = {
   "action": "CONFIRM_PLAN" | "ROLLBACK_PLAN" | "CONFIRM_MEMORY" | "DELETE_MEMORY" | "SWITCH_CURRICULUM";
   "target_id"?: string | null;
@@ -9,6 +9,9 @@ export type BusinessAction = {
 
 export type ChatContext = {
   "request_id": string;
+  "student_id"?: string | null;
+  "current_plan"?: PlanVersion | null;
+  "previous_plan"?: PlanVersion | null;
   "session_id"?: string | null;
   "profile"?: StudentProfile | null;
   "curriculum"?: CurriculumKey | null;
@@ -150,7 +153,7 @@ export type Memory = {
 export type PendingClarification = {
   "student_id": string;
   "session_id": string;
-  "curriculum": CurriculumKey;
+  "curriculum"?: CurriculumKey | null;
   "turn_index": number;
   "field": string;
   "question": string;
@@ -203,7 +206,7 @@ export type PlanningResultPayload = {
 export type RecentTurn = {
   "student_id": string;
   "session_id": string;
-  "curriculum": CurriculumKey;
+  "curriculum"?: CurriculumKey | null;
   "turn_index": number;
   "role": "user" | "assistant";
   "text": string;

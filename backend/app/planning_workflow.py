@@ -13,7 +13,7 @@ from .contracts.v3 import RuleIssue
 from .db.repository import CourseRecordRepository, StagedCurriculumRepository
 
 
-def planning_workflow(db, context, intent, state, *, synthetic_catalog=None, audit=None):
+def planning_workflow(db, context, intent, state, *, synthetic_catalog=None, audit=None, change=None):
     key = context.curriculum
     repo = StagedCurriculumRepository(db)
     staged = repo.payload(key)
@@ -46,13 +46,14 @@ def planning_workflow(db, context, intent, state, *, synthetic_catalog=None, aud
         target = None
     early = preferences.get("avoid_early_morning", preferences.get("avoid_early_class"))
     friday = preferences.get("prefer_free_friday", preferences.get("avoid_friday"))
-    categories = preferences.get("preferred_course_groups")
+    categories = state.get("preferences.preferred_course_groups", preferences.get("preferred_course_groups"))
     catalog_groups = {course.course_group for course in catalog.courses}
     request = PlanRequest(
         request_id=context.request_id, student_id=context.student_id, curriculum=key,
         candidate_courses=[course.course_code for course in catalog.courses],
         is_simulated=simulation,
-        hard_constraints=HardConstraints(**bounds, credit_bounds_is_hard=bool(bounds)),
+        hard_constraints=HardConstraints(**bounds, credit_bounds_is_hard=bool(bounds),
+                                         **state.get("constraints.course_selection", {})),
         soft_preferences=SoftPreferences(
             target_credits=state.get("goal.target_credits", target),
             preferred_course_groups=[group for group in categories if isinstance(group, str) and group in catalog_groups]
@@ -65,13 +66,13 @@ def planning_workflow(db, context, intent, state, *, synthetic_catalog=None, aud
     request = request.model_copy(update={"completed_courses": completed_input(records, request)})
     diff = None
     if intent.intent_type == "SCENARIO_SIMULATION":
-        goal = intent.entities.get("goal") or {}
-        scenario_target = goal.get("target_credits")
-        if type(scenario_target) not in (int, float) or not 0 <= scenario_target <= 40:
-            raise ScopeError("This scenario requires an explicit supported credit target")
-        scenario = simulate_scenario(request, catalog, ScenarioChange(
-            change_type="UPDATE_TARGET_CREDITS", target_credits=scenario_target,
-        ))
+        if change is None:
+            goal = intent.entities.get("goal") or {}
+            scenario_target = goal.get("target_credits")
+            if type(scenario_target) not in (int, float) or not 0 <= scenario_target <= 40:
+                raise ScopeError("This scenario requires an explicit supported credit target")
+            change = ScenarioChange(change_type="UPDATE_TARGET_CREDITS", target_credits=scenario_target)
+        scenario = simulate_scenario(request, catalog, change)
         result, diff = scenario.simulated_result, scenario.diff
     else:
         result = solve(request, catalog)
