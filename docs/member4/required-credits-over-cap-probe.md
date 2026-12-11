@@ -2,7 +2,7 @@
 
 - **核实日期**：2026-12-10
 - **核实范围**：组员 4 本职范围（`planning/` 求解与输出语义）；**本轮仅核实与取证，未改动任何 `planning/` 生产代码**
-- **工作树基线**：分支 `feature/member4-independent-acceptance`，基线提交 `514c30000abebe29792e4b2869f767362462d8a1`
+- **工作树基线**：分支 `feature/member4-independent-acceptance`（基于冻结 RC `48693d83ad52d34c358a12e490634db6ae1cd69c`）
 - **复现脚本**：`eval/member4/probe_required_credits_over_cap.py`
 
 ---
@@ -63,10 +63,10 @@
 
 ## 三、6 个用例（含 VERIFIED 对照）实测结果
 
-执行命令（`D:\anaconda3\python.exe`，前缀 `$env:PYTHONNOUSERSITE=''`）：
+执行命令：
 
-```powershell
-$env:PYTHONNOUSERSITE=''; D:\anaconda3\python.exe eval/member4/probe_required_credits_over_cap.py
+```bash
+python eval/member4/probe_required_credits_over_cap.py
 ```
 
 ### 实测汇总表

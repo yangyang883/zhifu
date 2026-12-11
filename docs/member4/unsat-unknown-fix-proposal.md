@@ -5,7 +5,7 @@
 - **产出日期**：2026-12-10
 - **对应缺陷取证报告**：`docs/member4/required-credits-over-cap-probe.md`
 - **最小复现脚本**：`eval/member4/probe_required_credits_over_cap.py`
-- **代码核对基线**：分支 `feature/member4-independent-acceptance`，本地 `HEAD` `9d1c550`（以下所有文件名、函数名、行号均已逐行核对当前分支实际代码）
+- **代码核对基线**：分支 `feature/member4-independent-acceptance`，基于冻结 RC `48693d83ad52d34c358a12e490634db6ae1cd69c`（以下所有文件名、函数名、行号均已逐行核对当前分支实际代码）
 
 ---
 
@@ -249,7 +249,7 @@
 
 修法按评审拍板方案实施后，需同时满足以下 6 项可验证标准方可结项：
 
-1. **核心复现脚本通过**：运行 `$env:PYTHONNOUSERSITE=''; D:\anaconda3\python.exe eval/member4/probe_required_credits_over_cap.py`：
+1. **核心复现脚本通过**：运行 `python eval/member4/probe_required_credits_over_cap.py`：
    - 用例 1–3（小目录）保持 `UNSAT`、`truncated=False`；
    - 用例 4–5（可行边界）保持 `INSUFFICIENT_CANDIDATES` / `OK`；
    - **用例 6（真实 34 门 `PARTIAL`）与对照 6b（真实 34 门 `VERIFIED`）均返回 `status="UNSAT"`、`result_truncated=False`、`infeasibility_status="UNSAT"`、`infeasibility_truncated=False`**；
