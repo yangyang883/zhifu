@@ -219,10 +219,7 @@ class NativeAcademicAgent(AcademicAgent):
                 limited = True
                 break
             final_only = index == MAX_DECISIONS - 1 or used >= MAX_TOOLS or (results and remaining < 12)
-            available = [] if final_only else [
-                item.wire() for item in executor.available.values()
-                if item.name != "academic_pathway" or course_codes
-            ]
+            available = [] if final_only else [item.wire() for item in executor.available.values()]
             try:
                 reply = self.provider.chat_tools(messages, tools=available, evidence_ids=frozenset(refs),
                                                 request_id=context.request_id,
