@@ -586,6 +586,17 @@
             "extraction": "extracted",
             "verification": "verified"
           }
+        },
+        {
+          "rule_id": "cat-学科基础课程-2024-080910T-none",
+          "description": "学科基础课程学分要求：44 学分",
+          "evidence": {
+            "file": "2024/09_信息学院本科培养方案.pdf",
+            "page": 6,
+            "excerpt": "学科基础课程",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
         }
       ],
       "prerequisites": [],
@@ -2349,6 +2360,17 @@
             "extraction": "extracted",
             "verification": "verified"
           }
+        },
+        {
+          "rule_id": "cat-学科基础课程-2024-080910T-数字贸易实验班",
+          "description": "学科基础课程学分要求：33 学分",
+          "evidence": {
+            "file": "2024/09_信息学院本科培养方案.pdf",
+            "page": 6,
+            "excerpt": "学科基础课程",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
         }
       ],
       "prerequisites": [],
@@ -2959,6 +2981,17 @@
             "file": "2024/09_信息学院本科培养方案.pdf",
             "page": 23,
             "excerpt": "专业课程",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "rule_id": "cat-学科基础课程-2024-080717T-none",
+          "description": "学科基础课程学分要求：42 学分",
+          "evidence": {
+            "file": "2024/09_信息学院本科培养方案.pdf",
+            "page": 23,
+            "excerpt": "学科基础课程",
             "extraction": "extracted",
             "verification": "verified"
           }
@@ -3787,12 +3820,24 @@
             "extraction": "extracted",
             "verification": "verified"
           }
+        },
+        {
+          "rule_id": "cat-学科基础课程-2024-110209W-none",
+          "description": "学科基础课程学分要求：43 学分",
+          "evidence": {
+            "file": "2024/09_信息学院本科培养方案.pdf",
+            "page": 34,
+            "excerpt": "学科基础课程",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
         }
       ],
       "prerequisites": [],
       "gaps": [
         "教学计划《电子商务大类专业教学计划（2024）》：电子商务大类共享教学计划，同时归属电子商务与信息管理与信息系统",
         "教学计划表课程学分合计 131 低于培养方案课程学分要求 143，差额可能来自未列出的通识通修课程或合并单元格课程行，未补齐",
+        "「专业课程」总学分原文未单列，仅给出学科基础/专业方向子模块学分；未做合并推算，需回原文核对",
         "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修"
       ]
     },
@@ -5845,6 +5890,17 @@
             "extraction": "extracted",
             "verification": "verified"
           }
+        },
+        {
+          "rule_id": "cat-学科基础课程-2024-120102-none",
+          "description": "学科基础课程学分要求：45 学分",
+          "evidence": {
+            "file": "2024/09_信息学院本科培养方案.pdf",
+            "page": 42,
+            "excerpt": "学科基础课程",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
         }
       ],
       "prerequisites": [],
@@ -5852,6 +5908,7 @@
         "教学计划《电子商务大类专业教学计划（2024）》：电子商务大类共享教学计划，同时归属电子商务与信息管理与信息系统",
         "教学计划《九、教学计划表（2022 年）》：原始标题标注为 2022 年；依据所在 2024 版培养方案文档收录，按文档归属认定适用于该届；该教学计划无独立标题，按前一专业块归属",
         "2024 级适用教学计划《九、教学计划表（2022 年）》为 2022 版，见 PDF p.46；依据 2024 版培养方案文档收录，按文档归属认定适用于 2024 级",
+        "「专业课程」总学分原文未单列，仅给出学科基础/专业方向子模块学分；未做合并推算，需回原文核对",
         "目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修"
       ]
     },
@@ -6613,6 +6670,17 @@
             "extraction": "extracted",
             "verification": "verified"
           }
+        },
+        {
+          "rule_id": "cat-学科基础课程-2025-120102-none",
+          "description": "学科基础课程学分要求：45 学分",
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 9,
+            "excerpt": "学科基础课程",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
         }
       ],
       "prerequisites": [],
@@ -7364,6 +7432,17 @@
             "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
             "page": 17,
             "excerpt": "专业课程",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "rule_id": "cat-学科基础课程-2025-080910T-none",
+          "description": "学科基础课程学分要求：52 学分",
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 17,
+            "excerpt": "学科基础课程",
             "extraction": "extracted",
             "verification": "verified"
           }
@@ -10192,6 +10271,17 @@
             "extraction": "extracted",
             "verification": "verified"
           }
+        },
+        {
+          "rule_id": "cat-学科基础课程-2025-080717T-none",
+          "description": "学科基础课程学分要求：41 学分",
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 48,
+            "excerpt": "学科基础课程",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
         }
       ],
       "prerequisites": [],
@@ -10759,6 +10849,17 @@
             "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
             "page": 56,
             "excerpt": "专业课程",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "rule_id": "cat-学科基础课程-2025-080907T-none",
+          "description": "学科基础课程学分要求：52 学分",
+          "evidence": {
+            "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+            "page": 56,
+            "excerpt": "学科基础课程",
             "extraction": "extracted",
             "verification": "verified"
           }
@@ -12927,6 +13028,17 @@
             "extraction": "extracted",
             "verification": "verified"
           }
+        },
+        {
+          "rule_id": "cat-学科基础课程-2024-030101T-080910T-none",
+          "description": "学科基础课程学分要求：47 学分",
+          "evidence": {
+            "file": "2024/19_双学士学位项目教学计划.pdf",
+            "page": 14,
+            "excerpt": "学科基础课程",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
         }
       ],
       "prerequisites": [],
@@ -13400,6 +13512,17 @@
             "file": "2024/19_双学士学位项目教学计划.pdf",
             "page": 59,
             "excerpt": "专业课程",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "rule_id": "cat-学科基础课程-2024-080910T-020303-none",
+          "description": "学科基础课程学分要求：70 学分",
+          "evidence": {
+            "file": "2024/19_双学士学位项目教学计划.pdf",
+            "page": 59,
+            "excerpt": "学科基础课程",
             "extraction": "extracted",
             "verification": "verified"
           }
@@ -15837,6 +15960,17 @@
             "file": "2025/20_双学士学位项目培养方案.pdf",
             "page": 229,
             "excerpt": "专业课程",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "rule_id": "cat-学科基础课程-2025-030101T-080910T-none",
+          "description": "学科基础课程学分要求：46 学分",
+          "evidence": {
+            "file": "2025/20_双学士学位项目培养方案.pdf",
+            "page": 229,
+            "excerpt": "学科基础课程",
             "extraction": "extracted",
             "verification": "verified"
           }

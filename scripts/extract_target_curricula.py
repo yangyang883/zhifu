@@ -54,6 +54,13 @@ RX_COURSE_CREDITS_STMT = re.compile(r"课程学分为\s*(\d+(?:\.\d+)?)\s*学分
 RX_PRACTICE = re.compile(r"实践教学学分为\s*(\d+(?:\.\d+)?)\s*学分")
 RX_CATEGORY_CREDIT = re.compile(r"^（\s*(\d+(?:\.\d+)?)\s*(?:学分)?\s*）$")
 
+# 「课程类别」下可能先出现子模块再给学分，如「专业课程 / 学科基础课程 /（43 学分）」。
+# 只识别这些官方口径的类别标题，避免把任意短标题误当成学分要求。
+CATEGORY_TITLES = {
+    "通识课程", "通修课程", "专业课程",
+    "学科基础课程", "专业方向课程", "专业必修课程", "专业选修课程",
+}
+
 GROUP_TOKENS = {
     "学科基础", "专业方向", "专业必修", "专业选修", "必修课", "选修课", "基础",
     "通识", "核心通识", "选修通识", "数学", "经管法", "新生研讨课", "专业课程",
@@ -64,6 +71,23 @@ TABLE_HEADER_WORDS = {
     "类别", "课程代码", "课程名称", "学时", "学分", "开课学期", "子组类别",
     "课程号", "课程属性", "开课学院", "备　注", "备注", "课程组", "子模块",
 }
+
+# 通识通修课程表的一级课程组。仅用于把「组名+子模块」拼接串切成两级，不新增原文没有的层级。
+TOP_GROUPS = (
+    "核心通识课程", "选修通识课程", "通修课程", "荣誉课程", "来华留学生公共基础课程",
+)
+
+
+def _norm_text(s: str) -> str:
+    return re.sub(r"\s+", "", s)
+
+
+def split_module_levels(module: str):
+    """把模块拼接串按已知一级课程组名切分；无法匹配时整体作为一级返回，不推测。"""
+    for top in TOP_GROUPS:
+        if module.startswith(top) and len(module) > len(top):
+            return [top, module[len(top):]]
+    return [module]
 
 
 def read_lines(path: Path):
@@ -412,7 +436,7 @@ def extract_credit_requirements(lines, start, end):
             if m:
                 req["practice_credits"] = float(m.group(1))
                 ev["practice_credits"] = i + 1
-        if s in {"通识课程", "通修课程", "专业课程"} and i + 1 < limit:
+        if s in CATEGORY_TITLES and i + 1 < limit:
             m = RX_CATEGORY_CREDIT.match(lines[i + 1].strip())
             if m:
                 item = {"name": s, "credits": float(m.group(1)), "line": i + 1}
@@ -684,6 +708,10 @@ def process_file(txt_path: Path, dictionary, apply_filter=None, extra_gaps=None)
                     gaps.append(f"培养方案未找到「{label}」表述，该项保持 PENDING，未推算")
         if not req["categories"]:
             gaps.append("未找到分类学分要求表（通识/通修/专业课程），分类审核规则为 PENDING")
+        names = {cat["name"] for cat in req["categories"]}
+        if "专业课程" not in names and ({"学科基础课程", "专业方向课程"} & names):
+            gaps.append("「专业课程」总学分原文未单列，仅给出学科基础/专业方向子模块学分；"
+                        "未做合并推算，需回原文核对")
 
         gaps.append("目标学院培养方案全文未出现「需先修」表述，先修关系为 UNMENTIONED/PENDING，未声明无先修")
         if any(c["credits"] is None for c in courses):
@@ -880,13 +908,46 @@ def process_file(txt_path: Path, dictionary, apply_filter=None, extra_gaps=None)
 
 def parse_flat_catalog(lines, start, end):
     """解析通识/通修课程表（课程号 / 课程名称 / 必修|选修 / 学时 / 学分 / 开课学期 / 开课学院）。
-    课程组与子模块列在 PDF 中被拆成多行字符碎片，无法稳定还原，暂不结构化（见 gaps）。"""
+
+    课程组与子模块列在 PDF 中被拆成多行字符碎片，且同一模块跨页时表头会重复出现。
+    这里按「表头结束 → 首个课程号」之间的碎片顺序原样拼接成模块路径，还原官方层级；
+    只有拼接串以已知一级课程组名开头时才切成两级，其余保持一级，不推测原文没有的层级。
+    """
     courses = []
     seen = set()
     category = "未分类"
+    module = "未分类"
+    pending = []
+    in_header = False
+    collecting = False
     i = start
     while i < end:
         s = lines[i].strip()
+        norm = _norm_text(s)
+        # 2024 版 PDF 把「课程组 子模块」压在同一行，2025 版分行，两种都要识别
+        if norm in ("课程组", "学科门类") or norm.startswith("课程组"):
+            in_header = True
+            collecting = False
+            pending = []
+            i += 1
+            continue
+        if in_header:
+            if norm == "开课学院":
+                in_header = False
+                collecting = True
+            i += 1
+            continue
+        if collecting:
+            if not RX_CODE.match(s):
+                if (s and not s.isdigit() and len(s) <= 12
+                        and "教学计划" not in s and s not in TABLE_HEADER_WORDS):
+                    pending.append(s)
+                i += 1
+                continue
+            if pending:
+                module = "".join(pending)
+            pending = []
+            collecting = False
         # 按教学计划节标题划分通识/通修/来华留学生公共基础/荣誉课程
         if s == "荣誉课程":
             category = "荣誉课程"
@@ -944,7 +1005,8 @@ def parse_flat_catalog(lines, start, end):
                 "hours": nums[0],
                 "credits": float(nums[1]),
                 "suggested_term": nums[2],
-                "group": None,
+                "group": module,
+                "module_levels": split_module_levels(module),
                 "source_line": i + 1,
             })
         i = max(j, i + 1)
@@ -975,7 +1037,10 @@ def build_general(cohort: str, txt_path: Path, out_rel: str):
     if not courses:
         gaps.append("未解析到通识/通修课程行")
     else:
-        gaps.append("课程组与子模块列因 PDF 列内换行无法稳定还原，未结构化")
+        gaps.append("课程组与子模块按 PDF 列内碎片顺序原样拼接为 group；只有拼接串以已知一级课程组名"
+                    "开头时才切分 module_levels 两级，其余保持一级，未推测原文没有的层级")
+        if any(c["group"] == "未分类" for c in courses):
+            gaps.append("部分课程行未能定位所属模块，group 记为「未分类」，需回原文核对")
     gaps.append("非专业培养要求以各专业培养方案「课程学分要求」表的通识/通修学分为准，本文件仅提供课程清单")
     return {
         "cohort": int(cohort),
