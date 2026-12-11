@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "kind": "prerequisite-policy-evidence",
-  "note": "阴性证据：NOT_SPECIFIED 表示已按关键词全文核查、该培养方案未出现先修类表述；不代表教务系统或课程大纲没有先修约束，正式确认仍需人工核验依据",
+  "note": "阴性证据：NOT_SPECIFIED 表示已在「本专业代码块」内按关键词全文核查、未出现先修类表述；不代表教务系统或课程大纲没有先修约束，正式确认仍需人工核验依据",
   "keywords": [
     "先修",
     "预修",
@@ -27,9 +27,9 @@
           "修读条件",
           "先修课程"
         ],
-        "scope": "培养方案全文",
-        "lines_scanned": 6632,
-        "pages_covered": 6526,
+        "scope": "本专业代码块内全文",
+        "block_located": true,
+        "block_lines": 1088,
         "hits": 0
       },
       "sha256": "4a22225275f0a5d5d06000723291ee25494f39beb3478cff7ffa058dab3c210b",
@@ -59,9 +59,9 @@
           "修读条件",
           "先修课程"
         ],
-        "scope": "培养方案全文",
-        "lines_scanned": 6632,
-        "pages_covered": 6526,
+        "scope": "本专业代码块内全文",
+        "block_located": true,
+        "block_lines": 1088,
         "hits": 0
       },
       "sha256": "4a22225275f0a5d5d06000723291ee25494f39beb3478cff7ffa058dab3c210b",
@@ -91,16 +91,16 @@
           "修读条件",
           "先修课程"
         ],
-        "scope": "培养方案全文",
-        "lines_scanned": 6632,
-        "pages_covered": 6526,
+        "scope": "本专业代码块内全文",
+        "block_located": true,
+        "block_lines": 1256,
         "hits": 0
       },
       "sha256": "4a22225275f0a5d5d06000723291ee25494f39beb3478cff7ffa058dab3c210b",
       "evidence": {
         "file": "2024/09_信息学院本科培养方案.pdf",
-        "page": 1,
-        "excerpt": "481",
+        "page": 22,
+        "excerpt": "专业代码：080717T",
         "extraction": "extracted",
         "verification": "verified"
       },
@@ -123,16 +123,16 @@
           "修读条件",
           "先修课程"
         ],
-        "scope": "培养方案全文",
-        "lines_scanned": 6632,
-        "pages_covered": 6526,
+        "scope": "本专业代码块内全文",
+        "block_located": true,
+        "block_lines": 950,
         "hits": 0
       },
       "sha256": "4a22225275f0a5d5d06000723291ee25494f39beb3478cff7ffa058dab3c210b",
       "evidence": {
         "file": "2024/09_信息学院本科培养方案.pdf",
-        "page": 1,
-        "excerpt": "481",
+        "page": 33,
+        "excerpt": "专业代码：110209W",
         "extraction": "extracted",
         "verification": "verified"
       },
@@ -155,16 +155,16 @@
           "修读条件",
           "先修课程"
         ],
-        "scope": "培养方案全文",
-        "lines_scanned": 6632,
-        "pages_covered": 6526,
+        "scope": "本专业代码块内全文",
+        "block_located": true,
+        "block_lines": 1817,
         "hits": 0
       },
       "sha256": "4a22225275f0a5d5d06000723291ee25494f39beb3478cff7ffa058dab3c210b",
       "evidence": {
         "file": "2024/09_信息学院本科培养方案.pdf",
-        "page": 1,
-        "excerpt": "481",
+        "page": 41,
+        "excerpt": "专业代码：120102",
         "extraction": "extracted",
         "verification": "verified"
       },
@@ -187,9 +187,9 @@
           "修读条件",
           "先修课程"
         ],
-        "scope": "培养方案全文",
-        "lines_scanned": 7609,
-        "pages_covered": 7487,
+        "scope": "本专业代码块内全文",
+        "block_located": true,
+        "block_lines": 1358,
         "hits": 0
       },
       "sha256": "b331fd5678401a20bbfb914c7123b653c2cac94b79a7fa4b492d1033988d931e",
@@ -219,16 +219,16 @@
           "修读条件",
           "先修课程"
         ],
-        "scope": "培养方案全文",
-        "lines_scanned": 7609,
-        "pages_covered": 7487,
+        "scope": "本专业代码块内全文",
+        "block_located": true,
+        "block_lines": 1016,
         "hits": 0
       },
       "sha256": "b331fd5678401a20bbfb914c7123b653c2cac94b79a7fa4b492d1033988d931e",
       "evidence": {
         "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
-        "page": 1,
-        "excerpt": "人工智能与数据科学学院本科培养方案",
+        "page": 16,
+        "excerpt": "专业代码：080910T",
         "extraction": "extracted",
         "verification": "verified"
       },
@@ -251,16 +251,16 @@
           "修读条件",
           "先修课程"
         ],
-        "scope": "培养方案全文",
-        "lines_scanned": 7609,
-        "pages_covered": 7487,
+        "scope": "本专业代码块内全文",
+        "block_located": true,
+        "block_lines": 1016,
         "hits": 0
       },
       "sha256": "b331fd5678401a20bbfb914c7123b653c2cac94b79a7fa4b492d1033988d931e",
       "evidence": {
         "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
-        "page": 1,
-        "excerpt": "人工智能与数据科学学院本科培养方案",
+        "page": 16,
+        "excerpt": "专业代码：080910T",
         "extraction": "extracted",
         "verification": "verified"
       },
@@ -283,16 +283,16 @@
           "修读条件",
           "先修课程"
         ],
-        "scope": "培养方案全文",
-        "lines_scanned": 7609,
-        "pages_covered": 7487,
+        "scope": "本专业代码块内全文",
+        "block_located": true,
+        "block_lines": 1080,
         "hits": 0
       },
       "sha256": "b331fd5678401a20bbfb914c7123b653c2cac94b79a7fa4b492d1033988d931e",
       "evidence": {
         "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
-        "page": 1,
-        "excerpt": "人工智能与数据科学学院本科培养方案",
+        "page": 47,
+        "excerpt": "专业代码：080717T",
         "extraction": "extracted",
         "verification": "verified"
       },
@@ -315,16 +315,16 @@
           "修读条件",
           "先修课程"
         ],
-        "scope": "培养方案全文",
-        "lines_scanned": 7609,
-        "pages_covered": 7487,
+        "scope": "本专业代码块内全文",
+        "block_located": true,
+        "block_lines": 989,
         "hits": 0
       },
       "sha256": "b331fd5678401a20bbfb914c7123b653c2cac94b79a7fa4b492d1033988d931e",
       "evidence": {
         "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
-        "page": 1,
-        "excerpt": "人工智能与数据科学学院本科培养方案",
+        "page": 55,
+        "excerpt": "专业代码：080907T",
         "extraction": "extracted",
         "verification": "verified"
       },
@@ -347,16 +347,16 @@
           "修读条件",
           "先修课程"
         ],
-        "scope": "培养方案全文",
-        "lines_scanned": 7609,
-        "pages_covered": 7487,
+        "scope": "本专业代码块内全文",
+        "block_located": true,
+        "block_lines": 1016,
         "hits": 0
       },
       "sha256": "b331fd5678401a20bbfb914c7123b653c2cac94b79a7fa4b492d1033988d931e",
       "evidence": {
         "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
-        "page": 1,
-        "excerpt": "人工智能与数据科学学院本科培养方案",
+        "page": 16,
+        "excerpt": "专业代码：080910T",
         "extraction": "extracted",
         "verification": "verified"
       },
@@ -370,7 +370,7 @@
         "curriculum_id": "uibe-2024-030101T+080910T-none",
         "curriculum_version": "1"
       },
-      "status": "HAS_STATED",
+      "status": "NOT_SPECIFIED",
       "method": {
         "keywords": [
           "先修",
@@ -379,41 +379,20 @@
           "修读条件",
           "先修课程"
         ],
-        "scope": "培养方案全文",
-        "lines_scanned": 29316,
-        "pages_covered": 28918,
-        "hits": 37
+        "scope": "本专业代码块内全文",
+        "block_located": true,
+        "block_lines": 1376,
+        "hits": 0
       },
       "sha256": "5382764499ec22e6caa519daca1a1bc9b9fff60624da5927da8e2032ccc4ff9b",
       "evidence": {
         "file": "2024/19_双学士学位项目教学计划.pdf",
-        "page": 1,
-        "excerpt": "865",
+        "page": 13,
+        "excerpt": "依托专业代码：030101T、080910T",
         "extraction": "extracted",
         "verification": "verified"
       },
-      "hit_samples": [
-        {
-          "line": 3067,
-          "text": "159 修读ENG184《综合商务英语（二）》需先修ENG183《综合商务英语（一）》。"
-        },
-        {
-          "line": 3068,
-          "text": "160 修读ENG185《综合商务英语（三）》需先修ENG183《综合商务英语（一）》和ENG184《综合商务英语（二）》。"
-        },
-        {
-          "line": 3069,
-          "text": "161 修读ENG186《综合商务英语（四）》需先修ENG183《综合商务英语（一）》、ENG184《综合商务英语（二）》"
-        },
-        {
-          "line": 4238,
-          "text": "162 修读ENG184《综合商务英语（二）》需先修ENG183《综合商务英语（一）》。"
-        },
-        {
-          "line": 4239,
-          "text": "163 修读ENG778《商务英语听说（二）》需先修ENG775《商务英语听说（一）》。"
-        }
-      ]
+      "hit_samples": []
     },
     {
       "curriculum": {
@@ -423,7 +402,7 @@
         "curriculum_id": "uibe-2024-080910T+020303-none",
         "curriculum_version": "1"
       },
-      "status": "HAS_STATED",
+      "status": "NOT_SPECIFIED",
       "method": {
         "keywords": [
           "先修",
@@ -432,41 +411,20 @@
           "修读条件",
           "先修课程"
         ],
-        "scope": "培养方案全文",
-        "lines_scanned": 29316,
-        "pages_covered": 28918,
-        "hits": 37
+        "scope": "本专业代码块内全文",
+        "block_located": true,
+        "block_lines": 1251,
+        "hits": 0
       },
       "sha256": "5382764499ec22e6caa519daca1a1bc9b9fff60624da5927da8e2032ccc4ff9b",
       "evidence": {
         "file": "2024/19_双学士学位项目教学计划.pdf",
-        "page": 1,
-        "excerpt": "865",
+        "page": 58,
+        "excerpt": "依托专业代码：080910T、020303",
         "extraction": "extracted",
         "verification": "verified"
       },
-      "hit_samples": [
-        {
-          "line": 3067,
-          "text": "159 修读ENG184《综合商务英语（二）》需先修ENG183《综合商务英语（一）》。"
-        },
-        {
-          "line": 3068,
-          "text": "160 修读ENG185《综合商务英语（三）》需先修ENG183《综合商务英语（一）》和ENG184《综合商务英语（二）》。"
-        },
-        {
-          "line": 3069,
-          "text": "161 修读ENG186《综合商务英语（四）》需先修ENG183《综合商务英语（一）》、ENG184《综合商务英语（二）》"
-        },
-        {
-          "line": 4238,
-          "text": "162 修读ENG184《综合商务英语（二）》需先修ENG183《综合商务英语（一）》。"
-        },
-        {
-          "line": 4239,
-          "text": "163 修读ENG778《商务英语听说（二）》需先修ENG775《商务英语听说（一）》。"
-        }
-      ]
+      "hit_samples": []
     },
     {
       "curriculum": {
@@ -476,7 +434,7 @@
         "curriculum_id": "uibe-2025-080910T+020303-none",
         "curriculum_version": "1"
       },
-      "status": "HAS_STATED",
+      "status": "NOT_SPECIFIED",
       "method": {
         "keywords": [
           "先修",
@@ -485,41 +443,20 @@
           "修读条件",
           "先修课程"
         ],
-        "scope": "培养方案全文",
-        "lines_scanned": 33248,
-        "pages_covered": 32776,
-        "hits": 37
+        "scope": "本专业代码块内全文",
+        "block_located": true,
+        "block_lines": 1265,
+        "hits": 0
       },
       "sha256": "b966719dc659b6ca97afb8aabd366a2fa618d293738a009a1f48da9935392c29",
       "evidence": {
         "file": "2025/20_双学士学位项目培养方案.pdf",
-        "page": 1,
-        "excerpt": "对外经济贸易大学本科培养方案",
+        "page": 48,
+        "excerpt": "依托专业代码：080910T 、020303",
         "extraction": "extracted",
         "verification": "verified"
       },
-      "hit_samples": [
-        {
-          "line": 1756,
-          "text": "131 修读ENG184《综合商务英语（二）》需先修ENG183《综合商务英语（一）》。"
-        },
-        {
-          "line": 1757,
-          "text": "132 修读ENG185《综合商务英语（三）》需先修ENG183《综合商务英语（一）》和ENG184《综合商务英语（二）》。"
-        },
-        {
-          "line": 1758,
-          "text": "133 修读ENG186《综合商务英语（四）》需先修ENG183《综合商务英语（一）》、ENG184《综合商务英语（二）》和"
-        },
-        {
-          "line": 2931,
-          "text": "134 修读ENG184《综合商务英语（二）》需先修ENG183《综合商务英语（一）》。"
-        },
-        {
-          "line": 2932,
-          "text": "135 修读ENG778《商务英语听说（二）》需先修ENG775《商务英语听说（一）》。"
-        }
-      ]
+      "hit_samples": []
     },
     {
       "curriculum": {
@@ -529,7 +466,7 @@
         "curriculum_id": "uibe-2025-030101T+080910T-none",
         "curriculum_version": "1"
       },
-      "status": "HAS_STATED",
+      "status": "NOT_SPECIFIED",
       "method": {
         "keywords": [
           "先修",
@@ -538,46 +475,26 @@
           "修读条件",
           "先修课程"
         ],
-        "scope": "培养方案全文",
-        "lines_scanned": 33248,
-        "pages_covered": 32776,
-        "hits": 37
+        "scope": "本专业代码块内全文",
+        "block_located": true,
+        "block_lines": 1441,
+        "hits": 0
       },
       "sha256": "b966719dc659b6ca97afb8aabd366a2fa618d293738a009a1f48da9935392c29",
       "evidence": {
         "file": "2025/20_双学士学位项目培养方案.pdf",
-        "page": 1,
-        "excerpt": "对外经济贸易大学本科培养方案",
+        "page": 228,
+        "excerpt": "依托专业代码：030101T、080910T",
         "extraction": "extracted",
         "verification": "verified"
       },
-      "hit_samples": [
-        {
-          "line": 1756,
-          "text": "131 修读ENG184《综合商务英语（二）》需先修ENG183《综合商务英语（一）》。"
-        },
-        {
-          "line": 1757,
-          "text": "132 修读ENG185《综合商务英语（三）》需先修ENG183《综合商务英语（一）》和ENG184《综合商务英语（二）》。"
-        },
-        {
-          "line": 1758,
-          "text": "133 修读ENG186《综合商务英语（四）》需先修ENG183《综合商务英语（一）》、ENG184《综合商务英语（二）》和"
-        },
-        {
-          "line": 2931,
-          "text": "134 修读ENG184《综合商务英语（二）》需先修ENG183《综合商务英语（一）》。"
-        },
-        {
-          "line": 2932,
-          "text": "135 修读ENG778《商务英语听说（二）》需先修ENG775《商务英语听说（一）》。"
-        }
-      ]
+      "hit_samples": []
     }
   ],
   "summary": {
     "total": 15,
-    "not_specified": 11,
-    "has_stated": 4
+    "not_specified": 15,
+    "has_stated": 0,
+    "block_not_located": 0
   }
 }
