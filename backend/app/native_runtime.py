@@ -124,8 +124,8 @@ class ToolExecutor:
                 if definition.scope == "session" or self.tools.key is not None}
 
     def arguments(self, call):
-        if call.name == "propose_action" and call.arguments.get("kind") == "MEMORY_CANDIDATE":
-            # A new proposal has no target. The lifecycle assigns its own identity.
+        if call.name == "propose_action" and call.arguments.get("kind") != "CONFIRM_PLAN":
+            # Only plan confirmation has this field; other targets are independently resolved.
             return {key: value for key, value in call.arguments.items() if key != "candidate_id"}
         interval = credit_interval(self.message) if call.name == "plan_semester" else None
         if interval is None:

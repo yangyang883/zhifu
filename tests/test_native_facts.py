@@ -88,6 +88,9 @@ def test_native_treats_semester_scope_and_soft_credit_range_as_advice():
     call = ToolCall("test", "propose_action", {"kind": "MEMORY_CANDIDATE"})
     assert ToolExecutor(tools, "我下学期想避开早八").run(call).status == "invalid"
     assert ToolExecutor(tools, "请帮我记住，之后选课都优先专业课").run(call).status == "ok"
+    deletion = ToolCall("remove", "propose_action", {"kind": "DELETE_MEMORY", "candidate_id": "model-guessed"})
+    outcome = ToolExecutor(tools, "请删除这条记忆").run(deletion)
+    assert outcome.status == "ok" and outcome.data["candidate_id"] is None
 
     plan = ToolCall("plan", "plan_semester", {"min_credits": 12, "max_credits": 16})
     assert ToolExecutor(tools, "希望尽量修12到16学分").arguments(plan) == {
