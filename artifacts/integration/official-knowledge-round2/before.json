@@ -1,0 +1,21 @@
+[
+  {
+    "label": "memory",
+    "http": 502,
+    "source": "system",
+    "status": "error",
+    "request_id": "accde9e6e4bf4ff692694c3b27c200e2",
+    "message": "模型输出未通过校验。",
+    "memory": []
+  },
+  {
+    "label": "combined",
+    "http": 200,
+    "source": "qwen",
+    "status": "ok",
+    "request_id": "3ecfd2a31efd4ffab0ab863e95840262",
+    "intent": "COURSE_QUERY",
+    "message": "本轮未完成综合回答，以下为已经取得的部分结果。\n\n规则原文摘录\n- 通修课程学分要求：70 学分 [1]\n- 通识课程学分要求：14 学分 [2]\n- 专业课程学分要求：58 学分 [1]\n\n工具调用\nsearch_rules: ok\ncurriculum_options: ok\n\n官方来源\n[1] 2024/09_信息学院本科培养方案.pdf · 第 6 页\n[2] 2024/09_信息学院本科培养方案.pdf · 第 5 页\n[3] 2024/02_通识通修部分培养方案.pdf · 第 19 页\n[4] 2024/09_信息学院本科培养方案.pdf · 第 9 页",
+    "memory": []
+  }
+]

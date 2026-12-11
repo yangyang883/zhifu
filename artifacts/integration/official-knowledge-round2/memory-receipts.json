@@ -1,0 +1,15 @@
+{
+  "db_integrity": "ok",
+  "same_memory_sha256_prefix": "366d9de533ff",
+  "status": "deleted",
+  "revision": 2,
+  "simulated": false,
+  "source": "qwen",
+  "operations": [
+    "CONFIRM_MEMORY",
+    "DELETE_MEMORY"
+  ],
+  "authorized_sessions": 2,
+  "planner_before_delete": "confirmed_memory",
+  "planner_after_delete": "default"
+}
