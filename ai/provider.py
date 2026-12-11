@@ -110,7 +110,7 @@ class ProviderConfig:
     base_url: str
     model: str
     api_key: str | None = None
-    timeout: float = 30.0
+    timeout: float = 32.0
     temperature: float = 0.0
 
     @classmethod
@@ -120,7 +120,7 @@ class ProviderConfig:
             base_url=os.environ.get(ENV_BASE_URL, "").rstrip("/"),
             model=os.environ.get(ENV_MODEL, ""),
             api_key=os.environ.get(ENV_API_KEY) or None,
-            timeout=float(os.environ.get(ENV_TIMEOUT, "30")),
+            timeout=float(os.environ.get(ENV_TIMEOUT, "32")),
             temperature=float(os.environ.get(ENV_TEMPERATURE, "0")),
         )
 

@@ -114,3 +114,11 @@ def test_english_sentence_with_parentheses_stays_a_normal_answer():
     text = "See (appendix) for details."
     content, calls = parse_agent_message(message(text), "stop", validators(), frozenset())
     assert content == text and calls == ()
+
+def test_textual_recovery_never_creates_a_business_proposal():
+    registered = tool_validators([{"type": "function", "function": {
+        "name": "propose_action", "description": "Propose a formal action", "parameters": {"type": "object"},
+    }}])
+    with pytest.raises(errors.AIError) as caught:
+        parse_agent_message(message('propose_action({"kind":"CONFIRM_PLAN"})'), "stop", registered, frozenset())
+    assert caught.value.code == errors.SCHEMA_INVALID

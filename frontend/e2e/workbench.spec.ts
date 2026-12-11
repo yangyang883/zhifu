@@ -110,6 +110,7 @@ test('default mode recovers from missing token and sends open consultation to HT
    replies++
    expect(route.request().headers()['x-state-version']).toBe('0')
    if(replies===2) return route.fulfill({status:503,json:{message:'Qwen 服务因账号账务状态不可用。'}})
+   if(replies===3) return route.fulfill({status:504,contentType:'text/plain',body:'Gateway Timeout'})
    return route.fulfill({json:{request_id:'turn-1',session_id:'session',status:'ok',source:'qwen',
      curriculum:key,coverage:'PENDING',message:'请先明确目标，再结合课程要求取舍。',plans:[],issues:[],
      state_delta:[],memory_candidates:[],planning:null,audit:null}})
@@ -128,6 +129,11 @@ test('default mode recovers from missing token and sends open consultation to HT
  await expect(page.getByRole('alert')).toContainText('账号账务状态不可用')
  await expect(page.locator('.message.assistant')).toHaveCount(1)
  await expect(page.locator('.plan-overview')).toHaveCount(0)
+ await page.locator('#chat-input').fill('再试一次')
+ await page.getByRole('button',{name:'发送消息'}).click()
+ await expect(page.getByRole('alert')).toContainText('网关等待后端超时')
+ await expect(page.locator('.message.assistant')).toHaveCount(1)
+ await expect(page.getByRole('combobox',{name:'数据连接模式'})).toHaveValue('api')
 })
 
 test('RC4 answer renders Markdown and evidence with raw HTML and unsafe links disabled', async ({page}) => {

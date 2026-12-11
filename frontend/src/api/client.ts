@@ -3,7 +3,7 @@ import type { ChatTurnRequest, ChatTurnResponse, CurriculumKey, Memory } from '.
 const base=(import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/,'')
 export class ApiError extends Error { constructor(message:string,public requestId='',public code='NETWORK_ERROR') {super(message)} }
 async function request(path:string,init:RequestInit={}) {
-  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),55000)
+  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),120000)
   try {
     const token=sessionStorage.getItem('pathpilot-dev-token')
     const auth=token ? {Authorization:'Bearer '+token} : undefined
@@ -11,6 +11,9 @@ async function request(path:string,init:RequestInit={}) {
     const body=await r.json().catch(()=>null)
     if (r.status===401) throw new ApiError('请输入后端启动时设置的开发访问令牌。','','DEV_AUTH_REQUIRED')
     if (r.status===404) throw new ApiError('后端没有此接口。请确认 8000 端口启动的是 backend.app.business_http:app。','','API_ENTRYPOINT')
+    if (!body && (r.status===502 || r.status===504)) {
+      throw new ApiError(r.status===504 ? '网关等待后端超时。可刷新查看会话状态。' : '网关暂时无法连接业务后端。', '', `HTTP_${r.status}`)
+    }
     if (!body) throw new ApiError('无法读取业务后端响应。请检查 Uvicorn 是否运行，以及 /api 代理地址。','','NETWORK_ERROR')
     if (!r.ok) throw new ApiError(typeof body.message==='string'?body.message:typeof body.detail==='string'?body.detail:'请求未成功，请稍后重试。',body.request_id || '',body.error?.code || `HTTP_${r.status}`)
     return body

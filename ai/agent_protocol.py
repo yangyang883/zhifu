@@ -140,8 +140,9 @@ def _recover_textual(content: str, validators: dict[str, Draft202012Validator]) 
         name, raw = match.group(1), match.group(2).strip()
     elif text.startswith("{") and text.endswith("}"):
         try:
-            data = json.loads(text, object_pairs_hook=_unique_object, parse_constant=_reject_constant)
-        except ValueError:
+            data = json.loads(text, object_pairs_hook=_unique_object, parse_constant=_reject_constant,
+                              parse_float=_finite_number)
+        except (ValueError, RecursionError):
             return None
         if not isinstance(data, dict):
             return None
@@ -166,6 +167,8 @@ def _recover_textual(content: str, validators: dict[str, Draft202012Validator]) 
                 return None
         if not isinstance(arguments, dict):
             return None
+    if name == "propose_action":
+        raise errors.AIError(errors.SCHEMA_INVALID, "业务动作须使用结构化工具协议")
     validator = validators.get(name)
     if validator is None:
         raise errors.AIError(errors.SCHEMA_INVALID, "模型把未注册的工具请求写成了正文")
