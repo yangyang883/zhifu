@@ -9,7 +9,7 @@ _REQUIREMENT = re.compile(r"(?:要求|至少|最低|需(?:要)?|为|不少于)(?
 _LIMITATION = re.compile(r"无法|未核验|待核验|未核实|未查到|证据不足|未提供|没有官方记录|不清楚|未知|UNKNOWN")
 _GRADUATION = re.compile(r"毕业.{0,12}(学分|要求)|培养方案.{0,10}(总学分|总要求)|毕业最低")
 _TOTAL = re.compile(r"总学分|合计|总计|共计")
-_RECORDS = {"PASSED": ("已通过", "已修完", "已经修完", "已完成", "已经完成", "修过", "已修", "已获得"),
+_RECORDS = {"PASSED": ("已通过", "已修完", "已经修完", "已完成", "已经完成", "修过", "已修", "已获得", "自述通过", "自报通过", "本人通过"),
             "FAILED": ("未通过", "不及格", "挂科"), "IN_PROGRESS": ("正在修", "在修")}
 _CATEGORIES = ("必修", "任选", "限选", "选修")
 _UNSUPPORTED = ("开课", "授课教师", "教学班", "教室", "教学内容", "大纲包括", "上课时间")
@@ -197,7 +197,9 @@ class NativeFacts:
                 continue
             if source == "VERIFIED" and row.get("confirmed"):
                 results.add((code, row["completion_status"]))
-            elif source == "USER_DECLARED" and any(word in text for word in ("自报", "自述", "你说")):
+            elif source == "USER_DECLARED" and any(word in text for word in ("自报", "自述", "你说")) and not any(
+                word in text for word in ("已核验", "已核实", "教务确认", "官方确认", "正式学籍")
+            ):
                 results.add((code, row["completion_status"]))
             elif source == "SIMULATED" and any(word in text for word in ("模拟", "假设")):
                 results.add((code, row["completion_status"]))

@@ -5,6 +5,7 @@ from backend.app.db.connection import connect
 from backend.app.db.repository import CourseRecordRepository
 from backend.app.contracts.v3 import CurriculumKey
 from backend.app.answer_coverage import supplement_answer
+from backend.app.native_facts import NativeFacts
 
 
 def test_declared_records_change_only_personal_audit(tmp_path, monkeypatch):
@@ -56,3 +57,18 @@ def test_answer_coverage_preserves_different_facts_on_same_page():
     notes, refs = supplement_answer([result],"已答规则。",{"request:1"})
     assert notes == ["规则原文摘录\n- 另一项有依据的规则。 [1]"]
     assert refs == {"request:1"}
+
+
+def test_catalog_reference_cannot_upgrade_personal_declaration():
+    scope = dict(cohort=2025, major_code="080910T", program_track="none",
+                 curriculum_id="uibe-2025-080910T-none", curriculum_version="1")
+    course = {"code":"CMP252","name":"数据库系统","credits":3,
+              "reference":"turn:1","evidence":{"verification":"verified","page":7}}
+    records = [{"course_code":"CMP252","completion_status":"PASSED","source_type":"USER_DECLARED","confirmed":False}]
+    facts = NativeFacts([
+        {"tool":"search_courses","status":"ok","curriculum":scope,"data":{"matches":[course]}},
+        {"tool":"student_records","status":"ok","curriculum":scope,"data":{"records":records}},
+    ], scope)
+    assert facts.supports("据你的自述通过 CMP252")
+    assert not facts.supports("已核验你自述通过 CMP252")
+    assert not facts.supports("已核验你自述通过 CMP252 [[turn:1]]")
