@@ -23,6 +23,7 @@ from .db.repository import CurriculumRepository, SessionRepository
 from .db.transactions import transaction
 from .memory.classifier import classify_memory
 from .memory.service import MemoryService
+from .intent_gateway import credit_preference_intent
 from .memory.lifecycle import ACTIONS as MEMORY_ACTIONS, MemoryLifecycle
 from .formal_actions import FormalActions, OPERATIONS as FORMAL_ACTIONS
 from .plan_candidates import candidates_enabled, check_confirmation, create_draft_plan, store_candidates
@@ -209,7 +210,11 @@ class AgentOrchestrator:
         elif academic and not academic.action:
             native, intent = None, academic.intent
         else:
-            parsed = self.parse(message, context)
+            parsed = None
+            if academic and academic.action == "MEMORY_CANDIDATE" and academic.intent.source == "qwen":
+                parsed = credit_preference_intent(message, context, academic.intent)
+            if parsed is None:
+                parsed = self.parse(message, context)
             native, intent = parsed if isinstance(parsed, tuple) else (None, parsed)
             intent = IntentResult.model_validate(intent)
             if academic:

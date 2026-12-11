@@ -8,7 +8,9 @@ _CREDITS = re.compile(r"(?<![\d.])(\d{1,3}(?:\.\d+)?)\s*(?:个)?\s*学分")
 _REQUIREMENT = re.compile(r"(?:要求|至少|最低|需(?:要)?|为|不少于)(?:(?:总|课程|实践)?学分)?\s*(\d{1,3}(?:\.\d+)?)")
 _LIMITATION = re.compile(r"无法|未核验|待核验|未核实|未查到|证据不足|未提供|没有官方记录|不清楚|未知|UNKNOWN")
 _GRADUATION = re.compile(r"毕业.{0,12}(学分|要求)|培养方案.{0,10}(总学分|总要求)|毕业最低")
+_RULE_TOPIC = re.compile(r"专业(?:方向|基础)?必修(?:课(?:程)?)?|专业课程|通识(?:课程)?|通修(?:课程)?")
 _TOTAL = re.compile(r"总学分|合计|总计|共计")
+_PLAN_RESULT = re.compile(r"(?:这|该|以上)(?:个|组|些)?(?:组合|方案|候选).{0,16}(?:满足|符合|可行|达到)|(?:已|共)生成.{0,8}(?:候选|组合)")
 _RECORDS = {"PASSED": ("已通过", "已修完", "已经修完", "已完成", "已经完成", "修过", "已修", "已获得", "自述通过", "自报通过", "本人通过"),
             "FAILED": ("未通过", "不及格", "挂科"), "IN_PROGRESS": ("正在修", "在修")}
 _CATEGORIES = ("必修", "任选", "限选", "选修")
@@ -128,6 +130,14 @@ class NativeFacts:
         if limitation and not values and not any(marker in text[:limitation.start()] for marker in
                                                 ("已完成", "已修", "已通过", "正式确认", "已排定", "是必修", "必须先修")):
             return not refs
+        if _PLAN_RESULT.search(text):
+            if not self.candidates:
+                return False
+            if any(word in text for word in ("满足", "符合", "可行")) and any(
+                not candidate["valid"] or candidate.get("unknown_count", 0) > 0
+                for candidate, _ in self.candidates
+            ):
+                return False
 
         # A grade or completion is supported only by the matching explicit student record.
         statuses = {status for status, words in _RECORDS.items() if any(word in text for word in words)}
@@ -152,6 +162,15 @@ class NativeFacts:
 
         if _GRADUATION.search(text) and (values or _REQUIREMENT.search(text) or refs):
             return self.supports_requirement(text, values or {float(n) for n in _REQUIREMENT.findall(text)}, refs)
+
+        mentions = _RULE_TOPIC.findall(text)
+        if mentions and values and not identity and not titles:
+            labels = {"专业必修" if label.startswith("专业") and "必修" in label else
+                      label[:2] + "课程" if label.startswith(("通识", "通修")) else label for label in mentions}
+            supporting = {row.get("rule_topic"): row.get("reference") for row in self.requirements
+                          if row.get("rule_topic") in labels and values == {row.get("rule_credits")}
+                          and _verified(row)}
+            return labels <= supporting.keys() and refs <= set(supporting.values())
 
         if _TOTAL.search(text) and values:
             return not refs and any(values == {candidate["total_credits"]}

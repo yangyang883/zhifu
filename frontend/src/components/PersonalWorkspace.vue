@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { getPersonalWorkspace, editPersonalWorkspace, type PersonalWorkspace, type PersonalStatus, type PersonalDraft } from '../api/client'
-import { sameCurriculum } from '../domain'
+import { memoryContentLabel, sameCurriculum } from '../domain'
 import type { CurriculumKey } from '../types/contracts'
 
 const props = defineProps<{ tab:'profile'|'diagnosis'|'history'; curriculum:CurriculumKey|null;
@@ -91,6 +91,8 @@ onMounted(initialize)
   <template v-if="data">
     <p class="dialog-intro">{{data.curriculum.cohort}} 级 · {{data.curriculum.major_code}} · {{data.curriculum.program_track}} · {{data.curriculum.curriculum_id}} / {{data.curriculum.curriculum_version}}</p>
     <template v-if="tab==='profile'">
+      <p class="field-note">目录{{data.catalog.activated ? '已激活' : '未激活'}} · {{data.catalog.coverage==='VERIFIED'?'已核验':data.catalog.coverage==='PARTIAL'?'部分核验':'待核验'}}</p>
+      <p v-if="data.catalog.file" class="field-note">目录来源 {{data.catalog.file}}</p>
       <p class="field-note">当前为隔离开发身份。个人录入用于自查与推荐，学分取自当前培养方案目录。</p>
       <form class="course-form" @submit.prevent="saveRecord">
         <label>课程代码<input v-model="code" maxlength="60" required/></label>
@@ -113,7 +115,7 @@ onMounted(initialize)
       </form>
       <h3>已确认的长期偏好</h3>
       <p v-if="!data.confirmed_preferences.length">暂无</p>
-      <p v-for="item in data.confirmed_preferences" :key="item.memory_id">{{item.content}}</p>
+      <p v-for="item in data.confirmed_preferences" :key="item.memory_id">{{memoryContentLabel(item.content)}}</p>
     </template>
     <template v-else-if="tab==='diagnosis'">
       <p>{{data.diagnosis.limitations}}</p>

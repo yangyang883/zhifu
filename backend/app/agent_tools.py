@@ -2,20 +2,24 @@
 from functools import cached_property, lru_cache
 import hashlib
 import json
+import logging
 import re
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from .academic_advice import AdviceText, pathway, recommendations, risk
-from .catalog_activation import catalog_binding_status
+from .catalog_activation import approved_catalog, catalog_binding_status
+from .db.importer import _canonical
 from .curriculum_resolver import key_from_row
 from .audit_workflow import DATA, audit_workflow
 from .db.repository import CourseRecordRepository, CurriculumRepository, PlanRepository, SessionRepository, StagedCurriculumRepository
+from .official_references import policy_rows
 from .session_board import read_board
 
 Query = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 Credits = Annotated[float, Field(ge=0, le=40)]
+log = logging.getLogger(__name__)
 
 
 class Args(BaseModel):
@@ -127,6 +131,7 @@ TOOLS = {
     "academic_risk": (Args, "Use only for graduation-requirement, credit-shortfall or risk questions; include actual Planner checks if already run. Not for study-path or course-recommendation questions. Rule states, incomplete evidence and advice must remain distinct."),
     "course_details": (Courses, "Look up exact course codes, credits, categories, suggested term and known prerequisite/dependent relations. An empty relation list means unknown. Teaching content and offerings may be unavailable."),
     "search_rules": (Search, "Find scoped official rule excerpts and cohort-wide general requirements text. Supply short Chinese phrases. Returns at most 8 excerpts with source and page. No match is not proof the rule does not exist."),
+    "search_policies": (Search, "Find consultation references for school policies on enrollment, credits, graduation, degree, exams, thesis, academic evaluation or graduate recommendation. Supply short Chinese policy names or document numbers. Historical texts, notices, and index-only records do not establish current rules."),
     "student_records": (Records, "Read current student's passed/failed/in-progress records, optionally filtered by status and codes. Returns at most 25 plus pagination, with verification status. Empty does not establish that the student took no courses."),
     "planning_constraints": (Args, "Read effective current-plan constraints. Does not include confirmed long-term preferences."),
     "confirmed_preferences": (Args, "Read applicable, effective confirmed long-term preferences. Only call when pertinent."),
@@ -172,6 +177,18 @@ def pdf_backend():
     return pymupdf
 
 
+@lru_cache(maxsize=1)
+def general_by_cohort():
+    data = json.loads((DATA / "general_requirements.json").read_bytes())
+    return {row["cohort"]: row for row in data["cohorts"]}
+
+
+@lru_cache(maxsize=4)
+def verified_pdf(file, sha256):
+    path = DATA / "curriculum-source" / file
+    return path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == sha256
+
+
 @lru_cache(maxsize=4)
 def common_text(file, sha256):
     """Search the cohort-wide PDF only. Program PDFs can contain several majors."""
@@ -180,18 +197,37 @@ def common_text(file, sha256):
         return []
 
     path = DATA / "curriculum-source" / file
-    if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != sha256:
+    if not verified_pdf(file, sha256):
         return []
     rows = []
     with pymupdf.open(path) as pdf:
         for page in pdf:
             lines = [" ".join(line.split()) for line in page.get_text().splitlines() if line.strip()]
             for start in range(0, len(lines), 6):
-                excerpt = " ".join(lines[max(0, start - 1):start + 7])[:600]
+                excerpt = " ".join(lines[max(0, start - 1):start + 7])[:420]
                 rows.append({"description": excerpt, "evidence": {
                     "file": file, "page": page.number + 1, "verification": "verified",
                 }})
     return rows
+
+
+@lru_cache(maxsize=32)
+def professional_subtotals(file, digest, page, total):
+    """Read the local allocation table only when the checked page yields one complete match."""
+    pymupdf = pdf_backend()
+    if not digest or pymupdf is None or not verified_pdf(file, digest):
+        return None
+    with pymupdf.open(DATA / "curriculum-source" / file) as pdf:
+        text = " ".join(pdf[page - 1].get_text().split())
+    tables = re.findall(rf"专业课程\s*[（(]\s*{total:g}\s*学分\s*[）)]\s*(.*?)(?:\s\d+[.．]\s|[三四]、|$)", text)
+    if len(tables) != 1:
+        return None
+    amounts = re.findall(r"(必修|选修)(?:课程|课)?\s*(\d+(?:\.\d+)?)", tables[0])
+    if not amounts or sum(float(value) for _, value in amounts) != total:
+        return None
+    required = sum(float(value) for kind, value in amounts if kind == "必修")
+    mandatory = " ＋ ".join(value for kind, value in amounts if kind == "必修")
+    return required, f"专业必修合计 {required:g} 学分（原表必修分项相加：{mandatory}）。"
 
 
 class AcademicTools:
@@ -231,6 +267,26 @@ class AcademicTools:
     def courses(self):
         return {row["code"]: row for row in self.staged.get("courses", [])}
 
+    @cached_property
+    def general(self):
+        if not self.staged:
+            return None
+        common = general_by_cohort().get(self.key.cohort)
+        if common and verified_pdf(common["source"]["file"], common["source"]["sha256"]):
+            return common
+        return None
+
+    @cached_property
+    def lookup_courses(self):
+        general = {
+            row["code"]: {field: row.get(field) for field in (
+                "code", "name", "category", "credits", "suggested_term", "evidence",
+            )} | {"scope": "同届通识通修目录，课程组与专业计入关系以专业培养方案为准"}
+            for row in (self.general or {}).get("courses", [])
+            if row["category"] != "来华留学生公共基础课程"
+        }
+        return general | self.courses
+
     def evidence(self, row):
         evidence = row.get("evidence") or {}
         if evidence.get("verification") != "verified" or not evidence.get("page"):
@@ -257,10 +313,19 @@ class AcademicTools:
         return risk(self, args)
 
     def search_courses(self, args):
-        matches = rank(self.courses.values(), args.queries,
-                       lambda row: " ".join([row["code"], row["name"], row["category"] or "", row.get("course_note") or ""]), 18)
+        def normalized(text):
+            return "".join(text.casefold().split())
+
+        matches = []
+        for query in args.queries:
+            exact = [row for row in self.lookup_courses.values()
+                     if normalized(query) in {normalized(row["code"]), normalized(row["name"])}]
+            ranked = exact or rank(self.lookup_courses.values(), [query], lambda row: " ".join(
+                [row["code"], row["name"], row["category"] or "", row.get("course_note") or ""]), 6)
+            matches.extend(row for row in ranked if row not in matches)
+        matches = matches[:12]
         return {"matches": [self.course(row) for row in matches],
-                "groups": sorted({row["category"] for row in self.courses.values() if row["category"]}),
+                "groups": sorted({row["category"] for row in self.lookup_courses.values() if row["category"]}),
                 "coverage": self.staged.get("coverage", "PENDING")}
 
     def course_details(self, args):
@@ -269,29 +334,74 @@ class AcademicTools:
             self.checked_relations[code] = [rule for rule in all_rules if rule.course_code == code]
         relations = [rule.model_dump(mode="json", exclude={"curriculum"}) for rule in all_rules
                      if rule.course_code in args.codes or set(rule.required_courses or ()) & set(args.codes)]
-        return {"courses": [self.course(self.courses[code]) for code in args.codes if code in self.courses],
-                "unknown_codes": [code for code in args.codes if code not in self.courses],
+        return {"courses": [self.course(self.lookup_courses[code]) for code in args.codes if code in self.lookup_courses],
+                "unknown_codes": [code for code in args.codes if code not in self.lookup_courses],
                 "known_relations": [self.evidence(row) for row in relations[:24]]}
 
     def search_rules(self, args):
-        rows = list(self.staged.get("rules", []))
-        general = json.loads((DATA / "general_requirements.json").read_bytes())
-        common = next((row for row in general["cohorts"] if row["cohort"] == self.key.cohort), None)
         readable = pdf_backend() is not None
-        if common and self.staged and readable:
-            source = common["source"]
-            rows.extend(common_text(source["file"], source["sha256"]))
+        program = []
+        for row in self.staged.get("rules", []):
+            topic = next((item for item in ("专业课程", "通识课程", "通修课程")
+                          if row["description"].startswith(item + "学分要求")), None)
+            if topic and (hit := re.search(r"(\d+(?:\.\d+)?)\s*学分", row["description"])):
+                credits = float(hit[1])
+                if topic == "专业课程":
+                    source = row["evidence"]
+                    approved = approved_catalog().get(_canonical(self.key.model_dump(mode="json")))
+                    subtotal = professional_subtotals(source["file"], approved[1]["sha256"], source["page"], credits) if (
+                        approved and approved[0] == source["file"] and source.get("page")
+                    ) else None
+                    if subtotal:
+                        program.append({"description": subtotal[1], "evidence": source,
+                                        "rule_topic": "专业必修", "rule_credits": subtotal[0]})
+                row = row | {"rule_topic": topic, "rule_credits": credits}
+            program.append(row)
+        common = common_text(self.general["source"]["file"], self.general["source"]["sha256"]) if self.general else []
+        describe = lambda row: row["description"] + " " + (row.get("evidence", {}).get("excerpt") or "")
+        headings = [row for row in common if re.search(r"通[识修]课程教学计划", row["description"])]
+        primary = [row for query in args.queries for row in rank(program, [query], describe, 1)]
+        matches = []
+        for row in (primary[:5] + rank(headings, args.queries, describe, 2)
+                    + rank(program, args.queries, describe, 4) + rank(common, args.queries, describe, 4)):
+            if row not in matches:
+                matches.append(row)
+        if common:
+            scope = "绑定专业的培养方案规则摘录及同届通识通修原文"
+        else:
+            scope = "绑定专业的培养方案规则摘录"
         limitation = (
-            "当前检索未纳入校级或院系专项政策通知。关键词命中不能证明政策存在或适用于学生。"
-            if readable else
-            "当前运行环境缺少 PDF 解析组件（pymupdf），本轮的培养方案规则摘录可用，但同届通识文件未能检索；"
-            "这不是文件不存在，请安装依赖后重试。"
+            "类别最低学分按本专业培养方案；同届目录的课程组、子模块映射尚未完整核验。"
+            if common else "同届通识原文当前无法检索，请核对官方文件、校验值及 PDF 解析依赖。"
         )
-        return {"matches": [self.evidence(row) for row in rank(rows, args.queries, lambda row: row["description"] + " " + (row.get("evidence", {}).get("excerpt") or ""), 8)],
+        return {"matches": [self.evidence(row) for row in matches[:8]],
                 "coverage": self.staged.get("coverage", "PENDING"),
-                "scope": "绑定专业的培养方案规则摘录和同届通识通修文件",
+                "scope": scope,
                 "limitation": limitation,
                 "pdf_backend": readable}
+
+    def search_policies(self, args):
+        rows = policy_rows(self.db, self.key.cohort)
+        matches = []
+        for query in args.queries:
+            topic = "".join(re.findall(r"[\w]+", query))
+            parts = {part[i:i + 4] for part in terms(topic) for i in range(len(part) - 3)}
+            document = re.search(r"(20\d{2})\D{0,4}(\d{1,3})\s*号", query)
+            def searchable(row):
+                return row["title"] + " " + row["version"] + " " + row.get("search_topics", "")
+            candidates = [
+                row for row in rows if (document[1] in row["version"] and document[2] + "号" in row["version"])
+            ] if document else [row for row in rows if any(part in searchable(row) for part in parts)
+                                or (len(topic) in (2, 3) and topic in row.get("search_topics", "").split())]
+            for row in rank(candidates, [query], lambda item: searchable(item) + " " + item.get("excerpt", ""),
+                            3 if document else 2):
+                if row not in matches:
+                    matches.append(row)
+        return {"matches": [{field: row[field] for field in row if field not in {
+                                "search_topics", "fulltext", "scope_evidence", "cohort", "min_cohort",
+                            }}
+                            for row in matches[:4]],
+                "limitation": "仅供政策咨询；以文件的版本、条款和适用范围为准。正文缺失及现行性待核验的资料不得用于正式审核。"}
 
     def student_records(self, args):
         rows = [row.model_dump(mode="json", exclude={"student_id", "curriculum"})
@@ -413,6 +523,11 @@ class AcademicTools:
                       if scenario.remove_course else ScenarioChange(change_type="UPDATE_TARGET_CREDITS",
                                                                     target_credits=scenario.target_credits))
         result = self.planning(self.db, self.context, intent, state, audit=self.run_audit(), change=change)
+        target_source = ("turn_or_plan" if "goal.target_credits" in state else "confirmed_memory"
+                         if any(item.key == "target_credits" and item.scope == "long_term"
+                                for item in self.context.effective_state) else "default")
+        log.info("planner_target request=%s source=%s simulated=%s",
+                 self.context.request_id, target_source, bool(scenario))
         if scenario:
             self.scenario = result
         else:

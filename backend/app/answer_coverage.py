@@ -1,7 +1,7 @@
 """Preserve independent lookup results when synthesis or grounding omits a need."""
 
 LOOKUPS = {"search_courses", "course_details", "search_rules", "student_records", "planning_constraints",
-           "confirmed_preferences", "curriculum_options", "plan_versions"}
+           "confirmed_preferences", "curriculum_options", "plan_versions", "search_policies"}
 
 
 def describe_coverage(schema, tool):
@@ -45,7 +45,7 @@ def supplement_answer(results, text, cited):
             continue
         if tool == "search_rules":
             # A PDF page can support several different facts. A matching ID alone is insufficient.
-            rows.sort(key=lambda row: "rule_id" not in row)
+            rows.sort(key=lambda row: not bool(row.get("rule_topic")))
             used = lambda row: row["description"][:36] in text
         else:
             used = lambda row: row["code"] in text and (
@@ -60,6 +60,8 @@ def supplement_answer(results, text, cited):
             content = row["description"][:220] if tool == "search_rules" else f'{row["name"]}（{row["code"]}）'
             if tool != "search_rules" and row.get("credits") is not None:
                 content += f' · {row["credits"]:g} 学分'
+                if row.get("category"):
+                    content += f' · {row["category"]}'
             lines.append(f'- {content} [{ref.rsplit(":", 1)[1]}]')
             refs.add(ref)
         if lines:

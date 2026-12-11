@@ -33,6 +33,16 @@ export function candidateStatus(c: PlanCandidatePayload) {
 }
 export const coverageLabel = { VERIFIED:'已核验', PARTIAL:'部分核验', PENDING:'待核验' }
 export const planLabel = { OK:'候选已生成', INSUFFICIENT_CANDIDATES:'候选不足', UNSAT:'当前条件无解', UNKNOWN:'数据不足，待核实', INVALID:'输入条件无效' }
+export function memoryContentLabel(content:string) {
+  try {
+    const memory = JSON.parse(content)
+    const credits = memory?.params?.value
+    if (memory?.key === 'target_credits' && typeof credits === 'number' && credits > 0 && credits <= 40) {
+      return `每学期希望修读约 ${credits} 学分`
+    }
+  } catch { /* Older entries can be plain text. */ }
+  return content
+}
 export function safeExternalUrl(value?: string | null) {
   try { const u=new URL(value || ''); return ['https:','http:'].includes(u.protocol) ? u.href : null } catch { return null }
 }

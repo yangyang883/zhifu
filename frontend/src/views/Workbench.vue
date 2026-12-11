@@ -5,7 +5,7 @@ import AgentAnswer from '../components/AgentAnswer.vue'
 import Icon from '../components/AppIcon.vue'
 import { createWorkbench } from '../stores/workbench'
 import { courses, demoCredits, majorName } from '../mocks/chat'
-import { candidateStatus, coverageLabel, keyOf, planLabel, splitAnswer, safeExternalUrl, sameCurriculum, type Mode } from '../domain'
+import { candidateStatus, coverageLabel, keyOf, memoryContentLabel, planLabel, splitAnswer, safeExternalUrl, sameCurriculum, type Mode } from '../domain'
 import type { RuleIssue } from '../types/contracts'
 import '../style.css'
 
@@ -137,7 +137,7 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
           <section class="result-card"><div class="card-title"><span class="card-icon peach"><Icon name="Brain"/></span><h3>我的记忆</h3><span class="badge neutral">{{vm.mode==='mock'?'仅本机演示':'后端返回'}}</span></div><template v-if="vm.mode==='mock'"><div v-for="p in vm.preferences" :key="p.id" class="memory-item"><div><span class="memory-scope">{{memoryLabels[p.scope]}}</span><button class="icon-button" :aria-label="`删除偏好 ${p.content}`" @click="vm.removePreference(p.id)"><Icon name="Trash2" :size="14"/></button></div><p>{{p.content}}</p><div v-if="p.status==='pending'" class="memory-actions"><span>等待你的确认</span><button class="small-button primary" @click="vm.confirmPreference(p.id)">保存到本机</button><button class="text-button" @click="vm.removePreference(p.id)">取消</button></div><small v-else class="pass">已保存在本机演示区</small></div><div v-if="!vm.preferences.length" class="empty-state compact"><p>你的习惯，值得被记住。</p><button class="small-button" :disabled="vm.pending" @click="send('以后希望每学期学习负担均衡，请记住这个偏好',true)">试存演示偏好</button></div></template><template v-else>
             <div v-for="p in vm.memories" :key="p.memory_id" class="memory-item" :data-memory-id="p.memory_id">
               <span class="memory-scope">{{memoryLabels[p.category]}} · {{p.status==='confirmed'?'已确认':'待确认'}}</span>
-              <p>{{p.content}}</p>
+              <p>{{memoryContentLabel(p.content)}}</p>
               <button v-if="p.status==='pending'" class="small-button" :disabled="vm.pending" @click="send('确认记忆 '+p.memory_id)">申请确认</button>
               <button class="small-button" :disabled="vm.pending" @click="send('删除记忆 '+p.memory_id)">申请删除</button>
             </div>

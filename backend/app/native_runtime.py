@@ -32,6 +32,9 @@ SYSTEM = """你是智辅 PathPilot 学业助手。用用户的语言回答当前
 一般概念、学习方法、一般职业建议无需业务工具。学校课程、学分、先修、毕业规则、
 学生学业事实须用本轮工具验证。课程名不能证明大纲、工作量、技术栈、难度、先修、排课。
 专题政策超出检索范围时，明确说明该政策未核实，再提供标记为一般建议的帮助。仅将检索命中当作与其原文直接对应的证据。
+问学籍、学位、考试或论文管理办法等校级政策时用 search_policies；只问绑定方案课程分类和学分时用 search_rules。政策的原文定位与版本由服务端呈现，正文不要改写政策条款、猜测发布或废止情况、添加联系方式。
+查询学分要求时把不同课程类别拆为独立短词。类别最低学分以绑定专业规则为准；同届公共目录只支持文件所载课程与分类。
+专业课程总学分不能替代专业必修小计。没有按课程性质分解的证据时，明确说明不能核验必修小计。
 咨询和选课建议不要求指定课程名，可按目标搜目录。仅在明确要求完整学期安排时才调用规划工具。
 仅在有证据时陈述官方事实，未知标为待核验，一般学科建议及推论要显式区分。
 完整学期安排须调用 plan_semester，个人学分审核须调用 credit_audit，假设须调用 simulate_plan。
@@ -49,10 +52,15 @@ user_profile 为空只表示用户本轮没有自述，不构成追问理由；b
 允许组合工具，并按结果调整后续查询。先提供能确认的部分，缺少关键条件时才具体追问。
 规划软目标、明确硬边界、暂时兴趣和已确认偏好分开。局部修改仅修改用户要求的字段。
 使用既有偏好规划时，读取 confirmed_preferences 并交给 plan_semester；Planner 自动纳入适用记忆。
+仅请求沿用偏好时不传新的 target_credits；它只在用户本轮明确改目标时覆盖已确认的软目标。
+用户要求按已确认偏好生成草稿时，查完偏好直接调用 plan_semester；即使没有偏好或修读记录也可接受空参数。不要自行组装课程方案。
+只在用户明确点名必选或排除的课程时传 required_courses 或 excluded_courses；换学分范围时不把旧组合的所有课程当必选。
+不得从课程目录推断学生的专业名称、当前学期或开课情况。该轮工具未运行 Planner 时，不输出课程序列为已经求解的方案。
 引用已确认偏好属于读取。只有明确要求确认或删除指定记忆才提交相应提案。
 只有用户明确要求保存或取消现行约束时才提案 UPDATE_CONSTRAINTS。
 要求正式确认、回滚、切换或记忆操作时调用 propose_action，普通个人表达不可触发记忆写入。提出新长期记忆只传 kind=MEMORY_CANDIDATE，不传候选标识。
 本学期或下学期的偏好仅用于当前规划。只有明确长期表达或明确要求长期记忆才可提案。
+明确表达每学期希望维持的单一软学分目标时，提议 MEMORY_CANDIDATE；这只是待确认偏好，不是正式上限。
 尽量、希望的学分区间属于软目标。严格上下限和没有软化措辞的明确两端区间才作为硬边界。
 正文先给可执行建议，再说明主要理由和影响选择的风险。课程名称、学分和类别只引用本轮证据；缺资料时如实说明。
 有课程卡片或规划结果时，概括关键差别，不重复列表，不显示内部 ID、规则键、枚举次数或英文状态。
@@ -300,6 +308,12 @@ class NativeAcademicAgent(AcademicAgent):
         else:
             limited = True
 
+        policies = [result for result in results if result["tool"] == "search_policies" and result["status"] == "ok"]
+        curriculum_results = {"search_courses", "course_details", "search_rules", "student_records",
+                              "credit_audit", "plan_semester", "simulate_plan"} | ADVICE_TOOLS
+        policy_only = policies and not any(row["tool"] in curriculum_results and row["status"] == "ok" for row in results)
+        if policy_only:
+            final = "政策资料的版本、适用范围及正文收录情况见下方。现行性待核验或缺少正文的资料无法用于确定个人资格。"
         fact_caveat = False
         panels, advisory, panel_refs = advice_panels(results)
         if advisory:
@@ -316,7 +330,7 @@ class NativeAcademicAgent(AcademicAgent):
             )
             if withheld:
                 log.info("agent_grounding request=%s withheld=%d", context.request_id, withheld)
-        if final:
+        if final and not policy_only:
             try:
                 final = self.review(final, results, message, context, deadline)
             except errors.AIError:
@@ -342,21 +356,33 @@ class NativeAcademicAgent(AcademicAgent):
                 notes.append("本轮未完成综合回答，以下为已经取得的部分结果。")
             else:
                 notes.append("暂时缺少能支持更具体回答的资料。")
-            for code in sorted(course_codes)[:8]:
-                row = scope.seen_courses[code]
-                if row.get("evidence", {}).get("verification") == "verified":
-                    credit = f" · {row['credits']:g} 学分" if row.get("credits") is not None else ""
-                    notes.append(f"{row['name']}（{code}）{credit}")
-            used_refs = refs
+            if scope.audit:
+                used_refs = refs
         if limited and final:
             notes.append("部分查询或核验未在本轮预算内完成。")
         if fact_caveat:
             notes.append("部分陈述缺少对应证据，本轮无法核实。")
-        extra, extra_refs = supplement_answer(results, public_text, used_refs)
+        extra, extra_refs = supplement_answer(results, public_text, used_refs) if not policy_only else ([], set())
         notes.extend(extra)
         used_refs.update(extra_refs)
         if extra:
             log.info("answer_coverage request=%s supplements=%d", context.request_id, len(extra))
+        policy_sources = []
+        for result in policies:
+            for row in result["data"]["matches"]:
+                scope_location = f"（{row['scope_location']}）" if row.get("scope_location") else ""
+                item = (
+                    f"- [{row['title']}]({row['url']}) · {row['version']}"
+                    f" · {row.get('locator', row['status'])}\n"
+                    f"  {row.get('excerpt') or row['status']} 适用范围{scope_location}："
+                    f"{row['scope']}。{row['limitation']}。"
+                )
+                if item not in policy_sources:
+                    policy_sources.append(item)
+        if policy_sources:
+            notes.append("### 政策资料与适用性\n" + "\n".join(policy_sources))
+        elif policy_only:
+            notes.append("本轮政策资料库没有匹配的正文或索引。")
         notes.extend(panel for panel in panels if not panel.startswith(("相关课程\n", "判定口径：")))
         notes.extend(panel for panel in panels if panel.startswith("相关课程\n"))
         payload = scope.scenario or scope.plan

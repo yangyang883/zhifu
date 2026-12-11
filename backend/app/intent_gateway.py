@@ -3,8 +3,10 @@ import re
 from ai.adapters.to_v3 import project_to_v3
 from ai.intent_parser import IntentParser
 from ai.turn_context import TurnContext
-from ai.intent_schema import ConstraintKey
+from ai.intent_schema import ConstraintDelta, ConstraintKey, IntentOperation, Scope
+from ai.intent_schema import IntentResult as NativeIntent
 from ai.memory_keys import memory_proposal_for
+from ai.resolution import HARD_CREDIT_MARKERS, credit_interval, scope_from_text
 from .memory.preferences import preference
 from .credit_limits import credit_limit_intent
 
@@ -17,6 +19,25 @@ NATIVE_KEYS = {
     "constraints.avoid_early_class": "avoid_early_class",
     "constraints.avoid_friday": "avoid_friday",
 }
+
+
+def credit_preference_intent(message, context, provenance):
+    """Validate the user's durable soft-credit preference independently of the model."""
+    if scope_from_text(message) is not Scope.LONG_TERM or credit_interval(message):
+        return None
+    if any(marker in message for marker in (*HARD_CREDIT_MARKERS, "如果", "假设", "不要记", "别保存")):
+        return None
+    if not re.search(r"倾向|偏好|目标|左右|大约|大概|希望|尽量|控制在", message):
+        return None
+    values = re.findall(r"(?<![\d.])(\d+(?:\.\d+)?)\s*(?:左右\s*)?学分", message)
+    if len(values) != 1 or not 0 < (value := float(values[0])) <= 40:
+        return None
+    key = ConstraintKey.TARGET_CREDITS
+    delta = ConstraintDelta(key=key, action="add", scope=Scope.LONG_TERM, params={"value": value})
+    native = NativeIntent(request_id=context.request_id, model=provenance.model, source="qwen",
+                          prompt_version=provenance.prompt_version, operation=IntentOperation.ADD_CONSTRAINT,
+                          constraints=[delta], requires_confirmation=True)
+    return native, provenance.model_copy(update={"intent_type": "PREFERENCE_UPDATE", "requires_confirmation": True})
 
 
 class IntentGateway:

@@ -75,14 +75,14 @@ SWITCH_MARKERS = (
 #: 换专业句子里，一旦出现这些词，就说明用户在问旧方案事实如何处理。
 FACT_QUESTION_MARKERS = ("以前修的", "之前修的", "已修", "还算", "还算数", "算不算", "迁移")
 
-#: 允许沉淀成长期记忆的键。`target_credits` 走 goal、`include/exclude_course` 只对本轮
-#: 有意义，都不进长期记忆——否则"这学期想修 20 学分"会变成永久偏好。
+#: 允许沉淀成长期记忆的键。学分目标只接受明确长期表达，学期限定仍留在当前规划。
 LONG_TERM_KEYS: tuple[ConstraintKey, ...] = (
     ConstraintKey.AVOID_EARLY_CLASS,
     ConstraintKey.AVOID_FRIDAY,
     ConstraintKey.FREE_WEEKDAY_AFTERNOON,
     ConstraintKey.BALANCED_LOAD,
     ConstraintKey.MAX_WEEKLY_LOAD,
+    ConstraintKey.TARGET_CREDITS,
 )
 
 #: 数值型长期偏好允许从 params 里读的字段名（按顺序取第一个可用值）。
@@ -107,14 +107,14 @@ _NUMERIC_PARAM_NAMES = ("value", "max", "max_weekly_load", "weekly_load", "per_w
 #: 去重键中"跨方案通用"的占位值。不要写成 `NULL`——`NULL` 在唯一索引里互不相等。
 PORTABLE_CURRICULUM = "*"
 
-#: 可跨方案携带的长期键。当前 5 个长期键全部属于作息类，故与 `LONG_TERM_KEYS` 同集；
-#: 刻意分开写：将来出现方案绑定型偏好时，只把它登记进 `LONG_TERM_KEYS` 而不进这里。
+#: 作息和个人软学分负担偏好可以跨方案携带。
 PORTABLE_KEYS: tuple[ConstraintKey, ...] = (
     ConstraintKey.AVOID_EARLY_CLASS,
     ConstraintKey.AVOID_FRIDAY,
     ConstraintKey.FREE_WEEKDAY_AFTERNOON,
     ConstraintKey.BALANCED_LOAD,
     ConstraintKey.MAX_WEEKLY_LOAD,
+    ConstraintKey.TARGET_CREDITS,
 )
 
 _STRIP_RE = re.compile(r"[\s，。！？、,.!?；;：:“”\"'（）()【】\[\]]+")
@@ -149,8 +149,10 @@ def _numeric_value(params: dict | None) -> str | None:
             continue
         if isinstance(raw, (int, float)) and raw > 0:
             return str(int(raw)) if float(raw).is_integer() else str(raw)
-        if isinstance(raw, str) and raw.strip().isdigit() and int(raw) > 0:
-            return str(int(raw))
+        if isinstance(raw, str) and re.fullmatch(r"\d+(?:\.\d+)?", raw.strip()):
+            numeric = float(raw)
+            if 0 < numeric < float("inf"):
+                return str(int(numeric)) if numeric.is_integer() else str(numeric)
     return None
 
 
@@ -173,7 +175,7 @@ def memory_proposal_for(
     if key not in LONG_TERM_KEYS:
         return None
     value = MEMORY_VALUES.get(key) or _numeric_value(params)
-    if value is None:
+    if value is None or (key is ConstraintKey.TARGET_CREDITS and not 0 < float(value) <= 40):
         return None
     return MemoryProposal(
         key=key.value,

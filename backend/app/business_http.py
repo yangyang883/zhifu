@@ -1,4 +1,5 @@
 """RC4 business HTTP entry point with an explicitly isolated test identity."""
+import logging
 import os
 from contextlib import ExitStack
 from functools import partial
@@ -26,6 +27,7 @@ from .error_mapping import public_failure
 from .formal_actions import migrate_formal_actions
 from .intent_gateway import IntentGateway
 from .native_runtime import NativeAcademicAgent
+from .official_references import seed_official_references
 from .orchestrator import AgentOrchestrator
 from .planning_workflow import demo_catalog, planning_workflow
 from .session_board import SessionReference, SessionState, migrate_board, read_board, save_result
@@ -33,6 +35,12 @@ from .personal_workspace import migrate_personal_workspace, personal_router
 from .plan_candidates import PlanIneligible, migrate_candidates
 
 app = FastAPI(title="PathPilot", version="3.0.0")
+if os.getenv("PATHPILOT_LOG_AGENT_TRACE") == "1":
+    trace_logger = logging.getLogger("backend.app")
+    trace_handler = logging.StreamHandler()
+    trace_handler.setFormatter(logging.Formatter("%(asctime)s %(name)s %(message)s"))
+    trace_logger.addHandler(trace_handler)
+    trace_logger.setLevel(logging.INFO)
 
 
 def development_identity(request):
@@ -67,6 +75,7 @@ def initialize_dev(database, *, phase2=False, cohort=2024):
         if phase2:
             load_supplement()
             import_bundle(db, DATA / "curriculum_target.json", DATA / "curriculum-source", apply=True)
+            seed_official_references(db)
         with transaction(db, immediate=True):
             curricula = CurriculumRepository(db)
             if curricula.find(key) is None:

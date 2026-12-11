@@ -43,6 +43,7 @@ if ($QwenEnvFile) {
 }
 $env:PATHPILOT_AI_MODE = 'qwen'
 $env:PATHPILOT_AGENT_PROTOCOL = 'native'
+$env:PATHPILOT_LOG_AGENT_TRACE = '1'
 $env:PATHPILOT_IDENTITY_MODE = 'isolated-dev'
 $env:PATHPILOT_DEV_DB = Join-Path $runtime 'pathpilot-local.sqlite'
 $env:PATHPILOT_DEV_TOKEN = & $python -c 'import secrets; print(secrets.token_hex(32))'
@@ -58,6 +59,8 @@ if (!(Test-Path $env:PATHPILOT_DEV_DB)) {
     & $python -m backend.app.business_http --db $env:PATHPILOT_DEV_DB --phase2
     if ($LASTEXITCODE) { throw 'Database initialization failed.' }
 }
+& $python -c "import os; from backend.app.db.connection import connect; from backend.app.official_references import seed_official_references; from pathlib import Path; $([Environment]::NewLine)with connect(Path(os.environ['PATHPILOT_DEV_DB'])) as db: seed_official_references(db)"
+if ($LASTEXITCODE) { throw 'Official references initialization failed.' }
 
 function Wait-Http($url, $headers) {
     for ($attempt=0; $attempt -lt 30; $attempt++) {
