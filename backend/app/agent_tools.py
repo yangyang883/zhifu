@@ -112,6 +112,10 @@ class Action(Args):
         return self
 
 
+class AnswerNeeds(Args):
+    needs: list[AdviceText] = Field(min_length=2, max_length=4)
+
+
 class FollowUp(Args):
     question: Query
 
@@ -283,7 +287,7 @@ class AcademicTools:
             "当前运行环境缺少 PDF 解析组件（pymupdf），本轮的培养方案规则摘录可用，但同届通识文件未能检索；"
             "这不是文件不存在，请安装依赖后重试。"
         )
-        return {"matches": [self.evidence(row) for row in rank(rows, args.queries, lambda row: row["description"], 8)],
+        return {"matches": [self.evidence(row) for row in rank(rows, args.queries, lambda row: row["description"] + " " + (row.get("evidence", {}).get("excerpt") or ""), 8)],
                 "coverage": self.staged.get("coverage", "PENDING"),
                 "scope": "绑定专业的培养方案规则摘录和同届通识通修文件",
                 "limitation": limitation,

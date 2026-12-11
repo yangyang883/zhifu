@@ -73,7 +73,9 @@ def recommendations(tools, args, rank):
                and row.completion_status in {"PASSED", "IN_PROGRESS"}}
     groups = next((item.params.get("value", []) for item in tools.context.effective_state
                    if item.scope == "long_term" and item.key == "preferred_course_groups"), [])
-    available = [row for row in catalog.values() if row["code"] not in covered]
+    declared = {row.course_code for row in records if row.source_type == "USER_DECLARED"
+                and row.completion_status in {"PASSED", "IN_PROGRESS"}}
+    available = [row for row in catalog.values() if row["code"] not in covered | declared]
     # 排序键先放"兴趣命中数"，再放"是否符合已确认类别偏好"。`rank` 内部按词面得分排序，
     # 同分时保持这里给的相对顺序，所以个人信号只在同分处起作用，不会压过真正的字面命中。
     available.sort(key=lambda row: (-len(_interest_hits(row, signals)), row["category"] not in groups))
@@ -121,7 +123,8 @@ def recommendations(tools, args, rank):
                                     for item in records if item.course_code == code]})
     return {"goal": args.goal, "stated_background": args.background, "recommendations": results,
             "profile_notes": list(signals.advisory_notes()) if signals else [],
-            "limitations": "相关性用于缩小候选范围。一般学习基础建议独立于官方先修；实际开课和教学班时间待核实。"}
+            "limitations": "相关性用于缩小候选范围。一般学习基础建议独立于官方先修；实际开课和教学班时间待核实。"
+            + ("已按个人自报排除已通过或在修课程；该筛选不构成正式核验。" if declared else "")}
 
 
 def pathway(tools, args):

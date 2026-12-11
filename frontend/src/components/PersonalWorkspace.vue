@@ -1,0 +1,155 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { getPersonalWorkspace, editPersonalWorkspace, type PersonalWorkspace, type PersonalStatus, type PersonalDraft } from '../api/client'
+import { sameCurriculum } from '../domain'
+import type { CurriculumKey } from '../types/contracts'
+
+const props = defineProps<{ tab:'profile'|'diagnosis'|'history'; curriculum:CurriculumKey|null;
+  sessionId?:string; candidateId?:string }>()
+const emit = defineEmits<{ changed:[]; continueDraft:[codes:string[]] }>()
+const data=ref<PersonalWorkspace|null>(null), busy=ref(false), error=ref(''), notice=ref('')
+const code=ref(''), status=ref<PersonalStatus>('PASSED')
+const goal=ref(''), strengths=ref(''), difficulties=ref('')
+const title=ref('下学期修读建议'), draft=ref<PersonalDraft|null>(null)
+const statusText={PASSED:'已通过',FAILED:'未通过',IN_PROGRESS:'在修'}
+const ruleText={PASS:'已满足',FAIL:'尚未满足',UNKNOWN:'无法核验'}
+
+async function loadWorkspace() {
+  const result=await getPersonalWorkspace()
+  if (!sameCurriculum(result.curriculum, props.curriculum)) throw new Error('培养方案已变化，请重新打开。')
+  data.value=result
+  return result
+}
+async function operate(operation:()=>Promise<void>) {
+  if(busy.value)return
+  busy.value=true;error.value='';notice.value=''
+  try{await operation()}catch(e){error.value=e instanceof Error?e.message:'请求未完成'}
+  finally{busy.value=false}
+}
+function initialize() {
+  return operate(async()=>{
+    const result=await loadWorkspace()
+    goal.value=result.profile.goal || ''
+    strengths.value=result.profile.strengths || ''
+    difficulties.value=result.profile.difficulties || ''
+  })
+}
+async function edit(route:string, method:'PUT'|'POST'|'DELETE', values:Record<string,unknown>) {
+  if(!data.value)return
+  const result=await editPersonalWorkspace(route,method,{...values,state_version:data.value.state_version})
+  if (!sameCurriculum(result.curriculum, props.curriculum)) throw new Error('培养方案已变化，请重新打开。')
+  if (result.state_version !== data.value.state_version) emit('changed')
+  data.value=result
+}
+function saveRecord(){
+  return operate(async()=>{
+    await edit('/records/'+encodeURIComponent(code.value.trim()),'PUT',{status:status.value})
+    code.value='';notice.value='自报修读记录已保存。'
+  })
+}
+function removeRecord(value:string){
+  return operate(async()=>{await edit('/records/'+encodeURIComponent(value),'DELETE',{});notice.value='自报记录已删除。'})
+}
+function saveProfile(){
+  return operate(async()=>{
+    await edit('/profile','PUT',{goal:goal.value,strengths:strengths.value,difficulties:difficulties.value})
+    notice.value='个人目标及能力自述已保存。'
+  })
+}
+function saveDraft(){
+  return operate(async()=>{
+    await edit('/drafts','POST',{session_id:props.sessionId,candidate_id:props.candidateId,title:title.value,
+      draft_id:draft.value?.draft_id,draft_version:draft.value?.version})
+    draft.value=null;notice.value='参考草稿已保存。'
+  })
+}
+function newest(item:PersonalDraft) {
+  return Math.max(item.version,...(data.value?.drafts.filter(d=>d.draft_id===item.draft_id).map(d=>d.version) || []))
+}
+function restoreDraft(item:PersonalDraft){
+  return operate(async()=>{
+    await edit('/drafts/'+encodeURIComponent(item.draft_id)+'/restore','POST',{
+      source_version:item.version,draft_version:newest(item),
+    })
+    notice.value='已恢复为新的参考草稿版本。'
+  })
+}
+function download(item:PersonalDraft){
+  const text=['个人修读参考建议','学分,'+item.candidate.total_credits,'课程代码',...item.candidate.course_codes].join('\n')
+  const url=URL.createObjectURL(new Blob(['\uFEFF'+text],{type:'text/csv;charset=utf-8'}))
+  const link=document.createElement('a')
+  link.href=url;link.download='pathpilot-reference-plan.csv';link.click()
+  setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
+onMounted(initialize)
+</script>
+
+<template>
+  <p v-if="error" role="alert">{{error}} <button class="text-button" @click="initialize">重新读取</button></p>
+  <p v-if="notice" role="status">{{notice}}</p>
+  <p v-if="busy && !data" role="status">正在读取个人工作区…</p>
+  <template v-if="data">
+    <p class="dialog-intro">{{data.curriculum.cohort}} 级 · {{data.curriculum.major_code}} · {{data.curriculum.program_track}} · {{data.curriculum.curriculum_id}} / {{data.curriculum.curriculum_version}}</p>
+    <template v-if="tab==='profile'">
+      <p class="field-note">当前为隔离开发身份。个人录入用于自查与推荐，学分取自当前培养方案目录。</p>
+      <form class="course-form" @submit.prevent="saveRecord">
+        <label>课程代码<input v-model="code" maxlength="60" required/></label>
+        <label>修读状态<select v-model="status"><option value="PASSED">已通过</option><option value="FAILED">未通过</option><option value="IN_PROGRESS">在修</option></select></label>
+        <button class="small-button primary" :disabled="busy">保存自报记录</button>
+      </form>
+      <p v-if="!data.records.length" class="field-note">尚无修读记录。</p>
+      <div v-for="record in data.records" :key="record.code" class="history-option">
+        <span>{{record.name || record.code}} · {{record.code}} · {{statusText[record.status]}} · {{record.credits ?? '未知'}} 学分 · {{record.source_type==='VERIFIED'?'已核验':'个人自报'}}</span>
+        <span v-if="record.source_type==='USER_DECLARED'">
+          <button class="text-button" :disabled="busy" @click="code=record.code;status=record.status">修改</button>
+          <button class="text-button" :disabled="busy" @click="removeRecord(record.code)">删除 {{record.code}}</button>
+        </span>
+      </div>
+      <form class="course-form" @submit.prevent="saveProfile">
+        <label>发展目标<input v-model="goal" maxlength="240"/></label>
+        <label>能力自述<input v-model="strengths" maxlength="240"/></label>
+        <label>学习困难<input v-model="difficulties" maxlength="240"/></label>
+        <button class="small-button" :disabled="busy">保存个人资料</button>
+      </form>
+      <h3>已确认的长期偏好</h3>
+      <p v-if="!data.confirmed_preferences.length">暂无</p>
+      <p v-for="item in data.confirmed_preferences" :key="item.memory_id">{{item.content}}</p>
+    </template>
+    <template v-else-if="tab==='diagnosis'">
+      <p>{{data.diagnosis.limitations}}</p>
+      <p>已通过 {{data.diagnosis.credits.PASSED}} 学分 · 在修 {{data.diagnosis.credits.IN_PROGRESS}} 学分</p>
+      <p v-if="!data.catalog.activated">当前目录未激活，无法运行个人审核。</p>
+      <p v-else>审核覆盖 {{data.diagnosis.audit?.coverage || 'PENDING'}}</p>
+      <p v-if="!data.diagnosis.mandatory_known">目录中缺少可核验的逐门必修清单。</p>
+      <p v-if="data.diagnosis.unknown_credits.length">学分待核验 {{data.diagnosis.unknown_credits.join('、')}}</p>
+      <p v-if="data.diagnosis.mandatory_missing.length">目录中未记录通过的必修课程 {{data.diagnosis.mandatory_missing.join('、')}}</p>
+      <ul v-if="data.diagnosis.audit">
+        <li v-for="rule in data.diagnosis.audit.rule_issues" :key="rule.rule_id">
+          {{ruleText[rule.status]}} · {{rule.message}}<small v-if="rule.source_ref">（{{rule.source_ref}}）</small>
+        </li>
+      </ul>
+      <p>先更新修读记录，再按需向学业顾问查询未核验条件。</p>
+    </template>
+    <template v-else>
+      <p>参考草稿可导出或继续调整。正式个人规划的授权与版本回滚通过已有会话执行。</p>
+      <form v-if="sessionId && candidateId" class="course-form" @submit.prevent="saveDraft">
+        <label>草稿名称<input v-model="title" maxlength="240" required/></label>
+        <button class="small-button primary" :disabled="busy">{{draft?'保存为下一版本':'保存当前候选为参考草稿'}}</button>
+        <button v-if="draft" type="button" class="text-button" @click="draft=null">另存新草稿</button>
+      </form>
+      <p v-else class="field-note">先在工作台生成并选中当前修读候选。</p>
+      <p v-if="!data.drafts.length">暂无参考草稿。</p>
+      <article v-for="item in data.drafts" :key="item.draft_id+':'+item.version" class="evidence-item">
+        <strong>{{item.title}} · 第 {{item.version}} 版参考草稿</strong>
+        <p>{{item.candidate.total_credits}} 学分 · {{item.candidate.course_codes.join('、')}}</p>
+        <button class="text-button" @click="emit('continueDraft',item.candidate.course_codes)">在会话中继续调整</button>
+        <button class="text-button" @click="download(item)">导出 CSV</button>
+        <button v-if="item.version < newest(item)" class="text-button" :disabled="busy" @click="restoreDraft(item)">恢复为新草稿版本</button>
+        <button v-if="candidateId && item.version===newest(item)" class="text-button" @click="draft=item;title=item.title">用当前候选更新此草稿</button>
+      </article>
+      <h3>正式个人规划历史</h3>
+      <p v-if="!data.official.length">暂无已确认规划。</p>
+      <p v-for="item in data.official" :key="item.plan_id+':'+item.version">{{item.plan_id}} · 第 {{item.version}} 版 · {{item.status==='confirmed'?'已确认':'已被后续版本替代'}}</p>
+    </template>
+  </template>
+</template>

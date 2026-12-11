@@ -257,5 +257,16 @@ export function createWorkbench() {
       return
     }
     notice.value='已开始新会话。确认过的本机演示偏好仍可在记忆卡中查看。'}
-  return {needsDevToken,connectWithToken,syncIdentity,board,audit,auditBoard,revision,canConfirm,currentVersion,historical,memories,authorization,authorizationType,mode,curricula,selected,messages,response,scenario,pending,loading,error,notice,preferences,snapshots,activeCandidate,viewedSnapshot,shown,candidates,candidate,rules,select,setMode,send,confirmPreference,removePreference,saveSnapshot,openSnapshot,newChat}
+  async function refreshWorkspaceState() {
+    const id=sessionId, curriculum=selected.value, ticket=generation
+    if (!id || !curriculum || !syncIdentity()) return
+    try {
+      const session=await readSession(id,curriculum)
+      if(ticket===generation && syncIdentity()) applySession(session)
+    } catch(e) {
+      if(ticket===generation) error.value=e instanceof Error ? e.message : '会话刷新失败'
+    }
+  }
+  const getSessionId=()=>sessionId
+  return {refreshWorkspaceState,getSessionId,needsDevToken,connectWithToken,syncIdentity,board,audit,auditBoard,revision,canConfirm,currentVersion,historical,memories,authorization,authorizationType,mode,curricula,selected,messages,response,scenario,pending,loading,error,notice,preferences,snapshots,activeCandidate,viewedSnapshot,shown,candidates,candidate,rules,select,setMode,send,confirmPreference,removePreference,saveSnapshot,openSnapshot,newChat}
 }

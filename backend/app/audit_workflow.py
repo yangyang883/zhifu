@@ -36,7 +36,7 @@ def load_supplement(path=DATA / "curriculum_target.audit.json"):
     return entries
 
 
-def audit_workflow(db, context, intent):
+def audit_workflow(db, context, intent, *, personal_review=False):
     key = context.curriculum
     staged = StagedCurriculumRepository(db).payload(key)
     supplement = load_supplement().get(tuple(key.model_dump().values())) if staged else None
@@ -58,6 +58,10 @@ def audit_workflow(db, context, intent):
     records = CourseRecordRepository(db).completed(context.student_id, key)
     completed = {row.course_code for row in records
                  if row.completion_status == "PASSED" and row.confirmed and row.source_type == "VERIFIED"}
+    if personal_review:
+        verified = {row.course_code for row in records if row.source_type == "VERIFIED"}
+        completed.update(row.course_code for row in records if row.source_type == "USER_DECLARED"
+                         and row.completion_status == "PASSED" and row.course_code not in verified)
     result = audit_credit(staged, sorted(completed), simulated=intent.source == "mock" or
                           intent.intent_type == "SCENARIO_SIMULATION")
     missing = {f"supplement-{rule_id}": "审核补充件与培养方案证据数值不一致。"
@@ -68,6 +72,8 @@ def audit_workflow(db, context, intent):
         missing["prerequisites"] = "先修规则未提及或未核验。"
     if not any(rule["rule_id"].startswith("grad-min_total_credits") for rule in staged["rules"]):
         missing["minimum-total"] = "缺少可核验的毕业最低总学分规则。"
+    if personal_review:
+        missing["personal-review"] = "这是个人自查；学生自报修读记录未经教务核验。"
     if missing:
         issues = [RuleIssue(rule_id=f"audit-gap-{name}", status="UNKNOWN", message=reason,
                             unknown_reason=reason, curriculum=key, evidence_level="UNKNOWN")

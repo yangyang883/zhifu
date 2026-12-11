@@ -133,6 +133,16 @@ class CourseRecordRepository(_Repository):
                 completion_status=row["completion_status"], source_type=source_type,
                 confirmed=bool(row["confirmed"]), source_ref=row["source_ref"],
             ))
+        if self._one("SELECT 1 FROM sqlite_master WHERE name='personal_course_records'", ()) is not None:
+            key_id = CurriculumRepository(self.db)._require(key)
+            occupied = {record.course_code for record in records if record.source_type != "SIMULATED"}
+            for row in self.db.execute("""SELECT course_code,status FROM personal_course_records
+                WHERE student_id=? AND curriculum_fk=? ORDER BY course_code""", (student_id, key_id)):
+                if row["course_code"] not in occupied:
+                    records.append(CompletedCourseRecord(
+                        student_id=student_id, curriculum=key, course_code=row["course_code"],
+                        completion_status=row["status"], source_type="USER_DECLARED", confirmed=False,
+                    ))
         return records
 
 

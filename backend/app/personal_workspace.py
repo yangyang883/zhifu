@@ -1,0 +1,285 @@
+"""Internal, explicitly user-authorized personal workspace for the development identity."""
+import json
+import re
+from types import SimpleNamespace
+from typing import Literal, Annotated
+from uuid import uuid4
+
+from fastapi import APIRouter, HTTPException, Request, Response
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from .audit_workflow import audit_workflow
+from .catalog_activation import catalog_binding_status
+from .contracts.v3 import ChatTurnResponse, CurriculumKey
+from .db.connection import connect
+from .db.migration_runner import apply_migration
+from .db.repository import CourseRecordRepository, MemoryRepository, PlanRepository, StagedCurriculumRepository
+from .db.transactions import transaction
+
+Short = Annotated[str, StringConstraints(strip_whitespace=True, max_length=240)]
+
+
+class Versioned(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    state_version: int = Field(ge=0, strict=True)
+
+
+class RecordEdit(Versioned):
+    status: Literal["PASSED", "FAILED", "IN_PROGRESS"]
+
+
+class ProfileEdit(Versioned):
+    goal: Short = ""
+    strengths: Short = ""
+    difficulties: Short = ""
+
+
+class RestoreDraft(Versioned):
+    source_version: int = Field(ge=1, strict=True)
+    draft_version: int = Field(ge=1, strict=True)
+
+
+class DraftEdit(Versioned):
+    session_id: Short
+    candidate_id: Short
+    title: Short
+    draft_id: Short | None = None
+    draft_version: int | None = Field(default=None, ge=1)
+
+
+def migrate_personal_workspace(db):
+    return apply_migration(db, 10, "personal_workspace", """
+        CREATE TABLE personal_course_records (
+            student_id TEXT NOT NULL REFERENCES students(student_id),
+            curriculum_fk INTEGER NOT NULL REFERENCES curricula(id),
+            course_code TEXT NOT NULL,
+            status TEXT NOT NULL CHECK (status IN ('PASSED','FAILED','IN_PROGRESS')),
+            PRIMARY KEY(student_id,curriculum_fk,course_code)
+        );
+        CREATE TABLE personal_profiles (
+            student_id TEXT NOT NULL REFERENCES students(student_id),
+            curriculum_fk INTEGER NOT NULL REFERENCES curricula(id),
+            goal TEXT NOT NULL, strengths TEXT NOT NULL, difficulties TEXT NOT NULL,
+            PRIMARY KEY(student_id,curriculum_fk)
+        );
+        CREATE TABLE personal_plan_drafts (
+            student_id TEXT NOT NULL REFERENCES students(student_id),
+            curriculum_fk INTEGER NOT NULL REFERENCES curricula(id),
+            draft_id TEXT NOT NULL, version INTEGER NOT NULL CHECK (version>0),
+            title TEXT NOT NULL, candidate TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY(student_id,curriculum_fk,draft_id,version)
+        );
+    """)
+
+
+def personal_profile(db, student, key):
+    table = db.execute("SELECT 1 FROM sqlite_master WHERE name='personal_profiles'").fetchone()
+    if table is None:
+        return {}
+    row = db.execute("""SELECT p.goal,p.strengths,p.difficulties FROM personal_profiles p
+        JOIN curricula c ON c.id=p.curriculum_fk
+        WHERE p.student_id=? AND c.cohort=? AND c.major_code=? AND c.program_track=?
+        AND c.curriculum_id=? AND c.curriculum_version=?""",
+        (student, key.cohort, key.major_code, key.program_track, key.curriculum_id, key.curriculum_version)).fetchone()
+    return dict(row) if row else {}
+
+
+def _scope(db, student):
+    row = db.execute("""SELECT c.*,s.state_version FROM students s JOIN curricula c ON c.id=s.curriculum_fk
+        WHERE s.student_id=?""", (student,)).fetchone()
+    if row is None:
+        raise HTTPException(403, "没有可访问的培养方案")
+    key = CurriculumKey.model_validate({field: row[field] for field in CurriculumKey.model_fields})
+    return row["id"], key, row["state_version"]
+
+
+def _version(db, student, expected):
+    key_id, key, version = _scope(db, student)
+    if version != expected:
+        raise HTTPException(409, "档案已变化，请刷新后重试")
+    return key_id, key
+
+
+def _increment(db, student):
+    db.execute("UPDATE students SET state_version=state_version+1 WHERE student_id=?", (student,))
+
+
+def _code(raw):
+    value = raw.strip().upper()
+    if re.fullmatch(r"[A-Z0-9][A-Z0-9_-]{0,59}", value) is None:
+        raise HTTPException(422, "课程代码格式无效")
+    return value
+
+
+def _workspace(db, student):
+    key_id, key, version = _scope(db, student)
+    staged = StagedCurriculumRepository(db).payload(key) or {}
+    catalog = {row["code"]: row for row in staged.get("courses", [])}
+    records = CourseRecordRepository(db).completed(student, key)
+    committed = {row.course_code: row for row in records if row.source_type == "VERIFIED"}
+    declared = {row.course_code: row for row in records if row.source_type == "USER_DECLARED"}
+    applicable = declared | committed
+    totals = {status: round(sum(catalog[code]["credits"] for code, record in applicable.items()
+                               if record.completion_status == status and code in catalog
+                               and catalog[code]["credits"] is not None), 2)
+              for status in ("PASSED", "IN_PROGRESS")}
+    mandatory = [row for row in catalog.values() if "必修" in (row["category"] or "")]
+    unknown_credits = [code for code, record in applicable.items() if code not in catalog
+                       or catalog[code]["credits"] is None]
+    active = catalog_binding_status(db, key, key_id) is True
+    audit = audit_workflow(db, SimpleNamespace(student_id=student, curriculum=key),
+                           SimpleNamespace(source="system", intent_type="CREDIT_AUDIT"),
+                           personal_review=True) if active else None
+    drafts = []
+    for row in db.execute("""SELECT draft_id,version,title,candidate,created_at FROM personal_plan_drafts
+        WHERE student_id=? AND curriculum_fk=? ORDER BY rowid DESC LIMIT 60""", (student, key_id)):
+        item = dict(row)
+        item["candidate"] = json.loads(item["candidate"])
+        drafts.append(item)
+    official = []
+    for row in db.execute("""SELECT DISTINCT plan_id FROM plan_versions WHERE student_id=? AND curriculum_fk=?
+        AND simulated=0 AND status IN ('confirmed','superseded')""", (student, key_id)):
+        official.extend(dict(item) for item in PlanRepository(db).history(student, key, row["plan_id"])
+                        if item["status"] in {"confirmed", "superseded"})
+    return {
+        "identity_mode": "isolated-dev", "curriculum": key, "state_version": version,
+        "profile": personal_profile(db, student, key),
+        "records": [{"code": code, "name": catalog.get(code, {}).get("name"),
+                     "credits": catalog.get(code, {}).get("credits"), "status": record.completion_status,
+                     "source_type": record.source_type} for code, record in sorted(applicable.items())],
+        "confirmed_preferences": [dict(row) for row in MemoryRepository(db).confirmed_for_scope(student, key)],
+        "catalog": {"activated": active, "coverage": staged.get("coverage", "PENDING"),
+                    "file": (staged.get("evidence") or {}).get("file")},
+        "diagnosis": {"purpose": "PERSONAL_REVIEW", "credits": totals, "audit": audit,
+                      "mandatory_known": bool(mandatory), "unknown_credits": sorted(unknown_credits),
+                      "mandatory_missing": [row["code"] for row in mandatory
+                                            if not (row["code"] in applicable and
+                                                    applicable[row["code"]].completion_status == "PASSED")],
+                      "limitations": "按现有已核验与自报记录自查；未录入课程、缺失规则与未知教学数据需另核验。"},
+        "drafts": drafts, "official": official,
+    }
+
+
+def personal_router(identity):
+    router = APIRouter(prefix="/personal-workspace", include_in_schema=False)
+
+    @router.get("")
+    def read(request: Request, response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        path, student = identity(request)
+        with connect(path) as db:
+            # Existing isolated installations can opt into the additive internal store.
+            migrate_personal_workspace(db)
+            with transaction(db):
+                return _workspace(db, student)
+
+    @router.put("/records/{course_code}")
+    def put_record(course_code: str, edit: RecordEdit, request: Request):
+        path, student = identity(request)
+        code = _code(course_code)
+        with connect(path) as db:
+            migrate_personal_workspace(db)
+            with transaction(db, immediate=True):
+                key_id, key = _version(db, student, edit.state_version)
+                snapshot = StagedCurriculumRepository(db).payload(key) or {}
+                if not any(row["code"] == code for row in snapshot.get("courses", [])):
+                    raise HTTPException(422, "该课程未在当前培养方案目录中收录")
+                if any(row.course_code == code and row.source_type == "VERIFIED"
+                       for row in CourseRecordRepository(db).completed(student, key)):
+                    raise HTTPException(409, "已核验记录不能通过自报修改")
+                changed = db.execute("""INSERT INTO personal_course_records VALUES (?,?,?,?)
+                    ON CONFLICT(student_id,curriculum_fk,course_code) DO UPDATE SET status=excluded.status
+                    WHERE personal_course_records.status<>excluded.status""", (student, key_id, code, edit.status))
+                if changed.rowcount:
+                    _increment(db, student)
+                return _workspace(db, student)
+
+    @router.delete("/records/{course_code}")
+    def delete_record(course_code: str, edit: Versioned, request: Request):
+        path, student = identity(request)
+        with connect(path) as db:
+            migrate_personal_workspace(db)
+            with transaction(db, immediate=True):
+                key_id, _ = _version(db, student, edit.state_version)
+                changed = db.execute("""DELETE FROM personal_course_records
+                    WHERE student_id=? AND curriculum_fk=? AND course_code=?""", (student, key_id, _code(course_code)))
+                if not changed.rowcount:
+                    raise HTTPException(404, "没有可删除的自报记录")
+                _increment(db, student)
+                return _workspace(db, student)
+
+    @router.put("/profile")
+    def put_profile(edit: ProfileEdit, request: Request):
+        path, student = identity(request)
+        with connect(path) as db:
+            migrate_personal_workspace(db)
+            with transaction(db, immediate=True):
+                key_id, key = _version(db, student, edit.state_version)
+                details = edit.model_dump(exclude={"state_version"})
+                if (personal_profile(db, student, key) or dict.fromkeys(details, "")) != details:
+                    db.execute("""INSERT INTO personal_profiles VALUES (?,?,?,?,?)
+                        ON CONFLICT(student_id,curriculum_fk) DO UPDATE SET
+                        goal=excluded.goal,strengths=excluded.strengths,difficulties=excluded.difficulties""",
+                        (student, key_id, edit.goal, edit.strengths, edit.difficulties))
+                    _increment(db, student)
+                return _workspace(db, student)
+
+    @router.post("/drafts")
+    def save_draft(edit: DraftEdit, request: Request):
+        path, student = identity(request)
+        with connect(path) as db:
+            migrate_personal_workspace(db)
+            with transaction(db, immediate=True):
+                key_id, key = _version(db, student, edit.state_version)
+                board = db.execute("""SELECT payload FROM session_board
+                    WHERE student_id=? AND curriculum_fk=? AND session_id=? AND state_version=?""",
+                    (student, key_id, edit.session_id, edit.state_version)).fetchone()
+                current = ChatTurnResponse.model_validate_json(board["payload"]) if board else None
+                plan = current.planning if current and current.curriculum == key and current.source == "qwen" else None
+                candidate = next((row for row in plan.plan_candidates
+                                  if row.candidate_id == edit.candidate_id and not row.is_simulated), None
+                                 ) if plan and not plan.is_simulated else None
+                if candidate is None or not edit.title:
+                    raise HTTPException(409, "请从当前版本的真实规划结果选择候选并填写草稿名称")
+                serialized = candidate.model_dump_json()
+                if not edit.draft_id and db.execute("""SELECT 1 FROM personal_plan_drafts
+                    WHERE student_id=? AND curriculum_fk=? AND title=? AND candidate=?""",
+                    (student, key_id, edit.title, serialized)).fetchone():
+                    return _workspace(db, student)
+                version = 1
+                if edit.draft_id:
+                    old = db.execute("""SELECT MAX(version) FROM personal_plan_drafts
+                        WHERE student_id=? AND curriculum_fk=? AND draft_id=?""",
+                        (student, key_id, edit.draft_id)).fetchone()[0]
+                    if old is None or old != edit.draft_version:
+                        raise HTTPException(409, "参考草稿版本已经变化或不可访问")
+                    version = old + 1
+                db.execute("""INSERT INTO personal_plan_drafts
+                    (student_id,curriculum_fk,draft_id,version,title,candidate) VALUES (?,?,?,?,?,?)""",
+                    (student, key_id, edit.draft_id or uuid4().hex, version, edit.title, serialized))
+                return _workspace(db, student)
+
+    @router.post("/drafts/{draft_id}/restore")
+    def restore_draft(draft_id: str, edit: RestoreDraft, request: Request):
+        path, student = identity(request)
+        with connect(path) as db:
+            migrate_personal_workspace(db)
+            with transaction(db, immediate=True):
+                key_id, _ = _version(db, student, edit.state_version)
+                owner = (student, key_id, draft_id)
+                newest = db.execute("""SELECT MAX(version) FROM personal_plan_drafts
+                    WHERE student_id=? AND curriculum_fk=? AND draft_id=?""", owner).fetchone()[0]
+                if newest is None or newest != edit.draft_version or edit.source_version >= newest:
+                    raise HTTPException(409, "参考草稿版本已经变化或不可恢复")
+                old = db.execute("""SELECT title,candidate FROM personal_plan_drafts
+                    WHERE student_id=? AND curriculum_fk=? AND draft_id=? AND version=?""",
+                    (*owner, edit.source_version)).fetchone()
+                if old is None:
+                    raise HTTPException(404, "参考草稿版本不存在")
+                db.execute("""INSERT INTO personal_plan_drafts
+                    (student_id,curriculum_fk,draft_id,version,title,candidate) VALUES (?,?,?,?,?,?)""",
+                    (*owner, newest+1, old["title"], old["candidate"]))
+                return _workspace(db, student)
+
+    return router

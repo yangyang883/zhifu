@@ -29,6 +29,7 @@ from .native_runtime import NativeAcademicAgent
 from .orchestrator import AgentOrchestrator
 from .planning_workflow import demo_catalog, planning_workflow
 from .session_board import SessionReference, SessionState, migrate_board, read_board, save_result
+from .personal_workspace import migrate_personal_workspace, personal_router
 from .plan_candidates import PlanIneligible, migrate_candidates
 
 app = FastAPI(title="PathPilot", version="3.0.0")
@@ -42,6 +43,9 @@ def development_identity(request):
     if not compare_digest(request.headers.get("authorization", "").encode(), b"Bearer " + token.encode()):
         raise HTTPException(401, "Development bearer token required")
     return Path(database), "workflow-demo"
+
+
+app.include_router(personal_router(development_identity))
 
 
 TARGET_KEY = CurriculumKey(cohort=2024, major_code="080910T", program_track="none",
@@ -59,6 +63,7 @@ def initialize_dev(database, *, phase2=False, cohort=2024):
         migrate_catalog_activation(db)
         migrate_board(db)
         migrate_formal_actions(db)
+        migrate_personal_workspace(db)
         if phase2:
             load_supplement()
             import_bundle(db, DATA / "curriculum_target.json", DATA / "curriculum-source", apply=True)

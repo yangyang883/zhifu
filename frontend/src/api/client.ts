@@ -1,5 +1,5 @@
 import { sameCurriculum } from '../domain'
-import type { ChatTurnRequest, ChatTurnResponse, CurriculumKey, Memory } from '../types/contracts'
+import type { ChatTurnRequest, ChatTurnResponse, CurriculumKey, Memory, CreditAuditResult, PlanCandidatePayload } from '../types/contracts'
 const base=(import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/,'')
 export class ApiError extends Error { constructor(message:string,public requestId='',public code='NETWORK_ERROR') {super(message)} }
 async function request(path:string,init:RequestInit={}) {
@@ -66,4 +66,27 @@ export async function chatTurn(payload:ChatTurnRequest, version=0, switchAuthori
     throw new ApiError('回复来源或会话不匹配。',b.request_id)
   }
   return b
+}
+
+
+export type PersonalStatus = 'PASSED'|'FAILED'|'IN_PROGRESS'
+export type PersonalDraft = {draft_id:string;version:number;title:string;candidate:PlanCandidatePayload}
+export type PersonalWorkspace = {
+  curriculum:CurriculumKey
+  state_version:number
+  profile:{goal?:string;strengths?:string;difficulties?:string}
+  records:{code:string;name:string|null;credits:number|null;status:PersonalStatus;source_type:'VERIFIED'|'USER_DECLARED'}[]
+  confirmed_preferences:{memory_id:string;content:string}[]
+  catalog:{activated:boolean;coverage:string;file:string|null}
+  diagnosis:{credits:{PASSED:number;IN_PROGRESS:number};audit:CreditAuditResult|null;mandatory_known:boolean;mandatory_missing:string[];unknown_credits:string[];limitations:string}
+  drafts:PersonalDraft[]
+  official:{plan_id:string;version:number;status:string}[]
+}
+
+export async function getPersonalWorkspace():Promise<PersonalWorkspace> {
+  return request('/personal-workspace')
+}
+export async function editPersonalWorkspace(path:string, method:'PUT'|'POST'|'DELETE',
+  body:Record<string,unknown>):Promise<PersonalWorkspace> {
+  return request('/personal-workspace'+path,{method,body:JSON.stringify(body)})
 }
