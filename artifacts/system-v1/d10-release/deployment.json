@@ -1,0 +1,28 @@
+{
+  "verified_pdf_search": [
+    {
+      "cohort": 2024,
+      "pdf_excerpts": 631,
+      "search_pages": [
+        1,
+        3,
+        3,
+        4
+      ]
+    },
+    {
+      "cohort": 2025,
+      "pdf_excerpts": 564,
+      "search_pages": [
+        1,
+        3,
+        3,
+        4
+      ]
+    }
+  ],
+  "degraded_mode": {
+    "pdf_backend": false,
+    "excerpt_still_searchable": true
+  }
+}

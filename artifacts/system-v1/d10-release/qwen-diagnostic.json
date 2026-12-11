@@ -1,0 +1,19 @@
+{
+  "provider": "QwenProvider",
+  "mode": "native",
+  "endpoint": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+  "model": "qwen-plus",
+  "environment_present": {
+    "QWEN_BASE_URL": true,
+    "QWEN_MODEL": true,
+    "QWEN_API_KEY": true,
+    "QWEN_TIMEOUT": false,
+    "QWEN_TEMPERATURE": false
+  },
+  "source": "system-v1 local .env with environment precedence",
+  "fingerprints_match": false,
+  "min_http": 200,
+  "min_status": "OK",
+  "peer_http": 200,
+  "peer_status": "OK"
+}
