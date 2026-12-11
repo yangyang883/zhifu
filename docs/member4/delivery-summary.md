@@ -63,3 +63,10 @@
 - **`eval/member4/run_d9_d10_offline_eval.py`、`eval/member4/planner_by_curriculum.csv`、`eval/member4/planner_final.csv`**：在冻结 RC `48693d83` 上对 7 个培养方案（14 项金标准 + 2024 级 34 门 / 2025 级 47 门真实 Phase 2 暂存目录 + 2025 夹具，共 25 个用例）完成确定性离线评测，**25/25 PASS，已知硬约束违规 = 0，跨方案串课 = 0，情景模拟 `persisted=False` 隔离全通过**。
 - **`eval/member4/deepseek_rc48693d83_summary.csv`**：在冻结 RC `48693d83` 上通过官方 `eval/run_agent_comparison.py` 重跑 32 轮 `deepseek-chat` 四臂对照并经统一分支原版 `eval/member4/summarize_blind_eval.py` 验真，证实 PB-06 端到端授权与 `runtime` vs `runtime_memory_disabled` 记忆消融差异生效（作为跨模型独立材料保留，不计入正式 Qwen 盲评）。
 - **`docs/member4/d10-final-delivery-card.md`**：汇总 D10 规划模块冻结基线、跨方案统计、已知风险清单（RISK-01 至 RISK-05）及一键复跑命令。
+---
+
+## 六、D10 冻结基线（`afbc8eb1`）真实 `qwen-plus` 公开四臂对照与 MemoryGuard 消融
+
+- **`docs/member4/d10-qwen-public-comparison.md`、`eval/member4/qwen_afbc8eb1_public_summary.csv`、`eval/member4/qwen_afbc8eb1_public_trace.json`**：
+  - 在 D10 最新冻结基线 `afbc8eb1b84261d691e0d1e0e0050837fbb2d24c` 上使用真实阿里云百炼 `qwen-plus`（`temperature=0`）完成公开 6 案例 8 回合 × 4 臂（32 轮）对照，同步记录 Native 工具轨迹、真实 `solve()` 评分、`state_version` 变更与异常回执，并通过统一分支原版 `eval/member4/summarize_blind_eval.py` 汇总验证（`direct` 37.5%、`retrieval` 50.0%、`runtime` 100.0%、`runtime_memory_disabled` 100.0%，PB-06 消融实证 `100.0` vs `0.0`）。
+  - **严格隔离声明**：本批结果与组长 15 轮浏览器开发验收、`deepseek-chat` 跨模型实验严格分开记录，且**不替代**工作树外封存的 10 案例 17 回合正式盲评（`860f13ea...` / `ff1b480a...` 当前仍因缺工作树外封存原件记为 `BLOCKED 0/17`）。
