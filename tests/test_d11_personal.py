@@ -249,3 +249,28 @@ def test_unsupplied_section_titles_cannot_be_recalled_as_course_content():
     text = "快速重读「主题甲」和「主题乙」两个小节。"
     assert not facts.ground(text, "如何复习", [], None)[0]
     assert facts.ground(text, "课件有主题甲和主题乙", [], None)[0] == text
+
+def test_chat_course_batch_is_scoped_atomic_and_versioned(tmp_path, monkeypatch):
+    database = tmp_path / "courses.sqlite"
+    initialize_dev(database, phase2=True, cohort=2025)
+    for key, value in {"DEV_DB": str(database), "IDENTITY_MODE": "isolated-dev", "DEV_TOKEN": "p"*32}.items():
+        monkeypatch.setenv("PATHPILOT_"+key, value)
+    with TestClient(app) as client:
+        client.headers["Authorization"] = "Bearer " + "p"*32
+        path = "/personal-workspace"
+        key = client.get(path).json()["curriculum"]
+        first = {"code":"CMP330", "status":"PASSED", "grade":85}
+        second = {"code":"AIT202", "status":"IN_PROGRESS"}
+        def post(other, curriculum=key):
+            return client.post(path+"/records", json={"state_version":0, "curriculum":curriculum,
+                                                       "records":[first, other]})
+        assert post(second, dict(key, curriculum_version="other")).status_code == 409
+        for invalid in (dict(first,code="cmp330"),dict(second,grade=80),dict(second,code="UNKNOWN999"),
+                        dict(second,source_type="VERIFIED")):
+            assert post(invalid).status_code == 422
+            assert client.get(path).json()["records"] == []
+        data = post(second).json()
+        assert data["state_version"] == 1
+        assert {r["code"]:r["grade"] for r in data["records"]} == {"CMP330":85,"AIT202":None}
+        assert all(r["source_type"] == "USER_DECLARED" for r in data["records"])
+        assert post(second).status_code == 409

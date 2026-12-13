@@ -18,7 +18,7 @@ async function readTurnStream(response:Response, progress:Progress) {
       for(const line of lines){
         const event=JSON.parse(line)
         if(event.failure) throw new ApiError(event.failure.message,event.failure.request_id,event.failure.error?.code)
-        if(event.result)return event.result
+        if(event.result)return {...event.result,courseDraft:event.course_draft}
         if(event.stage)stage=event.stage
         if(event.text)text+=event.text
         progress(stage,text)
@@ -104,6 +104,10 @@ export async function chatTurn(payload:ChatTurnRequest, version=0, switchAuthori
 }
 
 
+export type CourseDraftRow={course:string;status:PersonalStatus|'UNKNOWN';grade:number|null}
+export function saveCourseBatch(curriculum:CurriculumKey,state_version:number,records:{code:string;status:PersonalStatus;grade?:number}[]):Promise<PersonalWorkspace>{
+  return request('/personal-workspace/records',{method:'POST',body:JSON.stringify({curriculum,state_version,records})})
+}
 export type PersonalStatus = 'PASSED'|'FAILED'|'IN_PROGRESS'
 export type PersonalDraft = {draft_id:string;version:number;title:string;candidate:PlanCandidatePayload}
 export type PersonalWorkspace = {

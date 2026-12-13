@@ -9,6 +9,7 @@ from starlette.concurrency import run_in_threadpool
 
 from .academic_agent import TOOL_FACTS
 
+course_draft = ContextVar("course_draft", default=None)
 _report = ContextVar("turn_progress", default=None)
 
 
@@ -37,11 +38,15 @@ def stream_turn(run):
         queue = asyncio.Queue()
         loop = asyncio.get_running_loop()
 
+        drafts = []
+
         def execute():
+            draft_token = course_draft.set(drafts)
             token = _report.set(lambda stage: loop.call_soon_threadsafe(queue.put_nowait, stage))
             try:
                 return run()
             finally:
+                course_draft.reset(draft_token)
                 _report.reset(token)
                 loop.call_soon_threadsafe(queue.put_nowait, None)
 
@@ -61,7 +66,10 @@ def stream_turn(run):
                 # Only stream display text after grounding, review and the transaction commit.
                 for offset in range(0, len(result.message), 48):
                     yield encode({"text": result.message[offset:offset + 48]})
-            yield encode({"result": body})
+            event = {"result": body}
+            if drafts and result.status == "ok" and result.source == "qwen" and not result.memory_candidates and not result.planning:
+                event["course_draft"] = drafts
+            yield encode(event)
         except HTTPException as exc:
             yield encode({"failure": {"message": exc.detail}, "status": exc.status_code})
         except Exception:

@@ -43,9 +43,23 @@ class CourseIntake(Versioned):
     passed_codes: list[Annotated[str, StringConstraints(max_length=60)]] = Field(max_length=200)
 
 
-class RecordEdit(Versioned):
+class CourseFields(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     grade: float | None = Field(default=None, ge=0, le=100, strict=True)
     status: Literal["PASSED", "FAILED", "IN_PROGRESS"]
+
+
+class RecordEdit(CourseFields, Versioned):
+    pass
+
+
+class DeclaredCourse(CourseFields):
+    code: str = Field(max_length=60)
+
+
+class RecordBatch(Versioned):
+    curriculum: CurriculumKey
+    records: list[DeclaredCourse] = Field(min_length=1, max_length=40)
 
 
 class ProfileEdit(Versioned):
@@ -340,31 +354,49 @@ def personal_router(identity):
 
     @router.put("/records/{course_code}")
     def put_record(course_code: str, edit: RecordEdit, request: Request):
+        row = DeclaredCourse(code=_code(course_code), **edit.model_dump(exclude_unset=True, exclude={"state_version"}))
+        return save_records(request, edit.state_version, None, [row])
+
+    @router.post("/records")
+    def post_records(batch: RecordBatch, request: Request):
+        return save_records(request, batch.state_version, batch.curriculum, batch.records)
+
+    def save_records(request, version, curriculum, rows):
         path, student = identity(request)
-        code = _code(course_code)
         with connect(path) as db:
             migrate_personal_workspace(db)
             with transaction(db, immediate=True):
-                key_id, key = _version(db, student, edit.state_version)
-                snapshot = StagedCurriculumRepository(db).payload(key) or {}
-                if code not in record_catalog(key, snapshot):
-                    raise HTTPException(422, "该课程未在当前培养方案目录中收录")
-                if any(row.course_code == code and row.source_type == "VERIFIED"
-                       for row in CourseRecordRepository(db).completed(student, key)):
-                    raise HTTPException(409, "已核验记录不能通过自报修改")
-                if edit.status == "IN_PROGRESS" and edit.grade is not None:
-                    raise HTTPException(422, "在修课程不能录入最终成绩")
-                grade = edit.grade
-                if "grade" not in edit.model_fields_set and edit.status != "IN_PROGRESS":
-                    existing = db.execute("""SELECT grade FROM personal_course_records WHERE student_id=?
-                        AND curriculum_fk=? AND course_code=? AND status=?""", (student,key_id,code,edit.status)).fetchone()
-                    grade = existing["grade"] if existing else None
-                changed = db.execute("""INSERT INTO personal_course_records
-                    (student_id,curriculum_fk,course_code,status,grade) VALUES (?,?,?,?,?)
-                    ON CONFLICT(student_id,curriculum_fk,course_code) DO UPDATE SET status=excluded.status,grade=excluded.grade
-                    WHERE personal_course_records.status<>excluded.status OR personal_course_records.grade IS NOT excluded.grade""",
-                    (student, key_id, code, edit.status, grade))
-                if changed.rowcount:
+                key_id, key = _version(db, student, version)
+                if curriculum is not None and curriculum != key:
+                    raise HTTPException(409, "培养方案已变化，请重新核对课程")
+                catalog = record_catalog(key, StagedCurriculumRepository(db).payload(key) or {})
+                protected = {r.course_code for r in CourseRecordRepository(db).completed(student, key)
+                             if r.source_type == "VERIFIED"}
+                seen = set()
+                modified = False
+                for edit in rows:
+                    code = _code(edit.code)
+                    if code in seen:
+                        raise HTTPException(422, "同一门课只能保留一条记录")
+                    seen.add(code)
+                    if code not in catalog:
+                        raise HTTPException(422, "该课程未在当前培养方案目录中收录")
+                    if code in protected:
+                        raise HTTPException(409, "已核验记录不能通过自报修改")
+                    if edit.status == "IN_PROGRESS" and edit.grade is not None:
+                        raise HTTPException(422, "在修课程不能录入最终成绩")
+                    grade = edit.grade
+                    if "grade" not in edit.model_fields_set and edit.status != "IN_PROGRESS":
+                        existing = db.execute("""SELECT grade FROM personal_course_records WHERE student_id=?
+                            AND curriculum_fk=? AND course_code=? AND status=?""", (student,key_id,code,edit.status)).fetchone()
+                        grade = existing["grade"] if existing else None
+                    changed = db.execute("""INSERT INTO personal_course_records
+                        (student_id,curriculum_fk,course_code,status,grade) VALUES (?,?,?,?,?)
+                        ON CONFLICT(student_id,curriculum_fk,course_code) DO UPDATE SET status=excluded.status,grade=excluded.grade
+                        WHERE personal_course_records.status<>excluded.status OR personal_course_records.grade IS NOT excluded.grade""",
+                        (student, key_id, code, edit.status, grade))
+                    modified |= bool(changed.rowcount)
+                if modified:
                     _increment(db, student)
                 return _workspace(db, student)
 

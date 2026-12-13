@@ -157,7 +157,7 @@ export function createWorkbench() {
     const token = activeToken
     messages.value.push({id:uid(),role:'user',text:isAuthorization?'授权本次操作':value})
     try {
-      let result:ChatTurnResponse
+      let result:ChatTurnResponse & {courseDraft?:import("../api/client").CourseDraftRow[]}
       if(local) {
         await new Promise(resolve=>setTimeout(resolve,450))
         const memoryPreview=preview && /请记住/.test(value)
@@ -205,7 +205,7 @@ export function createWorkbench() {
       authorization.value = !local && result.status==='ok' && proposal && (memoryAction || formalAction || result.source==='system') ? proposal[1] : undefined
       authorizationType.value = authorization.value
         ? (memoryAction ? 'memory' : action==='SWITCH_CURRICULUM' ? 'switch' : 'formal') : undefined
-      messages.value.push({id:uid(),role:'assistant',text:authorization.value?(memoryAction?'请授权本次记忆操作。':'请授权本次正式操作。'):result.clarification || result.message,status:result.status,plan:result.source==='system' && result.status==='ok' ? result.plan : null,issues:result.issues,planning:authorization.value?null:result.planning,requestId:result.request_id,source:result.source})
+      messages.value.push({id:uid(),role:'assistant',draft:authorization.value?undefined:result.courseDraft,text:authorization.value?(memoryAction?'请授权本次记忆操作。':'请授权本次正式操作。'):result.clarification || result.message,status:result.status,plan:result.source==='system' && result.status==='ok' ? result.plan : null,issues:result.issues,planning:authorization.value?null:result.planning,requestId:result.request_id,source:result.source})
       if(result.status!=='error' && result.planning?.scenario_diff) scenario.value=result
       if(local) {
         if(result.planning && !scenario.value) {

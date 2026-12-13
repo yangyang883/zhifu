@@ -39,6 +39,7 @@ onMounted(load)
 <template>
   <section v-if="data?.needed" class="course-intake" aria-labelledby="course-intake-title">
     <h2 id="course-intake-title">你已经学完哪些课？</h2>
+    <p>也可以直接在聊天框告诉我课名和成绩，一次说几门都行。</p>
     <p>选出已经通过的课程，顾问会据此调整推荐。在修和未通过的课程可以稍后在学业档案中补充。</p>
     <div class="intake-filters">
       <select v-model="category" aria-label="筛选课程分类">

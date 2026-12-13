@@ -1,5 +1,6 @@
 """Native tools for the scoped academic runtime. No model-controlled writes."""
 from dataclasses import dataclass, field
+import json
 import logging
 import re
 import os
@@ -14,9 +15,10 @@ from ai.intent_schema import Scope
 
 from .academic_advice import ADVICE_TOOLS, advice_panels
 from .academic_agent import AcademicAgent, AcademicTurn, wire
-from .agent_tools import AcademicTools, AnswerNeeds, TOOLS
+from .agent_tools import AcademicTools, AnswerNeeds, Args, Query, Records, TOOLS
 from .contracts.v3 import CurriculumKey, IntentResult
-from .turn_stream import report, report_tool
+from .turn_stream import report, report_tool, course_draft
+from pydantic import Field
 from .native_facts import CITATION, NativeFacts
 from .answer_coverage import describe_coverage, supplement_answer
 from .personal_workspace import personal_profile, saved_pathway
@@ -29,6 +31,19 @@ TURN_SECONDS = 70
 MAX_TOOL_CHARS = 6500
 
 OFFICIAL_EVIDENCE_TOOLS = {"search_courses", "course_details", "search_rules", "credit_audit"} | ADVICE_TOOLS
+
+DRAFT_NOTICE = "我把课程整理好了。核对一下，点确认后才会存进你的档案。"
+
+
+class DraftRow(Args):
+    course: Query
+    status: Literal["PASSED", "FAILED", "IN_PROGRESS", "UNKNOWN"]
+    grade: float | None = Field(default=None, ge=0, le=100)
+
+
+class DraftRows(Args):
+    rows: list[DraftRow] = Field(min_length=1, max_length=40)
+
 
 SYSTEM = """你是智辅 PathPilot 学业助手。用用户的语言回答当前所有合理需求。
 一般概念、学习方法、一般职业建议无需业务工具。学校课程、学分、先修、毕业规则、
@@ -92,8 +107,11 @@ class ToolDefinition:
             " 提案不执行；服务端复验且正式动作需要用户授权。" if self.confirmation_required else
             " 只读；真实范围由服务端确定；缺证据、无数据或超时时返回明确限制。"
         )
+        schema = self.arguments.model_json_schema()
+        if self.arguments is DraftRows:
+            schema["properties"]["rows"]["items"] = schema.pop("$defs")["DraftRow"]
         return {"type": "function", "function": {
-            "name": self.name, "description": description, "parameters": describe_coverage(self.arguments.model_json_schema(), self.name),
+            "name": self.name, "description": description, "parameters": describe_coverage(schema, self.name),
         }}
 
 
@@ -118,6 +136,11 @@ REGISTRY = {
                          confirmation_required=name == "propose_action")
     for name, (schema, purpose) in TOOLS.items()
 }
+DRAFT_TOOL = ToolDefinition(
+    "draft_records", "当学生要求录入、补充或修改自己的修读记录，或直接报出自己课程的成绩和状态时，为所有课程生成一份可编辑草稿。"
+    "course 逐字取自学生输入的课名或代码，不要翻译、展开简称或猜代码。仅明确通过才 PASSED，没过 FAILED，在修 IN_PROGRESS，"
+    "只说学过或只报分数时 UNKNOWN。grade 仅填用户明确说的百分制成绩，否则留空。不能用于假设、咨询、选课计划或查询已有档案。"
+    "只生成待核对表单，不能写入。单独一次调用列全。", DraftRows, "student_curriculum")
 REGISTRY["declare_answer_needs"] = ToolDefinition(
     "declare_answer_needs", "Record short labels for independent user requests in the same lookup batch. "
     "Use the same labels in lookup covers fields. These labels are not academic facts.", AnswerNeeds, "session",
@@ -148,7 +171,8 @@ class ToolExecutor:
     @property
     def available(self):
         return {name: definition for name, definition in REGISTRY.items()
-                if definition.scope == "session" or self.tools.key is not None}
+                if definition.scope == "session" or self.tools.key is not None} | (
+                    {"draft_records": DRAFT_TOOL} if self.tools.key and course_draft.get() is not None else {})
 
     def arguments(self, call):
         if call.name == "propose_action" and call.arguments.get("kind") != "CONFIRM_PLAN":
@@ -179,6 +203,8 @@ class ToolExecutor:
             return ToolResult(call.call_id, "duplicate", scope, limitation="本轮已执行相同请求。")
         self.seen_ids.add(call.call_id)
         self.seen_parameters.add(digest)
+        if call.name == "draft_records":
+            return ToolResult(call.call_id, "ok", scope, data=args.model_dump())
         if definition.confirmation_required:
             if args.kind == "MEMORY_CANDIDATE" and scope_from_text(self.message) != Scope.LONG_TERM:
                 return ToolResult(call.call_id, "invalid", scope,
@@ -222,10 +248,17 @@ class NativeAcademicAgent(AcademicAgent):
         history = [{"role": turn.role, "text": turn.text[:1400]} for turn in context.recent_turns[-8:]]
         profile = personal_profile(self.db, context.student_id, context.curriculum) if context.curriculum else {}
         scope.saved_profile = profile
+        # Earlier draft scores may have been corrected in the editable card.
+        # Preserve the course names and the rest of the conversation.
+        model_history = [dict(t) for t in history]
+        for i, turn in enumerate(model_history):
+            if i and turn == {"role": "assistant", "text": DRAFT_NOTICE} and model_history[i-1]["role"] == "user":
+                model_history[i-1]["text"] = re.sub(
+                    r"(?<![a-zA-Z0-9.])\d+(?:\.\d+)?\s*分", "（草稿成绩，以档案为准）", model_history[i-1]["text"])
         messages = [
             {"role": "system", "content": SYSTEM},
             {"role": "user", "content": wire({
-                "question": message, "user_profile": signals.brief(), "history": history,
+                "question": message, "user_profile": signals.brief(), "history": model_history,
                 "active_constraints": state,
                 "effective_confirmed_preferences": [item.model_dump(mode="json") for item in context.effective_state
                                                     if item.scope == "long_term"],
@@ -236,15 +269,34 @@ class NativeAcademicAgent(AcademicAgent):
                 # 而不是先在方案内检索（D10 真实验收里正是这样退化成澄清）。
                 "bound_curriculum": context.curriculum.model_dump(mode="json") if context.curriculum else None,
                 "previous_question": context.pending_clarification.question if context.pending_clarification else None,
-                "response_style": "直接给出下一步，按用户要求控制篇幅。简单练习一段话即可，省略复述、赞美和结尾邀约。",
+                "response_style": "像同学聊天一样说白话。先用一句话回答，再给最有用的一步。简单问题尽量不超过三句，复杂问题逐项讲清。少用加粗、标题和术语。缺信息只问最关键的一件事。不清楚就说目前查不到，不猜教务系统的情况。",
             })},
         ]
+        if "draft_records" in executor.available:
+            messages[0]["content"] += (
+                "\n用户可以直接在对话里填学业档案。用户报出要录入的课程时调用 draft_records，无需先查证个人成绩。"
+                "必须通过工具调用 draft_records(rows=[...]) 生成表单，不能用普通文字代替。"
+                "没有课名就请他直接说课名和修读情况，不要求课程代码、登录教务或手动填表。未保存的草稿不算已修记录。"
+            )
         try:
             seconds = max(10, min(90, int(os.environ.get("PATHPILOT_AGENT_SECONDS", TURN_SECONDS))))
         except ValueError:
             seconds = TURN_SECONDS
         deadline = monotonic() + seconds
         results = []
+        context_results = []
+        if scope.key and history and history[-1]["role"] == "assistant" and history[-1]["text"] == DRAFT_NOTICE:
+            # The student can edit, save or discard a card outside the transcript.
+            report_tool("student_records")
+            current = scope.student_records(Records())
+            context_results.append({"tool": "student_records", "status": "ok", "data": current,
+                            "curriculum": scope.key.model_dump(mode="json"), "evidence_ids": []})
+            log.info("agent_context request=%s name=student_records status=ok", context.request_id)
+            messages[0]["content"] += (
+                "\n上轮表单可在对话外保存。最新档案见 current_records，优先于上轮草稿和聊天原话。"
+                "只说档案最新值，不复述草稿、不猜测差异原因。记录已存在不要再邀约录入。没有记录不等于没上过课。"
+            )
+            messages[1]["content"] = wire({**json.loads(messages[1]["content"]), "current_records": current})
         refs = set()
         course_codes = set()
         used = 0
@@ -288,6 +340,13 @@ class NativeAcademicAgent(AcademicAgent):
                 limited = True
                 break
             if not reply.tool_calls:
+                if ("draft_records" in executor.available and not results
+                        and re.search(r"(?:已|帮你|为你).{0,12}(?:填好|录入了|生成.{0,6}草稿|存入档案|写入档案)", reply.content or "")):
+                    if index == 0:
+                        messages[0]["content"] += "\n没有产生任何表单，禁止宣称已操作。若要填表，立即调用 draft_records。"
+                        continue
+                    final = "还没生成表单，档案没有变化。请把要录入的课名和修读情况一起发给我。"
+                    break
                 if (index == 0 and credit_preference_intent(message, context, intent()) is not None
                         and "propose_action" in executor.available):
                     recheck_memory = True
@@ -323,12 +382,27 @@ class NativeAcademicAgent(AcademicAgent):
                     elif call.name == "request_clarification":
                         question = result.data["question"]
                 log.info("agent_tool request=%s call=%d name=%s status=%s evidence=%s",
-                         context.request_id, len(results) + 1, call.name if call.name in REGISTRY else "unknown",
+                         context.request_id, len(results) + 1, call.name if call.name in executor.available else "unknown",
                          result.status, result.evidence_ids)
                 refs.update(result.evidence_ids)
                 data = result.wire()
                 results.append({"tool": call.name, "covers": call.arguments.get("covers", ""), **data})
                 messages.append({"role": "tool", "tool_call_id": call.call_id, "content": wire(data)})
+            drafts = [row for item in results if item["tool"] == "draft_records" and item["status"] == "ok"
+                      for row in item["data"]["rows"]]
+            if drafts and not (scope.scenario or scope.plan):
+                source = " ".join([message] + [t["text"] for t in history if t["role"] == "user"])
+                for row in drafts[:40]:
+                    if row["course"].casefold() not in source.casefold():
+                        continue
+                    grade = row["grade"]
+                    if grade is not None and (row["status"] == "IN_PROGRESS" or not re.search(
+                            rf"(?<![a-zA-Z0-9.]){grade:g}(?:\.0+)?(?![\d.])", message)):
+                        row["grade"] = None
+                    course_draft.get().append(row)
+                if course_draft.get():
+                    return AcademicTurn(intent(), message=DRAFT_NOTICE)
+                return AcademicTurn(intent(), message="我没对上课名。把课名或课程代码发给我就行。")
             if proposal:
                 return AcademicTurn(intent(), audit=scope.audit, planning=scope.scenario or scope.plan,
                                     action=proposal["proposal"], candidate_id=proposal["candidate_id"])
@@ -356,7 +430,7 @@ class NativeAcademicAgent(AcademicAgent):
             if "[[" in plain or "]]" in plain or set(inline) - refs:
                 raise errors.AIError(errors.SCHEMA_INVALID, "回答引用未通过本轮证据校验。",
                                      {"request_id": context.request_id})
-            facts = NativeFacts(results, context.curriculum.model_dump(mode="json") if context.curriculum else None)
+            facts = NativeFacts(context_results + results, context.curriculum.model_dump(mode="json") if context.curriculum else None)
             final, withheld, fact_caveat = facts.ground(
                 final, message, history, context.curriculum.curriculum_id if context.curriculum else None,
             )
@@ -384,7 +458,7 @@ class NativeAcademicAgent(AcademicAgent):
         if final and not policy_only:
             try:
                 report("正在核对回答和依据")
-                final = self.review(final, results, message, context, deadline, study_note=profile.get("study_note", ""))
+                final = self.review(final, context_results + results, message, context, deadline, study_note=profile.get("study_note", ""))
             except errors.AIError:
                 if not results:
                     raise
@@ -451,7 +525,7 @@ class NativeAcademicAgent(AcademicAgent):
                 rows.append(" · ".join([f"{row['name']}（{code}）", *details]))
             if rows:
                 notes.append("规划课程\n" + "\n".join(rows))
-        details = [f"{row['tool']}: {row['status']}" for row in results if row["tool"] in REGISTRY]
+        details = [f"{row['tool']}: {row['status']}" for row in context_results + results if row["tool"] in REGISTRY]
         details.extend(panel for panel in panels if panel.startswith("判定口径："))
         if details:
             notes.append("工具调用\n" + "\n".join(details))

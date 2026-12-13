@@ -1,0 +1,89 @@
+<script setup lang="ts">
+import {ref, computed, onMounted} from 'vue'
+import {getPersonalWorkspace, saveCourseBatch, type CourseDraftRow, type PersonalWorkspace, type PersonalStatus} from '../api/client'
+import type {CurriculumKey} from '../types/contracts'
+import {sameCurriculum} from '../domain'
+
+const props=defineProps<{draft:CourseDraftRow[];curriculum:CurriculumKey;busy:boolean}>()
+const emit=defineEmits<{saved:[]}>()
+const snapshot=ref<PersonalWorkspace>()
+const error=ref(''), receipt=ref(''), saving=ref(false)
+const rows=ref(props.draft.map(r=>({...r,code:'',grade:r.grade??'' as number|string})))
+const courses=computed(()=>snapshot.value?.course_options||[])
+const normalize=(s:string)=>s.normalize('NFKC').replace(/\s/g,'').toLowerCase()
+function choices(query:string){
+  const q=normalize(query)
+  return [...courses.value].sort((a,b)=>Number(normalize(b.name).includes(q))-Number(normalize(a.name).includes(q)))
+}
+function previous(code:string){return snapshot.value?.records.find(c=>c.code===code)}
+const labels={PASSED:'已通过',FAILED:'未通过',IN_PROGRESS:'在修'}
+const duplicate=computed(()=>rows.value.some((r,i)=>r.code && rows.value.findIndex(other=>other.code===r.code)!==i))
+const ready=computed(()=>rows.value.length && !duplicate.value && rows.value.every(r=>r.code && r.status!=='UNKNOWN' && previous(r.code)?.source_type!=='VERIFIED'))
+async function load(){
+  error.value=''
+  try{
+    const data=await getPersonalWorkspace()
+    if(!sameCurriculum(data.curriculum,props.curriculum))throw new Error('培养方案变了，请重新发一次课程。')
+    snapshot.value=data
+    for(const row of rows.value){
+      if(row.code)continue
+      const q=normalize(row.course)
+      const exact=courses.value.filter(c=>normalize(c.code)===q || normalize(c.name)===q)
+      const matches=exact.length?exact:courses.value.filter(c=>q.length>=2 && normalize(c.name).includes(q))
+      if(matches.length===1)row.code=matches[0].code
+    }
+  }catch(e){error.value=(e as Error).message}
+}
+onMounted(load)
+async function save(){
+  if(!ready.value||saving.value||props.busy||!snapshot.value)return
+  saving.value=true
+  error.value=''
+  try{
+    const records=rows.value.map(r=>({code:r.code,status:r.status as PersonalStatus,
+      grade:r.grade==='' || r.status==='IN_PROGRESS'?undefined:Number(r.grade)}))
+    await saveCourseBatch(props.curriculum,snapshot.value.state_version,records)
+    receipt.value='已保存到个人档案：'+records.map(r=>r.code+'（'+labels[r.status]+'）').join('、')
+    emit('saved')
+  }catch(e){error.value=(e as Error).message}
+  finally{saving.value=false}
+}
+</script>
+<template>
+  <p v-if="receipt" role="status">{{receipt}}</p>
+  <form v-else class="course-sheet" aria-label="核对修读记录" @submit.prevent="save">
+    <strong>修读记录 · 待确认</strong>
+    <small>只用于个人自查，不会改动学校成绩。课名没对上时，请从目录里选。</small>
+    <fieldset v-for="(r,i) in rows" :key="i" :disabled="saving">
+      <legend>{{r.course}}</legend>
+      <select v-model="r.code" aria-label="匹配课程" required>
+        <option value="">请选择对应课程</option>
+        <option v-for="c in choices(r.course)" :key="c.code" :value="c.code">{{c.name}} · {{c.code}}</option>
+      </select>
+      <div class="edit-line">
+        <select v-model="r.status" aria-label="修读情况" @change="r.status==='IN_PROGRESS' && (r.grade='')">
+          <option value="UNKNOWN">选修读状态</option>
+          <option v-for="(name,value) in labels" :key="value" :value="value">{{name}}</option>
+        </select>
+        <input v-if="r.status!=='IN_PROGRESS'" v-model.number="r.grade" aria-label="成绩" type="number" min="0" max="100" step="any" placeholder="成绩（选填）"/>
+        <button type="button" class="text-button" @click="rows.splice(i,1)">移除</button>
+      </div>
+      <small v-if="previous(r.code)?.source_type==='VERIFIED'">学校已核验，不能修改。请移除这一行。</small>
+      <small v-else-if="previous(r.code)">将更新原记录：{{labels[previous(r.code)!.status]}} {{previous(r.code)?.grade ?? ''}}。状态不变时留空保留原分数，改变状态会清除原分数。</small>
+    </fieldset>
+    <small v-if="duplicate">同一门课只保留一条就好。</small>
+    <p v-if="error" role="alert">{{error}} <button class="text-button" type="button" @click="load">重新核对</button></p>
+    <div class="edit-line">
+      <button type="submit" class="small-button primary" :disabled="!ready || busy || saving || !!error">确认保存 {{rows.length}} 门课</button>
+      <button type="button" class="text-button" :disabled="saving" @click="receipt='已取消，档案没变。'">取消</button>
+    </div>
+  </form>
+</template>
+<style scoped>
+.course-sheet{display:grid;gap:10px;padding:16px;background:#f3faf9;border:1px solid #cce8e4;border-radius:16px;margin:12px 0;max-width:500px;min-width:0;grid-template-columns:minmax(0,1fr)}
+fieldset{display:grid;min-width:0;margin:0;padding:8px 0;border:0;gap:8px;grid-template-columns:minmax(0,1fr)}
+legend{font-weight:600;overflow-wrap:anywhere}
+.edit-line{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+select,input{min-width:0;max-width:100%;border:1px solid #c9deda;border-radius:8px;padding:8px;background:white;color:#22464a;font:inherit;font-size:14px}
+input{width:120px}small{color:#506a71;line-height:1.6}
+</style>
