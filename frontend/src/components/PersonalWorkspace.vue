@@ -8,9 +8,37 @@ const props = defineProps<{ tab:'profile'|'diagnosis'|'history'|'pathway'; curri
   answer?:string; sessionId?:string; candidateId?:string }>()
 const emit = defineEmits<{ changed:[]; continueDraft:[codes:string[]] }>()
 const data=ref<PersonalWorkspace|null>(null), busy=ref(false), error=ref(''), notice=ref('')
+const grade=ref<number|''>('')
 const code=ref(''), status=ref<PersonalStatus>('PASSED')
 const studyNote=ref('')
 const goal=ref(''), strengths=ref(''), difficulties=ref('')
+const summaryDraft=computed(()=>{
+  if(!data.value)return ''
+  const workspace=data.value
+  const lines:string[]=[]
+  if(goal.value.trim())lines.push('当前目标是'+goal.value.trim())
+  if(strengths.value.trim())lines.push('已有基础是'+strengths.value.trim())
+  if(difficulties.value.trim())lines.push('想重点解决'+difficulties.value.trim())
+  for(const [key,label] of Object.entries(statusText)){
+    const records=workspace.records.filter(r=>r.status===key)
+    if(!records.length)continue
+    const names=records.slice(0,4).map(r=>r.name || r.code).join('、')
+    lines.push('档案记录'+label+'的课程有'+names+(records.length>4?'等 '+records.length+' 门':''))
+  }
+  const route=workspace.pathways[0]
+  if(route){
+    const next=route.stages.find(s=>!s.completed)
+    lines.push('路线「'+route.goal+'」中，已自行标记完成 '+route.stages.filter(s=>s.completed).length+' 个阶段')
+    if(next)lines.push('下次想继续讨论'+next.text)
+  }
+  return lines.map(line=>line.length>100?line.slice(0,99)+'…':line).join('。\n').slice(0,800)
+})
+const previousNote=ref<string|null>(null)
+function adoptSummary(){
+  previousNote.value=studyNote.value
+  studyNote.value=summaryDraft.value
+  notice.value='草稿已放入编辑框。检查内容后，点击保存个人资料。'
+}
 const routeGoal=ref(''), routeStages=ref('')
 const excerpts=computed(()=>{
   const {body,sources}=splitAnswer(props.answer || '')
@@ -69,8 +97,8 @@ async function edit(route:string, method:'PUT'|'POST'|'DELETE', values:Record<st
 }
 function saveRecord(){
   return operate(async()=>{
-    await edit('/records/'+encodeURIComponent(code.value.trim()),'PUT',{status:status.value})
-    code.value='';notice.value='自报修读记录已保存。'
+    await edit('/records/'+encodeURIComponent(code.value.trim()), 'PUT',{status:status.value,grade:status.value==='IN_PROGRESS' || grade.value===''?null:grade.value})
+    grade.value='';code.value='';notice.value='自报修读记录已保存。'
   })
 }
 function removeRecord(value:string){
@@ -79,6 +107,7 @@ function removeRecord(value:string){
 function saveProfile(){
   return operate(async()=>{
     await edit('/profile','PUT',{goal:goal.value,strengths:strengths.value,difficulties:difficulties.value,study_note:studyNote.value})
+    previousNote.value=null
     notice.value='个人目标及能力自述已保存。'
   })
 }
@@ -122,7 +151,7 @@ onMounted(initialize)
         <p>点击需要的内容加入下方草稿，编辑后保存。</p>
         <button v-for="line in excerpts" :key="line" type="button" class="history-option" @click="addExcerpt(line)">{{line}}</button>
       </details>
-      <form class="course-form" @submit.prevent="saveRoute">
+      <form class="course-form route-fields" @submit.prevent="saveRoute">
         <label>发展目标<input v-model="routeGoal" maxlength="1000" required/></label>
         <label>阶段目标或实践任务，每行一项<textarea v-model="routeStages" rows="5" required/></label>
         <button class="small-button primary" :disabled="busy">保存为个人路线新版本</button>
@@ -139,24 +168,31 @@ onMounted(initialize)
       <p class="field-note">目录{{data.catalog.activated ? '已激活' : '未激活'}} · {{data.catalog.coverage==='VERIFIED'?'已核验':data.catalog.coverage==='PARTIAL'?'部分核验':'待核验'}}</p>
       <p v-if="data.catalog.file" class="field-note">目录来源 {{data.catalog.file}}</p>
       <p class="field-note">当前为隔离开发身份。个人录入用于自查与推荐，学分取自当前培养方案目录。</p>
-      <form class="course-form" @submit.prevent="saveRecord">
+      <form class="course-form record-fields" @submit.prevent="saveRecord">
         <label>课程代码<input v-model="code" list="profile-courses" maxlength="60" required placeholder="按名称或代码搜索"/></label>
         <datalist id="profile-courses"><option v-for="c in data.course_options" :key="c.code" :value="c.code">{{c.name}}</option></datalist>
         <label>修读状态<select v-model="status"><option value="PASSED">已通过</option><option value="FAILED">未通过</option><option value="IN_PROGRESS">在修</option></select></label>
+        <label>自报成绩（选填）<input type="number" min="0" max="100" step="any" v-model="grade" :disabled="status==='IN_PROGRESS'" placeholder="百分制"/></label>
         <button class="small-button primary" :disabled="busy">保存自报记录</button>
       </form>
       <p v-if="!data.records.length" class="field-note">尚无修读记录。</p>
       <div v-for="record in data.records" :key="record.code" class="history-option">
-        <span>{{record.name || record.code}} · {{record.code}} · {{statusText[record.status]}} · {{record.credits ?? '未知'}} 学分 · {{record.source_type==='VERIFIED'?'已核验':'个人自报'}}</span>
+        <span>{{record.name || record.code}} · {{record.code}} · {{statusText[record.status]}}{{record.grade!=null?" · "+record.grade+" 分":""}} · {{record.credits ?? '未知'}} 学分 · {{record.source_type==='VERIFIED'?'已核验':'个人自报'}}</span>
         <span v-if="record.source_type==='USER_DECLARED'">
-          <button class="text-button" :disabled="busy" @click="code=record.code;status=record.status">修改</button>
+          <button class="text-button" :disabled="busy" @click="code=record.code;status=record.status;grade=record.grade??''">修改</button>
           <button class="text-button" :disabled="busy" @click="removeRecord(record.code)">删除 {{record.code}}</button>
         </span>
       </div>
-      <form class="course-form" @submit.prevent="saveProfile">
+      <form class="course-form profile-fields" @submit.prevent="saveProfile">
         <label>发展目标<input v-model="goal" maxlength="240"/></label>
         <label>能力自述<input v-model="strengths" maxlength="240"/></label>
         <label>学习困难<input v-model="difficulties" maxlength="240"/></label>
+        <details v-if="summaryDraft" class="summary-preview">
+          <summary>查看根据档案生成的学习小结</summary>
+          <p>{{summaryDraft}}</p>
+          <button type="button" class="text-button" @click="adoptSummary" :disabled="busy || studyNote===summaryDraft">用这份草稿编辑</button>
+          <button v-if="previousNote!==null" type="button" class="text-button" @click="studyNote=previousNote;previousNote=null">撤销替换</button>
+        </details>
         <label style="grid-column:1/-1">给下次咨询的学习小结
           <textarea v-model="studyNote" maxlength="800" rows="3" style="width:100%;display:block" placeholder="写下最近学到哪里、遇到的困难，以及下次想继续讨论的问题。"/>
         </label>
@@ -205,3 +241,15 @@ onMounted(initialize)
     </template>
   </template>
 </template>
+
+<style scoped>
+.course-form textarea{display:block;width:100%;border:1px solid #bccdd3;border-radius:8px;padding:10px;line-height:1.5;resize:vertical}
+.profile-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+.record-fields{grid-template-columns:1.5fr 1fr 1fr auto}
+.route-fields{grid-template-columns:1fr}
+.history-option .text-button+.text-button,.summary-preview button+button{margin-left:14px}
+@media(max-width:650px){.profile-fields,.record-fields{grid-template-columns:1fr}.history-option{flex-wrap:wrap}}
+.summary-preview{grid-column:1/-1;padding:12px 16px;background:#f2f8f8;border-radius:10px}
+.summary-preview summary{cursor:pointer;color:#146a75}
+.summary-preview p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+</style>

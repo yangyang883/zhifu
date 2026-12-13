@@ -1,0 +1,33 @@
+import {test,expect} from '@playwright/test'
+import {observeTurns,readTurn} from './readTurn'
+
+test('profile changes refresh diagnosis and inform a real recommendation',async({page})=>{
+  const url=process.env.PATHPILOT_INTAKE_E2E_URL
+  test.skip(!url,'Requires isolated live Native API')
+  test.setTimeout(145000)
+  await observeTurns(page)
+  await page.goto(url!)
+  await page.getByRole('button',{name:'学业档案',exact:true}).first().click()
+  const dialog=page.getByRole('dialog')
+  await dialog.getByLabel('课程代码',{exact:true}).fill('AIT202')
+  await dialog.getByLabel('修读状态').selectOption('FAILED')
+  await dialog.getByLabel('自报成绩（选填）').fill('52')
+  await dialog.getByRole('button',{name:'保存自报记录'}).click()
+  await expect(dialog.getByText(/AIT202 · 未通过 · 52 分/)).toBeVisible()
+  await dialog.getByLabel('发展目标').fill('学习数据分析和数据库')
+  await dialog.getByLabel('能力自述').fill('掌握基础程序设计')
+  await dialog.getByRole('button',{name:'保存个人资料'}).click()
+  await expect(dialog.getByText('个人目标及能力自述已保存。')).toBeVisible()
+  await dialog.getByRole('button',{name:'关闭弹窗'}).click()
+  await expect(page.locator('.personal-progress')).toContainText('重修')
+  const http=page.waitForResponse(r=>r.url().endsWith('/chat/turn'),{timeout:115000})
+  await page.locator('#chat-input').fill('按照我在学业档案中写的发展目标，查查我专业里有哪些相关课程，推荐两门并说明理由。')
+  await page.getByRole('button',{name:'发送消息'}).click()
+  const result=await readTurn(await http)
+  expect(result.source).toBe('qwen')
+  expect(result.message).toContain('recommend_courses: ok')
+  expect(result.message).toContain('官方来源')
+  expect(result.planning).toBeFalsy()
+  await expect(page.getByRole('region',{name:'相关课程'})).toBeVisible()
+  await page.screenshot({path:test.info().outputPath('advice.png'),animations:'disabled'})
+})

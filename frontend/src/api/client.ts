@@ -2,12 +2,47 @@ import { sameCurriculum } from '../domain'
 import type { ChatTurnRequest, ChatTurnResponse, CurriculumKey, Memory, CreditAuditResult, PlanCandidatePayload } from '../types/contracts'
 const base=(import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/,'')
 export class ApiError extends Error { constructor(message:string,public requestId='',public code='NETWORK_ERROR') {super(message)} }
-async function request(path:string,init:RequestInit={}) {
+type Progress = (stage:string, text:string)=>void
+
+async function readTurnStream(response:Response, progress:Progress) {
+  if (!response.body) throw new ApiError('没有收到回复内容。')
+  const reader=response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer='', stage='', text=''
+  try {
+    while(true){
+      const {value,done}=await reader.read()
+      if(done)break
+      buffer+=value
+      const lines=buffer.split('\n')
+      buffer=lines.pop() || ''
+      for(const line of lines){
+        const event=JSON.parse(line)
+        if(event.failure) throw new ApiError(event.failure.message,event.failure.request_id,event.failure.error?.code)
+        if(event.result)return event.result
+        if(event.stage)stage=event.stage
+        if(event.text)text+=event.text
+        progress(stage,text)
+        if(event.text && !document.hidden && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+          await new Promise<void>(resolve=>{
+            const timer=window.setTimeout(resolve,60)
+            requestAnimationFrame(()=>{window.clearTimeout(timer);resolve()})
+          })
+        }
+      }
+    }
+    throw new ApiError('回复中断，请刷新会话核对操作状态。')
+  } finally {reader.releaseLock()}
+}
+
+async function request(path:string,init:RequestInit={},progress?:Progress) {
   const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),120000)
   try {
     const token=sessionStorage.getItem('pathpilot-dev-token')
     const auth=token ? {Authorization:'Bearer '+token} : undefined
     const r=await fetch(base+path,{...init,signal:controller.signal,headers:{'Content-Type':'application/json',...auth,...init.headers}})
+    if(progress && r.ok && r.headers.get('content-type')?.startsWith('application/x-ndjson')){
+      return await readTurnStream(r,progress)
+    }
     const body=await r.json().catch(()=>null)
     if (r.status===401) throw new ApiError('请输入后端启动时设置的开发访问令牌。','','DEV_AUTH_REQUIRED')
     if (r.status===404) throw new ApiError('后端没有此接口。请确认 8000 端口启动的是 backend.app.business_http:app。','','API_ENTRYPOINT')
@@ -56,8 +91,8 @@ export async function readSession(id:string, curriculum:CurriculumKey):Promise<S
   return session
 }
 
-export async function chatTurn(payload:ChatTurnRequest, version=0, switchAuthorized=false):Promise<ChatTurnResponse> {
-  const b=await request('/chat/turn',{method:'POST',headers:{'X-State-Version':String(version)},body:JSON.stringify(payload)})
+export async function chatTurn(payload:ChatTurnRequest, version=0, switchAuthorized=false, progress?:Progress):Promise<ChatTurnResponse> {
+  const b=await request('/chat/turn',{method:'POST',headers:{'X-State-Version':String(version),Accept:progress?'application/x-ndjson':'application/json'},body:JSON.stringify(payload)},progress)
   if (!b || typeof b.request_id!=='string' || typeof b.message!=='string' || !['mock','ok','clarify','error'].includes(b.status) || !['VERIFIED','PARTIAL','PENDING'].includes(b.coverage) || !('curriculum' in b)) throw new ApiError('回复格式与 RC4 契约不一致。')
   if (b.source==='mock' || b.status==='mock') throw new ApiError(
     '后端正在使用演示模式。请将 PATHPILOT_AI_MODE 设为 qwen 并重启后端。',b.request_id,'BACKEND_MOCK')
@@ -76,7 +111,7 @@ export type PersonalWorkspace = {
   state_version:number
   profile:{goal?:string;strengths?:string;difficulties?:string;study_note?:string}
   course_options?:{code:string;name:string}[]
-  records:{code:string;name:string|null;credits:number|null;status:PersonalStatus;source_type:'VERIFIED'|'USER_DECLARED'}[]
+  records:{code:string;name:string|null;credits:number|null;status:PersonalStatus;grade?:number|null;source_type:'VERIFIED'|'USER_DECLARED'}[]
   confirmed_preferences:{memory_id:string;content:string}[]
   catalog:{activated:boolean;coverage:string;file:string|null}
   diagnosis:{credits:{PASSED:number;IN_PROGRESS:number};audit:CreditAuditResult|null;mandatory_known:boolean;mandatory_missing:string[];unknown_credits:string[];limitations:string}

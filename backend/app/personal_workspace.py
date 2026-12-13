@@ -44,6 +44,7 @@ class CourseIntake(Versioned):
 
 
 class RecordEdit(Versioned):
+    grade: float | None = Field(default=None, ge=0, le=100, strict=True)
     status: Literal["PASSED", "FAILED", "IN_PROGRESS"]
 
 
@@ -110,6 +111,16 @@ def migrate_personal_workspace(db):
 
     apply_migration(db, 14, "personal_study_note", """
         ALTER TABLE personal_profiles ADD COLUMN study_note TEXT NOT NULL DEFAULT '';
+    """)
+
+    apply_migration(db, 15, "personal_grade", """
+        ALTER TABLE personal_course_records ADD COLUMN grade REAL;
+        CREATE TRIGGER validate_new_personal_grade BEFORE INSERT ON personal_course_records
+        WHEN NEW.grade IS NOT NULL AND (NEW.grade NOT BETWEEN 0 AND 100 OR NEW.status='IN_PROGRESS')
+        BEGIN SELECT RAISE(ABORT, 'Invalid personal grade'); END;
+        CREATE TRIGGER validate_changed_personal_grade BEFORE UPDATE ON personal_course_records
+        WHEN NEW.grade IS NOT NULL AND (NEW.grade NOT BETWEEN 0 AND 100 OR NEW.status='IN_PROGRESS')
+        BEGIN SELECT RAISE(ABORT, 'Invalid personal grade'); END;
     """)
 
 
@@ -182,6 +193,7 @@ def _workspace(db, student):
     staged = StagedCurriculumRepository(db).payload(key) or {}
     catalog = record_catalog(key, staged)
     records = CourseRecordRepository(db).completed(student, key)
+    grades = CourseRecordRepository(db).declared_grades(student, key)
     committed = {row.course_code: row for row in records if row.source_type == "VERIFIED"}
     declared = {row.course_code: row for row in records if row.source_type == "USER_DECLARED"}
     applicable = declared | committed
@@ -213,6 +225,7 @@ def _workspace(db, student):
         "course_options": [{"code": code, "name": row["name"]} for code, row in catalog.items()],
         "records": [{"code": code, "name": catalog.get(code, {}).get("name"),
                      "credits": catalog.get(code, {}).get("credits"), "status": record.completion_status,
+                     "grade": grades.get(code) if record.source_type == "USER_DECLARED" else None,
                      "source_type": record.source_type} for code, record in sorted(applicable.items())],
         "confirmed_preferences": [dict(row) for row in MemoryRepository(db).confirmed_for_scope(student, key)],
         "catalog": {"activated": active, "coverage": staged.get("coverage", "PENDING"),
@@ -276,7 +289,7 @@ def personal_router(identity):
                 existing = CourseRecordRepository(db).completed(student, key)
                 if any(r.course_code in codes and r.source_type in {"USER_DECLARED", "VERIFIED"} for r in existing):
                     raise HTTPException(409, "已有修读记录，请在学业档案中查看或修改")
-                db.executemany("INSERT INTO personal_course_records VALUES (?,?,?,'PASSED')",
+                db.executemany("INSERT INTO personal_course_records(student_id,curriculum_fk,course_code,status) VALUES (?,?,?,'PASSED')",
                                ((student, fk, code) for code in sorted(codes)))
                 db.execute("INSERT OR IGNORE INTO personal_course_intake VALUES (?,?)", (student, fk))
                 if codes:
@@ -339,9 +352,18 @@ def personal_router(identity):
                 if any(row.course_code == code and row.source_type == "VERIFIED"
                        for row in CourseRecordRepository(db).completed(student, key)):
                     raise HTTPException(409, "已核验记录不能通过自报修改")
-                changed = db.execute("""INSERT INTO personal_course_records VALUES (?,?,?,?)
-                    ON CONFLICT(student_id,curriculum_fk,course_code) DO UPDATE SET status=excluded.status
-                    WHERE personal_course_records.status<>excluded.status""", (student, key_id, code, edit.status))
+                if edit.status == "IN_PROGRESS" and edit.grade is not None:
+                    raise HTTPException(422, "在修课程不能录入最终成绩")
+                grade = edit.grade
+                if "grade" not in edit.model_fields_set and edit.status != "IN_PROGRESS":
+                    existing = db.execute("""SELECT grade FROM personal_course_records WHERE student_id=?
+                        AND curriculum_fk=? AND course_code=? AND status=?""", (student,key_id,code,edit.status)).fetchone()
+                    grade = existing["grade"] if existing else None
+                changed = db.execute("""INSERT INTO personal_course_records
+                    (student_id,curriculum_fk,course_code,status,grade) VALUES (?,?,?,?,?)
+                    ON CONFLICT(student_id,curriculum_fk,course_code) DO UPDATE SET status=excluded.status,grade=excluded.grade
+                    WHERE personal_course_records.status<>excluded.status OR personal_course_records.grade IS NOT excluded.grade""",
+                    (student, key_id, code, edit.status, grade))
                 if changed.rowcount:
                     _increment(db, student)
                 return _workspace(db, student)

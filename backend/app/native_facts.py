@@ -111,8 +111,12 @@ class NativeFacts:
         topic_in_material = re.compile(
             r"(?:课堂笔记|教材|课件|讲义|课程中|课上|PPT).{0,12}?(?:关于|讲过|提到|介绍|涉及|学过|讲解|中的)[「《“]?([^，。？！；、」》”]{2,28})"
             r"|(?:关于|讲过的)[「《“]?([^，。？！；、」》”]{2,28})[」》”]?的(?:课堂笔记|教材|课件|讲义|PPT)", re.I)
+        named_material = re.compile(r"[「《“]([^」》”]{1,60})[」》”]")
+        section_reference = re.compile(r"(?:小节|章节|课件|教材|课堂笔记|讲义|课程资料|PPT)", re.I)
         for index in range(0, len(parts), 2):
             topics = [first or second for first, second in topic_in_material.findall(parts[index])]
+            if section_reference.search(parts[index]) and not CITATION.search(parts[index]):
+                topics.extend(named_material.findall(parts[index]))
             locators = material.findall(parts[index])
             if all(value in user_text for value in locators + topics) and self.supports(parts[index]):
                 output.append(parts[index])

@@ -307,6 +307,10 @@ class AcademicTools:
         self.seen_courses[row["code"]] = row
         return self.evidence(row)
 
+    @cached_property
+    def declared_grades(self):
+        return CourseRecordRepository(self.db).declared_grades(self.context.student_id, self.key)
+
     def recommend_courses(self, args):
         return recommendations(self, args, rank)
 
@@ -421,6 +425,8 @@ class AcademicTools:
         self.records_seen = True
         self.records_complete = self.records_complete or len(rows) <= end
         for row in page:
+            if row["source_type"] == "USER_DECLARED" and row["course_code"] in self.declared_grades:
+                row["declared_grade"] = self.declared_grades[row["course_code"]]
             course = self.lookup_courses.get(row["course_code"])
             if course:
                 row["catalog_name"] = course["name"]

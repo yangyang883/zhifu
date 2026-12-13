@@ -1,3 +1,4 @@
+import {readTurn,observeTurns} from './readTurn'
 import {expect,test,type Page} from '@playwright/test'
 
 test('intake and confirmed preferences survive a fresh browser session',async({page,browser})=>{
@@ -10,8 +11,9 @@ test('intake and confirmed preferences survive a fresh browser session',async({p
     await p.getByRole('button',{name:'发送消息'}).click()
     const response=await pending
     expect(response.status()).toBe(200)
-    return response.json()
+    return readTurn(response)
   }
+  await observeTurns(page)
   await page.goto(url!)
   const card=page.getByRole('region',{name:'你已经学完哪些课？'})
   const course=card.getByRole('checkbox').first()
@@ -43,6 +45,7 @@ test('intake and confirmed preferences survive a fresh browser session',async({p
   const fresh=await browser.newContext()
   try {
     const next=await fresh.newPage()
+    await observeTurns(next)
     await next.goto(url!)
     const answer=await ask(next,'我已经确认的长期学分偏好是什么？用一句话回答就好。')
     expect(answer.source).toBe('qwen')

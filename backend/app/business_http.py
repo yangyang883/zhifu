@@ -27,6 +27,7 @@ from .error_mapping import public_failure
 from .formal_actions import migrate_formal_actions
 from .intent_gateway import IntentGateway
 from .native_runtime import NativeAcademicAgent
+from .turn_stream import stream_turn
 from .official_references import seed_official_references
 from .orchestrator import AgentOrchestrator
 from .planning_workflow import demo_catalog, planning_workflow
@@ -146,6 +147,17 @@ def chat_turn(turn: ChatTurnRequest, request: Request):
     if not turn.session_id or not version.isascii() or not version.isdecimal() or len(version) > 18:
         raise HTTPException(422, "session_id and X-State-Version are required")
     key, = curricula(request)
+    if request.headers.get("accept") == "application/x-ndjson" and os.environ.get("PATHPILOT_AI_MODE", "qwen") == "qwen":
+        try:
+            ProviderConfig.from_env().check_real_call()
+        except AIError as exc:
+            status, error = public_failure(exc.code, uuid4().hex)
+            return JSONResponse(status_code=status, content=error.model_dump(mode="json"))
+        return stream_turn(partial(execute_turn, turn, database, student, version, key))
+    return execute_turn(turn, database, student, version, key)
+
+
+def execute_turn(turn, database, student, version, key):
     demo = demo_catalog()
     # 仅 SIM-CS 开发目录使用合成数据；Phase 2 培养方案必须读取 staged 真实目录。
     catalog = demo if demo.curriculum == key else None

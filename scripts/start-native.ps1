@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Start','Stop','Restart')][string]$Action = 'Start',
+    [ValidateSet('Start','Stop','Restart','Open')][string]$Action = 'Start',
     [string]$QwenEnvFile,
     [switch]$CheckQwen,
     [int]$WebPort = 4182,
@@ -12,6 +12,23 @@ $root = (Get-Location).Path
 $runtime = Join-Path $root '.venv'
 $python = Join-Path $runtime 'Scripts/python.exe'
 $pidFile = Join-Path $runtime 'pathpilot-launch.json'
+
+$openBrowser = $Action -eq 'Open'
+if ($openBrowser -and (Test-Path $pidFile)) {
+    $tracked = @(Get-Content $pidFile -Raw | ConvertFrom-Json)
+    $live = @($tracked | Where-Object {
+        $process = Get-Process -Id $_.id -ErrorAction SilentlyContinue
+        $process -and $process.StartTime.ToFileTimeUtc().ToString() -eq $_.started
+    })
+    if ($live.Count -eq 2) {
+        Start-Process "http://127.0.0.1:$WebPort/"
+        return
+    }
+    $Action = 'Restart'
+}
+if (!$QwenEnvFile -and (Test-Path "$runtime/qwen-env-path.txt")) {
+    $QwenEnvFile = (Get-Content "$runtime/qwen-env-path.txt" -Raw -Encoding UTF8).Trim()
+}
 
 if ($Action -in 'Stop','Restart' -and (Test-Path $pidFile)) {
     foreach ($service in (Get-Content $pidFile -Raw | ConvertFrom-Json)) {
@@ -65,7 +82,10 @@ if ($LASTEXITCODE) { throw 'Official references initialization failed.' }
 function Wait-Http($url, $headers) {
     for ($attempt=0; $attempt -lt 30; $attempt++) {
         try {
-            return Invoke-RestMethod -Uri $url -Headers $headers -NoProxy -TimeoutSec 2
+            if ($PSVersionTable.PSVersion.Major -ge 7) {
+                return Invoke-RestMethod -Uri $url -Headers $headers -NoProxy -TimeoutSec 2
+            }
+            return Invoke-RestMethod -Uri $url -Headers $headers -UseBasicParsing -TimeoutSec 2
         } catch { Start-Sleep -Milliseconds 300 }
     }
     throw "Service check failed at $url"
@@ -81,6 +101,7 @@ try {
     $null = Wait-Http "http://127.0.0.1:$WebPort/" @{}
     ConvertTo-Json -InputObject @($services | ForEach-Object { @{id=$_.Id;started=$_.StartTime.ToFileTimeUtc().ToString()} }) | Set-Content $pidFile
     "http://127.0.0.1:$WebPort/"
+    if ($openBrowser) { Start-Process "http://127.0.0.1:$WebPort/" }
 } catch {
     $services | Stop-Process -ErrorAction SilentlyContinue
     throw

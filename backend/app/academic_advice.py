@@ -76,12 +76,33 @@ def recommendations(tools, args, rank):
     declared = {row.course_code for row in records if row.source_type == "USER_DECLARED"
                 and row.completion_status in {"PASSED", "IN_PROGRESS"}}
     available = [row for row in catalog.values() if row["code"] not in covered | declared]
-    # 排序键先放"兴趣命中数"，再放"是否符合已确认类别偏好"。`rank` 内部按词面得分排序，
-    # 同分时保持这里给的相对顺序，所以个人信号只在同分处起作用，不会压过真正的字面命中。
-    available.sort(key=lambda row: (-len(_interest_hits(row, signals)), row["category"] not in groups))
-    matches = rank(available, args.queries, lambda row: " ".join([
-        row["code"], row["name"], row.get("category") or "", row.get("course_note") or "",
-    ]), args.limit)
+    # Keep the user's current subject as the candidate boundary. Profile matches only
+    # reorder relevant courses and never change official prerequisite eligibility.
+    saved = getattr(tools, "saved_profile", {})
+    failed = {row.course_code for row in records if row.completion_status == "FAILED"
+              and (row.source_type == "USER_DECLARED" or (row.source_type == "VERIFIED" and row.confirmed))}
+    verified_passes = {row.course_code for row in records if row.source_type == "VERIFIED"
+                       and row.confirmed and row.completion_status == "PASSED"}
+    in_progress = [row for row in records if row.completion_status == "IN_PROGRESS"
+                   and row.course_code in covered | declared]
+    current_load = {row.course_code for row in in_progress}
+    relevant = rank(available, args.queries, lambda row: row["code"] + " " + _row_text(row), args.limit * 3)
+    def matched_codes(field):
+        text = saved.get(field, "")
+        if not text:
+            return set()
+        return {row["code"] for row in rank(relevant, [text], lambda row: row["name"], len(relevant))}
+
+    strengths = matched_codes("strengths")
+    difficulties = matched_codes("difficulties")
+    focus = matched_codes("goal") if not (signals and signals.goal_label) else set()
+    def priority(row):
+        code = row["code"]
+        return (not any(q.casefold() in row["name"].casefold() for q in args.queries),
+                -len(_interest_hits(row, signals)), code not in focus, code not in strengths,
+                row.get("category") not in groups, code in difficulties)
+
+    matches = sorted(relevant, key=priority)[:args.limit]
     related = tools.course_details(args.course_args([row["code"] for row in matches])) if matches else {}
     prerequisites = {}
     for item in related.get("known_relations", []):
@@ -104,6 +125,10 @@ def recommendations(tools, args, rank):
             reasons.append("与检索方向相关，可优先核对教学大纲")
         if goal_label:
             reasons.insert(0, f"对照你本轮提到的目标「{goal_label}」")
+        if code in strengths:
+            reasons.append("课名与档案中的能力自述有交集，可以从熟悉的部分入手")
+        if code in focus:
+            reasons.append("课名与档案中的发展目标有共同关键词")
         reason = "；".join(reasons) + "。"
         if row.get("category") in groups:
             reason += "符合已确认的课程类别偏好。"
@@ -111,18 +136,34 @@ def recommendations(tools, args, rank):
         caution = ("目录说明涉及" + "、".join(gaps[:2]) + "方向，而你把该方向列为弱项："
                    "建议先补基础再选，或先看教学大纲确认工作量（一般学习建议，不是官方要求）。"
                    if gaps else None)
+        warnings = [caution] if caution else []
+        if code in difficulties:
+            warnings.append("课名与自述的学习困难有交集，建议先看大纲并试做一道基础练习。")
+        if code in failed:
+            warnings.append("档案中有未通过记录，建议先核实重修要求。")
+        missing = sorted({needed for rule in rules for needed in rule.get("required_courses") or []
+                          if needed not in verified_passes})
+        grades = getattr(tools, "declared_grades", {})
+        related_grades = [f"{ref} 自报 {grades[ref]:g} 分" for ref in [code, *missing] if ref in grades]
+        if related_grades:
+            warnings.append("、".join(related_grades) + "。可先复习薄弱部分，自报成绩仅供参考。")
+        if missing:
+            warnings.append("尚缺核验通过记录的先修课：" + "、".join(missing) + "。")
         results.append({"course": row, "reason": reason, "reason_signals": {
                             "goal": goal_label, "interests": interests, "exact": exact,
                             "category_preference": row.get("category") in groups,
                             "evidence": "catalog_match + user_declared",
                         },
-                        "caution": caution,
+                        "caution": "".join(warnings) or None,
                         "prerequisites": rules,
                         "prerequisite_status": "VERIFIED" if rules else "UNKNOWN",
                         "records": [item.model_dump(mode="json", include={"completion_status", "source_type", "confirmed"})
                                     for item in records if item.course_code == code]})
+    notes = list(signals.advisory_notes()) if signals else []
+    if current_load:
+        notes.append(f"档案中有 {len(current_load)} 门在修课。加课前先对照现有作业和考试安排估算每周可用时间。")
     return {"goal": args.goal, "stated_background": args.background, "recommendations": results,
-            "profile_notes": list(signals.advisory_notes()) if signals else [],
+            "profile_notes": notes,
             "limitations": "相关性用于缩小候选范围。一般学习基础建议独立于官方先修；实际开课和教学班时间待核实。"
             + ("已按个人自报排除已通过或在修课程；该筛选不构成正式核验。" if declared else "")}
 

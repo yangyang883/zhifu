@@ -16,6 +16,7 @@ from .academic_advice import ADVICE_TOOLS, advice_panels
 from .academic_agent import AcademicAgent, AcademicTurn, wire
 from .agent_tools import AcademicTools, AnswerNeeds, TOOLS
 from .contracts.v3 import CurriculumKey, IntentResult
+from .turn_stream import report, report_tool
 from .native_facts import CITATION, NativeFacts
 from .answer_coverage import describe_coverage, supplement_answer
 from .personal_workspace import personal_profile, saved_pathway
@@ -220,6 +221,7 @@ class NativeAcademicAgent(AcademicAgent):
         executor = ToolExecutor(scope, message)
         history = [{"role": turn.role, "text": turn.text[:1400]} for turn in context.recent_turns[-8:]]
         profile = personal_profile(self.db, context.student_id, context.curriculum) if context.curriculum else {}
+        scope.saved_profile = profile
         messages = [
             {"role": "system", "content": SYSTEM},
             {"role": "user", "content": wire({
@@ -261,6 +263,7 @@ class NativeAcademicAgent(AcademicAgent):
                 proposal_tool["function"]["parameters"]["properties"]["kind"]["enum"] = ["MEMORY_CANDIDATE"]
                 available = [proposal_tool, executor.available["request_clarification"].wire()]
             try:
+                report("正在综合查询结果" if results else "正在理解你的问题")
                 reply = self.provider.chat_tools(messages, tools=available, evidence_ids=frozenset(refs),
                                                 request_id=context.request_id,
                                                 # 16s 只够短回答：1400 token 的中文综合回答实测要 18–26s，
@@ -311,6 +314,7 @@ class NativeAcademicAgent(AcademicAgent):
                     limited = True
                     break
                 previously_seen = set(scope.seen_courses)
+                report_tool(call.name)
                 result = executor.run(call)
                 if result.status == "ok":
                     course_codes.update(scope.seen_courses.keys() - previously_seen)
@@ -365,7 +369,7 @@ class NativeAcademicAgent(AcademicAgent):
                 if remaining > 5 and index + 1 < MAX_DECISIONS:
                     retry = [*messages, {"role": "user", "content":
                         "请重新回应上一条用户问题。只提供可以直接执行的一般建议，给出具体步骤。若需要官方数据则说明无法核实。"
-                        "不用标题，不假设课堂或材料内容，不添加来源。"}]
+                        "不用标题。不指定课堂笔记、章节或材料中的具体主题。若举例，明确这是自拟例子。不添加来源。"}]
                     try:
                         rewrite = self.provider.chat_tools(retry, tools=[], evidence_ids=frozenset(),
                                                            request_id=context.request_id,
@@ -379,6 +383,7 @@ class NativeAcademicAgent(AcademicAgent):
                                 text, message, history, context.curriculum.curriculum_id if context.curriculum else None)
         if final and not policy_only:
             try:
+                report("正在核对回答和依据")
                 final = self.review(final, results, message, context, deadline, study_note=profile.get("study_note", ""))
             except errors.AIError:
                 if not results:

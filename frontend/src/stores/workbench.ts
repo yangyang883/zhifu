@@ -5,6 +5,7 @@ import { curricula as demoCurricula, makeResponse } from '../mocks/chat'
 import { ApiError, chatTurn, getCurricula, getSession, readSession, type SessionState } from '../api/client'
 
 export function createWorkbench() {
+  const stage=ref(''), streamingText=ref('')
   const mode=ref<Mode>(import.meta.env.VITE_API_MODE==='mock'?'mock':'api')
   const curricula=ref<CurriculumKey[]>(mode.value==='mock'?[...demoCurricula]:[])
   const selected=ref<CurriculumKey|null>(curricula.value[0] || null)
@@ -147,6 +148,7 @@ export function createWorkbench() {
     const confirmation = value===authorization.value ? proposalVersion : undefined
     const planRequest = /^申请确认规划 [A-Za-z0-9:_-]{1,180}$/.test(value)
     const wasCurrent = canConfirm.value
+    stage.value='正在连接学业顾问';streamingText.value=''
     pending.value=true;error.value='';notice.value='';scenario.value=null;viewedSnapshot.value=null
     const authorizedSwitch=authorizationType.value==='switch' && value===authorization.value
     authorization.value=undefined
@@ -175,7 +177,11 @@ export function createWorkbench() {
         proposalVersion = session.state_version
         sessionId=session.session_id
         sessionStorage.setItem(sessionKey,JSON.stringify({id:sessionId,curriculum}))
-        result=await chatTurn({message:value,curriculum,session_id:sessionId},session.state_version,authorizedSwitch)
+        result=await chatTurn({message:value,curriculum,session_id:sessionId},session.state_version,authorizedSwitch,(label,text)=>{
+          if(ticket!==generation || token!==getToken())return
+          stage.value=label
+          streamingText.value=text
+        })
       }
       if(ticket!==generation || (!local && !syncIdentity()))return
       if(authorizedSwitch && result.status==='ok' && result.source==='system' && result.curriculum && result.session_id &&
@@ -190,6 +196,7 @@ export function createWorkbench() {
         messages.value.push({id:uid(),role:'assistant',text:result.message,source:result.source,requestId:result.request_id})
         return
       }
+      streamingText.value=''
       if(!acceptsResponse(result,curriculum,ticket,generation))throw new ApiError('返回结果与当前培养方案不一致，已阻止显示。',result.request_id,'CURRICULUM_MISMATCH')
       const action = result.intent?.business_action?.action
       const proposal = result.message.match(/^请回复「(确认 [a-f0-9]{32})」授权本次(正式|记忆)操作。$/)
@@ -268,5 +275,5 @@ export function createWorkbench() {
     }
   }
   const getSessionId=()=>sessionId
-  return {refreshWorkspaceState,getSessionId,needsDevToken,connectWithToken,syncIdentity,board,audit,auditBoard,revision,canConfirm,currentVersion,historical,memories,authorization,authorizationType,mode,curricula,selected,messages,response,scenario,pending,loading,error,notice,preferences,snapshots,activeCandidate,viewedSnapshot,shown,candidates,candidate,rules,select,setMode,send,confirmPreference,removePreference,saveSnapshot,openSnapshot,newChat}
+  return {stage,streamingText,refreshWorkspaceState,getSessionId,needsDevToken,connectWithToken,syncIdentity,board,audit,auditBoard,revision,canConfirm,currentVersion,historical,memories,authorization,authorizationType,mode,curricula,selected,messages,response,scenario,pending,loading,error,notice,preferences,snapshots,activeCandidate,viewedSnapshot,shown,candidates,candidate,rules,select,setMode,send,confirmPreference,removePreference,saveSnapshot,openSnapshot,newChat}
 }

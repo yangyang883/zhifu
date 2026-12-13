@@ -1,13 +1,15 @@
+import {readTurn,observeTurns} from './readTurn'
 import { expect, test } from '@playwright/test'
 
 test('adopt a real advisor suggestion and recover personal progress', async ({page})=>{
   test.skip(!process.env.PATHPILOT_PATHWAY_E2E_URL,'Requires a dedicated synthetic student and live Qwen')
   test.setTimeout(270000)
+  await observeTurns(page)
   await page.goto(process.env.PATHPILOT_PATHWAY_E2E_URL!)
   await page.locator('#chat-input').fill('我想培养阅读学术论文的能力。请给两条具体的练习建议。')
   const turn=page.waitForResponse(r=>r.url().endsWith('/chat/turn'),{timeout:115000})
   await page.getByRole('button',{name:'发送消息'}).click()
-  const result=await (await turn).json()
+  const result=await readTurn(await turn)
   expect(result.source).toBe('qwen')
   expect(result.status).toBe('ok')
   expect(result.planning).toBeFalsy()
@@ -31,11 +33,12 @@ test('adopt a real advisor suggestion and recover personal progress', async ({pa
   const fresh=await page.context().browser()!.newContext()
   try {
     const next=await fresh.newPage()
+    await observeTurns(next)
     await next.goto(process.env.PATHPILOT_PATHWAY_E2E_URL!)
     const follow=next.waitForResponse(r=>r.url().endsWith('/chat/turn'),{timeout:115000})
     await next.locator('#chat-input').fill('我之前在长期路线里保存的发展目标是什么？请引用我保存的目标原话，再结合我自己标记的阶段进度给一个下一步建议。')
     await next.getByRole('button',{name:'发送消息'}).click()
-    const followup=await (await follow).json()
+    const followup=await readTurn(await follow)
     expect(followup.source).toBe('qwen')
     expect(followup.status).toBe('ok')
     expect(followup.session_id).not.toBe(result.session_id)

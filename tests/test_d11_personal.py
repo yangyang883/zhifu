@@ -220,3 +220,32 @@ def test_suggested_topic_cannot_become_a_fact_about_class_notes():
     result, count, _ = facts.ground(unsupported, "怎么复习？", [{"role":"assistant","text":unsupported}], None)
     assert count and "示例专题" not in result
     assert "示例专题" in facts.ground(unsupported, "我有关于「示例专题」的课堂笔记", [], None)[0]
+
+
+def test_self_reported_grade_is_optional_and_scoped(tmp_path, monkeypatch):
+    db_path = tmp_path / "grades.sqlite"
+    initialize_dev(db_path, phase2=True, cohort=2025)
+    for key, value in {"DEV_DB":str(db_path),"IDENTITY_MODE":"isolated-dev","DEV_TOKEN":"p"*32}.items():
+        monkeypatch.setenv("PATHPILOT_"+key, value)
+    with TestClient(app, headers={"Authorization":"Bearer "+"p"*32}) as client:
+        url = "/personal-workspace/records/CMP330"
+        payload = {"state_version":0,"status":"PASSED","grade":83.5}
+        assert client.put(url,json=payload | {"grade":101}).status_code == 422
+        assert client.put(url,json=payload | {"status":"IN_PROGRESS"}).status_code == 422
+        saved = client.put(url,json=payload).json()
+        assert saved["records"][0]["grade"] == 83.5
+        assert saved["records"][0]["source_type"] == "USER_DECLARED"
+        with connect(db_path) as db:
+            repo = CourseRecordRepository(db)
+            key = CurriculumKey.model_validate(saved["curriculum"])
+            assert repo.declared_grades("workflow-demo",key) == {"CMP330":83.5}
+            assert not repo.declared_grades("other",key)
+        assert client.put(url,json={"state_version":1,"status":"PASSED"}).json()["state_version"] == 1
+        assert client.put(url,json={"state_version":1,"status":"IN_PROGRESS"}).json()["records"][0]["grade"] is None
+
+
+def test_unsupplied_section_titles_cannot_be_recalled_as_course_content():
+    facts = NativeFacts([], {})
+    text = "快速重读「主题甲」和「主题乙」两个小节。"
+    assert not facts.ground(text, "如何复习", [], None)[0]
+    assert facts.ground(text, "课件有主题甲和主题乙", [], None)[0] == text
