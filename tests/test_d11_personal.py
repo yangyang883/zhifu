@@ -182,3 +182,41 @@ def test_unprovided_teaching_material_location_cannot_come_from_assistant_histor
     grounded, withheld, _ = facts.ground(text, "怎么复习？", [{"role":"assistant","text":text}], None)
     assert "先回忆" in grounded and "第七章" not in grounded and withheld
     assert "第七章" in facts.ground(text, "我在读课件第七章", [], None)[0]
+
+
+def test_common_courses_and_editable_study_note(tmp_path, monkeypatch):
+    database = tmp_path / "intake-general.sqlite"
+    initialize_dev(database, phase2=True)
+    monkeypatch.setenv("PATHPILOT_DEV_DB", str(database))
+    monkeypatch.setenv("PATHPILOT_IDENTITY_MODE", "isolated-dev")
+    monkeypatch.setenv("PATHPILOT_DEV_TOKEN", "p"*32)
+    with TestClient(app, headers={"Authorization":"Bearer "+"p"*32}) as client:
+        base = "/personal-workspace"
+        intake = client.get(base+"/intake").json()
+        courses = intake["courses"]
+        assert len({c["code"] for c in courses}) == len(courses)
+        assert any(c["code"]=="GED200" and c["group"] for c in courses)
+        assert all(c["category"] != "来华留学生公共基础课程" for c in courses)
+        edit = {"state_version":0,"curriculum":intake["curriculum"],"passed_codes":["GED200"]}
+        assert client.post(base+"/intake",json=edit).status_code == 200
+        data = client.get(base).json()
+        assert data["diagnosis"]["credits"]["PASSED"] == 1
+        assert data["records"][0]["source_type"] == "USER_DECLARED"
+        assert client.put(base+"/records/GED200",json={"state_version":1,"status":"IN_PROGRESS"}).json()["diagnosis"]["credits"]["IN_PROGRESS"] == 1
+        note = {"state_version":2,"study_note":"最近在练习检索论文"}
+        assert client.put(base+"/profile",json=note).status_code == 200
+        assert client.put(base+"/profile",json=note).status_code == 409
+        old_client = client.put(base+"/profile",json={"state_version":3,"goal":"研究"}).json()
+        assert old_client["profile"]["study_note"] == note["study_note"]
+        cleared = client.put(base+"/profile",json={"state_version":4,"study_note":""}).json()
+        assert cleared["profile"]["goal"] == "研究"
+        assert not cleared["profile"]["study_note"]
+        assert not cleared["confirmed_preferences"]
+
+
+def test_suggested_topic_cannot_become_a_fact_about_class_notes():
+    facts = NativeFacts([], {})
+    unsupported = "请重读关于「示例专题」的课堂笔记。"
+    result, count, _ = facts.ground(unsupported, "怎么复习？", [{"role":"assistant","text":unsupported}], None)
+    assert count and "示例专题" not in result
+    assert "示例专题" in facts.ground(unsupported, "我有关于「示例专题」的课堂笔记", [], None)[0]

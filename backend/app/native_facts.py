@@ -107,9 +107,14 @@ class NativeFacts:
         output = []
         user_text = "\n".join([message, *(turn["text"] for turn in history if turn["role"] == "user")])
         material = re.compile(r"(?:教材|课件|讲义|课堂笔记|PPT)\s*(?:中|的)?\s*第\s*[一二三四五六七八九十百0-9]+\s*[章节页]", re.I)
+        # A topic in an assistant suggestion does not establish what the student's materials contain.
+        topic_in_material = re.compile(
+            r"(?:课堂笔记|教材|课件|讲义|课程中|课上|PPT).{0,12}?(?:关于|讲过|提到|介绍|涉及|学过|讲解|中的)[「《“]?([^，。？！；、」》”]{2,28})"
+            r"|(?:关于|讲过的)[「《“]?([^，。？！；、」》”]{2,28})[」》”]?的(?:课堂笔记|教材|课件|讲义|PPT)", re.I)
         for index in range(0, len(parts), 2):
+            topics = [first or second for first, second in topic_in_material.findall(parts[index])]
             locators = material.findall(parts[index])
-            if all(value in user_text for value in locators) and self.supports(parts[index]):
+            if all(value in user_text for value in locators + topics) and self.supports(parts[index]):
                 output.append(parts[index])
                 if index + 1 < len(parts):
                     output.append(parts[index + 1])

@@ -8,9 +8,14 @@ const props=defineProps<{curriculum:CurriculumKey}>()
 const emit=defineEmits<{saved:[]}>()
 const data=ref<CourseIntake|null>(null), selected=ref<string[]>([]), query=ref('')
 const busy=ref(false), error=ref(''), notice=ref('')
+const category=ref('')
+const categories=computed(()=>Array.from(new Set(data.value?.courses.map(c=>c.category).filter(Boolean))))
 const filtered=computed(()=>{
   const q=query.value.trim().toLowerCase()
-  return data.value?.courses.filter(c=>(c.name+' '+c.code).toLowerCase().includes(q)) ?? []
+  return data.value?.courses.filter(c=>
+    (!category.value || c.category===category.value) &&
+    [c.name,c.code,c.group].join(' ').toLowerCase().includes(q)
+  ) ?? []
 })
 async function load(){
   error.value=''
@@ -35,7 +40,13 @@ onMounted(load)
   <section v-if="data?.needed" class="course-intake" aria-labelledby="course-intake-title">
     <h2 id="course-intake-title">你已经学完哪些课？</h2>
     <p>选出已经通过的课程，顾问会据此调整推荐。在修和未通过的课程可以稍后在学业档案中补充。</p>
-    <input v-model="query" type="search" aria-label="按课程名或代码搜索" placeholder="搜索课程名称或代码">
+    <div class="intake-filters">
+      <select v-model="category" aria-label="筛选课程分类">
+        <option value="">全部分类</option>
+        <option v-for="item in categories" :key="item" :value="item">{{item}}</option>
+      </select>
+      <input v-model="query" type="search" aria-label="按课程名或代码搜索" placeholder="搜索课程名、代码或课程组">
+    </div>
     <div class="intake-list">
       <label v-for="course in filtered" :key="course.code">
         <input type="checkbox" :value="course.code" v-model="selected" :disabled="busy">
@@ -56,7 +67,8 @@ onMounted(load)
 .course-intake h2{margin:0;font-size:1.15rem}
 .course-intake p{margin:5px 0 10px;font-size:.9rem}
 .course-intake input[type=search]{width:100%;border:1px solid #acc5bd;border-radius:8px;padding:8px;background:white}
-.intake-list{max-height:104px;overflow:auto;margin:8px 0}
+.intake-filters{display:flex;gap:6px}.intake-filters select{max-width:38%;border:1px solid #acc5bd;border-radius:8px;background:white}.intake-filters input{min-width:0}
+.intake-list{max-height:136px;overflow:auto;margin:8px 0}
 .intake-list label{display:flex;align-items:center;gap:8px;padding:4px}
 .intake-list small{color:#4d625d}
 .intake-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}

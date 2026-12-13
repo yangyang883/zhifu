@@ -1,0 +1,37 @@
+import {expect,test} from '@playwright/test'
+
+test('cohort catalog and user-approved study note in a fresh session',async({page,browser})=>{
+  const url=process.env.PATHPILOT_INTAKE_E2E_URL
+  test.skip(!url,'Requires an isolated new student and live Qwen')
+  test.setTimeout(145000)
+  await page.goto(url!)
+  const card=page.getByRole('region',{name:'你已经学完哪些课？'})
+  await card.getByLabel('筛选课程分类').selectOption({label:'通识课程'})
+  await card.getByRole('searchbox').fill('国家安全')
+  await card.getByRole('checkbox',{name:/GED200/}).check()
+  await page.screenshot({animations:'disabled',path:test.info().outputPath('catalog.png')})
+  await card.getByRole('button',{name:/保存已选课程/}).click()
+  await expect(page.getByText(/已保存 1 门自报/)).toBeVisible()
+  await page.getByRole('button',{name:'学业档案',exact:true}).first().click()
+  const dialog=page.getByRole('dialog')
+  await expect(dialog.getByText(/国家安全教育 · GED200/)).toBeVisible()
+  await dialog.getByLabel('给下次咨询的学习小结').fill('最近在学习文献检索，想练习用布尔运算符缩小结果。')
+  await dialog.getByRole('button',{name:'保存个人资料'}).click()
+  await expect(dialog.getByText('个人目标及能力自述已保存。')).toBeVisible()
+  const fresh=await browser.newContext()
+  try {
+    const next=await fresh.newPage()
+    await next.goto(url!)
+    const response=next.waitForResponse(r=>r.url().endsWith('/chat/turn'),{timeout:115000})
+    await next.locator('#chat-input').fill('接着我保存在学业档案里的学习小结，今天我可以练什么？给一个简短例子。')
+    await next.getByRole('button',{name:'发送消息'}).click()
+    const turn=await (await response).json()
+    console.log(turn.source,turn.message?.slice(0,300))
+    expect(turn.source).toBe('qwen')
+    expect(turn.message).toMatch(/布尔|检索|AND|OR/)
+    expect(turn.planning).toBeFalsy()
+    expect(turn.memory_candidates || []).toHaveLength(0)
+    await expect(next.locator('.message.assistant')).toBeVisible()
+    await next.screenshot({animations:'disabled',path:test.info().outputPath('recall.png')})
+  } finally {await fresh.close()}
+})

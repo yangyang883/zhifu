@@ -230,6 +230,16 @@ def professional_subtotals(file, digest, page, total):
     return required, f"专业必修合计 {required:g} 学分（原表必修分项相加：{mandatory}）。"
 
 
+def general_courses(common):
+    return {
+        row["code"]: {field: row.get(field) for field in (
+            "code", "name", "category", "group", "credits", "suggested_term", "evidence",
+        )} | {"scope": "同届通识通修目录，课程组与专业计入关系以专业培养方案为准"}
+        for row in (common or {}).get("courses", [])
+        if row["category"] != "来华留学生公共基础课程"
+    }
+
+
 class AcademicTools:
     def __init__(self, db, context, state, planning, make_intent, profile=None):
         self.db = db
@@ -278,13 +288,7 @@ class AcademicTools:
 
     @cached_property
     def lookup_courses(self):
-        general = {
-            row["code"]: {field: row.get(field) for field in (
-                "code", "name", "category", "group", "credits", "suggested_term", "evidence",
-            )} | {"scope": "同届通识通修目录，课程组与专业计入关系以专业培养方案为准"}
-            for row in (self.general or {}).get("courses", [])
-            if row["category"] != "来华留学生公共基础课程"
-        }
+        general = general_courses(self.general)
         return general | self.courses
 
     def evidence(self, row):
@@ -417,7 +421,7 @@ class AcademicTools:
         self.records_seen = True
         self.records_complete = self.records_complete or len(rows) <= end
         for row in page:
-            course = self.courses.get(row["course_code"])
+            course = self.lookup_courses.get(row["course_code"])
             if course:
                 row["catalog_name"] = course["name"]
             code = str(row["course_code"]).upper().replace("-", "")

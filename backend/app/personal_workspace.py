@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from .audit_workflow import audit_workflow
+from .agent_tools import general_by_cohort, general_courses, verified_pdf
 from .catalog_activation import catalog_binding_status
 from .contracts.v3 import ChatTurnResponse, CurriculumKey
 from .db.connection import connect
@@ -50,6 +51,7 @@ class ProfileEdit(Versioned):
     goal: Short = ""
     strengths: Short = ""
     difficulties: Short = ""
+    study_note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=800)] | None = None
 
 
 class RestoreDraft(Versioned):
@@ -106,6 +108,10 @@ def migrate_personal_workspace(db):
         );
     """)
 
+    apply_migration(db, 14, "personal_study_note", """
+        ALTER TABLE personal_profiles ADD COLUMN study_note TEXT NOT NULL DEFAULT '';
+    """)
+
 
 def saved_pathway(db, student, key):
     if not db.execute("SELECT 1 FROM sqlite_master WHERE name='personal_pathways'").fetchone():
@@ -125,7 +131,9 @@ def personal_profile(db, student, key):
     table = db.execute("SELECT 1 FROM sqlite_master WHERE name='personal_profiles'").fetchone()
     if table is None:
         return {}
-    row = db.execute("""SELECT p.goal,p.strengths,p.difficulties FROM personal_profiles p
+    has_note = any(row["name"] == "study_note" for row in db.execute("PRAGMA table_info(personal_profiles)"))
+    note_column = ",p.study_note" if has_note else ""
+    row = db.execute(f"""SELECT p.goal,p.strengths,p.difficulties{note_column} FROM personal_profiles p
         JOIN curricula c ON c.id=p.curriculum_fk
         WHERE p.student_id=? AND c.cohort=? AND c.major_code=? AND c.program_track=?
         AND c.curriculum_id=? AND c.curriculum_version=?""",
@@ -160,10 +168,19 @@ def _code(raw):
     return value
 
 
+def record_catalog(key, staged):
+    catalog = {course["code"]: course for course in staged.get("courses", [])}
+    common = general_by_cohort().get(key.cohort) if staged else None
+    if common and verified_pdf(common["source"]["file"], common["source"]["sha256"]):
+        for code, course in general_courses(common).items():
+            catalog.setdefault(code, course)
+    return catalog
+
+
 def _workspace(db, student):
     key_id, key, version = _scope(db, student)
     staged = StagedCurriculumRepository(db).payload(key) or {}
-    catalog = {row["code"]: row for row in staged.get("courses", [])}
+    catalog = record_catalog(key, staged)
     records = CourseRecordRepository(db).completed(student, key)
     committed = {row.course_code: row for row in records if row.source_type == "VERIFIED"}
     declared = {row.course_code: row for row in records if row.source_type == "USER_DECLARED"}
@@ -172,7 +189,7 @@ def _workspace(db, student):
                                if record.completion_status == status and code in catalog
                                and catalog[code]["credits"] is not None), 2)
               for status in ("PASSED", "IN_PROGRESS")}
-    mandatory = [row for row in catalog.values() if "必修" in (row["category"] or "")]
+    mandatory = [row for row in staged.get("courses", []) if "必修" in (row["category"] or "")]
     unknown_credits = [code for code, record in applicable.items() if code not in catalog
                        or catalog[code]["credits"] is None]
     active = catalog_binding_status(db, key, key_id) is True
@@ -193,6 +210,7 @@ def _workspace(db, student):
     return {
         "identity_mode": "isolated-dev", "curriculum": key, "state_version": version,
         "profile": personal_profile(db, student, key),
+        "course_options": [{"code": code, "name": row["name"]} for code, row in catalog.items()],
         "records": [{"code": code, "name": catalog.get(code, {}).get("name"),
                      "credits": catalog.get(code, {}).get("credits"), "status": record.completion_status,
                      "source_type": record.source_type} for code, record in sorted(applicable.items())],
@@ -204,7 +222,7 @@ def _workspace(db, student):
                       "mandatory_missing": [row["code"] for row in mandatory
                                             if not (row["code"] in applicable and
                                                     applicable[row["code"]].completion_status == "PASSED")],
-                      "limitations": "按现有已核验与自报记录自查；未录入课程、缺失规则与未知教学数据需另核验。"},
+                      "limitations": "已通过和在修学分按专业及同届目录汇总。通识通修的毕业计入以专业规则为准。未录入课程、缺失规则与未知教学数据需另核验。"},
         "drafts": drafts, "official": official,
         "pathways": [dict(row) | {"stages": json.loads(row["stages"])} for row in db.execute(
             "SELECT version,goal,stages FROM personal_pathways WHERE student_id=? AND curriculum_fk=? ORDER BY version DESC",
@@ -239,7 +257,8 @@ def personal_router(identity):
                 needed = not done and not any(r.source_type in {"USER_DECLARED", "VERIFIED"} for r in records)
                 staged = StagedCurriculumRepository(db).payload(key) if needed else None
                 return {"curriculum": key, "state_version": version, "needed": needed,
-                        "courses": [{"code": r["code"], "name": r["name"]} for r in (staged or {}).get("courses", [])]}
+                        "courses": [{"code": r["code"], "name": r["name"], "category": r.get("category"),
+                                     "group": r.get("group")} for r in record_catalog(key, staged or {}).values()]}
 
     @router.post("/intake")
     def finish_intake(edit: CourseIntake, request: Request):
@@ -252,7 +271,7 @@ def personal_router(identity):
                     raise HTTPException(409, "培养方案已变化，请重新读取")
                 codes = {_code(raw) for raw in edit.passed_codes}
                 catalog = StagedCurriculumRepository(db).payload(key) or {}
-                if codes - {r["code"] for r in catalog.get("courses", [])}:
+                if codes - record_catalog(key, catalog).keys():
                     raise HTTPException(422, "所选课程不在当前目录中")
                 existing = CourseRecordRepository(db).completed(student, key)
                 if any(r.course_code in codes and r.source_type in {"USER_DECLARED", "VERIFIED"} for r in existing):
@@ -315,7 +334,7 @@ def personal_router(identity):
             with transaction(db, immediate=True):
                 key_id, key = _version(db, student, edit.state_version)
                 snapshot = StagedCurriculumRepository(db).payload(key) or {}
-                if not any(row["code"] == code for row in snapshot.get("courses", [])):
+                if code not in record_catalog(key, snapshot):
                     raise HTTPException(422, "该课程未在当前培养方案目录中收录")
                 if any(row.course_code == code and row.source_type == "VERIFIED"
                        for row in CourseRecordRepository(db).completed(student, key)):
@@ -349,11 +368,17 @@ def personal_router(identity):
             with transaction(db, immediate=True):
                 key_id, key = _version(db, student, edit.state_version)
                 details = edit.model_dump(exclude={"state_version"})
-                if (personal_profile(db, student, key) or dict.fromkeys(details, "")) != details:
-                    db.execute("""INSERT INTO personal_profiles VALUES (?,?,?,?,?)
+                current = personal_profile(db, student, key) or dict.fromkeys(details, "")
+                for field in details:
+                    if field not in edit.model_fields_set or details[field] is None:
+                        details[field] = current[field]
+                if current != details:
+                    db.execute("""INSERT INTO personal_profiles VALUES (?,?,?,?,?,?)
                         ON CONFLICT(student_id,curriculum_fk) DO UPDATE SET
-                        goal=excluded.goal,strengths=excluded.strengths,difficulties=excluded.difficulties""",
-                        (student, key_id, edit.goal, edit.strengths, edit.difficulties))
+                        goal=excluded.goal,strengths=excluded.strengths,difficulties=excluded.difficulties,
+                        study_note=excluded.study_note""",
+                        (student, key_id, details["goal"], details["strengths"], details["difficulties"],
+                         details["study_note"]))
                     _increment(db, student)
                 return _workspace(db, student)
 

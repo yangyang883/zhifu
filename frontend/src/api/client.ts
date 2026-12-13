@@ -74,7 +74,8 @@ export type PersonalDraft = {draft_id:string;version:number;title:string;candida
 export type PersonalWorkspace = {
   curriculum:CurriculumKey
   state_version:number
-  profile:{goal?:string;strengths?:string;difficulties?:string}
+  profile:{goal?:string;strengths?:string;difficulties?:string;study_note?:string}
+  course_options?:{code:string;name:string}[]
   records:{code:string;name:string|null;credits:number|null;status:PersonalStatus;source_type:'VERIFIED'|'USER_DECLARED'}[]
   confirmed_preferences:{memory_id:string;content:string}[]
   catalog:{activated:boolean;coverage:string;file:string|null}
@@ -94,7 +95,7 @@ export async function editPersonalWorkspace(path:string, method:'PUT'|'POST'|'DE
 
 export type CourseIntake = {
   curriculum:CurriculumKey; state_version:number; needed:boolean
-  courses:{code:string;name:string}[]
+  courses:{code:string;name:string;category?:string;group?:string}[]
 }
 export function readCourseIntake():Promise<CourseIntake>{
   return request('/personal-workspace/intake')

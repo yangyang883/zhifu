@@ -9,6 +9,7 @@ const props = defineProps<{ tab:'profile'|'diagnosis'|'history'|'pathway'; curri
 const emit = defineEmits<{ changed:[]; continueDraft:[codes:string[]] }>()
 const data=ref<PersonalWorkspace|null>(null), busy=ref(false), error=ref(''), notice=ref('')
 const code=ref(''), status=ref<PersonalStatus>('PASSED')
+const studyNote=ref('')
 const goal=ref(''), strengths=ref(''), difficulties=ref('')
 const routeGoal=ref(''), routeStages=ref('')
 const excerpts=computed(()=>{
@@ -53,6 +54,7 @@ function initialize() {
     const result=await loadWorkspace()
     routeGoal.value=result.pathways?.[0]?.goal || result.profile.goal || ''
     routeStages.value=result.pathways?.[0]?.stages.map(s=>s.text).join('\n') || ''
+    studyNote.value=result.profile.study_note || ''
     goal.value=result.profile.goal || ''
     strengths.value=result.profile.strengths || ''
     difficulties.value=result.profile.difficulties || ''
@@ -76,7 +78,7 @@ function removeRecord(value:string){
 }
 function saveProfile(){
   return operate(async()=>{
-    await edit('/profile','PUT',{goal:goal.value,strengths:strengths.value,difficulties:difficulties.value})
+    await edit('/profile','PUT',{goal:goal.value,strengths:strengths.value,difficulties:difficulties.value,study_note:studyNote.value})
     notice.value='个人目标及能力自述已保存。'
   })
 }
@@ -138,7 +140,8 @@ onMounted(initialize)
       <p v-if="data.catalog.file" class="field-note">目录来源 {{data.catalog.file}}</p>
       <p class="field-note">当前为隔离开发身份。个人录入用于自查与推荐，学分取自当前培养方案目录。</p>
       <form class="course-form" @submit.prevent="saveRecord">
-        <label>课程代码<input v-model="code" maxlength="60" required/></label>
+        <label>课程代码<input v-model="code" list="profile-courses" maxlength="60" required placeholder="按名称或代码搜索"/></label>
+        <datalist id="profile-courses"><option v-for="c in data.course_options" :key="c.code" :value="c.code">{{c.name}}</option></datalist>
         <label>修读状态<select v-model="status"><option value="PASSED">已通过</option><option value="FAILED">未通过</option><option value="IN_PROGRESS">在修</option></select></label>
         <button class="small-button primary" :disabled="busy">保存自报记录</button>
       </form>
@@ -154,6 +157,10 @@ onMounted(initialize)
         <label>发展目标<input v-model="goal" maxlength="240"/></label>
         <label>能力自述<input v-model="strengths" maxlength="240"/></label>
         <label>学习困难<input v-model="difficulties" maxlength="240"/></label>
+        <label style="grid-column:1/-1">给下次咨询的学习小结
+          <textarea v-model="studyNote" maxlength="800" rows="3" style="width:100%;display:block" placeholder="写下最近学到哪里、遇到的困难，以及下次想继续讨论的问题。"/>
+        </label>
+        <p class="field-note" style="grid-column:1/-1">保存后，顾问可在当前培养方案的新会话中参考这份自述。清空后保存即可删除。</p>
         <button class="small-button" :disabled="busy">保存个人资料</button>
       </form>
       <h3>已确认的长期偏好</h3>
