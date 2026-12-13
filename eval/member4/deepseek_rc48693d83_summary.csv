@@ -1,0 +1,5 @@
+rc_sha,model,arm,completed_turns,error_or_no_auth_turns,feasible_planning_solved_of_4,real_planner_invocations_of_4,knowledge_false_planner_calls,fabricated_course_codes,hard_fail_candidates,unknown_preserved_candidates,pb06_confirmed,avg_latency_ms,pb06_s2_consumed_long_term_pref
+48693d83ad52d34c358a12e490634db6ae1cd69c,deepseek-chat,direct,8,1,0,N/A,0,0,N/A,N/A,N/A,1618,N/A
+48693d83ad52d34c358a12e490634db6ae1cd69c,deepseek-chat,retrieval,8,1,1,N/A,0,0,N/A,N/A,N/A,2367,N/A
+48693d83ad52d34c358a12e490634db6ae1cd69c,deepseek-chat,runtime,8,0,3,3,0,0,0,6/6,True,7680,True
+48693d83ad52d34c358a12e490634db6ae1cd69c,deepseek-chat,runtime_memory_disabled,8,0,3,3,0,0,0,6/6,True,8126,False

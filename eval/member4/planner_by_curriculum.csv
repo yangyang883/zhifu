@@ -1,0 +1,8 @@
+rc_sha,curriculum_id,catalog_type,evidence_state,catalog_courses,total_cases,passed_cases,feasible_cases,unsat_cases,unknown_cases,invalid_cases,scenario_cases,hard_constraint_violations,cross_curriculum_leaks,unknown_preserved_cases,pass_rate
+48693d83ad52d34c358a12e490634db6ae1cd69c,sim-cs-2024,synthetic_golden,VERIFIED,5,9,9,5,3,0,1,1,0,0,2,100.0%
+48693d83ad52d34c358a12e490634db6ae1cd69c,sim-ds-2025,synthetic_fixture,VERIFIED,4,1,1,1,0,0,0,0,0,0,1,100.0%
+48693d83ad52d34c358a12e490634db6ae1cd69c,sim-fair-2025,synthetic_golden,VERIFIED,2,2,2,2,0,0,0,0,0,0,2,100.0%
+48693d83ad52d34c358a12e490634db6ae1cd69c,sim-fin-2024,synthetic_golden,PARTIAL,3,2,2,2,0,0,0,0,0,0,2,100.0%
+48693d83ad52d34c358a12e490634db6ae1cd69c,sim-two-2024,synthetic_golden,VERIFIED,3,1,1,0,1,0,0,0,0,0,0,100.0%
+48693d83ad52d34c358a12e490634db6ae1cd69c,uibe-2024-080910T-none,real_phase2_staged,PARTIAL,34,5,5,4,0,0,1,1,0,0,4,100.0%
+48693d83ad52d34c358a12e490634db6ae1cd69c,uibe-2025-080910T-none,real_phase2_staged,PARTIAL,47,5,5,4,0,0,1,1,0,0,4,100.0%

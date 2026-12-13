@@ -1,0 +1,581 @@
+{
+  "mode": "run",
+  "status": "EXECUTED",
+  "exit_code": 0,
+  "executed_at_utc": "2026-12-10T14:59:16.275936+00:00",
+  "baseline_sha": "48693d83",
+  "rc_sha": "48693d83ad52d34c358a12e490634db6ae1cd69c",
+  "curriculum_scope": "uibe-2024-080910T-none@1",
+  "synthetic_student_init": "initialize_dev(phase2=True, cohort=2024)",
+  "model": "deepseek-chat",
+  "real_model_called": true,
+  "blocked_reason": null,
+  "item3_pathway_tool_invoked": true,
+  "item3_planner_invoked": true,
+  "item3_planner_consistent_with_pathway": "unknown",
+  "item3_evidence_note": "场景 A（自然问法）: 轮 1 未成功触发 academic_pathway（tools_called=['student_records', 'credit_audit', 'confirmed_preferences', 'search_courses']），属工具路由/编排层问题（组员 1、3 范围），不等于规划算法不一致；因缺乏结构化长期路线输出，路线-学期一致性判为 unknown（无法判定）。 | 场景 B（显式点名，路由对照）: 轮 2 已真实调用 planning.solver.solve（status=['UNKNOWN']），但未产出合法候选方案，无法核验课程集合一致性，暂判 unknown（需结合无解原因复核）。",
+  "tools_called": [
+    "student_records",
+    "credit_audit",
+    "confirmed_preferences",
+    "search_courses",
+    "student_records",
+    "planning_constraints",
+    "confirmed_preferences",
+    "course_details",
+    "credit_audit",
+    "search_courses",
+    "search_courses",
+    "student_records",
+    "academic_pathway",
+    "planning_constraints",
+    "confirmed_preferences",
+    "plan_semester"
+  ],
+  "scenarios": {
+    "scenario_a_natural": {
+      "id": "scenario_a_natural",
+      "label": "场景 A（自然问法）",
+      "routing_control": "natural",
+      "status": "EXECUTED",
+      "model": "deepseek-chat",
+      "baseline_sha": "48693d83",
+      "rc_sha": "48693d83ad52d34c358a12e490634db6ae1cd69c",
+      "turns": {
+        "pathway": {
+          "session_id": "2175fb935baa481da21ba3778f3f144e",
+          "disable_memory": false,
+          "user_message": "帮我看看我长期该往哪个方向发展（升学/就业），分阶段目标是什么",
+          "http_status": 200,
+          "status": "ok",
+          "state_version_before": 0,
+          "state_version_after": 0,
+          "session_cache_control": "no-store",
+          "business_action": null,
+          "tools_called": [
+            "student_records",
+            "credit_audit",
+            "confirmed_preferences",
+            "search_courses"
+          ],
+          "tool_call_details": [
+            {
+              "tool": "student_records",
+              "status": "ok"
+            },
+            {
+              "tool": "credit_audit",
+              "status": "ok"
+            },
+            {
+              "tool": "confirmed_preferences",
+              "status": "ok"
+            },
+            {
+              "tool": "search_courses",
+              "status": "ok"
+            }
+          ],
+          "pathway_tool_outputs": [],
+          "mentioned_codes": [
+            "AIT202",
+            "AIT303",
+            "BDT205",
+            "BDT208",
+            "BDT209",
+            "BDT210",
+            "BDT211",
+            "BDT212"
+          ],
+          "out_of_catalog_codes": [],
+          "has_citation_markers": true,
+          "has_official_pdf_sources": true,
+          "solver_calls": [],
+          "message": "本轮未完成综合回答，以下为已经取得的部分结果。\n\n人工智能伦理与数据治理（AIT202） · 2 学分\n\n强化学习（AIT303） · 2 学分\n\n机器视觉（BDT205） · 2 学分\n\n深度学习理论与实践（BDT208） · 2 学分\n\n数据结构与算法分析（BDT209） · 4 学分\n\n机器学习（BDT210） · 3 学分\n\n大数据分析技术基础（BDT211） · 4 学分\n\n机器学习实践（BDT212） · 3 学分\n\n官方来源\n[1] 2024/09_信息学院本科培养方案.pdf · 第 6 页\n[2] 2024/09_信息学院本科培养方案.pdf · 第 5 页\n[3] 2024/09_信息学院本科培养方案.pdf · 第 11 页\n[4] 2024/09_信息学院本科培养方案.pdf · 第 10 页"
+        },
+        "planner": {
+          "session_id": "2175fb935baa481da21ba3778f3f144e",
+          "disable_memory": false,
+          "user_message": "按这条路线，给我这学期该修哪些课、怎么排",
+          "http_status": 200,
+          "status": "ok",
+          "state_version_before": 0,
+          "state_version_after": 0,
+          "session_cache_control": "no-store",
+          "business_action": null,
+          "tools_called": [
+            "student_records",
+            "planning_constraints",
+            "confirmed_preferences",
+            "course_details",
+            "credit_audit",
+            "search_courses"
+          ],
+          "tool_call_details": [
+            {
+              "tool": "student_records",
+              "status": "ok"
+            },
+            {
+              "tool": "planning_constraints",
+              "status": "ok"
+            },
+            {
+              "tool": "confirmed_preferences",
+              "status": "ok"
+            },
+            {
+              "tool": "course_details",
+              "status": "ok"
+            },
+            {
+              "tool": "credit_audit",
+              "status": "ok"
+            },
+            {
+              "tool": "search_courses",
+              "status": "ok"
+            }
+          ],
+          "pathway_tool_outputs": [],
+          "mentioned_codes": [
+            "AIT202",
+            "AIT303",
+            "BDT205",
+            "BDT208",
+            "BDT209",
+            "BDT210",
+            "BDT211",
+            "BDT212"
+          ],
+          "out_of_catalog_codes": [],
+          "has_citation_markers": true,
+          "has_official_pdf_sources": true,
+          "solver_calls": [],
+          "message": "本轮未完成综合回答，以下为已经取得的部分结果。\n\n人工智能伦理与数据治理（AIT202） · 2 学分\n\n强化学习（AIT303） · 2 学分\n\n机器视觉（BDT205） · 2 学分\n\n深度学习理论与实践（BDT208） · 2 学分\n\n数据结构与算法分析（BDT209） · 4 学分\n\n机器学习（BDT210） · 3 学分\n\n大数据分析技术基础（BDT211） · 4 学分\n\n机器学习实践（BDT212） · 3 学分\n\n部分陈述缺少对应证据，本轮无法核实。\n\n官方来源\n[1] 2024/09_信息学院本科培养方案.pdf · 第 11 页\n[2] 2024/09_信息学院本科培养方案.pdf · 第 10 页\n[3] 2024/09_信息学院本科培养方案.pdf · 第 6 页\n[4] 2024/09_信息学院本科培养方案.pdf · 第 5 页"
+        }
+      },
+      "item3_pathway_tool_invoked": false,
+      "item3_planner_invoked": false,
+      "item3_planner_consistent_with_pathway": "unknown",
+      "item3_evidence_note": "轮 1 未成功触发 academic_pathway（tools_called=['student_records', 'credit_audit', 'confirmed_preferences', 'search_courses']），属工具路由/编排层问题（组员 1、3 范围），不等于规划算法不一致；因缺乏结构化长期路线输出，路线-学期一致性判为 unknown（无法判定）。",
+      "layer_attribution": "tool_routing_or_orchestration",
+      "tools_called": [
+        "student_records",
+        "credit_audit",
+        "confirmed_preferences",
+        "search_courses",
+        "student_records",
+        "planning_constraints",
+        "confirmed_preferences",
+        "course_details",
+        "credit_audit",
+        "search_courses"
+      ],
+      "pathway_extracted": {
+        "stages": [],
+        "stage0_codes": [],
+        "stage0_deferred_codes": [],
+        "all_stage_codes": []
+      },
+      "out_of_catalog_codes": [],
+      "zero_out_of_catalog": true,
+      "state_versions_unchanged": true
+    },
+    "scenario_b_explicit": {
+      "id": "scenario_b_explicit",
+      "label": "场景 B（显式点名，路由对照）",
+      "routing_control": "explicit_tool_prompt",
+      "status": "EXECUTED",
+      "model": "deepseek-chat",
+      "baseline_sha": "48693d83",
+      "rc_sha": "48693d83ad52d34c358a12e490634db6ae1cd69c",
+      "turns": {
+        "pathway": {
+          "session_id": "4b35bbcafcfa450d8cd493c84076d636",
+          "disable_memory": false,
+          "user_message": "请先检索我的培养方案真实课程，并调用 academic_pathway 长期发展路线工具，为我规划升学/就业方向的分阶段目标与对应课程。",
+          "http_status": 200,
+          "status": "ok",
+          "state_version_before": 0,
+          "state_version_after": 0,
+          "session_cache_control": "no-store",
+          "business_action": null,
+          "tools_called": [
+            "search_courses",
+            "student_records",
+            "academic_pathway"
+          ],
+          "tool_call_details": [
+            {
+              "tool": "search_courses",
+              "status": "ok"
+            },
+            {
+              "tool": "student_records",
+              "status": "ok"
+            },
+            {
+              "tool": "academic_pathway",
+              "status": "ok"
+            }
+          ],
+          "pathway_tool_outputs": [
+            {
+              "goal": "升学（数据科学/人工智能方向研究生）与就业（数据分析/算法工程）双轨准备",
+              "current_stage": "2024级本科在读，已修记录未核实（学籍记录查询为空，阶段按低年级起步假设）",
+              "gaps": [
+                "编程与算法基本功需通过BDT209/CMP330夯实",
+                "数学与机器学习理论深度不足，需BDT210等支撑升学",
+                "工程落地与项目经验需通过BDT212/BDT401等实践课积累",
+                "尚无已核验的实习或科研经历记录"
+              ],
+              "stages": [
+                {
+                  "title": "阶段一：基础夯实（编程+数学+导论）",
+                  "objective": "建立编程、数据结构与数据科学全景认知，为后续课程与升学笔试打底",
+                  "skills": [
+                    "Python/程序设计",
+                    "数据结构与算法",
+                    "概率统计与线性代数"
+                  ],
+                  "practice": "每周固定刷题与小型数据分析脚本练习，整理一份个人代码仓库",
+                  "courses": [
+                    {
+                      "category": "专业课程",
+                      "code": "CMP330",
+                      "credits": 4.0,
+                      "evidence": {
+                        "excerpt": "CMP330",
+                        "extraction": "extracted",
+                        "file": "2024/09_信息学院本科培养方案.pdf",
+                        "page": 10,
+                        "verification": "verified"
+                      },
+                      "name": "程序设计基础",
+                      "suggested_term": 1,
+                      "reference": "eb308e83608748fe862e90b1b58daedb:1"
+                    },
+                    {
+                      "category": "专业课程",
+                      "code": "BDT209",
+                      "credits": 4.0,
+                      "evidence": {
+                        "excerpt": "BDT209",
+                        "extraction": "extracted",
+                        "file": "2024/09_信息学院本科培养方案.pdf",
+                        "page": 10,
+                        "verification": "verified"
+                      },
+                      "name": "数据结构与算法分析",
+                      "suggested_term": 2,
+                      "reference": "eb308e83608748fe862e90b1b58daedb:1"
+                    },
+                    {
+                      "category": "专业课程",
+                      "code": "BDT213",
+                      "credits": 2.0,
+                      "evidence": {
+                        "excerpt": "BDT213",
+                        "extraction": "extracted",
+                        "file": "2024/09_信息学院本科培养方案.pdf",
+                        "page": 10,
+                        "verification": "verified"
+                      },
+                      "name": "数据科学与人工智能导论",
+                      "suggested_term": 2,
+                      "reference": "eb308e83608748fe862e90b1b58daedb:1"
+                    }
+                  ],
+                  "deferred": []
+                },
+                {
+                  "title": "阶段二：核心能力（机器学习+数据系统）",
+                  "objective": "掌握机器学习方法与数据库/大数据系统，形成可展示的课程项目",
+                  "skills": [
+                    "机器学习建模与评估",
+                    "SQL与数据建模",
+                    "实验设计与结果复现"
+                  ],
+                  "practice": "用公开数据集完成1-2个端到端建模项目并写技术报告",
+                  "courses": [
+                    {
+                      "category": "专业课程",
+                      "code": "BDT210",
+                      "credits": 3.0,
+                      "evidence": {
+                        "excerpt": "BDT210",
+                        "extraction": "extracted",
+                        "file": "2024/09_信息学院本科培养方案.pdf",
+                        "page": 11,
+                        "verification": "verified"
+                      },
+                      "name": "机器学习",
+                      "suggested_term": 4,
+                      "reference": "eb308e83608748fe862e90b1b58daedb:2"
+                    },
+                    {
+                      "category": "专业课程",
+                      "code": "BDT212",
+                      "credits": 3.0,
+                      "evidence": {
+                        "excerpt": "BDT212",
+                        "extraction": "extracted",
+                        "file": "2024/09_信息学院本科培养方案.pdf",
+                        "page": 11,
+                        "verification": "verified"
+                      },
+                      "name": "机器学习实践",
+                      "suggested_term": 4,
+                      "reference": "eb308e83608748fe862e90b1b58daedb:2"
+                    },
+                    {
+                      "category": "专业课程",
+                      "code": "BDT214",
+                      "credits": 4.0,
+                      "evidence": {
+                        "excerpt": "BDT214",
+                        "extraction": "extracted",
+                        "file": "2024/09_信息学院本科培养方案.pdf",
+                        "page": 10,
+                        "verification": "verified"
+                      },
+                      "name": "数据库系统与前沿技术",
+                      "suggested_term": 4,
+                      "reference": "eb308e83608748fe862e90b1b58daedb:1"
+                    }
+                  ],
+                  "deferred": []
+                },
+                {
+                  "title": "阶段三：方向深化与出口准备（升学/就业分流）",
+                  "objective": "按升学或就业分流深化：升学侧重深度学习与科研，就业侧重工程实践与实习",
+                  "skills": [
+                    "深度学习框架实践",
+                    "大数据工程与可视化",
+                    "科研写作或工程文档"
+                  ],
+                  "practice": "升学：联系导师进组做科研、准备夏令营；就业：投递数据分析/算法实习并沉淀作品集",
+                  "courses": [
+                    {
+                      "category": "专业课程",
+                      "code": "BDT208",
+                      "credits": 2.0,
+                      "evidence": {
+                        "excerpt": "BDT208",
+                        "extraction": "extracted",
+                        "file": "2024/09_信息学院本科培养方案.pdf",
+                        "page": 11,
+                        "verification": "verified"
+                      },
+                      "name": "深度学习理论与实践",
+                      "suggested_term": 5,
+                      "reference": "eb308e83608748fe862e90b1b58daedb:2"
+                    },
+                    {
+                      "category": "专业课程",
+                      "code": "BDT211",
+                      "credits": 4.0,
+                      "evidence": {
+                        "excerpt": "BDT211",
+                        "extraction": "extracted",
+                        "file": "2024/09_信息学院本科培养方案.pdf",
+                        "page": 11,
+                        "verification": "verified"
+                      },
+                      "name": "大数据分析技术基础",
+                      "suggested_term": 5,
+                      "reference": "eb308e83608748fe862e90b1b58daedb:2"
+                    },
+                    {
+                      "category": "专业课程",
+                      "code": "BDT401",
+                      "credits": 2.0,
+                      "evidence": {
+                        "excerpt": "BDT401",
+                        "extraction": "extracted",
+                        "file": "2024/09_信息学院本科培养方案.pdf",
+                        "page": 11,
+                        "verification": "verified"
+                      },
+                      "name": "大数据分析实践",
+                      "suggested_term": 6,
+                      "reference": "eb308e83608748fe862e90b1b58daedb:2"
+                    }
+                  ],
+                  "deferred": []
+                }
+              ],
+              "advisory_risks": [
+                "以上阶段划分与技能建议为一般性规划建议，不代表官方开课安排或先修要求",
+                "课程先修关系尚未核验，选课前需单独确认",
+                "学籍记录为空，无法判断你已修课程，路线起点需按实际调整"
+              ],
+              "limitations": "阶段是学习建议；未求解跨学期硬约束，实际开课、先修可修性和教学班时间需单独核验。"
+            }
+          ],
+          "mentioned_codes": [
+            "AIT202",
+            "AIT303",
+            "BDT201",
+            "BDT205",
+            "BDT208",
+            "BDT209",
+            "BDT210",
+            "BDT211",
+            "BDT212",
+            "BDT213",
+            "BDT214",
+            "BDT220",
+            "BDT305",
+            "BDT308",
+            "BDT401",
+            "CMP143",
+            "CMP245",
+            "CMP330"
+          ],
+          "out_of_catalog_codes": [],
+          "has_citation_markers": true,
+          "has_official_pdf_sources": true,
+          "solver_calls": [],
+          "message": "## 一、检索到的培养方案真实课程（2024 级，专业代码 080910T）\n\n以下课程均来自培养方案目录，标注为“专业课程”，并附有建议学期：\n\n| 课程代码 | 课程名 | 学分 | 建议学期 |\n|---|---|---|---|\n| CMP330 | 程序设计基础 | 4 | 1 [1] |\n| BDT209 | 数据结构与算法分析 | 4 | 2 [1] |\n| BDT213 | 数据科学与人工智能导论 | 2 | 2 [1] |\n| BDT220 | 软件体系结构与设计模式 | 4 | 2 [1] |\n| BDT201 | 操作系统原理 | 3 | 3 [1] |\n| CMP245 | Python 与大数据分析 | 2 | 3 [2] |\n| BDT210 | 机器学习 | 3 | 4 [2] |\n| BDT212 | 机器学习实践 | 3 | 4 [2] |\n| BDT214 | 数据库系统与前沿技术 | 4 | 4 [1] |\n| AIT202 | 人工智能伦理与数据治理 | 2 | 4 [2] |\n| BDT208 | 深度学习理论与实践 | 2 | 5 [2] |\n| BDT211 | 大数据分析技术基础 | 4 | 5 [2] |\n| BDT205 | 机器视觉 | 2 | 5 [2] |\n| AIT303 | 强化学习 | 2 | 5 [2] |\n| BDT305 | 推荐系统原理 | 2 | 5 [2] |\n| BDT308 | 数据可视化原理及应用 | 2 | 5 [2] |\n| BDT401 | 大数据分析实践 | 2 | 6 [2] |\n| CMP143 | 信息检索和问答系统 | 2 | 6 [2] |\n\n检索覆盖为 PARTIAL，即只覆盖了部分课程，因此这不是完整课程清单；通识课、数学基础课等未在本次命中范围内。\n\n## 二、分阶段路线（academic_pathway 输出）\n\n**当前阶段**：2024 级本科在读；学籍记录查询为空，因此已修课程**未核验**，路线起点按“低年级起步”假设。\n\n**阶段一 · 基础夯实**\n- 目标：建立编程、数据结构与数据科学全景认知\n- 课程：CMP330、BDT209、BDT213\n- 技能：Python/程序设计、数据结构与算法、概率统计与线性代数\n- 实践：每周刷题 + 小型数据分析脚本，整理个人代码仓库\n\n**阶段二 · 核心能力**\n- 目标：掌握机器学习方法与数据系统，产出可展示的课程项目\n- 课程：BDT210、BDT212、BDT214\n- 技能：机器学习建模与评估、SQL 与数据建模、实验设计与复现\n- 实践：用公开数据集完成 1–2 个端到端建模项目并写技术报告\n\n**阶段三 · 方向深化与出口准备**\n- 目标：升学/就业分流——升学侧重深度学习与科研，就业侧重工程实践与实习\n- 课程：BDT208、BDT211、BDT401\n- 技能：深度学习框架实践、大数据工程与可视化、科研写作或工程文档\n- 实践：升学方向联系导师进组、准备夏令营；就业方向投递数据分析/算法实习、沉淀作品集\n\n## 三、需要区分的几件事\n\n- **已核验**：上表课程代码、名称、学分、建议学期来自培养方案目录。\n- **未核验**：你的已修/在修课程（记录为空，不能据此断定你没修过任何课）；课程先修关系（本次未查，目录命中不能证明先修要求）；实际开课学期与教学班时间。\n- **一般建议（非官方）**：三阶段划分、技能清单、实践方式均为规划建议，不等于官方开课安排或毕业要求。\n\n## 四、下一步可选\n\n1. 若你告诉我**升学还是就业优先**、以及**目前大致学期/已修课程**，我可以重新检索候选并细化路线；\n2. 需要**本学期具体选课草案**（含学分区间、时间偏好）时，我可以调用规划工具生成；\n3. 需要**毕业学分与风险核查**时，我可以跑一次学分审核。\n\n要我先做哪一项？\n\n### 长期学业与职业路径建议\n当前阶段：2024级本科在读，已修记录未核实（学籍记录查询为空，阶段按低年级起步假设）\n发展目标：升学（数据科学/人工智能方向研究生）与就业（数据分析/算法工程）双轨准备\n能力缺口：编程与算法基本功需通过BDT209/CMP330夯实、数学与机器学习理论深度不足，需BDT210等支撑升学、工程落地与项目经验需通过BDT212/BDT401等实践课积累、尚无已核验的实习或科研经历记录\n\n**阶段：阶段一：基础夯实（编程+数学+导论）**\n目标：建立编程、数据结构与数据科学全景认知，为后续课程与升学笔试打底\n技能：Python/程序设计、数据结构与算法、概率统计与线性代数\n实践：每周固定刷题与小型数据分析脚本练习，整理一份个人代码仓库\n建议了解：程序设计基础（CMP330） [1]、数据结构与算法分析（BDT209） [1]、数据科学与人工智能导论（BDT213） [1]\n\n**阶段：阶段二：核心能力（机器学习+数据系统）**\n目标：掌握机器学习方法与数据库/大数据系统，形成可展示的课程项目\n技能：机器学习建模与评估、SQL与数据建模、实验设计与结果复现\n实践：用公开数据集完成1-2个端到端建模项目并写技术报告\n建议了解：机器学习（BDT210） [2]、机器学习实践（BDT212） [2]、数据库系统与前沿技术（BDT214） [1]\n\n**阶段：阶段三：方向深化与出口准备（升学/就业分流）**\n目标：按升学或就业分流深化：升学侧重深度学习与科研，就业侧重工程实践与实习\n技能：深度学习框架实践、大数据工程与可视化、科研写作或工程文档\n实践：升学：联系导师进组做科研、准备夏令营；就业：投递数据分析/算法实习并沉淀作品集\n建议了解：深度学习理论与实践（BDT208） [2]、大数据分析技术基础（BDT211） [2]、大数据分析实践（BDT401） [2]\n\n**建议关注的风险**\n- 以上阶段划分与技能建议为一般性规划建议，不代表官方开课安排或先修要求\n- 课程先修关系尚未核验，选课前需单独确认\n- 学籍记录为空，无法判断你已修课程，路线起点需按实际调整\n\n阶段是学习建议；未求解跨学期硬约束，实际开课、先修可修性和教学班时间需单独核验。\n\n官方来源\n[1] 2024/09_信息学院本科培养方案.pdf · 第 10 页\n[2] 2024/09_信息学院本科培养方案.pdf · 第 11 页"
+        },
+        "planner": {
+          "session_id": "4b35bbcafcfa450d8cd493c84076d636",
+          "disable_memory": false,
+          "user_message": "请严格按照上一轮 academic_pathway 长期路线给出的近期阶段目标与课程，调用 plan_semester 规划器，给出我这学期 6 到 8 学分的选课组合方案。",
+          "http_status": 200,
+          "status": "ok",
+          "state_version_before": 0,
+          "state_version_after": 0,
+          "session_cache_control": "no-store",
+          "business_action": null,
+          "tools_called": [
+            "planning_constraints",
+            "confirmed_preferences",
+            "plan_semester"
+          ],
+          "tool_call_details": [
+            {
+              "tool": "planning_constraints",
+              "status": "ok"
+            },
+            {
+              "tool": "confirmed_preferences",
+              "status": "ok"
+            },
+            {
+              "tool": "plan_semester",
+              "status": "ok"
+            }
+          ],
+          "pathway_tool_outputs": [],
+          "mentioned_codes": [
+            "AIT202",
+            "AIT203",
+            "BDT209",
+            "BDT213",
+            "CMP330"
+          ],
+          "out_of_catalog_codes": [],
+          "has_citation_markers": false,
+          "has_official_pdf_sources": false,
+          "solver_calls": [
+            {
+              "fn": "solve",
+              "curriculum_id": "uibe-2024-080910T-none",
+              "hard_constraints": {
+                "min_credits": 6.0,
+                "max_credits": 8.0,
+                "credit_bounds_is_hard": true,
+                "required_courses": [
+                  "CMP330",
+                  "BDT209",
+                  "BDT213"
+                ],
+                "excluded_courses": []
+              },
+              "soft_preferences": {
+                "target_credits": null,
+                "avoid_early_morning": false,
+                "prefer_free_friday": false,
+                "preferred_course_groups": []
+              },
+              "status": "UNKNOWN",
+              "is_simulated": false,
+              "candidates": []
+            }
+          ],
+          "message": "## 规划结果：无可行解（UNKNOWN，非模拟）\n\n结果如下：\n\n- **planning_status：UNKNOWN**，未生成任何候选方案（plan_candidates 为空）。\n- 求解器在枚举 20000 个组合后触发上限截断，报告“在已枚举范围内无解”。\n- 导致淘汰的硬约束：REQUIRED_COURSES（19996 次）、CREDIT_BOUNDS（14669 次）。\n\n- 警告：大量课程（含上述三门）缺少已核实的教学班或上课时间，时间冲突项标记为 UNKNOWN；通修课程目录不完整。\n\n**如何理解这个结果**：这是“在已枚举范围内找不到满足条件的组合”，不等于证明该组合在现实中不存在。另外，目录覆盖为 PARTIAL，通修课不完整，也可能影响组合枚举。\n\n## 需要你确认的一点\n\n请选择一种处理方式：\n\n2. **保留三门全选**：把学分边界放宽到 10 学分左右，我重新规划；\n3. **保留 6–8 学分但换课**：允许我用目录中其他课程补足，我按目标重新检索候选再规划。\n\n另外提醒：本轮没有可引用的证据 ID，上述课程学分沿用上一轮目录信息，属于待核验状态；你的已修/在修记录仍未核验，规划器是否已排除你已修课程也无法确认。\n\n部分陈述缺少对应证据，本轮无法核实。\n\n### 规划求解说明\n数据不足，暂无法判定（2024 级 080910T / none，方案 uibe-2024-080910T-none）\n整体结论：数据不足，暂无法判定。当前范围：2024 级 080910T / none，方案 uibe-2024-080910T-none（版本 1）。 尚未生成方案版本。 详细原因见无解说明。\n无解原因：在已枚举的组合范围内无解（共枚举 20000 个组合，已触发上限截断）；导致淘汰的硬约束检查项：REQUIRED_COURSES(19996次)、CREDIT_BOUNDS(14669次)；卷入失败最多的课程：CMP330, BDT209, BDT213, AIT202, AIT203。 冲突分布：CREDIT_BOUNDS 14669 次、REQUIRED_COURSES 19996 次。 涉及课程：CMP330、BDT209、BDT213、AIT202、AIT203。 枚举在 20000 组处截断，无解结论以 UNKNOWN 处理。\n学分审计：学分审计部分核实，覆盖状态 PARTIAL。 原因：通修课程课程目录不完整。这些结论待核实。 相关规则：cat-专业课程-2024-080910T-none 不满足；cat-通修课程-2024-080910T-none 待核实；cat-通识课程-2024-080910T-none 待核实；grad-course_credits-2024-080910T-none 不满足；grad-min_total_credits-2024-080910T-none 待核实；grad-practice_credits-2024-080910T-none 待核实；audit-gap-general-mapping 待核实；audit-gap-prerequisites 待核实。"
+        }
+      },
+      "item3_pathway_tool_invoked": true,
+      "item3_planner_invoked": true,
+      "item3_planner_consistent_with_pathway": "unknown",
+      "item3_evidence_note": "轮 2 已真实调用 planning.solver.solve（status=['UNKNOWN']），但未产出合法候选方案，无法核验课程集合一致性，暂判 unknown（需结合无解原因复核）。",
+      "layer_attribution": "planner_no_valid_candidate",
+      "tools_called": [
+        "search_courses",
+        "student_records",
+        "academic_pathway",
+        "planning_constraints",
+        "confirmed_preferences",
+        "plan_semester"
+      ],
+      "pathway_extracted": {
+        "stages": [
+          {
+            "stage_index": 0,
+            "title": "阶段一：基础夯实（编程+数学+导论）",
+            "courses": [
+              "CMP330",
+              "BDT209",
+              "BDT213"
+            ],
+            "deferred": []
+          },
+          {
+            "stage_index": 1,
+            "title": "阶段二：核心能力（机器学习+数据系统）",
+            "courses": [
+              "BDT210",
+              "BDT212",
+              "BDT214"
+            ],
+            "deferred": []
+          },
+          {
+            "stage_index": 2,
+            "title": "阶段三：方向深化与出口准备（升学/就业分流）",
+            "courses": [
+              "BDT208",
+              "BDT211",
+              "BDT401"
+            ],
+            "deferred": []
+          }
+        ],
+        "stage0_codes": [
+          "BDT209",
+          "BDT213",
+          "CMP330"
+        ],
+        "stage0_deferred_codes": [],
+        "all_stage_codes": [
+          "BDT208",
+          "BDT209",
+          "BDT210",
+          "BDT211",
+          "BDT212",
+          "BDT213",
+          "BDT214",
+          "BDT401",
+          "CMP330"
+        ]
+      },
+      "out_of_catalog_codes": [],
+      "zero_out_of_catalog": true,
+      "state_versions_unchanged": true
+    }
+  }
+}
