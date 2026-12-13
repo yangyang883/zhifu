@@ -18,7 +18,7 @@ from .agent_tools import AcademicTools, AnswerNeeds, TOOLS
 from .contracts.v3 import CurriculumKey, IntentResult
 from .native_facts import CITATION, NativeFacts
 from .answer_coverage import describe_coverage, supplement_answer
-from .personal_workspace import personal_profile
+from .personal_workspace import personal_profile, saved_pathway
 
 log = logging.getLogger(__name__)
 MAX_DECISIONS = 4
@@ -43,6 +43,7 @@ SYSTEM = """你是智辅 PathPilot 学业助手。用用户的语言回答当前
 个性化推荐调用 recommend_courses，结合原话中的目标、能力、兴趣和负担，临时声明不得写入记忆。解释具体课程为何值得了解。
 推荐使用 recommend_courses；涉及用户实际修读状态时才读取 student_records。
 user_profile 与 saved_personal_profile 里的目标、兴趣、基础与学习困难都是用户自述：只用于调整建议措辞与候选顺序，不得写成官方事实，也不因此提议记忆。
+saved_personal_pathway 是用户保存的路线，阶段进度是用户自报。修改路线时承接已保存内容，以当前目标为准；未获授权不得保存。
 user_profile 为空只表示用户本轮没有自述，不构成追问理由；bound_curriculum 是服务端的绑定方案，用户没点名方向时先在该方案内检索，再给出可确认的部分。
 目标相对历史发生变化时，按新目标重新检索并重排候选与阶段，旧阶段只能作为历史说明。
 回答里要让读者分得清官方事实、本轮计算结果与一般知识/建议，不要用同一语气混写。
@@ -217,6 +218,8 @@ class NativeAcademicAgent(AcademicAgent):
             {"role": "user", "content": wire({
                 "question": message, "user_profile": signals.brief(), "history": history,
                 "active_constraints": state,
+                "saved_personal_pathway": saved_pathway(self.db, context.student_id, context.curriculum)
+                if context.curriculum else None,
                 "saved_personal_profile": personal_profile(self.db, context.student_id, context.curriculum)
                 if context.curriculum else {},
                 # 绑定方案是服务端事实：不给模型，它会因为"不知道学生专业"先追问，

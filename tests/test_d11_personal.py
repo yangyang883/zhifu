@@ -72,3 +72,31 @@ def test_catalog_reference_cannot_upgrade_personal_declaration():
     assert facts.supports("据你的自述通过 CMP252")
     assert not facts.supports("已核验你自述通过 CMP252")
     assert not facts.supports("已核验你自述通过 CMP252 [[turn:1]]")
+
+def test_pathway_versions_progress_and_scoped_recovery(tmp_path, monkeypatch):
+    from backend.app.personal_workspace import saved_pathway
+
+    database = tmp_path / "pathway.sqlite"
+    initialize_dev(database, phase2=True, cohort=2025)
+    monkeypatch.setenv("PATHPILOT_DEV_DB", str(database))
+    monkeypatch.setenv("PATHPILOT_IDENTITY_MODE", "isolated-dev")
+    monkeypatch.setenv("PATHPILOT_DEV_TOKEN", "p"*32)
+    with TestClient(app, headers={"Authorization": "Bearer " + "p"*32}) as client:
+        base = "/personal-workspace/pathways"
+        draft = {"goal": "研究", "stages": ["学习统计", "完成实践"], "state_version": 0}
+        response = client.post(base, json=draft)
+        assert response.status_code == 200, response.text
+        key = CurriculumKey.model_validate(response.json()["curriculum"])
+        assert client.post(base, json=draft).status_code == 409
+        progress = {"completed": True, "version": 1, "state_version": 1}
+        assert client.put(base+"/progress/0", json=progress).status_code == 200
+        changed = client.post(base, json=draft | {"goal": "就业", "stages": ["学习统计", "项目实习"], "state_version": 2})
+        assert changed.status_code == 200
+        assert len(changed.json()["pathways"]) == 2
+        assert client.put(base+"/progress/0", json=progress | {"state_version": 3}).status_code == 409
+    with connect(database) as db:
+        latest = saved_pathway(db, "workflow-demo", key)
+        assert latest["goal"] == "就业"
+        assert [s["completed"] for s in latest["stages"]] == [True, False]
+        assert saved_pathway(db, "other", key) is None
+        assert saved_pathway(db, "workflow-demo", key.model_copy(update={"curriculum_version":"other"})) is None

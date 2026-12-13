@@ -4,12 +4,13 @@ import { getPersonalWorkspace, editPersonalWorkspace, type PersonalWorkspace, ty
 import { memoryContentLabel, sameCurriculum } from '../domain'
 import type { CurriculumKey } from '../types/contracts'
 
-const props = defineProps<{ tab:'profile'|'diagnosis'|'history'; curriculum:CurriculumKey|null;
+const props = defineProps<{ tab:'profile'|'diagnosis'|'history'|'pathway'; curriculum:CurriculumKey|null;
   sessionId?:string; candidateId?:string }>()
 const emit = defineEmits<{ changed:[]; continueDraft:[codes:string[]] }>()
 const data=ref<PersonalWorkspace|null>(null), busy=ref(false), error=ref(''), notice=ref('')
 const code=ref(''), status=ref<PersonalStatus>('PASSED')
 const goal=ref(''), strengths=ref(''), difficulties=ref('')
+const routeGoal=ref(''), routeStages=ref('')
 const title=ref('下学期修读建议'), draft=ref<PersonalDraft|null>(null)
 const statusText={PASSED:'已通过',FAILED:'未通过',IN_PROGRESS:'在修'}
 const ruleText={PASS:'已满足',FAIL:'尚未满足',UNKNOWN:'无法核验'}
@@ -29,6 +30,8 @@ async function operate(operation:()=>Promise<void>) {
 function initialize() {
   return operate(async()=>{
     const result=await loadWorkspace()
+    routeGoal.value=result.pathways?.[0]?.goal || result.profile.goal || ''
+    routeStages.value=result.pathways?.[0]?.stages.map(s=>s.text).join('\n') || ''
     goal.value=result.profile.goal || ''
     strengths.value=result.profile.strengths || ''
     difficulties.value=result.profile.difficulties || ''
@@ -90,7 +93,21 @@ onMounted(initialize)
   <p v-if="busy && !data" role="status">正在读取个人工作区…</p>
   <template v-if="data">
     <p class="dialog-intro">{{data.curriculum.cohort}} 级 · {{data.curriculum.major_code}} · {{data.curriculum.program_track}} · {{data.curriculum.curriculum_id}} / {{data.curriculum.curriculum_version}}</p>
-    <template v-if="tab==='profile'">
+    <template v-if="tab==='pathway'">
+      <form class="course-form" @submit.prevent="operate(()=>edit('/pathways','POST',{goal:routeGoal,stages:routeStages.split('\n').map(s=>s.trim()).filter(Boolean)}))">
+        <label>发展目标<input v-model="routeGoal" maxlength="1000" required/></label>
+        <label>阶段目标或实践任务，每行一项<textarea v-model="routeStages" rows="5" required/></label>
+        <button class="small-button primary" :disabled="busy">保存为个人路线新版本</button>
+      </form>
+      <section v-for="(route,i) in data.pathways" :key="route.version">
+        <h3>版本 {{route.version}} · {{route.goal}}</h3>
+        <div v-for="(stage,j) in route.stages" :key="stage.text">
+          {{stage.text}} · {{stage.completed?'本人已标记完成':'尚未标记完成'}}
+          <button v-if="i===0" class="text-button" :disabled="busy" @click="operate(()=>edit('/pathways/progress/'+j,'PUT',{version:route.version,completed:!stage.completed}))">{{stage.completed?'撤销完成':'标记完成'}}</button>
+        </div>
+      </section>
+    </template>
+    <template v-else-if="tab==='profile'">
       <p class="field-note">目录{{data.catalog.activated ? '已激活' : '未激活'}} · {{data.catalog.coverage==='VERIFIED'?'已核验':data.catalog.coverage==='PARTIAL'?'部分核验':'待核验'}}</p>
       <p v-if="data.catalog.file" class="field-note">目录来源 {{data.catalog.file}}</p>
       <p class="field-note">当前为隔离开发身份。个人录入用于自查与推荐，学分取自当前培养方案目录。</p>

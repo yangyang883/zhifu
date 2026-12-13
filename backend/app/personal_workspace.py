@@ -24,6 +24,19 @@ class Versioned(BaseModel):
     state_version: int = Field(ge=0, strict=True)
 
 
+StageText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+
+
+class PathwayEdit(Versioned):
+    goal: StageText
+    stages: list[StageText] = Field(min_length=1, max_length=12)
+
+
+class ProgressEdit(Versioned):
+    completed: bool = Field(strict=True)
+    version: int = Field(ge=1, strict=True)
+
+
 class RecordEdit(Versioned):
     status: Literal["PASSED", "FAILED", "IN_PROGRESS"]
 
@@ -48,7 +61,7 @@ class DraftEdit(Versioned):
 
 
 def migrate_personal_workspace(db):
-    return apply_migration(db, 10, "personal_workspace", """
+    apply_migration(db, 10, "personal_workspace", """
         CREATE TABLE personal_course_records (
             student_id TEXT NOT NULL REFERENCES students(student_id),
             curriculum_fk INTEGER NOT NULL REFERENCES curricula(id),
@@ -71,6 +84,28 @@ def migrate_personal_workspace(db):
             PRIMARY KEY(student_id,curriculum_fk,draft_id,version)
         );
     """)
+    apply_migration(db, 12, "personal_pathways", """
+        CREATE TABLE personal_pathways (
+            student_id TEXT NOT NULL REFERENCES students(student_id),
+            curriculum_fk INTEGER NOT NULL REFERENCES curricula(id),
+            version INTEGER NOT NULL, goal TEXT NOT NULL, stages TEXT NOT NULL,
+            PRIMARY KEY(student_id,curriculum_fk,version)
+        );
+    """)
+
+
+def saved_pathway(db, student, key):
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='personal_pathways'").fetchone():
+        return None
+    row = db.execute("""SELECT p.goal,p.stages,p.version FROM personal_pathways p
+        JOIN curricula c ON c.id=p.curriculum_fk
+        WHERE p.student_id=? AND c.cohort=? AND c.major_code=? AND c.program_track=?
+        AND c.curriculum_id=? AND c.curriculum_version=? ORDER BY p.version DESC LIMIT 1""",
+        (student, key.cohort, key.major_code, key.program_track, key.curriculum_id, key.curriculum_version)
+    ).fetchone()
+    if row:
+        return {"goal": row["goal"], "version": row["version"], "stages": json.loads(row["stages"])}
+    return None
 
 
 def personal_profile(db, student, key):
@@ -158,6 +193,9 @@ def _workspace(db, student):
                                                     applicable[row["code"]].completion_status == "PASSED")],
                       "limitations": "按现有已核验与自报记录自查；未录入课程、缺失规则与未知教学数据需另核验。"},
         "drafts": drafts, "official": official,
+        "pathways": [dict(row) | {"stages": json.loads(row["stages"])} for row in db.execute(
+            "SELECT version,goal,stages FROM personal_pathways WHERE student_id=? AND curriculum_fk=? ORDER BY version DESC",
+            (student, key_id))],
     }
 
 
@@ -172,6 +210,45 @@ def personal_router(identity):
             # Existing isolated installations can opt into the additive internal store.
             migrate_personal_workspace(db)
             with transaction(db):
+                return _workspace(db, student)
+
+    @router.post("/pathways")
+    def save_pathway(edit: PathwayEdit, request: Request):
+        path, student = identity(request)
+        with connect(path) as db:
+            migrate_personal_workspace(db)
+            with transaction(db, immediate=True):
+                key_id, _ = _version(db, student, edit.state_version)
+                previous = db.execute("SELECT version,stages FROM personal_pathways WHERE student_id=? AND curriculum_fk=? ORDER BY version DESC LIMIT 1",
+                                      (student, key_id)).fetchone()
+                if len(set(edit.stages)) != len(edit.stages):
+                    raise HTTPException(422, "阶段名称重复")
+                completed = {s["text"] for s in json.loads(previous["stages"]) if s["completed"]} if previous else set()
+                stages = [{"text": s, "completed": s in completed} for s in edit.stages]
+                db.execute("INSERT INTO personal_pathways VALUES (?,?,?,?,?)",
+                           (student, key_id, previous["version"] + 1 if previous else 1, edit.goal, json.dumps(stages)))
+                _increment(db, student)
+                return _workspace(db, student)
+
+    @router.put("/pathways/progress/{index}")
+    def mark_progress(index: int, edit: ProgressEdit, request: Request):
+        path, student = identity(request)
+        with connect(path) as db:
+            migrate_personal_workspace(db)
+            with transaction(db, immediate=True):
+                key_id, _ = _version(db, student, edit.state_version)
+                row = db.execute("SELECT version,stages FROM personal_pathways WHERE student_id=? AND curriculum_fk=? ORDER BY version DESC LIMIT 1",
+                                 (student, key_id)).fetchone()
+                if not row or row["version"] != edit.version:
+                    raise HTTPException(409, "路线版本已变化")
+                stages = json.loads(row["stages"])
+                if not 0 <= index < len(stages):
+                    raise HTTPException(422, "阶段不存在")
+                if stages[index]["completed"] != edit.completed:
+                    stages[index]["completed"] = edit.completed
+                    db.execute("UPDATE personal_pathways SET stages=? WHERE student_id=? AND curriculum_fk=? AND version=?",
+                               (json.dumps(stages), student, key_id, edit.version))
+                    _increment(db, student)
                 return _workspace(db, student)
 
     @router.put("/records/{course_code}")

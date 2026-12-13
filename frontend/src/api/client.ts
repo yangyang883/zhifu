@@ -79,6 +79,7 @@ export type PersonalWorkspace = {
   confirmed_preferences:{memory_id:string;content:string}[]
   catalog:{activated:boolean;coverage:string;file:string|null}
   diagnosis:{credits:{PASSED:number;IN_PROGRESS:number};audit:CreditAuditResult|null;mandatory_known:boolean;mandatory_missing:string[];unknown_credits:string[];limitations:string}
+  pathways:{version:number;goal:string;stages:{text:string;completed:boolean}[]}[]
   drafts:PersonalDraft[]
   official:{plan_id:string;version:number;status:string}[]
 }
