@@ -1,0 +1,205 @@
+{
+  "generated_at": "2026-12-13T04:22:10.961873+00:00",
+  "kind": "live_final_2024_2025",
+  "live": true,
+  "endpoint": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+  "model": "qwen-plus",
+  "timeout_seconds": 32.0,
+  "prompt_version": "pathpilot-intent-v1.2.9",
+  "mode_note": "PATHPILOT_AI_MODE=qwen / PATHPILOT_AGENT_PROTOCOL=native；不接受 mock 臂",
+  "authorization": {
+    "identity_mode": "isolated-dev",
+    "fixture_rebind": true,
+    "note": "开发夹具把 workflow-demo 改绑到目标方案；未执行任何正式动作（确认/回滚/记忆写入）"
+  },
+  "runs": [
+    {
+      "cohort": 2024,
+      "major_code": "080910T",
+      "major_name": "数据科学与大数据技术",
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "080910T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-080910T-none",
+        "curriculum_version": "1"
+      },
+      "session_id": "6e4b11f13cdb4dbbbe074b3b7c5c1c9c",
+      "turns": [
+        {
+          "index": 1,
+          "message": "我这学期想修 16 学分，尽量别排早八",
+          "http_status": 200,
+          "status": "ok",
+          "intent_operation": null,
+          "intent_source": "qwen",
+          "intent_model": "qwen-plus",
+          "prompt_version": "native-runtime-v1",
+          "request_id": "856ffbfc85b342149f8a97f8ba07ba48",
+          "answer_excerpt": "已为您生成两个 16 学分的本学期备选方案，均避开早八课程：\n\n⚠️ 注意：所有课程当前缺少已核实的上课时间与先修规则数据，排课冲突与先修满足情况待后续更新确认。培养方案目录尚属 PARTIAL 状态。\n\n需要我帮您查某门课详情、比对风险，或调整学分/偏好？\n\n### 规划求解说明\n已生成可比较的候选方案（2024 级 080910T / none，方案 u",
+          "plan_ids": [],
+          "latency_ms": 9481.0
+        },
+        {
+          "index": 2,
+          "message": "帮我把目标改成 18 学分",
+          "http_status": 200,
+          "status": "ok",
+          "intent_operation": null,
+          "intent_source": "qwen",
+          "intent_model": "qwen-plus",
+          "prompt_version": "native-runtime-v1",
+          "request_id": "16e951c4bbf642efb5f95703dcb58094",
+          "answer_excerpt": "已为您生成两个 18 学分的本学期备选方案（均避开早八）：\n\n⚠️ 注意：所有课程当前缺少已核实的上课时间与先修规则数据，排课冲突与先修满足情况待后续更新确认。培养方案目录尚属 PARTIAL 状态。\n\n需要我帮您查某门课详情、比对风险，或调整偏好？\n\n部分陈述缺少对应证据，本轮无法核实。\n\n### 规划求解说明\n已生成可比较的候选方案（2024 级 080",
+          "plan_ids": [],
+          "latency_ms": 9017.3
+        }
+      ]
+    },
+    {
+      "cohort": 2024,
+      "major_code": "080717T",
+      "major_name": "人工智能",
+      "curriculum": {
+        "cohort": 2024,
+        "major_code": "080717T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2024-080717T-none",
+        "curriculum_version": "1"
+      },
+      "session_id": "2dd4886ff363465dab849c546bfdef93",
+      "turns": [
+        {
+          "index": 1,
+          "message": "帮我规划下学期的课",
+          "http_status": 200,
+          "status": "ok",
+          "intent_operation": null,
+          "intent_source": "qwen",
+          "intent_model": "qwen-plus",
+          "prompt_version": "native-runtime-v1",
+          "request_id": "8d234289b9ea478c8eb7ceb682d5f3b8",
+          "answer_excerpt": "需要为您规划下学期课程，我需先了解您的当前学业状态和具体需求。\n\n请告知：  \n1. 您希望下学期修读多少学分（如：14–18学分）？  \n2. 是否有必须修读的课程（如未通过的重修课、专业核心课等）？  \n3. 是否有偏好（如避开早八课、希望周五空闲、倾向实验类/理论类等）？",
+          "plan_ids": [],
+          "latency_ms": 4045.2
+        },
+        {
+          "index": 2,
+          "message": "我离毕业还差多少学分",
+          "http_status": 200,
+          "status": "ok",
+          "intent_operation": null,
+          "intent_source": "qwen",
+          "intent_model": "qwen-plus",
+          "prompt_version": "native-runtime-v1",
+          "request_id": "3eed5aa9a7ee4458aab786ce7abde0b7",
+          "answer_excerpt": "- **毕业最低总学分要求：174 学分**（含课程学分 + 实践教学学分）[3]  \n- 其中：  \n但当前**学分审核结果为 PARTIAL**：  \n- 已核验记录显示您**课程学分获 0 学分**，尚差 142；专业课程 0/68；  \n- 原因：系统暂未获取您的实际修读记录（如成绩单、教务系统数据），所有“已修”状态需由 `student_reco",
+          "plan_ids": [],
+          "latency_ms": 15146.3
+        }
+      ]
+    },
+    {
+      "cohort": 2025,
+      "major_code": "080910T",
+      "major_name": "数据科学与大数据技术",
+      "curriculum": {
+        "cohort": 2025,
+        "major_code": "080910T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2025-080910T-none",
+        "curriculum_version": "1"
+      },
+      "session_id": "b271a90d92d146ea94d3a028f3ed9e01",
+      "turns": [
+        {
+          "index": 1,
+          "message": "下学期想修 14 学分",
+          "http_status": 200,
+          "status": "ok",
+          "intent_operation": null,
+          "intent_source": "qwen",
+          "intent_model": "qwen-plus",
+          "prompt_version": "native-runtime-v1",
+          "request_id": "eb16aa31106441b48f4f21c304b78ba5",
+          "answer_excerpt": "已为你生成两个符合14学分目标的下学期课程草案（PLAN-A 和 PLAN-B），均含5门课，总学分14。\n\n⚠️ 注意：当前培养方案课程目录为 PARTIAL 状态，部分课程（如 ACA101、ACC212、AIT301、BDT209 等）缺少先修规则与排课时间数据，存在未知风险。\n\n✅ 两版均不含你已修课程（暂无核验记录）。  \n🔍 建议下一步：确认是否",
+          "plan_ids": [],
+          "latency_ms": 9795.1
+        },
+        {
+          "index": 2,
+          "message": "把目标改成 18 学分",
+          "http_status": 200,
+          "status": "ok",
+          "intent_operation": null,
+          "intent_source": "qwen",
+          "intent_model": "qwen-plus",
+          "prompt_version": "native-runtime-v1",
+          "request_id": "3eb93ccaedbd430392cdb84aa9472f46",
+          "answer_excerpt": "已为你生成两个18学分的下学期课程草案（PLAN-A 和 PLAN-B），均含6门课，总学分18。\n\n⚠️ 注意：当前课程目录为 PARTIAL 状态，ACA101、ACC212、AIT301、BDT209、BDT211 等多门课缺少先修规则与排课时间数据，存在未知风险。\n\n✅ 两版均不含你已修课程（暂无核验记录）。  \n🔍 建议确认是否需优先保障某类课程（",
+          "plan_ids": [],
+          "latency_ms": 9367.5
+        }
+      ]
+    },
+    {
+      "cohort": 2025,
+      "major_code": "080907T",
+      "major_name": "智能科学与技术",
+      "curriculum": {
+        "cohort": 2025,
+        "major_code": "080907T",
+        "program_track": "none",
+        "curriculum_id": "uibe-2025-080907T-none",
+        "curriculum_version": "1"
+      },
+      "session_id": "d3d2e692b333406d856817aaa4d2bcf2",
+      "turns": [
+        {
+          "index": 1,
+          "message": "帮我规划下学期的课，尽量别排早八",
+          "http_status": 200,
+          "status": "ok",
+          "intent_operation": null,
+          "intent_source": "qwen",
+          "intent_model": "qwen-plus",
+          "prompt_version": "native-runtime-v1",
+          "request_id": "a199d672cfb344caa84ed81cef91a52e",
+          "answer_excerpt": "已为您生成下学期课表草案（避免早八），共两套可行方案，均为15学分：\n\n⚠️注意：所有课程当前缺少已核实的上课时间，排课重叠与先修关系暂无法验证（待教务更新数据）。培养方案目录也处于部分核实状态。\n\n需要我帮您：\n- 查某门课详情（如先修/大纲）？\n- 对比两套方案差异？\n- 加入特定课程或调整学分？\n请告诉我。\n\n### 规划求解说明\n已生成可比较的候选方",
+          "plan_ids": [],
+          "latency_ms": 7294.8
+        },
+        {
+          "index": 2,
+          "message": "查一下我的学分审核",
+          "http_status": 200,
+          "status": "ok",
+          "intent_operation": null,
+          "intent_source": "qwen",
+          "intent_model": "qwen-plus",
+          "prompt_version": "native-runtime-v1",
+          "request_id": "b609fb5f4f8346ecabe0a411c075c46e",
+          "answer_excerpt": "您的学分审核结果为**部分核验**，当前显示：\n\n- 通修、通识、实践类学分因目录不完整或数据缺失，暂无法核定\n\n⚠️ 注意：所有“0学分”反映的是**尚未核验到已修课程记录**，不等于您未修课——可能因系统未同步或分类映射未完成。建议先查个人成绩记录确认修读状态。需要我帮您查已修课程吗？\n\n部分陈述缺少对应证据，本轮无法核实。",
+          "plan_ids": [],
+          "latency_ms": 6800.4
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "runs": 4,
+    "turns": 8,
+    "http_200": 8,
+    "qwen_turns": 8,
+    "mock_turns": 0,
+    "cohorts": [
+      2024,
+      2025
+    ],
+    "majors": [
+      "080717T",
+      "080907T",
+      "080910T"
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "generated_at": "2026-12-13T04:12:55.688299+00:00",
+  "live": true,
+  "endpoint": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+  "model": "qwen-plus",
+  "timeout_seconds": 32.0,
+  "prompt_version": "pathpilot-intent-v1.2.9",
+  "arms": [
+    "direct",
+    "history"
+  ],
+  "cases": 54,
+  "multi_turn_cases": 6,
+  "call_count": 108,
+  "identity": {
+    "student_id": "eval-member1-d9",
+    "session_id": "eval-member1-d9-session",
+    "db_written": false
+  },
+  "accuracy_overall": 0.8333
+}

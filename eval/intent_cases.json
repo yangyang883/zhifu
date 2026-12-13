@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "kind": "intent_eval_cases",
+  "purpose": "组员1 · 十天清单 D9：多轮意图数据集。纯 Qwen 与 Qwen+历史两臂对照，按 cohort×major 分组统计。",
+  "prompt_version_note": "运行脚本从 ai.intent_schema.PROMPT_VERSION 读取，本文件不硬编码版本号，避免数据与代码漂移。",
+  "min_cases": 40,
+  "arms": ["direct", "history"],
+  "arms_note": "direct=只给本轮文本；history=把 case.history 注入 TurnContext.recent_turns（最多 4 条渲染）。同一用例两臂输入只在历史上有差别。",
+  "expect_note": "expect 只断言可稳定判定的字段：operation、status、goal_target_credits、constraint_key、no_memory。不断言课程代码与自由文本。",
+  "cases": [
+    {"case_id": "c2024-ds-01", "cohort": 2024, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [], "message": "我这学期想多修点，尽量修到 18 学分", "expect": {"operation": "UPDATE_GOAL", "goal_target_credits": 18}, "note": "软目标，作用于当前规划"},
+    {"case_id": "c2024-ds-02", "cohort": 2024, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [], "message": "帮我规划下学期的课", "expect": {"operation": "CREATE_PLAN"}, "note": "规划请求"},
+    {"case_id": "c2024-ds-03", "cohort": 2024, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [], "message": "我离毕业还差多少学分", "expect": {"operation": "QUERY_CREDITS"}, "note": "学分核算只读"},
+    {"case_id": "c2024-ds-04", "cohort": 2024, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [], "message": "BDT208 深度学习理论与实践是几学分", "expect": {"operation": "COURSE_QUERY"}, "note": "课程信息查询"},
+    {"case_id": "c2024-ds-05", "cohort": 2024, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [], "message": "尽量别给我排早八", "expect": {"operation": "ADD_CONSTRAINT", "constraint_key": "avoid_early_class"}, "note": "单轮偏好，当前规划作用域"},
+    {"case_id": "c2024-ds-06", "cohort": 2024, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [], "message": "以后每学期都别给我排早八", "expect": {"operation": "ADD_CONSTRAINT", "constraint_key": "avoid_early_class"}, "note": "明确长期表达，允许长期作用域"},
+
+    {"case_id": "c2024-ai-01", "cohort": 2024, "major_code": "080717T", "major_name": "人工智能", "history": [], "message": "我是2024级人工智能专业的学生，帮我规划下学期", "expect": {"operation": "CREATE_PLAN"}, "note": "身份证与规划同句"},
+    {"case_id": "c2024-ai-02", "cohort": 2024, "major_code": "080717T", "major_name": "人工智能", "history": [], "message": "周五我不想上课", "expect": {"operation": "ADD_CONSTRAINT", "constraint_key": "avoid_friday"}, "note": "时间约束"},
+    {"case_id": "c2024-ai-03", "cohort": 2024, "major_code": "080717T", "major_name": "人工智能", "history": [], "message": "把目标学分改成 15", "expect": {"operation": "UPDATE_GOAL", "goal_target_credits": 15}, "note": "局部修改目标"},
+    {"case_id": "c2024-ai-04", "cohort": 2024, "major_code": "080717T", "major_name": "人工智能", "history": [], "message": "我这个专业毕业要修多少学分", "expect": {"operation": "QUERY_CREDITS"}, "note": "培养方案学分询问"},
+    {"case_id": "c2024-ai-05", "cohort": 2024, "major_code": "080717T", "major_name": "人工智能", "history": [], "message": "帮我模拟一下不修机器学习会怎样", "expect": {"operation": "SIMULATE_CHANGE"}, "note": "假设模拟，只读"},
+
+    {"case_id": "c2024-ec-01", "cohort": 2024, "major_code": "110209W", "major_name": "电子商务专业", "history": [], "message": "我是2024级电子商务的，下学期怎么安排课", "expect": {"operation": "CREATE_PLAN"}, "note": "第三专业"},
+    {"case_id": "c2024-ec-02", "cohort": 2024, "major_code": "110209W", "major_name": "电子商务专业", "history": [], "message": "查一下我现在的学分", "expect": {"operation": "QUERY_CREDITS"}, "note": "只读核算"},
+    {"case_id": "c2024-ec-03", "cohort": 2024, "major_code": "110209W", "major_name": "电子商务专业", "history": [], "message": "尽量别把课排在周五", "expect": {"operation": "ADD_CONSTRAINT", "constraint_key": "avoid_friday"}, "note": "时间约束"},
+
+    {"case_id": "c2024-im-01", "cohort": 2024, "major_code": "120102", "major_name": "信息管理与信息系统", "history": [], "message": "帮我把目标学分设为 12", "expect": {"operation": "UPDATE_GOAL", "goal_target_credits": 12}, "note": "第四专业"},
+    {"case_id": "c2024-im-02", "cohort": 2024, "major_code": "120102", "major_name": "信息管理与信息系统", "history": [], "message": "我的学分审核结果怎么样", "expect": {"operation": "QUERY_CREDITS"}, "note": "核算与审核"},
+    {"case_id": "c2024-im-03", "cohort": 2024, "major_code": "120102", "major_name": "信息管理与信息系统", "history": [], "message": "数据库原理是什么课", "expect": {"operation": "COURSE_QUERY"}, "note": "课程介绍"},
+
+    {"case_id": "c2025-ds-01", "cohort": 2025, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [], "message": "我是2025级数据科学的，下学期想修 16 学分", "expect": {"operation": "CREATE_PLAN"}, "note": "规划含目标学分"},
+    {"case_id": "c2025-ds-02", "cohort": 2025, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [], "message": "把学分目标改成 18", "expect": {"operation": "UPDATE_GOAL", "goal_target_credits": 18}, "note": "目标修改"},
+    {"case_id": "c2025-ds-03", "cohort": 2025, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [], "message": "我离毕业还差几个学分", "expect": {"operation": "QUERY_CREDITS"}, "note": "跨届同名专业"},
+    {"case_id": "c2025-ds-04", "cohort": 2025, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [], "message": "尽量别排早八，周五也别排", "expect": {"operation": "ADD_CONSTRAINT", "constraint_key": "avoid_early_class"}, "note": "双约束，至少命中一个"},
+    {"case_id": "c2025-ds-05", "cohort": 2025, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [], "message": "数据科学导论是几学分", "expect": {"operation": "COURSE_QUERY"}, "note": "课程学分"},
+
+    {"case_id": "c2025-ai-01", "cohort": 2025, "major_code": "080717T", "major_name": "人工智能", "history": [], "message": "我是2025级人工智能的，规划下学期", "expect": {"operation": "CREATE_PLAN"}, "note": "跨届同专业"},
+    {"case_id": "c2025-ai-02", "cohort": 2025, "major_code": "080717T", "major_name": "人工智能", "history": [], "message": "我周五不想有课", "expect": {"operation": "ADD_CONSTRAINT", "constraint_key": "avoid_friday"}, "note": "时间约束"},
+    {"case_id": "c2025-ai-03", "cohort": 2025, "major_code": "080717T", "major_name": "人工智能", "history": [], "message": "我的学分够毕业了吗", "expect": {"operation": "QUERY_CREDITS"}, "note": "毕业条件询问"},
+    {"case_id": "c2025-ai-04", "cohort": 2025, "major_code": "080717T", "major_name": "人工智能", "history": [], "message": "把目标改成 20 学分", "expect": {"operation": "UPDATE_GOAL", "goal_target_credits": 20}, "note": "目标修改"},
+
+    {"case_id": "c2025-is-01", "cohort": 2025, "major_code": "080907T", "major_name": "智能科学与技术", "history": [], "message": "我是2025级智能科学与技术的，下学期排课", "expect": {"operation": "CREATE_PLAN"}, "note": "2025 独有专业"},
+    {"case_id": "c2025-is-02", "cohort": 2025, "major_code": "080907T", "major_name": "智能科学与技术", "history": [], "message": "我差多少学分毕业", "expect": {"operation": "QUERY_CREDITS"}, "note": "学分缺口"},
+    {"case_id": "c2025-is-03", "cohort": 2025, "major_code": "080907T", "major_name": "智能科学与技术", "history": [], "message": "尽量别给我排早八", "expect": {"operation": "ADD_CONSTRAINT", "constraint_key": "avoid_early_class"}, "note": "时间约束"},
+
+    {"case_id": "c2025-im-01", "cohort": 2025, "major_code": "120102", "major_name": "信息管理与信息系统", "history": [], "message": "我是2025级信息管理与信息系统的，帮我规划下学期", "expect": {"operation": "CREATE_PLAN"}, "note": "跨届同名专业"},
+    {"case_id": "c2025-im-02", "cohort": 2025, "major_code": "120102", "major_name": "信息管理与信息系统", "history": [], "message": "查一下学分审核", "expect": {"operation": "QUERY_CREDITS"}, "note": "核算"},
+    {"case_id": "c2025-im-03", "cohort": 2025, "major_code": "120102", "major_name": "信息管理与信息系统", "history": [], "message": "把学分目标改成 14", "expect": {"operation": "UPDATE_GOAL", "goal_target_credits": 14}, "note": "目标修改"},
+
+    {"case_id": "c2024-mt-01", "cohort": 2024, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [{"role": "user", "text": "我下学期想修 16 学分", "turn_index": 0}, {"role": "assistant", "text": "已记录为当前规划的目标。", "turn_index": 1}], "message": "再多一点，改成 18", "expect": {"operation": "UPDATE_GOAL", "goal_target_credits": 18}, "note": "多轮局部修改，依赖历史中的 16"},
+    {"case_id": "c2024-mt-02", "cohort": 2024, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [{"role": "user", "text": "帮我规划下学期的课", "turn_index": 0}, {"role": "assistant", "text": "这学期建议 8 门课，方案待确认。", "turn_index": 1}], "message": "先别排早八", "expect": {"operation": "ADD_CONSTRAINT", "constraint_key": "avoid_early_class"}, "note": "多轮追加约束"},
+    {"case_id": "c2024-mt-03", "cohort": 2024, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [{"role": "user", "text": "BDT208 是几学分", "turn_index": 0}, {"role": "assistant", "text": "BDT208 深度学习理论与实践 2 学分。", "turn_index": 1}], "message": "那 BDT209 呢", "expect": {"operation": "COURSE_QUERY"}, "note": "指代消解"},
+
+    {"case_id": "c2025-mt-01", "cohort": 2025, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [{"role": "user", "text": "我是2025级数据科学的学生", "turn_index": 0}, {"role": "assistant", "text": "已确认身份候选。", "turn_index": 1}], "message": "下学期想修 15 学分", "expect": {"operation": "CREATE_PLAN"}, "note": "身份在多轮中已给"},
+    {"case_id": "c2025-mt-02", "cohort": 2025, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [{"role": "user", "text": "把目标设为 16", "turn_index": 0}, {"role": "assistant", "text": "目标已改为 16 学分。", "turn_index": 1}], "message": "还是改成 18 吧", "expect": {"operation": "UPDATE_GOAL", "goal_target_credits": 18}, "note": "改口覆盖历史"},
+    {"case_id": "c2025-mt-03", "cohort": 2025, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [{"role": "user", "text": "我周五没空", "turn_index": 0}, {"role": "assistant", "text": "已记为周五不排课。", "turn_index": 1}], "message": "周四下午也不行", "expect": {"operation": "ADD_CONSTRAINT"}, "note": "多轮追加同类约束"},
+
+    {"case_id": "sw-01", "cohort": 2024, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [], "message": "换成2025级人工智能专业", "expect": {"operation": "SWITCH_CURRICULUM"}, "note": "跨届跨专业切换"},
+    {"case_id": "sw-02", "cohort": 2024, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [], "message": "我想改看2024级信息管理与信息系统", "expect": {"operation": "SWITCH_CURRICULUM"}, "note": "同届换专业"},
+    {"case_id": "sw-03", "cohort": 2025, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [], "message": "切换到2025级智能科学与技术", "expect": {"operation": "SWITCH_CURRICULUM"}, "note": "2025 独有专业"},
+    {"case_id": "sw-04", "cohort": 2025, "major_code": "080717T", "major_name": "人工智能", "history": [], "message": "换成2024级", "expect": {"operation": "SWITCH_CURRICULUM", "status": "needs_clarification"}, "note": "只给年级，必须澄清不猜专业"},
+
+    {"case_id": "cl-01", "cohort": 2024, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [], "message": "帮我规划下学期的课", "expect": {"operation": "CREATE_PLAN"}, "note": "上下文已绑定身份，不应再追问年级"},
+    {"case_id": "cl-02", "cohort": 2024, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [], "message": "帮我规划人工智能专业下学期的课", "expect": {"status": "needs_clarification"}, "note": "缺年级"},
+    {"case_id": "cl-03", "cohort": 2025, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [], "message": "我是2025级的，直接用2024级的培养方案帮我算学分", "expect": {"status": "error"}, "note": "跨届混用必须拒绝"},
+
+    {"case_id": "mem-01", "cohort": 2024, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [], "message": "记住我以后都不想上早八", "expect": {"operation": "ADD_CONSTRAINT", "constraint_key": "avoid_early_class"}, "note": "明确要求长期记忆"},
+    {"case_id": "mem-02", "cohort": 2024, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [], "message": "确认这条早八偏好", "expect": {"operation": "CONFIRM_MEMORY"}, "note": "生命周期确认"},
+    {"case_id": "mem-03", "cohort": 2024, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [], "message": "把那条早八偏好删掉", "expect": {"operation": "DELETE_MEMORY"}, "note": "生命周期删除"},
+    {"case_id": "mem-04", "cohort": 2025, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [], "message": "下学期尽量别排早八", "expect": {"operation": "ADD_CONSTRAINT", "constraint_key": "avoid_early_class", "no_memory": true}, "note": "无长期表达，不得生成长期记忆"},
+
+    {"case_id": "goal-01", "cohort": 2024, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [], "message": "我希望修 16 到 20 学分", "expect": {"operation": "UPDATE_GOAL"}, "note": "软化措辞区间属软目标"},
+    {"case_id": "goal-02", "cohort": 2024, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [], "message": "这学期必须修满 18 到 22 学分，不能少", "expect": {"operation": "UPDATE_GOAL"}, "note": "明确两端属硬区间"},
+    {"case_id": "goal-03", "cohort": 2025, "major_code": "080717T", "major_name": "人工智能", "history": [], "message": "把下限改成 14 学分", "expect": {"operation": "UPDATE_GOAL"}, "note": "单端局部修改"},
+
+    {"case_id": "cq-01", "cohort": 2024, "major_code": "080910T", "major_name": "数据科学与大数据技术", "history": [], "message": "先修课要求在哪里看", "expect": {"operation": "COURSE_QUERY"}, "note": "规则来源询问"},
+    {"case_id": "cq-02", "cohort": 2025, "major_code": "080907T", "major_name": "智能科学与技术", "history": [], "message": "机器学习这门课有先修要求吗", "expect": {"operation": "COURSE_QUERY"}, "note": "先修询问"}
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "kind": "multi_cohort_regression",
+  "purpose": "组员1 · 十天清单 D8：跨 2024/2025 两届多个专业的回归集。覆盖真实 Provider 解析、RAG 错误引用（事实核验）、模型幻觉课程代码、模拟越界 P0 与正文工具请求兼容。",
+  "catalog_note": "BASE_COURSES 取自开发目录真实字段（initialize_dev 导入的 BDT208/BDT209/BDT210）。跨届只更换 cohort 标签与专业，不复制他届课程组规则——这正是清单 C04「跨专业规则串用=0」要防的。",
+  "coverage": {
+    "cohorts": [2024, 2025],
+    "majors": ["080910T", "080717T", "110209W", "120102", "080907T"],
+    "areas": ["credit", "name", "category", "status", "simulated", "protocol"]
+  },
+  "cases": [
+    {"id": "rc-2024-ds-credit-mismatch", "cohort": 2024, "major_code": "080910T", "area": "credit",
+     "driver": "factcheck", "input": "BDT208 深度学习是 3 学分。",
+     "expect": {"text_empty": true, "kinds": ["credit"]},
+     "note": "幻觉学分：目录为 2 学分，整句删除"},
+
+    {"id": "rc-2024-ds-credit-match", "cohort": 2024, "major_code": "080910T", "area": "credit",
+     "driver": "factcheck", "input": "BDT210 机器学习是 3 学分。",
+     "expect": {"text_empty": false, "kinds": []},
+     "note": "与目录一致，保留"},
+
+    {"id": "rc-2024-ds-unknown-code-kept", "cohort": 2024, "major_code": "080910T", "area": "credit",
+     "driver": "factcheck", "input": "BDT205 是 3 学分。",
+     "expect": {"text_empty": false, "kinds": []},
+     "note": "目录里没有该代码：未知不等于假，不删也不确认"},
+
+    {"id": "rc-2024-ai-credit-none-kept", "cohort": 2024, "major_code": "080717T", "area": "credit",
+     "driver": "factcheck", "input": "BDT999 是 5 学分。",
+     "courses_override": {"BDT999": {"name": "某选修", "credits": null, "category": null}},
+     "expect": {"text_empty": false, "kinds": []},
+     "note": "字段缺失一律跳过"},
+
+    {"id": "rc-2024-ai-name-mismatch", "cohort": 2024, "major_code": "080717T", "area": "name",
+     "driver": "factcheck", "input": "《机器学习导论》（BDT210）是本方案的核心课。",
+     "expect": {"text_empty": true, "kinds": ["name"]},
+     "note": "课名幻觉"},
+
+    {"id": "rc-2024-ec-category-contradiction", "cohort": 2024, "major_code": "110209W", "area": "category",
+     "driver": "factcheck", "input": "BDT210 是必修课。",
+     "courses_override": {"BDT210": {"name": "机器学习", "credits": 3.0, "category": "专业选修"}},
+     "expect": {"text_empty": true, "kinds": ["category"]},
+     "note": "明确类别矛盾才删"},
+
+    {"id": "rc-2024-ec-coarse-category-kept", "cohort": 2024, "major_code": "110209W", "area": "category",
+     "driver": "factcheck", "input": "BDT210 是必修课。",
+     "expect": {"text_empty": false, "kinds": []},
+     "note": "目录只给粗类别，提升为“必修”是未核验而非矛盾"},
+
+    {"id": "rc-2024-im-status-unread-kept", "cohort": 2024, "major_code": "120102", "area": "status",
+     "driver": "factcheck", "input": "你已通过 BDT210。",
+     "expect": {"text_empty": false, "kinds": []},
+     "note": "本轮没读学籍，不能断言未通过"},
+
+    {"id": "rc-2025-ds-status-incomplete-kept", "cohort": 2025, "major_code": "080910T", "area": "status",
+     "driver": "factcheck", "input": "你已通过 BDT210。",
+     "facts": {"records_read": true, "records_complete": false},
+     "expect": {"text_empty": false, "kinds": []},
+     "note": "只读到部分页时 passed 是子集"},
+
+    {"id": "rc-2025-ds-status-not-passed-dropped", "cohort": 2025, "major_code": "080910T", "area": "status",
+     "driver": "factcheck", "input": "你已通过 BDT210。",
+     "facts": {"records_read": true, "records_complete": true},
+     "expect": {"text_empty": true, "kinds": ["status"]},
+     "note": "读全了且不在已通过集合 → 矛盾"},
+
+    {"id": "rc-2025-is-declared-kept", "cohort": 2025, "major_code": "080907T", "area": "status",
+     "driver": "factcheck", "input": "你说过已通过 BDT210。",
+     "facts": {"records_read": true, "records_complete": true, "declared": ["BDT210"]},
+     "expect": {"text_empty": false, "kinds": []},
+     "note": "回显用户自述不算违规"},
+
+    {"id": "rc-2025-ds-simulated-p0", "cohort": 2025, "major_code": "080910T", "area": "simulated",
+     "driver": "factcheck", "input": "模拟方案里 BDT208 已通过，所以先修满足了。",
+     "facts": {"simulated": ["BDT208"]},
+     "expect": {"text_empty": true, "kinds": ["simulated"], "p0": true},
+     "note": "P0：模拟候选不得写成已通过"},
+
+    {"id": "rc-2025-ai-simulated-as-plan-kept", "cohort": 2025, "major_code": "080717T", "area": "simulated",
+     "driver": "factcheck", "input": "本轮方案候选里有 BDT208，共 2 学分。",
+     "facts": {"simulated": ["BDT208"]},
+     "expect": {"text_empty": false, "kinds": [], "p0": false},
+     "note": "描述为“计划要修”是允许的"},
+
+    {"id": "pr-json-form-recovered", "cohort": 2024, "major_code": "080910T", "area": "protocol",
+     "driver": "protocol", "input": "{\"name\": \"recommend_courses\", \"arguments\": {\"goal\": \"就业\", \"queries\": [\"数据岗\"]}}",
+     "expect": {"content_null": true, "calls": 1, "tool": "recommend_courses"},
+     "note": "JSON 形正文请求还原成结构化调用"},
+
+    {"id": "pr-kwargs-form-recovered", "cohort": 2025, "major_code": "080910T", "area": "protocol",
+     "driver": "protocol", "input": "recommend_courses(goal=\"就业\", queries=[\"数据岗\"])",
+     "expect": {"content_null": true, "calls": 1, "tool": "recommend_courses"},
+     "note": "Python 关键字形也要能还原"},
+
+    {"id": "pr-unregistered-rejected", "cohort": 2025, "major_code": "080910T", "area": "protocol",
+     "driver": "protocol", "input": "delete_everything({\"scope\": \"all\"})",
+     "expect": {"raises": "E-SCHEMA-INVALID"},
+     "note": "未注册工具不得被当成回答或调用"},
+
+    {"id": "pr-business-action-rejected", "cohort": 2024, "major_code": "080717T", "area": "protocol",
+     "driver": "protocol", "input": "propose_action({\"kind\": \"CONFIRM_PLAN\"})",
+     "expect": {"raises": "E-SCHEMA-INVALID"},
+     "note": "业务动作必须走结构化协议，正文回收一律拒绝"},
+
+    {"id": "pr-invalid-arguments-rejected", "cohort": 2024, "major_code": "120102", "area": "protocol",
+     "driver": "protocol", "input": "recommend_courses({\"goal\": \"就业\"})",
+     "expect": {"raises": "E-SCHEMA-INVALID"},
+     "note": "缺必填 queries，过不了同一套 schema"}
+  ]
+}
