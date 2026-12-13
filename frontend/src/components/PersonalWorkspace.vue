@@ -1,16 +1,37 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { getPersonalWorkspace, editPersonalWorkspace, type PersonalWorkspace, type PersonalStatus, type PersonalDraft } from '../api/client'
-import { memoryContentLabel, sameCurriculum } from '../domain'
+import { memoryContentLabel, sameCurriculum, splitAnswer } from '../domain'
 import type { CurriculumKey } from '../types/contracts'
 
 const props = defineProps<{ tab:'profile'|'diagnosis'|'history'|'pathway'; curriculum:CurriculumKey|null;
-  sessionId?:string; candidateId?:string }>()
+  answer?:string; sessionId?:string; candidateId?:string }>()
 const emit = defineEmits<{ changed:[]; continueDraft:[codes:string[]] }>()
 const data=ref<PersonalWorkspace|null>(null), busy=ref(false), error=ref(''), notice=ref('')
 const code=ref(''), status=ref<PersonalStatus>('PASSED')
 const goal=ref(''), strengths=ref(''), difficulties=ref('')
 const routeGoal=ref(''), routeStages=ref('')
+const excerpts=computed(()=>{
+  const {body,sources}=splitAnswer(props.answer || '')
+  const readable=body.replace(/\[(\d+)\](?!\()/g, (_marker,id:string)=>{
+    const source=sources.find(value=>value.startsWith('['+id+'] '))
+    return source ? '（'+source.slice(id.length+3)+'）' : ''
+  })
+  return Array.from(new Set(readable.split(/\r?\n/).map(line=>line.trim()).filter(Boolean)))
+})
+function addExcerpt(line:string){
+  const stages=routeStages.value.split('\n').map(s=>s.trim()).filter(Boolean)
+  if(!stages.includes(line)) stages.push(line)
+  routeStages.value=stages.join('\n')
+}
+function saveRoute(){
+  return operate(async()=>{
+    const stages=routeStages.value.split('\n').map(s=>s.trim()).filter(Boolean)
+    if(stages.length>12 || stages.some(s=>s.length>1000)) throw new Error('路线最多包含 12 个阶段，每个阶段最多 1000 字。')
+    await edit('/pathways','POST',{goal:routeGoal.value, stages})
+    notice.value='个人路线已保存。'
+  })
+}
 const title=ref('下学期修读建议'), draft=ref<PersonalDraft|null>(null)
 const statusText={PASSED:'已通过',FAILED:'未通过',IN_PROGRESS:'在修'}
 const ruleText={PASS:'已满足',FAIL:'尚未满足',UNKNOWN:'无法核验'}
@@ -94,7 +115,12 @@ onMounted(initialize)
   <template v-if="data">
     <p class="dialog-intro">{{data.curriculum.cohort}} 级 · {{data.curriculum.major_code}} · {{data.curriculum.program_track}} · {{data.curriculum.curriculum_id}} / {{data.curriculum.curriculum_version}}</p>
     <template v-if="tab==='pathway'">
-      <form class="course-form" @submit.prevent="operate(()=>edit('/pathways','POST',{goal:routeGoal,stages:routeStages.split('\n').map(s=>s.trim()).filter(Boolean)}))">
+      <details v-if="excerpts.length" open>
+        <summary>从本轮回答选取阶段或实践建议</summary>
+        <p>点击需要的内容加入下方草稿，编辑后保存。</p>
+        <button v-for="line in excerpts" :key="line" type="button" class="history-option" @click="addExcerpt(line)">{{line}}</button>
+      </details>
+      <form class="course-form" @submit.prevent="saveRoute">
         <label>发展目标<input v-model="routeGoal" maxlength="1000" required/></label>
         <label>阶段目标或实践任务，每行一项<textarea v-model="routeStages" rows="5" required/></label>
         <button class="small-button primary" :disabled="busy">保存为个人路线新版本</button>

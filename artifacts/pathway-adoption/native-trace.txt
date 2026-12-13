@@ -1,0 +1,4 @@
+2026-12-13 15:14:32,882 backend.app.native_runtime agent_entry request=eaf054a1d7a241d6b1b18561af11d987 protocol=native provider=qwen
+2026-12-13 15:14:46,197 backend.app.academic_agent academic_agent request=eaf054a1d7a241d6b1b18561af11d987 reviewed=5 withheld=1
+2026-12-13 15:14:49,476 backend.app.native_runtime agent_entry request=15bebeb363e54775a1bc3923fbd77f31 protocol=native provider=qwen
+2026-12-13 15:14:57,601 backend.app.academic_agent academic_agent request=15bebeb363e54775a1bc3923fbd77f31 reviewed=6 withheld=2

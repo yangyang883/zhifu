@@ -219,10 +219,13 @@ def personal_router(identity):
             migrate_personal_workspace(db)
             with transaction(db, immediate=True):
                 key_id, _ = _version(db, student, edit.state_version)
-                previous = db.execute("SELECT version,stages FROM personal_pathways WHERE student_id=? AND curriculum_fk=? ORDER BY version DESC LIMIT 1",
+                previous = db.execute("SELECT version,goal,stages FROM personal_pathways WHERE student_id=? AND curriculum_fk=? ORDER BY version DESC LIMIT 1",
                                       (student, key_id)).fetchone()
                 if len(set(edit.stages)) != len(edit.stages):
                     raise HTTPException(422, "阶段名称重复")
+                if previous and previous["goal"] == edit.goal:
+                    if [stage["text"] for stage in json.loads(previous["stages"])] == edit.stages:
+                        return _workspace(db, student)
                 completed = {s["text"] for s in json.loads(previous["stages"]) if s["completed"]} if previous else set()
                 stages = [{"text": s, "completed": s in completed} for s in edit.stages]
                 db.execute("INSERT INTO personal_pathways VALUES (?,?,?,?,?)",

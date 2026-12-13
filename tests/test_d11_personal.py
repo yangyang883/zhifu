@@ -88,6 +88,8 @@ def test_pathway_versions_progress_and_scoped_recovery(tmp_path, monkeypatch):
         assert response.status_code == 200, response.text
         key = CurriculumKey.model_validate(response.json()["curriculum"])
         assert client.post(base, json=draft).status_code == 409
+        unchanged = client.post(base, json=draft | {"state_version": 1}).json()
+        assert unchanged["state_version"] == 1 and len(unchanged["pathways"]) == 1
         progress = {"completed": True, "version": 1, "state_version": 1}
         assert client.put(base+"/progress/0", json=progress).status_code == 200
         changed = client.post(base, json=draft | {"goal": "就业", "stages": ["学习统计", "项目实习"], "state_version": 2})
@@ -100,3 +102,26 @@ def test_pathway_versions_progress_and_scoped_recovery(tmp_path, monkeypatch):
         assert [s["completed"] for s in latest["stages"]] == [True, False]
         assert saved_pathway(db, "other", key) is None
         assert saved_pathway(db, "workflow-demo", key.model_copy(update={"curriculum_version":"other"})) is None
+
+def test_repeated_lookup_preserves_distinct_unlabelled_results_and_retry():
+    def lookup(code, reference):
+        return {"tool":"search_courses","status":"ok","evidence_ids":[reference],
+                "data":{"matches":[{"code":code,"name":code,"reference":reference}]}}
+
+    empty = {"tool":"search_courses","status":"ok","data":{"matches":[]},"evidence_ids":[]}
+    first = lookup("C101","turn:1")
+    second = lookup("C202","turn:2")
+    notes, refs = supplement_answer([empty,first,first,second], "", set())
+    assert refs == {"turn:1", "turn:2"}
+    assert len(notes) == 3 and "一次检索" in notes[2]
+    assert "C101" in notes[0] and "C202" in notes[1]
+    missing, _ = supplement_answer([empty | {"covers":"课程甲"},second | {"covers":"课程乙"}],"",set())
+    assert any("课程甲" in note and "没有找到" in note for note in missing)
+
+def test_course_coverage_checks_code_and_credit_boundaries():
+    from backend.app.answer_coverage import course_reported
+
+    course = {"code": "CS10", "credits": 3}
+    assert course_reported(course, "CS10 · 3 学分")
+    assert not course_reported(course, "CS101 · 3 学分")
+    assert not course_reported(course, "CS10 · 13 学分")
