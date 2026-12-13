@@ -157,7 +157,7 @@ export function createWorkbench() {
     const token = activeToken
     messages.value.push({id:uid(),role:'user',text:isAuthorization?'授权本次操作':value})
     try {
-      let result:ChatTurnResponse & {courseDraft?:import("../api/client").CourseDraftRow[]}
+      let result:ChatTurnResponse & {sheetStatus?:import("../api/client").PersonalStatus;courseDraft?:import("../api/client").CourseDraftRow[]}
       if(local) {
         await new Promise(resolve=>setTimeout(resolve,450))
         const memoryPreview=preview && /请记住/.test(value)
@@ -181,7 +181,7 @@ export function createWorkbench() {
           if(ticket!==generation || token!==getToken())return
           stage.value=label
           streamingText.value=text
-        })
+        },!!messages.value.at(-2)?.openSheet)
       }
       if(ticket!==generation || (!local && !syncIdentity()))return
       if(authorizedSwitch && result.status==='ok' && result.source==='system' && result.curriculum && result.session_id &&
@@ -205,6 +205,12 @@ export function createWorkbench() {
       authorization.value = !local && result.status==='ok' && proposal && (memoryAction || formalAction || result.source==='system') ? proposal[1] : undefined
       authorizationType.value = authorization.value
         ? (memoryAction ? 'memory' : action==='SWITCH_CURRICULUM' ? 'switch' : 'formal') : undefined
+      const prior=messages.value.at(-2)
+      if(result.sheetStatus && prior?.openSheet)prior.sheetStatus=result.sheetStatus
+      if(result.courseDraft?.length && prior?.draft?.length && prior.draft.every(old=>
+        result.courseDraft?.some(row=>row.course===old.course))){
+        prior.replaced=true
+      }
       messages.value.push({id:uid(),role:'assistant',draft:authorization.value?undefined:result.courseDraft,text:authorization.value?(memoryAction?'请授权本次记忆操作。':'请授权本次正式操作。'):result.clarification || result.message,status:result.status,plan:result.source==='system' && result.status==='ok' ? result.plan : null,issues:result.issues,planning:authorization.value?null:result.planning,requestId:result.request_id,source:result.source})
       if(result.status!=='error' && result.planning?.scenario_diff) scenario.value=result
       if(local) {

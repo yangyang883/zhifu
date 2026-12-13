@@ -18,7 +18,7 @@ async function readTurnStream(response:Response, progress:Progress) {
       for(const line of lines){
         const event=JSON.parse(line)
         if(event.failure) throw new ApiError(event.failure.message,event.failure.request_id,event.failure.error?.code)
-        if(event.result)return {...event.result,courseDraft:event.course_draft}
+        if(event.result)return {...event.result,courseDraft:event.course_draft,sheetStatus:event.sheet_status}
         if(event.stage)stage=event.stage
         if(event.text)text+=event.text
         progress(stage,text)
@@ -91,8 +91,8 @@ export async function readSession(id:string, curriculum:CurriculumKey):Promise<S
   return session
 }
 
-export async function chatTurn(payload:ChatTurnRequest, version=0, switchAuthorized=false, progress?:Progress):Promise<ChatTurnResponse> {
-  const b=await request('/chat/turn',{method:'POST',headers:{'X-State-Version':String(version),Accept:progress?'application/x-ndjson':'application/json'},body:JSON.stringify(payload)},progress)
+export async function chatTurn(payload:ChatTurnRequest, version=0, switchAuthorized=false, progress?:Progress, openSheet=false):Promise<ChatTurnResponse> {
+  const b=await request('/chat/turn',{method:'POST',headers:{...(openSheet?{'X-Open-Course-Sheet':'1'}:{}),'X-State-Version':String(version),Accept:progress?'application/x-ndjson':'application/json'},body:JSON.stringify(payload)},progress)
   if (!b || typeof b.request_id!=='string' || typeof b.message!=='string' || !['mock','ok','clarify','error'].includes(b.status) || !['VERIFIED','PARTIAL','PENDING'].includes(b.coverage) || !('curriculum' in b)) throw new ApiError('回复格式与 RC4 契约不一致。')
   if (b.source==='mock' || b.status==='mock') throw new ApiError(
     '后端正在使用演示模式。请将 PATHPILOT_AI_MODE 设为 qwen 并重启后端。',b.request_id,'BACKEND_MOCK')
@@ -104,7 +104,7 @@ export async function chatTurn(payload:ChatTurnRequest, version=0, switchAuthori
 }
 
 
-export type CourseDraftRow={course:string;status:PersonalStatus|'UNKNOWN';grade:number|null}
+export type CourseDraftRow={course:string;code:string;options:string[];status:PersonalStatus|'UNKNOWN';grade:number|null}
 export function saveCourseBatch(curriculum:CurriculumKey,state_version:number,records:{code:string;status:PersonalStatus;grade?:number}[]):Promise<PersonalWorkspace>{
   return request('/personal-workspace/records',{method:'POST',body:JSON.stringify({curriculum,state_version,records})})
 }

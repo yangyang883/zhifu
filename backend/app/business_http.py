@@ -153,7 +153,8 @@ def chat_turn(turn: ChatTurnRequest, request: Request):
         except AIError as exc:
             status, error = public_failure(exc.code, uuid4().hex)
             return JSONResponse(status_code=status, content=error.model_dump(mode="json"))
-        return stream_turn(partial(execute_turn, turn, database, student, version, key))
+        return stream_turn(partial(execute_turn, turn, database, student, version, key),
+                           open_sheet=request.headers.get("x-open-course-sheet") == "1")
     return execute_turn(turn, database, student, version, key)
 
 

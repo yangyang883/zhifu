@@ -1,6 +1,6 @@
 import type { CurriculumKey, ChatTurnResponse, PlanCandidatePayload } from './types/contracts'
 export type Mode = 'mock' | 'api'
-export type Message = { draft?:import("./api/client").CourseDraftRow[]; id: string; role: 'user' | 'assistant'; text: string; requestId?: string; source?: string; status?: ChatTurnResponse["status"]; plan?: ChatTurnResponse["plan"]; issues?: ChatTurnResponse["issues"]; planning?: ChatTurnResponse["planning"] }
+export type Message = { openSheet?:boolean;sheetStatus?:import("./api/client").PersonalStatus;replaced?:boolean; draft?:import("./api/client").CourseDraftRow[]; id: string; role: 'user' | 'assistant'; text: string; requestId?: string; source?: string; status?: ChatTurnResponse["status"]; plan?: ChatTurnResponse["plan"]; issues?: ChatTurnResponse["issues"]; planning?: ChatTurnResponse["planning"] }
 export type LocalPreference = { id: string; content: string; scope: 'long_term' | 'current_plan'; status: 'pending' | 'confirmed' }
 export type Snapshot = { id: string; title: string; createdAt: string; curriculum: CurriculumKey; response: ChatTurnResponse; mode: Mode }
 export const keyOf = (c: CurriculumKey | null | undefined) => c ? JSON.stringify([c.cohort,c.major_code,c.program_track,c.curriculum_id,c.curriculum_version]) : ''

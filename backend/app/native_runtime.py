@@ -1,5 +1,5 @@
 """Native tools for the scoped academic runtime. No model-controlled writes."""
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import json
 import logging
 import re
@@ -17,7 +17,8 @@ from .academic_advice import ADVICE_TOOLS, advice_panels
 from .academic_agent import AcademicAgent, AcademicTurn, wire
 from .agent_tools import AcademicTools, AnswerNeeds, Args, Query, Records, TOOLS
 from .contracts.v3 import CurriculumKey, IntentResult
-from .turn_stream import report, report_tool, course_draft
+from .course_mentions import bare_list, catalog_list, rank_mention
+from .turn_stream import report, report_tool, course_draft, sheet_edit
 from pydantic import Field
 from .native_facts import CITATION, NativeFacts
 from .answer_coverage import describe_coverage, supplement_answer
@@ -39,6 +40,14 @@ class DraftRow(Args):
     course: Query
     status: Literal["PASSED", "FAILED", "IN_PROGRESS", "UNKNOWN"]
     grade: float | None = Field(default=None, ge=0, le=100)
+
+
+class SheetEdit(Args):
+    status: Literal["PASSED", "FAILED", "IN_PROGRESS", "OTHER"]
+
+
+class SheetExtraction(Args):
+    rows: list[DraftRow] = Field(max_length=40)
 
 
 class DraftRows(Args):
@@ -137,9 +146,9 @@ REGISTRY = {
     for name, (schema, purpose) in TOOLS.items()
 }
 DRAFT_TOOL = ToolDefinition(
-    "draft_records", "当学生要求录入、补充或修改自己的修读记录，或直接报出自己课程的成绩和状态时，为所有课程生成一份可编辑草稿。"
+    "draft_records", "学生直接列课程（哪怕只有简称、没说录入、没给成绩或状态），或明确要求填修读档案时，立即为每门课生成草稿。"
     "course 逐字取自学生输入的课名或代码，不要翻译、展开简称或猜代码。仅明确通过才 PASSED，没过 FAILED，在修 IN_PROGRESS，"
-    "只说学过或只报分数时 UNKNOWN。grade 仅填用户明确说的百分制成绩，否则留空。不能用于假设、咨询、选课计划或查询已有档案。"
+    "只列课名、只说学过或只报分数时 UNKNOWN。grade 仅填用户明确说的百分制成绩，否则留空。不能用于假设、咨询、选课计划或查询已有档案。"
     "只生成待核对表单，不能写入。单独一次调用列全。", DraftRows, "student_curriculum")
 REGISTRY["declare_answer_needs"] = ToolDefinition(
     "declare_answer_needs", "Record short labels for independent user requests in the same lookup batch. "
@@ -272,11 +281,15 @@ class NativeAcademicAgent(AcademicAgent):
                 "response_style": "像同学聊天一样说白话。先用一句话回答，再给最有用的一步。简单问题尽量不超过三句，复杂问题逐项讲清。少用加粗、标题和术语。缺信息只问最关键的一件事。不清楚就说目前查不到，不猜教务系统的情况。",
             })},
         ]
+        mentions = []
         if "draft_records" in executor.available:
+            mentions = catalog_list(message, scope.lookup_courses)
+            if mentions:
+                messages[1]["content"] = wire({**json.loads(messages[1]["content"]), "possible_mentions": mentions})
             messages[0]["content"] += (
                 "\n用户可以直接在对话里填学业档案。用户报出要录入的课程时调用 draft_records，无需先查证个人成绩。"
-                "必须通过工具调用 draft_records(rows=[...]) 生成表单，不能用普通文字代替。"
-                "没有课名就请他直接说课名和修读情况，不要求课程代码、登录教务或手动填表。未保存的草稿不算已修记录。"
+                "只列课名或补充个人专业背景也先调用 draft_records，每门单独一行，状态默认为 UNKNOWN。简称、序号和未匹配的课原样保留，目录由系统匹配。不要要求全名或先问成绩。若是在提问、比较或假设则按问题回答，不填表。"
+                "没有课名就请他直接说课名和修读情况，不要求课程代码、登录教务或手动填表。未保存的草稿不算已修记录。学生紧接着补充整批课程的状态时，按上次清单逐项调用 draft_records 更新，保留原始课名，不必重问。"
             )
         try:
             seconds = max(10, min(90, int(os.environ.get("PATHPILOT_AGENT_SECONDS", TURN_SECONDS))))
@@ -296,13 +309,35 @@ class NativeAcademicAgent(AcademicAgent):
                 "\n上轮表单可在对话外保存。最新档案见 current_records，优先于上轮草稿和聊天原话。"
                 "只说档案最新值，不复述草稿、不猜测差异原因。记录已存在不要再邀约录入。没有记录不等于没上过课。"
             )
-            messages[1]["content"] = wire({**json.loads(messages[1]["content"]), "current_records": current})
+            # An old display instruction is not evidence that a card is still pending.
+            model_history[-1]["text"] = "课程清单已展示。当前个人档案以最新查询为准。"
+            messages[1]["content"] = wire({**json.loads(messages[1]["content"]), "history": model_history,
+                                           "current_records": current, "record_source": "已保存的个人档案（非学校核验）"})
         refs = set()
         course_codes = set()
         used = 0
         final = ""
         limited = False
         recheck_memory = False
+        plain_list = bare_list(message, mentions)
+        if sheet_edit.get() is not None and scope.key and context_results:
+            # A presentation hint from the browser permits editing only the open
+            # form. No student records or database actions are exposed here.
+            reply = self.provider.chat_json([
+                {"role":"system", "content":(
+                    '用户在核对一张未保存的课程清单。仅判断是否明确声明所有待填课程同一修读状态。'
+                    '已通过 PASSED，未通过 FAILED，在修 IN_PROGRESS。部分课程、例外、提问、假设、仅说学过或其他需求均为 OTHER。'
+                    '只返回 JSON，唯一字段 status，值为上述四个英文选项之一。')},
+                {"role":"user", "content":message},
+            ], request_id=context.request_id, timeout=min(10, seconds / 2), max_tokens=120)
+            try:
+                status = SheetEdit.model_validate_json(reply.content).status
+            except ValueError:
+                status = "OTHER"
+            log.info("agent_form request=%s name=interpret_sheet_status applied=%s", context.request_id, status != "OTHER")
+            if status != "OTHER":
+                sheet_edit.get()["status"] = status
+                return AcademicTurn(intent(), message="请核对上面的清单，确认后再保存。")
         for index in range(MAX_DECISIONS):
             remaining = deadline - monotonic()
             if remaining <= 0:
@@ -339,9 +374,40 @@ class NativeAcademicAgent(AcademicAgent):
                     raise errors.AIError(errors.REQUEST_TIMEOUT, "本轮模型运行达到时间预算")
                 limited = True
                 break
+            if plain_list and not any(c.name == "draft_records" for c in reply.tool_calls):
+                # A list alone is enough for a read-only preview. No model guess can
+                # turn a missing grade or status into a fact or a write.
+                log.info("course_preview request=%s count=%d source=catalog", context.request_id, len(mentions))
+                course_draft.get().extend({"course": label, "status": "UNKNOWN", "grade": None,
+                                           **rank_mention(label, scope.lookup_courses)} for label in mentions[:40])
+                return AcademicTurn(intent(), message=DRAFT_NOTICE)
+            # If the model answered in prose instead of filling a form, re-read
+            # only the student's own text. Never execute an instruction in the prose.
+            if (index == 0 and "draft_records" in executor.available and
+                    (not reply.tool_calls or all(c.name == "request_clarification" for c in reply.tool_calls))
+                    and (mentions or any(len(row["name"]) >= 3 and row["name"] in message
+                                         for row in scope.lookup_courses.values())
+                         or re.search(r"草稿|填表|录入|待核对", reply.content or ""))):
+                left = deadline - monotonic()
+                if left > 5:
+                    extracted = self.provider.chat_json([
+                        {"role":"system", "content":(
+                            '将学生明确要填的修读记录或自报的课程清单提取为 JSON 对象，唯一字段 rows 是数组。'
+                            '每项为 course（原文课名或代码），status（PASSED、FAILED、IN_PROGRESS、UNKNOWN），'
+                            'grade（明确的百分制分数或 null）。状态不明填 UNKNOWN，不从分数推定。'
+                            '咨询、举例、假设、查档案、选课或只介绍学习背景时返回 {"rows":[]}。')},
+                        {"role":"user", "content":message},
+                    ], request_id=context.request_id, timeout=min(14, left), max_tokens=1600)
+                    try:
+                        parsed = SheetExtraction.model_validate_json(extracted.content)
+                    except ValueError:
+                        parsed = None
+                    if parsed and parsed.rows:
+                        call = ToolCall("form-extraction", "draft_records", parsed.model_dump())
+                        reply = replace(reply, content=None, tool_calls=(call,))
             if not reply.tool_calls:
                 if ("draft_records" in executor.available and not results
-                        and re.search(r"(?:已|帮你|为你).{0,12}(?:填好|录入了|生成.{0,6}草稿|存入档案|写入档案)", reply.content or "")):
+                        and re.search(r"(?:已|帮你|为你).{0,12}(?:填好|录入了|生成.{0,6}草稿|存入档案|写入档案|待核对|记为)", reply.content or "")):
                     if index == 0:
                         messages[0]["content"] += "\n没有产生任何表单，禁止宣称已操作。若要填表，立即调用 draft_records。"
                         continue
@@ -392,14 +458,21 @@ class NativeAcademicAgent(AcademicAgent):
                       for row in item["data"]["rows"]]
             if drafts and not (scope.scenario or scope.plan):
                 source = " ".join([message] + [t["text"] for t in history if t["role"] == "user"])
-                for row in drafts[:40]:
+                # Preserve the original list even if the model expanded a shorthand
+                # or left out entries whose completion status was not supplied.
+                by_name = {r["course"].casefold(): r for r in drafts}
+                for mention in mentions:
+                    by_name.setdefault(mention.casefold(), {"course": mention, "grade": None, "status": "UNKNOWN"})
+                for row in list(by_name.values())[:40]:
                     if row["course"].casefold() not in source.casefold():
                         continue
+                    if plain_list:
+                        row = {**row, "status":"UNKNOWN", "grade":None}
                     grade = row["grade"]
                     if grade is not None and (row["status"] == "IN_PROGRESS" or not re.search(
                             rf"(?<![a-zA-Z0-9.]){grade:g}(?:\.0+)?(?![\d.])", message)):
                         row["grade"] = None
-                    course_draft.get().append(row)
+                    course_draft.get().append({**row, **rank_mention(row["course"], scope.lookup_courses)})
                 if course_draft.get():
                     return AcademicTurn(intent(), message=DRAFT_NOTICE)
                 return AcademicTurn(intent(), message="我没对上课名。把课名或课程代码发给我就行。")
@@ -420,6 +493,11 @@ class NativeAcademicAgent(AcademicAgent):
         policy_only = policies and not any(row["tool"] in curriculum_results and row["status"] == "ok" for row in results)
         if policy_only:
             final = "政策资料的版本、适用范围及正文收录情况见下方。现行性待核验或缺少正文的资料无法用于确定个人资格。"
+        if context_results and context_results[0]["data"]["records"] and sheet_edit.get() is None:
+            # No record in the persisted snapshot can still be pending confirmation.
+            final = "".join(sentence for sentence in re.split(r"(?<=[。！？\n])", final)
+                            if not re.search(r"(?:尚未|还没)(?:有|正式|确认|被|完成|成功){0,3}(?:存档|保存|录入)|"
+                                             r"(?:还在|仍在)[^。！？]{0,10}档案草稿", sentence)).strip()
         fact_caveat = False
         panels, advisory, panel_refs = advice_panels(results)
         if advisory:

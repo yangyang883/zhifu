@@ -9,6 +9,7 @@ from starlette.concurrency import run_in_threadpool
 
 from .academic_agent import TOOL_FACTS
 
+sheet_edit = ContextVar("sheet_edit", default=None)
 course_draft = ContextVar("course_draft", default=None)
 _report = ContextVar("turn_progress", default=None)
 
@@ -33,19 +34,22 @@ def encode(event):
     return json.dumps(event, ensure_ascii=False) + "\n"
 
 
-def stream_turn(run):
+def stream_turn(run, *, open_sheet=False):
     async def events():
         queue = asyncio.Queue()
         loop = asyncio.get_running_loop()
 
         drafts = []
+        edit = {} if open_sheet else None
 
         def execute():
+            edit_token = sheet_edit.set(edit)
             draft_token = course_draft.set(drafts)
             token = _report.set(lambda stage: loop.call_soon_threadsafe(queue.put_nowait, stage))
             try:
                 return run()
             finally:
+                sheet_edit.reset(edit_token)
                 course_draft.reset(draft_token)
                 _report.reset(token)
                 loop.call_soon_threadsafe(queue.put_nowait, None)
@@ -69,6 +73,8 @@ def stream_turn(run):
             event = {"result": body}
             if drafts and result.status == "ok" and result.source == "qwen" and not result.memory_candidates and not result.planning:
                 event["course_draft"] = drafts
+            if edit and result.status == "ok" and result.source == "qwen":
+                event["sheet_status"] = edit["status"]
             yield encode(event)
         except HTTPException as exc:
             yield encode({"failure": {"message": exc.detail}, "status": exc.status_code})
