@@ -37,6 +37,11 @@ class ProgressEdit(Versioned):
     version: int = Field(ge=1, strict=True)
 
 
+class CourseIntake(Versioned):
+    curriculum: CurriculumKey
+    passed_codes: list[Annotated[str, StringConstraints(max_length=60)]] = Field(max_length=200)
+
+
 class RecordEdit(Versioned):
     status: Literal["PASSED", "FAILED", "IN_PROGRESS"]
 
@@ -90,6 +95,14 @@ def migrate_personal_workspace(db):
             curriculum_fk INTEGER NOT NULL REFERENCES curricula(id),
             version INTEGER NOT NULL, goal TEXT NOT NULL, stages TEXT NOT NULL,
             PRIMARY KEY(student_id,curriculum_fk,version)
+        );
+    """)
+
+    apply_migration(db, 13, "personal_course_intake", """
+        CREATE TABLE personal_course_intake (
+            student_id TEXT NOT NULL REFERENCES students(student_id),
+            curriculum_fk INTEGER NOT NULL REFERENCES curricula(id),
+            PRIMARY KEY(student_id, curriculum_fk)
         );
     """)
 
@@ -211,6 +224,45 @@ def personal_router(identity):
             migrate_personal_workspace(db)
             with transaction(db):
                 return _workspace(db, student)
+
+    @router.get("/intake")
+    def course_intake(request: Request, response: Response):
+        path, student = identity(request)
+        response.headers["Cache-Control"] = "no-store"
+        with connect(path) as db:
+            migrate_personal_workspace(db)
+            with transaction(db):
+                fk, key, version = _scope(db, student)
+                done = db.execute("SELECT 1 FROM personal_course_intake WHERE student_id=? AND curriculum_fk=?",
+                                  (student, fk)).fetchone()
+                records = CourseRecordRepository(db).completed(student, key)
+                needed = not done and not any(r.source_type in {"USER_DECLARED", "VERIFIED"} for r in records)
+                staged = StagedCurriculumRepository(db).payload(key) if needed else None
+                return {"curriculum": key, "state_version": version, "needed": needed,
+                        "courses": [{"code": r["code"], "name": r["name"]} for r in (staged or {}).get("courses", [])]}
+
+    @router.post("/intake")
+    def finish_intake(edit: CourseIntake, request: Request):
+        path, student = identity(request)
+        with connect(path) as db:
+            migrate_personal_workspace(db)
+            with transaction(db, immediate=True):
+                fk, key = _version(db, student, edit.state_version)
+                if key != edit.curriculum:
+                    raise HTTPException(409, "培养方案已变化，请重新读取")
+                codes = {_code(raw) for raw in edit.passed_codes}
+                catalog = StagedCurriculumRepository(db).payload(key) or {}
+                if codes - {r["code"] for r in catalog.get("courses", [])}:
+                    raise HTTPException(422, "所选课程不在当前目录中")
+                existing = CourseRecordRepository(db).completed(student, key)
+                if any(r.course_code in codes and r.source_type in {"USER_DECLARED", "VERIFIED"} for r in existing):
+                    raise HTTPException(409, "已有修读记录，请在学业档案中查看或修改")
+                db.executemany("INSERT INTO personal_course_records VALUES (?,?,?,'PASSED')",
+                               ((student, fk, code) for code in sorted(codes)))
+                db.execute("INSERT OR IGNORE INTO personal_course_intake VALUES (?,?)", (student, fk))
+                if codes:
+                    _increment(db, student)
+                return {"state_version": edit.state_version + bool(codes), "count": len(codes)}
 
     @router.post("/pathways")
     def save_pathway(edit: PathwayEdit, request: Request):

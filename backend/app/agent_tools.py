@@ -12,7 +12,7 @@ from .academic_advice import AdviceText, pathway, recommendations, risk
 from .catalog_activation import approved_catalog, catalog_binding_status
 from .db.importer import _canonical
 from .curriculum_resolver import key_from_row
-from .audit_workflow import DATA, audit_workflow
+from .audit_workflow import DATA, audit_workflow, additional_rules, prerequisite_scan
 from .db.repository import CourseRecordRepository, CurriculumRepository, PlanRepository, SessionRepository, StagedCurriculumRepository
 from .official_references import policy_rows
 from .session_board import read_board
@@ -280,7 +280,7 @@ class AcademicTools:
     def lookup_courses(self):
         general = {
             row["code"]: {field: row.get(field) for field in (
-                "code", "name", "category", "credits", "suggested_term", "evidence",
+                "code", "name", "category", "group", "credits", "suggested_term", "evidence",
             )} | {"scope": "同届通识通修目录，课程组与专业计入关系以专业培养方案为准"}
             for row in (self.general or {}).get("courses", [])
             if row["category"] != "来华留学生公共基础课程"
@@ -321,7 +321,7 @@ class AcademicTools:
             exact = [row for row in self.lookup_courses.values()
                      if normalized(query) in {normalized(row["code"]), normalized(row["name"])}]
             ranked = exact or rank(self.lookup_courses.values(), [query], lambda row: " ".join(
-                [row["code"], row["name"], row["category"] or "", row.get("course_note") or ""]), 6)
+                [row["code"], row["name"], row["category"] or "", row.get("group") or "", row.get("course_note") or ""]), 6)
             matches.extend(row for row in ranked if row not in matches)
         matches = matches[:12]
         return {"matches": [self.course(row) for row in matches],
@@ -357,6 +357,7 @@ class AcademicTools:
                                         "rule_topic": "专业必修", "rule_credits": subtotal[0]})
                 row = row | {"rule_topic": topic, "rule_credits": credits}
             program.append(row)
+        program.extend(additional_rules(self.key, self.staged))
         common = common_text(self.general["source"]["file"], self.general["source"]["sha256"]) if self.general else []
         describe = lambda row: row["description"] + " " + (row.get("evidence", {}).get("excerpt") or "")
         headings = [row for row in common if re.search(r"通[识修]课程教学计划", row["description"])]
@@ -371,13 +372,14 @@ class AcademicTools:
         else:
             scope = "绑定专业的培养方案规则摘录"
         limitation = (
-            "类别最低学分按本专业培养方案；同届目录的课程组、子模块映射尚未完整核验。"
+            "类别最低学分以本专业培养方案为准，同届课程分组仅用于查询。"
             if common else "同届通识原文当前无法检索，请核对官方文件、校验值及 PDF 解析依赖。"
         )
         return {"matches": [self.evidence(row) for row in matches[:8]],
                 "coverage": self.staged.get("coverage", "PENDING"),
                 "scope": scope,
                 "limitation": limitation,
+                "prerequisite_scan": prerequisite_scan(self.key, self.staged),
                 "pdf_backend": readable}
 
     def search_policies(self, args):
@@ -415,6 +417,9 @@ class AcademicTools:
         self.records_seen = True
         self.records_complete = self.records_complete or len(rows) <= end
         for row in page:
+            course = self.courses.get(row["course_code"])
+            if course:
+                row["catalog_name"] = course["name"]
             code = str(row["course_code"]).upper().replace("-", "")
             if row["completion_status"] == "IN_PROGRESS":
                 self.in_progress_courses.add(code)

@@ -1,0 +1,295 @@
+{
+  "schema_version": 1,
+  "kind": "official-supplement",
+  "note": "培养方案合订本附件性规定补充件，不属于 ImportBundle；无独立文号，适用范围限 2025 级",
+  "cohort": 2025,
+  "source": {
+    "file": "2025/02_非专业部分.pdf",
+    "sha256": "16d5dd6595e3e2da2327705b0ebe5e9ef3358e8a8c10d3c6d9e774b1d1b37f2c",
+    "pages": 16
+  },
+  "documents": [
+    {
+      "id": "revision-2025",
+      "title": "2025 级本科生培养方案修订说明",
+      "scope": "仅适用于 2025 级本科培养方案；其他年级不适用",
+      "printed_page": 4,
+      "evidence": {
+        "file": "2025/02_非专业部分.pdf",
+        "page": 14,
+        "excerpt": "2025 级本科生培养方案修订说明",
+        "extraction": "extracted",
+        "verification": "verified"
+      },
+      "facts": [
+        {
+          "key": "new_majors",
+          "label": "增设新专业",
+          "value": [
+            "智能科学与技术"
+          ],
+          "evidence": {
+            "file": "2025/02_非专业部分.pdf",
+            "page": 14,
+            "excerpt": "增设新专业1 个：智能科学与技术专业；",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "key": "new_double_degree_programs",
+          "label": "新增双学士学位项目",
+          "value": [
+            "保险学+法学",
+            "德语+财务管理",
+            "越南语+财务管理"
+          ],
+          "evidence": {
+            "file": "2025/02_非专业部分.pdf",
+            "page": 14,
+            "excerpt": "新增双学士学位项目3 个：分别为保险学+ 法学双学士学位项目、德语+ 财务管理双学士学位",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "key": "new_sino_foreign_program",
+          "label": "新增中外合作办学项目",
+          "value": "对外经济贸易大学与美国乔治梅森大学数据科学与大数据技术专业本科学位教育中外合作办学项目",
+          "evidence": {
+            "file": "2025/02_非专业部分.pdf",
+            "page": 14,
+            "excerpt": "新增中外合作办学项目1 个：对外经济贸易大学与美国乔治梅森大学数据科学与大数据技术专",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "key": "new_second_degree_programs",
+          "label": "新增第二学士学位",
+          "value": [
+            "海关管理",
+            "数字经济",
+            "财政学",
+            "金融学"
+          ],
+          "evidence": {
+            "file": "2025/02_非专业部分.pdf",
+            "page": 14,
+            "excerpt": "新增第二学士学位4 个：分别为海关管理第二学士学位、数字经济第二学士学位、财政学第二",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "key": "new_course_review",
+          "label": "新开课评审",
+          "value": {
+            "review_date": "2025-04-10",
+            "applied": 39,
+            "approved": 36,
+            "public_platform_courses": 11,
+            "major_courses": 25
+          },
+          "evidence": {
+            "file": "2025/02_非专业部分.pdf",
+            "page": 14,
+            "excerpt": "本年度培养方案修订过程中，教务处于2025 年4 月10 日召开新开课评审会议，共收到39 门新",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "key": "participating_units",
+          "label": "参与修订的教学单位数",
+          "value": 15,
+          "evidence": {
+            "file": "2025/02_非专业部分.pdf",
+            "page": 14,
+            "excerpt": "本次2025 级培养方案修订共有15 个相关教学单位参与了修订。本次2025 级培养方案修订过程",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "key": "general_education_change",
+          "label": "核心通识板块变化",
+          "value": "“科技进步与科学精神”板块增加“人工智能素养与实践”全校通识必修课，由人工智能与数据科学学院统一开设",
+          "evidence": {
+            "file": "2025/02_非专业部分.pdf",
+            "page": 14,
+            "excerpt": "中原有核心通识板块“科技进步与科学精神”增加“人工智能素养与实践”全校通识课程必修课，",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "key": "english_module_change",
+          "label": "英语公选模块变化",
+          "value": "原“其他”模块调整为“人文素养”模块",
+          "evidence": {
+            "file": "2025/02_非专业部分.pdf",
+            "page": 14,
+            "excerpt": "他”模块调整为“人文素养”模块，重新完善了（非英语专业）部分英语课程分级修读办法，具体",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "key": "international_students",
+          "label": "本科留学生培养方案归属",
+          "value": "自 2025 级起本科留学生培养方案由国际学院管理与制定，本培养方案不含本科留学生培养方案",
+          "evidence": {
+            "file": "2025/02_非专业部分.pdf",
+            "page": 14,
+            "excerpt": "本次培养方案说明经过学校及学院学科专家联合审议，形成最终培养方案。自2025 级其本科留",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        }
+      ]
+    },
+    {
+      "id": "english-placement-2025",
+      "title": "对外经济贸易大学本科生（非英语专业）部分英语课程分级修读办法",
+      "scope": "2025 级非英语专业本科生；按新生入学“英语水平考试”成绩分级修读",
+      "printed_page": 5,
+      "evidence": {
+        "file": "2025/02_非专业部分.pdf",
+        "page": 15,
+        "excerpt": "对外经济贸易大学本科生（非英语专业）部分英语课程分级修读办法",
+        "extraction": "extracted",
+        "verification": "verified"
+      },
+      "rules": [
+        {
+          "band": "85 分及以上",
+          "required": [
+            "ENG654 大学商务英语（二）4 学分",
+            "ENG852 理解当代中国：大学综合英语 2 学分"
+          ],
+          "forbidden": [
+            "ENG595 大学基础英语",
+            "ENG653 大学商务英语（一）"
+          ],
+          "evidence": {
+            "file": "2025/02_非专业部分.pdf",
+            "page": 15,
+            "excerpt": "85（含以上）",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "band": "60 分（含）–84 分（含）",
+          "required": [
+            "ENG653 大学商务英语（一）4 学分",
+            "ENG654 大学商务英语（二）4 学分"
+          ],
+          "forbidden": [
+            "ENG595 大学基础英语"
+          ],
+          "evidence": {
+            "file": "2025/02_非专业部分.pdf",
+            "page": 15,
+            "excerpt": "60（含）–84（含）",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "band": "60 分以下",
+          "required": [
+            "ENG595 大学基础英语 4 学分",
+            "ENG653 大学商务英语（一）4 学分",
+            "ENG654 大学商务英语（二）4 学分"
+          ],
+          "forbidden": [],
+          "note": "ENG654《大学商务英语（二）》需在第四学期完成",
+          "evidence": {
+            "file": "2025/02_非专业部分.pdf",
+            "page": 15,
+            "excerpt": "60 以下",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pe-requirement-2025",
+      "title": "对外经济贸易大学本科生体质健康规定",
+      "scope": "全校本科生毕业要求（收录于 2025 级培养方案合订本）",
+      "printed_page": 6,
+      "evidence": {
+        "file": "2025/02_非专业部分.pdf",
+        "page": 16,
+        "excerpt": "对外经济贸易大学本科生体质健康规定",
+        "extraction": "extracted",
+        "verification": "verified"
+      },
+      "rules": [
+        {
+          "key": "required_credits",
+          "value": "“4”指 4 个体育必修学分，安排在前 6 个学期完成，每学期只能修一门体育课",
+          "evidence": {
+            "file": "2025/02_非专业部分.pdf",
+            "page": 16,
+            "excerpt": "教育部相关规定，学生体质健康达标、修满体育学分方可毕业。我校实行“4+2+X”体育教育教学",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "key": "fitness_test",
+          "value": "“2”指学生每年必须参加一次学校组织的体质健康测试，每年 0.5 学分，4 年共 2 学分",
+          "evidence": {
+            "file": "2025/02_非专业部分.pdf",
+            "page": 16,
+            "excerpt": "模式，其中4 是指4 个学分为必修学分，安排在前6 个学期完成，每个学期只能修一门体育课；2",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "key": "elective",
+          "value": "“X”指完成 4 个必修学分后，其他学期亦可自主选修体育学分",
+          "evidence": {
+            "file": "2025/02_非专业部分.pdf",
+            "page": 16,
+            "excerpt": "是指学生每年必须参加一次学校组织的体质健康测试，每年为0.5 个学分，4 年一共2 分；X 是指",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "key": "graduation",
+          "value": "《国家学生体质健康标准》4 年综合评定成绩达不到 50 分者，按结业或肄业处理",
+          "evidence": {
+            "file": "2025/02_非专业部分.pdf",
+            "page": 16,
+            "excerpt": "按照《国家学生体质健康标准》，4 年综合评定成绩达不到50 分者，按结业或肄业处理。因病",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        },
+        {
+          "key": "exemption",
+          "value": "因病或残疾学生可申请免予执行《标准》，经医疗单位证明、学院及体育教学部核准后存入学生档案",
+          "evidence": {
+            "file": "2025/02_非专业部分.pdf",
+            "page": 16,
+            "excerpt": "按照《国家学生体质健康标准》，4 年综合评定成绩达不到50 分者，按结业或肄业处理。因病",
+            "extraction": "extracted",
+            "verification": "verified"
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "三份内容为培养方案合订本组成部分，无独立发文文号；evidence.page 为 PDF 物理页，printed_page 为文档内印刷页码，两者相差 10 页",
+    "仓库内 2025/02_非专业部分.pdf 为 16 页节选（总目录+修订说明+英语分级+体质健康），不包含各专业培养方案正文",
+    "通行性以 2025 级培养方案收录版本为准；2024 级对应文本需回 2024 合订本单独核对"
+  ]
+}

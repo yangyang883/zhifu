@@ -19,6 +19,7 @@ from .contracts.v3 import CurriculumKey, IntentResult
 from .native_facts import CITATION, NativeFacts
 from .answer_coverage import describe_coverage, supplement_answer
 from .personal_workspace import personal_profile, saved_pathway
+from .intent_gateway import credit_preference_intent
 
 log = logging.getLogger(__name__)
 MAX_DECISIONS = 4
@@ -41,7 +42,8 @@ SYSTEM = """你是智辅 PathPilot 学业助手。用用户的语言回答当前
 学籍的已核验、自述、模拟、未知必须分别标明。学分总额不能证明某门课已修读。
 引用课程目录仅能支持目录对应字段；先修须有独立关系依据。规划、模拟和学籍计算不写 PDF 引用。
 个性化推荐调用 recommend_courses，结合原话中的目标、能力、兴趣和负担，临时声明不得写入记忆。解释具体课程为何值得了解。
-推荐使用 recommend_courses；涉及用户实际修读状态时才读取 student_records。
+推荐使用 recommend_courses；需要了解学生已上过哪些课程时先读 student_records，已有档案就接着回答。自报记录可用于个人建议，但表述为“按你录入的记录”。
+针对上一轮建议的追问，保留用户未更改的目标；仅本次的限制只调整本轮建议。用户问已确认偏好时结合当前有效记忆回答，不能凭历史推断已保存。
 user_profile 与 saved_personal_profile 里的目标、兴趣、基础与学习困难都是用户自述：只用于调整建议措辞与候选顺序，不得写成官方事实，也不因此提议记忆。
 saved_personal_pathway 是用户保存的路线，阶段进度是用户自报。修改路线时承接已保存内容，以当前目标为准；未获授权不得保存。
 user_profile 为空只表示用户本轮没有自述，不构成追问理由；bound_curriculum 是服务端的绑定方案，用户没点名方向时先在该方案内检索，再给出可确认的部分。
@@ -63,6 +65,8 @@ user_profile 为空只表示用户本轮没有自述，不构成追问理由；b
 本学期或下学期的偏好仅用于当前规划。只有明确长期表达或明确要求长期记忆才可提案。
 明确表达每学期希望维持的单一软学分目标时，提议 MEMORY_CANDIDATE；这只是待确认偏好，不是正式上限。
 尽量、希望的学分区间属于软目标。严格上下限和没有软化措辞的明确两端区间才作为硬边界。
+不要从课程名称猜测课堂讲了哪些内容、教材章节、法规条文或学生的课堂笔记。复习建议可以请学生自选一个学过的概念做练习。
+像和学生当面商量一样，直接回应他刚才的具体想法。简短追问直接用一两句口语承接，不加标题、表情或开场白，只解释这次变化；复杂比较再分点。避免每轮复述背景、套用固定开场或结尾。引用长期偏好只在影响本轮建议时点明。
 正文先给可执行建议，再说明主要理由和影响选择的风险。课程名称、学分和类别只引用本轮证据；缺资料时如实说明。
 有课程卡片或规划结果时，概括关键差别，不重复列表，不显示内部 ID、规则键、枚举次数或英文状态。
 学期修读规划是课程组合建议。不要主动提出制作课表、安排教学班、避开早八或周五空课。存在先修或开课数据缺口时，仍可按目录生成参考组合并保留待核实项。
@@ -212,12 +216,14 @@ class NativeAcademicAgent(AcademicAgent):
             turn.text for turn in context.recent_turns if turn.role == "user"))
         scope = AcademicTools(self.db, context, state, self.planning, intent, profile=signals)
         executor = ToolExecutor(scope, message)
-        history = [{"role": turn.role, "text": turn.text[:1400]} for turn in context.recent_turns[-6:]]
+        history = [{"role": turn.role, "text": turn.text[:1400]} for turn in context.recent_turns[-8:]]
         messages = [
             {"role": "system", "content": SYSTEM},
             {"role": "user", "content": wire({
                 "question": message, "user_profile": signals.brief(), "history": history,
                 "active_constraints": state,
+                "effective_confirmed_preferences": [item.model_dump(mode="json") for item in context.effective_state
+                                                    if item.scope == "long_term"],
                 "saved_personal_pathway": saved_pathway(self.db, context.student_id, context.curriculum)
                 if context.curriculum else None,
                 "saved_personal_profile": personal_profile(self.db, context.student_id, context.curriculum)
@@ -239,6 +245,7 @@ class NativeAcademicAgent(AcademicAgent):
         used = 0
         final = ""
         limited = False
+        recheck_memory = False
         for index in range(MAX_DECISIONS):
             remaining = deadline - monotonic()
             if remaining <= 0:
@@ -246,6 +253,10 @@ class NativeAcademicAgent(AcademicAgent):
                 break
             final_only = index == MAX_DECISIONS - 1 or used >= MAX_TOOLS or (results and remaining < 12)
             available = [] if final_only else [item.wire() for item in executor.available.values()]
+            if recheck_memory and not final_only:
+                proposal_tool = executor.available["propose_action"].wire()
+                proposal_tool["function"]["parameters"]["properties"]["kind"]["enum"] = ["MEMORY_CANDIDATE"]
+                available = [proposal_tool, executor.available["request_clarification"].wire()]
             try:
                 reply = self.provider.chat_tools(messages, tools=available, evidence_ids=frozenset(refs),
                                                 request_id=context.request_id,
@@ -271,6 +282,17 @@ class NativeAcademicAgent(AcademicAgent):
                 limited = True
                 break
             if not reply.tool_calls:
+                if (index == 0 and credit_preference_intent(message, context, intent()) is not None
+                        and "propose_action" in executor.available):
+                    recheck_memory = True
+                    messages[0]["content"] += (
+                        "\n请再次核对本轮用户是否明确要求长期保存。若是，调用 propose_action 提议 "
+                        "MEMORY_CANDIDATE，等待本人授权。仅读取或讨论偏好时正常回答。没有提案回执不能说已记住或已保存。"
+                    )
+                    continue
+                if recheck_memory and not results:
+                    final = "这次还没有生成待确认的偏好，你的长期设置没有变化。"
+                    break
                 final = reply.content or ""
                 break
             batch = reply.tool_calls
@@ -333,6 +355,25 @@ class NativeAcademicAgent(AcademicAgent):
             )
             if withheld:
                 log.info("agent_grounding request=%s withheld=%d", context.request_id, withheld)
+            # Removing part of a follow-up can leave a dangling explanation or heading.
+            if withheld and history and not results:
+                final = ""
+                remaining = deadline - monotonic()
+                if remaining > 5 and index + 1 < MAX_DECISIONS:
+                    retry = [*messages, {"role": "user", "content":
+                        "请重新回应上一条用户问题。只提供可以直接执行的一般建议，给出具体步骤。若需要官方数据则说明无法核实。"
+                        "不用标题，不假设课堂或材料内容，不添加来源。"}]
+                    try:
+                        rewrite = self.provider.chat_tools(retry, tools=[], evidence_ids=frozenset(),
+                                                           request_id=context.request_id,
+                                                           timeout=min(12, remaining), max_tokens=320)
+                    except errors.AIError:
+                        limited = True
+                    else:
+                        text = rewrite.content or ""
+                        if not rewrite.tool_calls and "[[" not in text and "]]" not in text:
+                            final, _, fact_caveat = facts.ground(
+                                text, message, history, context.curriculum.curriculum_id if context.curriculum else None)
         if final and not policy_only:
             try:
                 final = self.review(final, results, message, context, deadline)

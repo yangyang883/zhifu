@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import CourseIntake from '../components/CourseIntake.vue'
 import PersonalWorkspace from '../components/PersonalWorkspace.vue'
 import AgentAnswer from '../components/AgentAnswer.vue'
 import Icon from '../components/AppIcon.vue'
@@ -102,6 +103,7 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
           <div class="chat-heading"><div><Icon name="Sparkles" :size="18"/><strong>你的学业规划助手</strong></div><span>从想法，到下一步</span></div>
           <div ref="chatScroll" class="chat-scroll" aria-live="polite" aria-relevant="additions">
             <div v-if="!vm.messages.length" class="welcome">
+              <CourseIntake v-if="vm.mode==='api' && vm.selected && !vm.needsDevToken" :key="selectedKey" :curriculum="vm.selected" @saved="vm.refreshWorkspaceState()"/>
               <div class="welcome-mark"><Icon name="Compass" :size="36"/><span></span></div><span class="welcome-eyebrow">HELLO, EXPLORER</span><h1>每一步，<br>都朝着你的方向。</h1><p>告诉我你的目标与偏好。<br>我们一起梳理课程、学分，以及更多可能。</p>
               <div class="suggestions"><button @click="send('帮我规划下学期16学分的课程',true)"><span class="suggestion-icon teal"><Icon name="Layers"/></span><span><strong>规划下学期课程</strong><small>从目标学分开始，找到适合的组合</small></span><Icon name="Plus" :size="16"/></button><button @click="send('我还差多少学分？请梳理课程要求')"><span class="suggestion-icon violet"><Icon name="BarChart3"/></span><span><strong>梳理我的学分进度</strong><small>看清已完成与待完成的部分</small></span><Icon name="Plus" :size="16"/></button><button @click="send('以后希望每学期学习负担均衡，请记住这个偏好',true)"><span class="suggestion-icon peach"><Icon name="Brain"/></span><span><strong>告诉你我的选课偏好</strong><small>先确认，再记住，让规划更懂你</small></span><Icon name="Plus" :size="16"/></button></div>
               <div class="welcome-note"><Icon name="ShieldCheck" :size="15"/>每条建议，都应有据可查</div>

@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "kind": "policy-source-index",
+  "note": "官方政策原件索引：每条记录原始文件、来源网址、发布日期、文号、适用范围、版本与 SHA256；未取得原文的条目单独标记状态并说明原因，不冒充已取得",
+  "updated_at": "2026-12-11",
+  "documents": [
+    {
+      "id": "bachelor-degree-award-2019",
+      "title": "对外经济贸易大学学士学位授予办法",
+      "document_number": "贸大校发〔2019〕5号",
+      "issuer": "对外经济贸易大学",
+      "issued_at": "2019-06-28",
+      "published_at": "2020-06-02",
+      "source_url": "https://xxgk.uibe.edu.cn/jygl/bksjy/xwsy/89291.htm",
+      "source_site": "对外经济贸易大学信息公开网 > 教育管理 > 本科生教育 > 学位授予",
+      "file": "data/policy-source/degree/bachelor_degree_award_2020.pdf",
+      "pages": 6,
+      "sha256": "704E42EE55597911E8AB0145F1CEF57E0E48B10A3B81CE1D6A2CE547E24389C2",
+      "scope": "普通高等教育本科生、外国来华留学本科生",
+      "version": "2019 年修订版（第 77 次校学位评定委员会会议及校长办公会审议通过）",
+      "legal_basis": "《普通高等学校学生管理规定》（教育部第 41 号令）、《对外经济贸易大学章程》",
+      "key_rules": [
+        "第三条（三）：主要课程平均积点达到 2.00",
+        "第二条：学院学位评定委员会、教务处、校学位评定委员会三级管理"
+      ],
+      "verification": "verified",
+      "cross_reference": "2025 级培养方案备注第 130 条引用「学士学位授予条件要求主要课程平均绩点达到 2.0」，与本办法第三条（三）一致",
+      "task_ref": "P2 学士学位授予办法"
+    },
+    {
+      "id": "course-syllabus",
+      "title": "本科课程教学大纲",
+      "status": "not-publicly-available",
+      "issuer": "对外经济贸易大学教务处",
+      "source_url": "https://i.uibe.edu.cn/tp_up/view?m=up#act=up/pim/allpim",
+      "search_evidence": "i 惠园通知标题检索「教学大纲」命中 13 条，列表摘要均无在线附件字段",
+      "relevant_notices": [
+        "2025-03-28 关于提交 2024-2025 学年第 2 学期新版本科课程教学大纲的通知",
+        "2024-07-08 关于提交 2024-2025 学年第 1 学期本科生新版课程教学大纲的通知",
+        "2016-09-20 关于领取《教学大纲汇编》的通知（诚信楼 620 室领取印刷本）"
+      ],
+      "reason": "教学大纲由任课教师提交教务系统并按学期更新，2016 年起以《教学大纲汇编》印刷本形式发放；网站不提供公开下载",
+      "next_action": "需向教务处或开课学院申请电子版，或线下查阅《教学大纲汇编》",
+      "verification": "pending",
+      "task_ref": "P4 课程教学大纲"
+    }
+  ]
+}

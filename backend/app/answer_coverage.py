@@ -44,6 +44,21 @@ def supplement_answer(results, text, cited):
             if label:
                 gaps[need] = f"「{label}」未取得可核验结果。"
             continue
+        if tool == "student_records":
+            statuses = {"PASSED": "已通过", "IN_PROGRESS": "在修", "FAILED": "未通过"}
+            records = data.get("records", [])
+            if len(records) > 3 or any(r["tool"] in {"recommend_courses","plan_semester","academic_pathway","academic_risk","simulate_plan"} for r in results):
+                continue
+            for row in records:
+                code = row["course_code"]
+                if row.get("source_type") != "USER_DECLARED" or not code or code in text:
+                    continue
+                status = statuses.get(row.get("completion_status"))
+                if status and (code, status) not in seen:
+                    seen.add((code, status))
+                    name = row.get("catalog_name") or ""
+                    notes.append(f"按你录入的记录，{name}（{code}）的状态是{status}。")
+            continue
         fields = {"search_rules": ("matches", "规则原文摘录"),
                   "search_courses": ("matches", "目录核验结果"),
                   "course_details": ("courses", "课程核验结果")}

@@ -36,6 +36,64 @@ def load_supplement(path=DATA / "curriculum_target.audit.json"):
     return entries
 
 
+def source_matches(file, digest):
+    root = (DATA / "curriculum-source").resolve()
+    pdf = (root / file).resolve()
+    return pdf.is_relative_to(root) and pdf.is_file() and hashlib.sha256(pdf.read_bytes()).hexdigest() == digest
+
+
+def prerequisite_scan(key, staged):
+    if staged.get("prerequisites") or key.program_track != "none":
+        return None
+    path = DATA / "curriculum_prereq_policy.json"
+    if not path.is_file():
+        return None
+    rows = [row for row in json.loads(path.read_bytes())["curricula"]
+            if row.get("curriculum") == key.model_dump(mode="json")]
+    if len(rows) != 1:
+        return None
+    row = rows[0]
+    method = row.get("method", {})
+    anchor = row.get("evidence", {})
+    source = staged.get("evidence") or {}
+    if (row.get("status") == "NOT_SPECIFIED" and method.get("block_located") is True
+            and method.get("block_lines", 0) > 0 and method.get("hits") == 0 and method.get("keywords")
+            and anchor.get("file") == source.get("file") and anchor.get("page") == source.get("page")
+            and anchor.get("verification") == "verified" and source.get("file")
+            and source_matches(source["file"], row.get("sha256"))):
+        return f"已检索《{source['file']}》第 {anchor['page']} 页起的本专业段落，未找到明确先修条款。具体课程的先修要求仍需核实。"
+    return None
+
+
+def additional_rules(key, staged):
+    rows = []
+    for item in json.loads((DATA / "foundation_rules.json").read_bytes()):
+        if item["key"] != key.model_dump(mode="json"):
+            continue
+        file = (staged.get("evidence") or {}).get("file")
+        if file and source_matches(file, item["sha256"]):
+            rows.extend(rule for rule in item["rules"] if rule["evidence"]["file"] == file)
+    notes = json.loads((DATA / "curriculum_notes.json").read_bytes())
+    if key.cohort == notes["cohort"] and source_matches(notes["source"]["file"], notes["source"]["sha256"]):
+        for doc in notes["documents"]:
+            for fact in doc.get("facts", doc.get("rules", [])):
+                ev = fact["evidence"]
+                if ev["file"] == notes["source"]["file"] and ev["verification"] == "verified":
+                    if "band" in fact:
+                        detail = fact["band"] + "须修" + "、".join(fact["required"])
+                        if fact["forbidden"]:
+                            detail += "，不得修读" + "、".join(fact["forbidden"])
+                        if fact.get("note"):
+                            detail += "。" + fact["note"]
+                    elif "label" in fact:
+                        detail = fact["label"] + "：" + ev["excerpt"]
+                    else:
+                        detail = fact["value"]
+                    rows.append({"description": f"限{key.cohort}级 · {doc['title']} · {detail}",
+                                 "evidence": ev})
+    return rows
+
+
 def audit_workflow(db, context, intent, *, personal_review=False):
     key = context.curriculum
     staged = StagedCurriculumRepository(db).payload(key)
@@ -69,7 +127,7 @@ def audit_workflow(db, context, intent, *, personal_review=False):
     if not common_verified or any(not row.get("group") for row in common["courses"]):
         missing["general-mapping"] = "本届通识通修目录的来源或分类映射尚未核实。"
     if not staged.get("prerequisites"):
-        missing["prerequisites"] = "先修规则未提及或未核验。"
+        missing["prerequisites"] = prerequisite_scan(key, staged) or "先修规则未提及或未核验。"
     if not any(rule["rule_id"].startswith("grad-min_total_credits") for rule in staged["rules"]):
         missing["minimum-total"] = "缺少可核验的毕业最低总学分规则。"
     if personal_review:

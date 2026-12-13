@@ -23,3 +23,11 @@
 .markdown-answer a { color: #176277; }
 .answer-courses h4 { margin: .75rem 0 .25rem; }
 .answer-courses .evidence-item { margin: .4rem 0; padding: .55rem .75rem; }
+
+@keyframes welcome-compass-in {
+  from {opacity:0;transform:translateY(6px) rotate(-10deg)}
+  to {opacity:1;transform:translateY(0) rotate(0)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .welcome-mark {animation:welcome-compass-in .45s ease-out both}
+}

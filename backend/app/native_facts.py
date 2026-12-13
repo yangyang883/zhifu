@@ -105,8 +105,11 @@ class NativeFacts:
         withheld = 0
         parts = re.split(r"([。！？；\n]+)", checked.text)
         output = []
+        user_text = "\n".join([message, *(turn["text"] for turn in history if turn["role"] == "user")])
+        material = re.compile(r"(?:教材|课件|讲义|课堂笔记|PPT)\s*(?:中|的)?\s*第\s*[一二三四五六七八九十百0-9]+\s*[章节页]", re.I)
         for index in range(0, len(parts), 2):
-            if self.supports(parts[index]):
+            locators = material.findall(parts[index])
+            if all(value in user_text for value in locators) and self.supports(parts[index]):
                 output.append(parts[index])
                 if index + 1 < len(parts):
                     output.append(parts[index + 1])
@@ -217,7 +220,7 @@ class NativeFacts:
                 continue
             if source == "VERIFIED" and row.get("confirmed"):
                 results.add((code, row["completion_status"]))
-            elif source == "USER_DECLARED" and any(word in text for word in ("自报", "自述", "你说")) and not any(
+            elif source == "USER_DECLARED" and any(word in text for word in ("自报", "自述", "你说", "你录入", "你刚录入", "你自己录入", "自行录入")) and not any(
                 word in text for word in ("已核验", "已核实", "教务确认", "官方确认", "正式学籍")
             ):
                 results.add((code, row["completion_status"]))

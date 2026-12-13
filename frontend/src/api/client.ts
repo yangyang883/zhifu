@@ -91,3 +91,16 @@ export async function editPersonalWorkspace(path:string, method:'PUT'|'POST'|'DE
   body:Record<string,unknown>):Promise<PersonalWorkspace> {
   return request('/personal-workspace'+path,{method,body:JSON.stringify(body)})
 }
+
+export type CourseIntake = {
+  curriculum:CurriculumKey; state_version:number; needed:boolean
+  courses:{code:string;name:string}[]
+}
+export function readCourseIntake():Promise<CourseIntake>{
+  return request('/personal-workspace/intake')
+}
+export function finishCourseIntake(data:CourseIntake, codes:string[]):Promise<{count:number;state_version:number}>{
+  return request('/personal-workspace/intake',{method:'POST',body:JSON.stringify({
+    curriculum:data.curriculum,state_version:data.state_version,passed_codes:codes
+  })})
+}

@@ -125,3 +125,60 @@ def test_course_coverage_checks_code_and_credit_boundaries():
     assert course_reported(course, "CS10 · 3 学分")
     assert not course_reported(course, "CS101 · 3 学分")
     assert not course_reported(course, "CS10 · 13 学分")
+
+def test_course_intake_scoped_atomic_and_declared(tmp_path, monkeypatch):
+    database = tmp_path / "intake.sqlite"
+    initialize_dev(database, phase2=True)
+    monkeypatch.setenv("PATHPILOT_DEV_DB", str(database))
+    monkeypatch.setenv("PATHPILOT_IDENTITY_MODE", "isolated-dev")
+    monkeypatch.setenv("PATHPILOT_DEV_TOKEN", "p"*32)
+    with TestClient(app) as client:
+        url = "/personal-workspace/intake"
+        assert client.get(url).status_code == 401
+        client.headers["Authorization"] = "Bearer " + "p"*32
+        initial = client.get(url).json()
+        assert initial["needed"]
+        codes = [c["code"] for c in initial["courses"][:2]]
+        edit = {"curriculum":initial["curriculum"],"state_version":0,"passed_codes":codes}
+        assert client.post(url,json=edit | {"curriculum":initial["curriculum"] | {"curriculum_version":"other"}}).status_code == 409
+        assert client.post(url,json=edit | {"passed_codes":[*codes,"NOT-A-COURSE"]}).status_code == 422
+        assert client.get("/personal-workspace").json()["records"] == []
+        assert client.post(url,json=edit | {"passed_codes":[*codes,*codes]}).json() == {"count":2,"state_version":1}
+        assert client.post(url,json=edit).status_code == 409
+        assert not client.get(url).json()["needed"]
+        workspace = client.get("/personal-workspace").json()
+        assert {r["code"] for r in workspace["records"]} == set(codes)
+        assert all(r["status"]=="PASSED" and r["source_type"]=="USER_DECLARED" for r in workspace["records"])
+        assert not workspace["confirmed_preferences"]
+
+def test_member2_supplement_scope_and_negative_evidence():
+    import json
+    from backend.app.audit_workflow import DATA, additional_rules, prerequisite_scan
+
+    curricula = json.loads((DATA / "curriculum_target.json").read_bytes())["curricula"]
+    for staged in curricula:
+        key = CurriculumKey.model_validate(staged["key"])
+        rows = additional_rules(key, staged)
+        notes = [r for r in rows if r["evidence"]["file"].endswith("02_非专业部分.pdf")]
+        if key.cohort == 2025:
+            assert len(notes) == 17
+            assert {r["evidence"]["page"] for r in notes} == {14,15,16}
+            assert any("ENG654" in r["description"] for r in notes)
+        else:
+            assert not notes
+        if key.cohort == 2024 and key.major_code in {"110209W","120102"}:
+            amount = 43 if key.major_code == "110209W" else 45
+            assert any(f"学科基础课程学分要求：{amount} 学分" == r["description"] for r in rows)
+        if key.program_track != "none":
+            assert not prerequisite_scan(key, staged)
+        if key.curriculum_id == "uibe-2024-080910T-none":
+            assert "仍需核实" in prerequisite_scan(key, staged)
+            assert not prerequisite_scan(key, staged | {"evidence": {"file":"other.pdf"}})
+            assert not prerequisite_scan(key.model_copy(update={"curriculum_version":"2"}), staged)
+
+def test_unprovided_teaching_material_location_cannot_come_from_assistant_history():
+    facts = NativeFacts([], {})
+    text = "先回忆一个概念。再对照课件第七章。"
+    grounded, withheld, _ = facts.ground(text, "怎么复习？", [{"role":"assistant","text":text}], None)
+    assert "先回忆" in grounded and "第七章" not in grounded and withheld
+    assert "第七章" in facts.ground(text, "我在读课件第七章", [], None)[0]
