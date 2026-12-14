@@ -16,8 +16,8 @@ export function createWorkbench() {
   const viewedSnapshot=ref<string|null>(null)
   let generation=0, turn=0
   let sessionId:string|undefined
-  const sessionKey = 'pathpilot-current-session'
-  const savedPlanKey = 'pathpilot-previous-planner-result'
+  const sessionKey = 'pathpilot-current-session'+(sessionStorage.getItem('local-workspace')||'')
+  const savedPlanKey = 'pathpilot-previous-planner-result'+(sessionStorage.getItem('local-workspace')||'')
   const getToken = () => sessionStorage.getItem('pathpilot-dev-token')
   let activeToken = getToken()
   const memories = ref<Memory[]>([])

@@ -274,3 +274,28 @@ def test_chat_course_batch_is_scoped_atomic_and_versioned(tmp_path, monkeypatch)
         assert {r["code"]:r["grade"] for r in data["records"]} == {"CMP330":85,"AIT202":None}
         assert all(r["source_type"] == "USER_DECLARED" for r in data["records"])
         assert post(second).status_code == 409
+
+
+def test_local_major_picker_is_scoped(tmp_path, monkeypatch):
+    from backend.app.business_http import provision_local
+    db = tmp_path / "catalog.sqlite"
+    initialize_dev(db, phase2=True)
+    for key, value in {"DEV_DB":str(db),"DEV_TOKEN":"p"*32,"IDENTITY_MODE":"isolated-dev",
+                       "LOCAL_WORKSPACES":"1"}.items():
+        monkeypatch.setenv("PATHPILOT_"+key,value)
+    provision_local()
+    provision_local()
+    with TestClient(app) as client:
+        assert client.get("/local-workspaces").status_code == 401
+        client.headers["Authorization"] = "Bearer " + "p"*32
+        options = client.get("/local-workspaces").json()
+        assert {o["key"]["cohort"] for o in options} == {2024,2025}
+        assert len({o["workspace"] for o in options}) == len(options) >= 14
+        original = client.post("/sessions").json()["session_id"]
+        for o in options:
+            client.headers["X-Local-Workspace"] = o["workspace"]
+            assert client.get("/curricula").json() == [o["key"]]
+            if o["workspace"]:
+                assert client.get("/sessions/"+original).status_code == 403
+        client.headers["X-Local-Workspace"] = "workflow-demo"
+        assert client.get("/curricula").status_code == 403

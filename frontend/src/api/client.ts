@@ -38,8 +38,9 @@ async function request(path:string,init:RequestInit={},progress?:Progress) {
   const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),120000)
   try {
     const token=sessionStorage.getItem('pathpilot-dev-token')
+    const workspace=sessionStorage.getItem("local-workspace")
     const auth=token ? {Authorization:'Bearer '+token} : undefined
-    const r=await fetch(base+path,{...init,signal:controller.signal,headers:{'Content-Type':'application/json',...auth,...init.headers}})
+    const r=await fetch(base+path,{...init,signal:controller.signal,headers:{'Content-Type':'application/json',...(workspace?{'X-Local-Workspace':workspace}:{}),...auth,...init.headers}})
     if(progress && r.ok && r.headers.get('content-type')?.startsWith('application/x-ndjson')){
       return await readTurnStream(r,progress)
     }
@@ -54,6 +55,9 @@ async function request(path:string,init:RequestInit={},progress?:Progress) {
     return body
   } catch(e) {if(e instanceof ApiError)throw e;throw new ApiError(e instanceof Error && e.name==='AbortError'?'请求超时，请稍后重试。':'无法连接后端，请检查服务是否已启动。')} finally {clearTimeout(timer)}
 }
+export type LocalOption={workspace:string;name:string;key:CurriculumKey}
+export function localOptions():Promise<LocalOption[]>{return request('/local-workspaces')}
+
 export async function getCurricula():Promise<CurriculumKey[]> {
   const rows=await request('/curricula')
   if (!Array.isArray(rows) || rows.some(c=>!c || ![2024,2025].includes(c.cohort) || ['major_code','program_track','curriculum_id','curriculum_version'].some(k=>typeof c[k]!=='string' || !c[k]))) throw new ApiError('培养方案目录格式与 RC4 契约不一致。')

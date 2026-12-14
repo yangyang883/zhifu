@@ -79,6 +79,10 @@ if (!(Test-Path $env:PATHPILOT_DEV_DB)) {
 & $python -c "import os; from backend.app.db.connection import connect; from backend.app.official_references import seed_official_references; from pathlib import Path; $([Environment]::NewLine)with connect(Path(os.environ['PATHPILOT_DEV_DB'])) as db: seed_official_references(db)"
 if ($LASTEXITCODE) { throw 'Official references initialization failed.' }
 
+$env:PATHPILOT_LOCAL_WORKSPACES = '1'
+& $python -c "from backend.app.business_http import provision_local; provision_local()"
+if ($LASTEXITCODE) { throw 'Local workspace initialization failed.' }
+
 function Wait-Http($url, $headers) {
     for ($attempt=0; $attempt -lt 30; $attempt++) {
         try {

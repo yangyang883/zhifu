@@ -1,4 +1,6 @@
 """RC4 business HTTP entry point with an explicitly isolated test identity."""
+import hashlib
+import json
 import logging
 import os
 from contextlib import ExitStack
@@ -51,7 +53,58 @@ def development_identity(request):
         raise HTTPException(503, "Trusted identity is unavailable")
     if not compare_digest(request.headers.get("authorization", "").encode(), b"Bearer " + token.encode()):
         raise HTTPException(401, "Development bearer token required")
-    return Path(database), "workflow-demo"
+    workspace = request.headers.get("x-local-workspace", "")
+    if not workspace:
+        return Path(database), "workflow-demo"
+    if os.getenv("PATHPILOT_LOCAL_WORKSPACES") == "1":
+        with connect(Path(database)) as db:
+            allowed = {hashlib.sha256(encoded.encode()).hexdigest()[:16] for encoded in approved_catalog()}
+            if workspace in allowed and StudentRepository(db).get("local-" + workspace):
+                return Path(database), "local-" + workspace
+    raise HTTPException(403, "本机档案不可用，请重新选择")
+
+
+def local_options(db, provision=False):
+    # Isolated local profiles only. Never accept a student ID from the browser.
+    students = StudentRepository(db)
+    catalog = CurriculumRepository(db)
+    base = students.get("workflow-demo")
+    names = {CurriculumKey.model_validate(r["key"]).curriculum_id:r["major_name"]
+             for r in json.loads((DATA/"curriculum_target.json").read_bytes())["curricula"]}
+    for encoded in approved_catalog():
+        key = CurriculumKey.model_validate_json(encoded)
+        row = catalog.find(key)
+        if provision:
+            if row is None:
+                catalog.register_demo_track(key.major_code, key.program_track)
+                catalog.add(key)
+                row = catalog.find(key)
+            activate_catalog(db,key)
+        if row is None:
+            continue
+        primary = row["id"] == base["curriculum_fk"]
+        slug = "" if primary else hashlib.sha256(encoded.encode()).hexdigest()[:16]
+        student = "workflow-demo" if primary else "local-" + slug
+        if provision and students.get(student) is None:
+            students.add(StudentProfile(student_id=student, cohort=key.cohort, major_code=key.major_code,
+                                        program_track=key.program_track, curriculum=key))
+        profile = students.get(student)
+        if profile and profile["curriculum_fk"] == row["id"]:
+            yield {"workspace":slug, "name":names[key.curriculum_id], "key":key}
+
+
+def provision_local():
+    with connect(Path(os.environ["PATHPILOT_DEV_DB"])) as db, transaction(db, immediate=True):
+        list(local_options(db, provision=True))
+
+
+@app.get("/local-workspaces", include_in_schema=False)
+def workspace_options(request:Request):
+    database, _ = development_identity(request)
+    if os.getenv("PATHPILOT_LOCAL_WORKSPACES") != "1":
+        return []
+    with connect(database) as db:
+        return list(local_options(db))
 
 
 app.include_router(personal_router(development_identity))
