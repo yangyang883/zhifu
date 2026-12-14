@@ -39,6 +39,7 @@ function courseLabel(code: string) {
   </section>
   <p v-if="candidates.some(c=>c.has_unknown)"><strong>仅供参考，仍有条件未核实。</strong>学分组合由系统计算，不能据此确认先修、开课或选课资格。</p>
   <p v-if="cards?.recommend_courses"><strong>选课建议</strong> · 技能和练习是学习建议。课程类别以目录为准，具体教学内容请查大纲。</p>
+  <small v-if="cards?.memoryChanges?.length">已更新个人学业记忆，可在学业档案中管理。</small>
   <div class="markdown-answer" v-html="body"></div>
   <section v-if="answer.courses.length" aria-label="相关课程" class="answer-courses">
     <h4>相关课程</h4>

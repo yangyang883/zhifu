@@ -117,6 +117,7 @@ export type PersonalDraft = {draft_id:string;version:number;title:string;candida
 export type PersonalWorkspace = {
   curriculum:CurriculumKey
   state_version:number
+  memory?:{enabled:boolean;revision:number;items:{kind:string;value:string}[]}|null
   profile:{goal?:string;strengths?:string;difficulties?:string;study_note?:string}
   course_options?:{code:string;name:string}[]
   records:{code:string;name:string|null;credits:number|null;status:PersonalStatus;grade?:number|null;source_type:'VERIFIED'|'USER_DECLARED'}[]

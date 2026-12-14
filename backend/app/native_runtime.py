@@ -315,6 +315,11 @@ class NativeAcademicAgent(AcademicAgent):
             return IntentResult(source="qwen", model=self.provider.config.model, request_id=context.request_id,
                                 prompt_version="native-runtime-v1", intent_type=kind, read_only=True, **kwargs)
 
+        started = monotonic()
+        from .academic_memory import prepare
+        memory = prepare(self.db,self.provider,context,message) if turn_cards.get() is not None else None
+        selected = (memory or {}).get("selected",{})
+        changes = (memory or {}).get("changes",{})
         log.info("agent_entry request=%s protocol=native provider=qwen", context.request_id)
         # 个人目标/兴趣/基础/负担：只读用户自己的原话，只用于排序与建议措辞。
         # 不写记忆、不进证据集合，也不参与下面的接地判定（三层接线仍由组员3 维护）。
@@ -324,7 +329,13 @@ class NativeAcademicAgent(AcademicAgent):
         executor = ToolExecutor(scope, message)
         history = [{"role": turn.role, "text": turn.text[:1400]} for turn in context.recent_turns[-8:]]
         profile = personal_profile(self.db, context.student_id, context.curriculum) if context.curriculum else {}
+        if memory is not None:
+            profile = {**profile, **selected}
+            if memory.get("revision",0)>1 or changes:
+                history = history[-2:] if not changes else []
+                scope.profile = signals = profile_read(message,"")
         scope.saved_profile = profile
+        scope.auto_target = int(selected["credits"][:-2]) if selected.get("credits") else None
         # Earlier draft scores may have been corrected in the editable card.
         # Preserve the course names and the rest of the conversation.
         model_history = [dict(t) for t in history]
@@ -364,7 +375,9 @@ class NativeAcademicAgent(AcademicAgent):
             seconds = max(10, min(90, int(os.environ.get("PATHPILOT_AGENT_SECONDS", TURN_SECONDS))))
         except ValueError:
             seconds = TURN_SECONDS
-        deadline = monotonic() + seconds
+        if memory is not None:
+            messages[0]["content"] += "\n普通学习偏好由独立设置管理，不要调用 MEMORY_CANDIDATE，不声称保存成功。优先当前问题与最新自述，旧路线仅用于回顾。"
+        deadline = started + seconds
         results = []
         context_results = []
         if scope.key and history and history[-1]["role"] == "assistant" and history[-1]["text"] == DRAFT_NOTICE:
@@ -480,7 +493,7 @@ class NativeAcademicAgent(AcademicAgent):
                 existing_names = {c.name for c in reply.tool_calls}
                 if lookup and lookup.tool == "request_memory":
                     lookup = None
-                    if (not existing_names and "propose_action" in executor.available
+                    if (memory is None and not existing_names and "propose_action" in executor.available
                             and credit_preference_intent(message, context, intent()) is not None):
                         reply = replace(reply, content=None, tool_calls=(
                             ToolCall("preference-review","propose_action",{"kind":"MEMORY_CANDIDATE"}),))
@@ -537,7 +550,7 @@ class NativeAcademicAgent(AcademicAgent):
                         continue
                     final = "还没生成表单，档案没有变化。请把要录入的课名和修读情况一起发给我。"
                     break
-                if (index == 0 and credit_preference_intent(message, context, intent()) is not None
+                if (memory is None and index == 0 and credit_preference_intent(message, context, intent()) is not None
                         and "propose_action" in executor.available):
                     recheck_memory = True
                     messages[0]["content"] += (
@@ -612,6 +625,9 @@ class NativeAcademicAgent(AcademicAgent):
                 if course_draft.get():
                     return AcademicTurn(intent(), message=DRAFT_NOTICE)
                 return AcademicTurn(intent(), message="我没对上课名。把课名或课程代码发给我就行。")
+            if proposal and memory is not None and proposal["proposal"] == "MEMORY_CANDIDATE":
+                final = "这项偏好只用于个人建议，不会改变正式修读记录。" if memory["enabled"] else "自动记忆已关闭。"
+                break
             if proposal:
                 return AcademicTurn(intent(), audit=scope.audit, planning=scope.scenario or scope.plan,
                                     action=proposal["proposal"], candidate_id=proposal["candidate_id"])
@@ -790,4 +806,5 @@ class NativeAcademicAgent(AcademicAgent):
         payload = scope.scenario or scope.plan
         kind = ("SCENARIO_SIMULATION" if scope.scenario else "PLAN_CREATE" if scope.plan else
                 "CREDIT_AUDIT" if scope.audited else "COURSE_QUERY")
-        return AcademicTurn(intent(kind), "\n\n".join(notes), scope.audit, payload)
+        return AcademicTurn(intent(kind), "\n\n".join(notes), scope.audit, payload,
+                            memory_update=memory if changes and not scope.scenario else None)

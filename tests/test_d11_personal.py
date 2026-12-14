@@ -314,3 +314,31 @@ def test_pathway_card_rechecks_generated_prose_without_changing_scoped_rows():
     assert "CS428" not in card["stages"][0]["practice"]
     assert card["stages"][0]["courses"] == route["stages"][0]["courses"]
     assert "CS428" in route["stages"][0]["practice"]
+
+def test_opt_in_memory_revision_and_erasure(tmp_path,monkeypatch):
+    database=tmp_path/"hints.sqlite"
+    initialize_dev(database,phase2=True,cohort=2025)
+    for k,v in {"DEV_DB":str(database),"IDENTITY_MODE":"isolated-dev","DEV_TOKEN":"p"*32}.items():
+        monkeypatch.setenv("PATHPILOT_"+k,v)
+    with TestClient(app) as c:
+        c.headers["Authorization"]="Bearer "+"p"*32
+        url="/personal-workspace"
+        data=c.get(url).json()
+        assert not data["memory"]
+        def write(**values):
+            return c.put(url+"/memory",json={"state_version":data["state_version"],
+                "curriculum":data["curriculum"],"enabled":True,
+                "revision":(data["memory"] or {}).get("revision",0),**values})
+        data=write().json()
+        assert data["memory"]["enabled"]
+        assert write(kind="goal",value="身份证12345678").status_code==422
+        data=write(kind="goal",value="统计建模").json()
+        assert write(revision=0).status_code==409
+        data=write(kind="goal",value="工程开发").json()
+        assert len(data["memory"]["items"])==1
+        data=write(kind="goal").json()
+        assert not data["memory"]["items"]
+        data=write(enabled=False).json()
+        assert not data["memory"]["enabled"]
+        with connect(database) as db:
+            assert not db.execute("SELECT 1 FROM academic_hints WHERE value!=''").fetchone()

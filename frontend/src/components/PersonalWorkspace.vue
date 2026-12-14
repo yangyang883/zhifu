@@ -106,6 +106,14 @@ async function edit(route:string, method:'PUT'|'POST'|'DELETE', values:Record<st
   if (result.state_version !== data.value.state_version) emit('changed')
   data.value=result
 }
+const labels:Record<string,string>={goal:'发展目标',strengths:'能力',difficulties:'学习困难',interest:'兴趣',method:'学习方法',category:'课程偏好',credits:'每学期学分偏好'}
+function memoryEdit(kind?:string,value=''){
+  return operate(async()=>{
+    const m=data.value?.memory
+    await edit('/memory','PUT',{curriculum:data.value!.curriculum,revision:m?.revision||0,enabled:kind?true:!m?.enabled,kind,value})
+    notice.value='自动记忆设置已更新'
+  })
+}
 function saveRecord(){
   return operate(async()=>{
     await edit('/records/'+encodeURIComponent(code.value.trim()), 'PUT',{status:status.value,grade:status.value==='IN_PROGRESS' || grade.value===''?null:grade.value})
@@ -194,6 +202,16 @@ onMounted(initialize)
           <button class="text-button" :disabled="busy" @click="removeRecord(record.code)">删除 {{record.code}}</button>
         </span>
       </div>
+      <section class="profile-fields">
+        <h3>自动学业记忆</h3>
+        <p>开启后，从聊天中保存你自述的长期目标、学习基础和偏好，供本方案后续咨询使用。关闭会暂停记录和使用，不删除原有数据。手动档案和已授权偏好单独管理。</p>
+        <button class="small-button" :disabled="busy" @click="memoryEdit()">{{data.memory?.enabled?'关闭自动记忆':'开启自动记忆'}}</button>
+        <div v-if="data.memory?.enabled" v-for="item in data.memory.items" :key="item.kind">
+          <label>{{labels[item.kind]}}<input v-model="item.value" maxlength="72"/></label>
+          <button :disabled="busy||!item.value" @click="memoryEdit(item.kind,item.value)">更新</button>
+          <button :disabled="busy" @click="memoryEdit(item.kind)">删除</button>
+        </div>
+      </section>
       <form class="course-form profile-fields" @submit.prevent="saveProfile">
         <label>发展目标<input v-model="goal" maxlength="240"/></label>
         <label>能力自述<input v-model="strengths" maxlength="240"/></label>

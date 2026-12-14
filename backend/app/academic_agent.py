@@ -121,6 +121,7 @@ class AcademicTurn:
     planning: Any = None
     action: str | None = None
     candidate_id: str | None = None
+    memory_update: dict | None = None
 
 
 def wire(obj):

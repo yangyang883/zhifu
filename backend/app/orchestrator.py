@@ -408,6 +408,13 @@ class AgentOrchestrator:
                 response.planning and response.planning.scenario_diff
             ) and not (academic and academic.action):
                 self.save_board(self.db, key_id, response, context.state_version + bool(deltas), revision + 1)
+            if academic and getattr(academic,"memory_update",None) and response.status=="ok" and not academic.action:
+                from .academic_memory import apply
+                from .turn_stream import turn_cards
+                m = academic.memory_update
+                apply(self.db,trusted_student_id,key_id,m["revision"],m["changes"],context.request_id)
+                if turn_cards.get() is not None:
+                    turn_cards.get()["memoryChanges"] = list(m["changes"])
             self.conversations.save(trusted_student_id, session_id, key_id, revision, updated, history,
                                     prior_pending if read_only_agent else pending)
         return response

@@ -1,5 +1,6 @@
 """Internal, explicitly user-authorized personal workspace for the development identity."""
 import json
+from . import academic_memory as hints
 import re
 from types import SimpleNamespace
 from typing import Literal, Annotated
@@ -26,6 +27,14 @@ class Versioned(BaseModel):
 
 
 StageText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+
+
+class MemoryEdit(Versioned):
+    curriculum: CurriculumKey
+    enabled: bool
+    revision: int
+    kind: hints.Kind | None = None
+    value: Short = ""
 
 
 class PathwayEdit(Versioned):
@@ -82,6 +91,9 @@ class DraftEdit(Versioned):
     draft_version: int | None = Field(default=None, ge=1)
 
 
+
+
+
 def migrate_personal_workspace(db):
     apply_migration(db, 10, "personal_workspace", """
         CREATE TABLE personal_course_records (
@@ -136,6 +148,7 @@ def migrate_personal_workspace(db):
         WHEN NEW.grade IS NOT NULL AND (NEW.grade NOT BETWEEN 0 AND 100 OR NEW.status='IN_PROGRESS')
         BEGIN SELECT RAISE(ABORT, 'Invalid personal grade'); END;
     """)
+    hints.migrate(db)
 
 
 def saved_pathway(db, student, key):
@@ -230,6 +243,7 @@ def _workspace(db, student):
                         if item["status"] in {"confirmed", "superseded"})
     return {
         "identity_mode": "isolated-dev", "curriculum": key, "state_version": version,
+        "memory": hints.read(db, student, key_id),
         "profile": personal_profile(db, student, key),
         "course_options": [{"code": code, "name": row["name"]} for code, row in catalog.items()],
         "records": [{"code": code, "name": catalog.get(code, {}).get("name"),
@@ -408,6 +422,27 @@ def personal_router(identity):
                     raise HTTPException(404, "没有可删除的自报记录")
                 _increment(db, student)
                 return _workspace(db, student)
+
+    @router.put("/memory")
+    def put_memory(edit: MemoryEdit, request: Request):
+        path, student = identity(request)
+        with connect(path) as db:
+            migrate_personal_workspace(db)
+            with transaction(db, immediate=True):
+                fk, key = _version(db, student, edit.state_version)
+                prior = hints.read(db,student,fk) or {"revision":0,"enabled":False}
+                if key != edit.curriculum or prior["revision"] != edit.revision:
+                    raise HTTPException(409,"记忆或培养方案已变化")
+                if edit.kind:
+                    value = hints.safe_value(edit.kind,edit.value)
+                    if not prior["enabled"] or (edit.value and not value):
+                        raise HTTPException(422,"请开启自动记忆并输入普通学业信息")
+                    hints.apply(db,student,fk,edit.revision,{edit.kind:(value,1)},"manual")
+                else:
+                    db.execute("""INSERT INTO hint_settings VALUES (?,?,1) ON CONFLICT(student)
+                        DO UPDATE SET enabled=excluded.enabled,revision=revision+1""",(student,edit.enabled))
+                _increment(db,student)
+                return _workspace(db,student)
 
     @router.put("/profile")
     def put_profile(edit: ProfileEdit, request: Request):

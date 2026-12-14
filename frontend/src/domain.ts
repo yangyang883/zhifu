@@ -6,6 +6,7 @@ export type RouteSuggestion={goal:string;current_stage:string;gaps:string[];limi
   deferred:{course:CatalogCourse;needed:string[]}[]
 }[]}
 export type TurnCards={
+  memoryChanges?:string[]
   answer:string;tools:string[];sources:{id:number;file:string;page:number}[]
   planCourses?:CatalogCourse[]
   saved_pathway?:{goal:string;version:number;stages:{text:string;completed:boolean}[]}
