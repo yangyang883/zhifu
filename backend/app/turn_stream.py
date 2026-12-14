@@ -44,7 +44,10 @@ def stream_turn(run, *, open_sheet=False):
         drafts = []
         edit = {} if open_sheet else None
 
+        counts = []
         def execute():
+            from ai.provider import completion_counter
+            count_token = completion_counter.set(counts)
             card_token = turn_cards.set(cards)
             edit_token = sheet_edit.set(edit)
             draft_token = course_draft.set(drafts)
@@ -52,6 +55,7 @@ def stream_turn(run, *, open_sheet=False):
             try:
                 return run()
             finally:
+                completion_counter.reset(count_token)
                 turn_cards.reset(card_token)
                 sheet_edit.reset(edit_token)
                 course_draft.reset(draft_token)
@@ -74,7 +78,7 @@ def stream_turn(run, *, open_sheet=False):
                 # Only stream display text after grounding, review and the transaction commit.
                 for offset in range(0, len(result.message), 48):
                     yield encode({"text": result.message[offset:offset + 48]})
-            event = {"result": body}
+            event = {"result": body, "model_calls":len(counts)}
             if drafts and result.status == "ok" and result.source == "qwen" and not result.memory_candidates and not result.planning:
                 event["course_draft"] = drafts
             if edit and result.status == "ok" and result.source == "qwen":

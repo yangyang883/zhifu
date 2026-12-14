@@ -318,6 +318,9 @@ class QwenProvider:
     def _completion(
         self, body: dict[str, Any], *, diagnostics: bool = True, timeout: float | None = None,
     ) -> tuple[dict[str, Any], dict[str, Any], float]:
+        counter = completion_counter.get()
+        if counter is not None:
+            counter.append(1)
         headers = {
             "Authorization": "Bearer " + str(self.config.api_key),
             "Content-Type": "application/json",
@@ -469,3 +472,6 @@ def extract_json_object(text: str) -> str:
             if depth == 0:
                 return cleaned[start:i + 1]
     raise errors.AIError(errors.INVALID_JSON, "模型输出 JSON 对象未闭合", {})
+
+from contextvars import ContextVar
+completion_counter = ContextVar("completion_counter",default=None)
