@@ -1,0 +1,278 @@
+{
+  "catalog": [
+    {
+      "key": {
+        "cohort": 2024,
+        "curriculum_id": "uibe-2024-080910T-none",
+        "curriculum_version": "1",
+        "major_code": "080910T",
+        "program_track": "none"
+      },
+      "major": "数据科学与大数据技术",
+      "rows": 34,
+      "coverage": "PARTIAL",
+      "active": true
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "curriculum_id": "uibe-2024-080910T-数字贸易实验班",
+        "curriculum_version": "1",
+        "major_code": "080910T",
+        "program_track": "数字贸易实验班"
+      },
+      "major": "数据科学与大数据技术专业（数字贸易实验班）",
+      "rows": 120,
+      "coverage": "PARTIAL",
+      "active": true
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "curriculum_id": "uibe-2024-080717T-none",
+        "curriculum_version": "1",
+        "major_code": "080717T",
+        "program_track": "none"
+      },
+      "major": "人工智能",
+      "rows": 37,
+      "coverage": "PARTIAL",
+      "active": true
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "curriculum_id": "uibe-2024-110209W-none",
+        "curriculum_version": "1",
+        "major_code": "110209W",
+        "program_track": "none"
+      },
+      "major": "电子商务专业",
+      "rows": 53,
+      "coverage": "PARTIAL",
+      "active": true
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "curriculum_id": "uibe-2024-120102-none",
+        "curriculum_version": "1",
+        "major_code": "120102",
+        "program_track": "none"
+      },
+      "major": "信息管理与信息系统",
+      "rows": 141,
+      "coverage": "PARTIAL",
+      "active": true
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "curriculum_id": "uibe-2025-120102-none",
+        "curriculum_version": "1",
+        "major_code": "120102",
+        "program_track": "none"
+      },
+      "major": "信息管理与信息系统",
+      "rows": 48,
+      "coverage": "PARTIAL",
+      "active": true
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "curriculum_id": "uibe-2025-080910T-none",
+        "curriculum_version": "1",
+        "major_code": "080910T",
+        "program_track": "none"
+      },
+      "major": "数据科学与大数据技术",
+      "rows": 47,
+      "coverage": "PARTIAL",
+      "active": true
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "curriculum_id": "uibe-2025-080910T-数字贸易实验班",
+        "curriculum_version": "1",
+        "major_code": "080910T",
+        "program_track": "数字贸易实验班"
+      },
+      "major": "数据科学与大数据技术专业（数字贸易实验班）",
+      "rows": 155,
+      "coverage": "PARTIAL",
+      "active": true
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "curriculum_id": "uibe-2025-080717T-none",
+        "curriculum_version": "1",
+        "major_code": "080717T",
+        "program_track": "none"
+      },
+      "major": "人工智能",
+      "rows": 34,
+      "coverage": "PARTIAL",
+      "active": true
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "curriculum_id": "uibe-2025-080907T-none",
+        "curriculum_version": "1",
+        "major_code": "080907T",
+        "program_track": "none"
+      },
+      "major": "智能科学与技术",
+      "rows": 34,
+      "coverage": "PARTIAL",
+      "active": true
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "curriculum_id": "uibe-2024-030101T+080910T-none",
+        "curriculum_version": "1",
+        "major_code": "030101T+080910T",
+        "program_track": "none"
+      },
+      "major": "法学、数据科学与大数据技术",
+      "rows": 93,
+      "coverage": "PARTIAL",
+      "active": true
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "curriculum_id": "uibe-2024-080910T+020303-none",
+        "curriculum_version": "1",
+        "major_code": "080910T+020303",
+        "program_track": "none"
+      },
+      "major": "数据科学与大数据技术、保险学",
+      "rows": 28,
+      "coverage": "PARTIAL",
+      "active": true
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "curriculum_id": "uibe-2025-080910T+020303-none",
+        "curriculum_version": "1",
+        "major_code": "080910T+020303",
+        "program_track": "none"
+      },
+      "major": "数据科学与大数据技术、保险学",
+      "rows": 68,
+      "coverage": "PARTIAL",
+      "active": true
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "curriculum_id": "uibe-2025-030101T+080910T-none",
+        "curriculum_version": "1",
+        "major_code": "030101T+080910T",
+        "program_track": "none"
+      },
+      "major": "法学、数据科学与大数据技术",
+      "rows": 93,
+      "coverage": "PARTIAL",
+      "active": true
+    }
+  ],
+  "policy": [
+    {
+      "source": "A01",
+      "title": "对外经济贸易大学学士学位授予办法",
+      "sections": 4
+    },
+    {
+      "source": "A02",
+      "title": "对外经济贸易大学本科生学籍管理办法",
+      "sections": 3
+    },
+    {
+      "source": "A03",
+      "title": "对外经济贸易大学学生管理规定",
+      "sections": 1
+    },
+    {
+      "source": "A04",
+      "title": "本科生综合素质评价实施办法（修订）",
+      "sections": 3
+    },
+    {
+      "source": "A05",
+      "title": "关于各学院制定本科生综合素质评价实施细则的通知",
+      "sections": 1
+    },
+    {
+      "source": "A06",
+      "title": "本科考试管理办法及本科毕业论文（设计）管理办法附件入口",
+      "sections": 1
+    },
+    {
+      "source": "A07",
+      "title": "推荐优秀应届本科毕业生免试攻读硕士学位研究生选拔工作管理办法",
+      "sections": 0
+    },
+    {
+      "source": "A08",
+      "title": "国际商学院2026届推免工作安排通知",
+      "sections": 0
+    },
+    {
+      "source": "A09",
+      "title": "文学与国际传播学院2027届推免实施细则",
+      "sections": 0
+    },
+    {
+      "source": "B01",
+      "title": "2024级本科新生学业指导暨选课培训会",
+      "sections": 0
+    },
+    {
+      "source": "B02",
+      "title": "2025级本科生学业指导暨选课培训会",
+      "sections": 0
+    },
+    {
+      "source": "B03",
+      "title": "人工智能素养与实践首轮授课官方介绍",
+      "sections": 1
+    },
+    {
+      "source": "B04",
+      "title": "本科毕业论文（设计）管理办法说明会",
+      "sections": 0
+    },
+    {
+      "source": "B05",
+      "title": "人工智能与数据科学学院本科专业介绍",
+      "sections": 0
+    },
+    {
+      "source": "B06",
+      "title": "人工智能与数据科学学院2026年本科招生专业介绍",
+      "sections": 0
+    },
+    {
+      "source": "B07",
+      "title": "人工智能与数据科学学院课程资源",
+      "sections": 0
+    },
+    {
+      "source": "B08",
+      "title": "教务处学业热点问答",
+      "sections": 0
+    },
+    {
+      "source": "B09",
+      "title": "教务处机构设置及部门职责",
+      "sections": 0
+    }
+  ]
+}

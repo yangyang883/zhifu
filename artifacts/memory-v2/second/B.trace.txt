@@ -1,0 +1,70 @@
+2026-12-14 15:16:38,613 backend.app.native_runtime agent_entry request=67e71b560e8c46c09ea4492bbd33cb8e protocol=native provider=qwen
+2026-12-14 15:16:42,520 backend.app.native_runtime lookup_review request=67e71b560e8c46c09ea4492bbd33cb8e tool=none
+2026-12-14 15:16:42,524 backend.app.native_runtime agent_grounding request=67e71b560e8c46c09ea4492bbd33cb8e withheld=1
+2026-12-14 15:16:44,103 backend.app.native_runtime agent_entry request=3fd8c85e6f4841a2b0b228d92ec88218 protocol=native provider=qwen
+2026-12-14 15:16:45,822 backend.app.native_runtime agent_tool request=3fd8c85e6f4841a2b0b228d92ec88218 call=1 name=draft_records status=ok evidence=()
+2026-12-14 15:16:47,945 backend.app.native_runtime agent_entry request=1890eaae24f44efb8f11715da98e52b4 protocol=native provider=qwen
+2026-12-14 15:16:52,993 backend.app.native_runtime lookup_review request=1890eaae24f44efb8f11715da98e52b4 tool=credit_audit
+2026-12-14 15:16:53,003 backend.app.native_runtime agent_tool request=1890eaae24f44efb8f11715da98e52b4 call=1 name=credit_audit status=ok evidence=('1890eaae24f44efb8f11715da98e52b4:1', '1890eaae24f44efb8f11715da98e52b4:2')
+2026-12-14 15:16:58,215 backend.app.native_runtime agent_grounding request=1890eaae24f44efb8f11715da98e52b4 withheld=2
+2026-12-14 15:16:59,926 backend.app.native_runtime agent_entry request=e3b0c57c16c04a08971e35531b8009a5 protocol=native provider=qwen
+2026-12-14 15:17:04,272 backend.app.native_runtime lookup_review request=e3b0c57c16c04a08971e35531b8009a5 tool=recommend_courses
+2026-12-14 15:17:08,733 backend.app.native_runtime skill_review request=e3b0c57c16c04a08971e35531b8009a5 candidates=32 matched=3
+2026-12-14 15:17:08,737 backend.app.native_runtime agent_tool request=e3b0c57c16c04a08971e35531b8009a5 call=1 name=recommend_courses status=ok evidence=('e3b0c57c16c04a08971e35531b8009a5:1',)
+2026-12-14 15:17:13,228 backend.app.native_runtime agent_grounding request=e3b0c57c16c04a08971e35531b8009a5 withheld=2
+2026-12-14 15:17:15,483 backend.app.native_runtime agent_entry request=a58221ceab09461e88a0957944ec5ed4 protocol=native provider=qwen
+2026-12-14 15:17:21,463 backend.app.native_runtime lookup_review request=a58221ceab09461e88a0957944ec5ed4 tool=invalid
+2026-12-14 15:17:23,284 backend.app.native_runtime agent_entry request=0f01391ee0ba411ea1aeab5b06d71692 protocol=native provider=qwen
+2026-12-14 15:17:26,552 backend.app.native_runtime lookup_review request=0f01391ee0ba411ea1aeab5b06d71692 tool=academic_pathway
+2026-12-14 15:17:35,240 backend.app.native_runtime agent_tool request=0f01391ee0ba411ea1aeab5b06d71692 call=1 name=academic_pathway status=ok evidence=('0f01391ee0ba411ea1aeab5b06d71692:1', '0f01391ee0ba411ea1aeab5b06d71692:2')
+2026-12-14 15:17:38,723 backend.app.native_runtime agent_grounding request=0f01391ee0ba411ea1aeab5b06d71692 withheld=1
+2026-12-14 15:17:41,008 backend.app.native_runtime agent_entry request=7f1458c5b0c843f2aa8009b5f8022528 protocol=native provider=qwen
+2026-12-14 15:17:44,731 backend.app.native_runtime lookup_review request=7f1458c5b0c843f2aa8009b5f8022528 tool=recall_pathway
+2026-12-14 15:17:44,734 backend.app.native_runtime agent_grounding request=7f1458c5b0c843f2aa8009b5f8022528 withheld=2
+2026-12-14 15:17:46,389 backend.app.native_runtime agent_entry request=8d2322c871984bdc86d29620e93048ca protocol=native provider=qwen
+2026-12-14 15:17:50,594 backend.app.native_runtime lookup_review request=8d2322c871984bdc86d29620e93048ca tool=search_courses
+2026-12-14 15:17:50,596 backend.app.native_runtime agent_tool request=8d2322c871984bdc86d29620e93048ca call=1 name=search_courses status=ok evidence=('8d2322c871984bdc86d29620e93048ca:1',)
+2026-12-14 15:17:55,855 backend.app.native_runtime agent_entry request=554c9051a07040e9bfb1832cb02370b1 protocol=native provider=qwen
+2026-12-14 15:18:01,670 backend.app.native_runtime skill_review request=554c9051a07040e9bfb1832cb02370b1 candidates=32 matched=2
+2026-12-14 15:18:01,673 backend.app.native_runtime agent_tool request=554c9051a07040e9bfb1832cb02370b1 call=1 name=recommend_courses status=ok evidence=('554c9051a07040e9bfb1832cb02370b1:1',)
+2026-12-14 15:18:08,211 backend.app.native_runtime agent_entry request=5525196532f24f60b85e0a18a91f6b04 protocol=native provider=qwen
+2026-12-14 15:18:20,956 backend.app.native_runtime lookup_review request=5525196532f24f60b85e0a18a91f6b04 tool=academic_pathway
+2026-12-14 15:18:20,960 backend.app.native_runtime agent_tool request=5525196532f24f60b85e0a18a91f6b04 call=1 name=academic_pathway status=ok evidence=('5525196532f24f60b85e0a18a91f6b04:1',)
+2026-12-14 15:18:30,111 backend.app.native_runtime agent_grounding request=5525196532f24f60b85e0a18a91f6b04 withheld=5
+2026-12-14 15:18:32,635 backend.app.native_runtime agent_entry request=0aada0e29ef5416fab3d9f35ff6cfa5b protocol=native provider=qwen
+2026-12-14 15:18:36,183 backend.app.native_runtime lookup_review request=0aada0e29ef5416fab3d9f35ff6cfa5b tool=credit_audit
+2026-12-14 15:18:36,196 backend.app.native_runtime agent_tool request=0aada0e29ef5416fab3d9f35ff6cfa5b call=1 name=credit_audit status=ok evidence=('0aada0e29ef5416fab3d9f35ff6cfa5b:1', '0aada0e29ef5416fab3d9f35ff6cfa5b:2')
+2026-12-14 15:18:41,747 backend.app.native_runtime agent_entry request=35350f8dbba34a7ab38652290969f19b protocol=native provider=qwen
+2026-12-14 15:18:48,426 backend.app.native_runtime skill_review request=35350f8dbba34a7ab38652290969f19b candidates=32 matched=3
+2026-12-14 15:18:48,428 backend.app.native_runtime plan_context request=35350f8dbba34a7ab38652290969f19b goal_codes=['BDT308', 'CMP245', 'BDT211']
+2026-12-14 15:18:49,854 backend.app.agent_tools planner_target request=35350f8dbba34a7ab38652290969f19b source=automatic_memory simulated=False
+2026-12-14 15:18:49,856 backend.app.native_runtime agent_tool request=35350f8dbba34a7ab38652290969f19b call=1 name=plan_semester status=ok evidence=()
+2026-12-14 15:18:55,458 backend.app.native_runtime agent_grounding request=35350f8dbba34a7ab38652290969f19b withheld=2
+2026-12-14 15:18:57,971 backend.app.native_runtime agent_entry request=fd9c357abd924ecf88a3ef314030e78a protocol=native provider=qwen
+2026-12-14 15:19:05,984 backend.app.native_runtime skill_review request=fd9c357abd924ecf88a3ef314030e78a candidates=32 matched=3
+2026-12-14 15:19:05,986 backend.app.native_runtime plan_context request=fd9c357abd924ecf88a3ef314030e78a goal_codes=['BDT308', 'CMP245', 'BDT211']
+2026-12-14 15:19:07,821 backend.app.agent_tools planner_target request=fd9c357abd924ecf88a3ef314030e78a source=automatic_memory simulated=False
+2026-12-14 15:19:07,823 backend.app.native_runtime agent_tool request=fd9c357abd924ecf88a3ef314030e78a call=1 name=plan_semester status=ok evidence=()
+2026-12-14 15:19:13,725 backend.app.native_runtime agent_grounding request=fd9c357abd924ecf88a3ef314030e78a withheld=7
+2026-12-14 15:19:15,990 backend.app.native_runtime agent_entry request=ec44f18252144a038a5e4abcfb8bcbd9 protocol=native provider=qwen
+2026-12-14 15:19:23,076 backend.app.native_runtime skill_review request=ec44f18252144a038a5e4abcfb8bcbd9 candidates=32 matched=3
+2026-12-14 15:19:23,076 backend.app.native_runtime plan_context request=ec44f18252144a038a5e4abcfb8bcbd9 goal_codes=['BDT308', 'CMP245', 'BDT211']
+2026-12-14 15:19:24,430 backend.app.agent_tools planner_target request=ec44f18252144a038a5e4abcfb8bcbd9 source=automatic_memory simulated=False
+2026-12-14 15:19:24,431 backend.app.native_runtime agent_tool request=ec44f18252144a038a5e4abcfb8bcbd9 call=1 name=plan_semester status=ok evidence=()
+2026-12-14 15:19:28,869 backend.app.native_runtime agent_grounding request=ec44f18252144a038a5e4abcfb8bcbd9 withheld=2
+2026-12-14 15:19:30,860 backend.app.native_runtime agent_entry request=d7686922054b4504bb27bf9b67245391 protocol=native provider=qwen
+2026-12-14 15:19:35,151 backend.app.native_runtime lookup_review request=d7686922054b4504bb27bf9b67245391 tool=search_rules
+2026-12-14 15:19:35,266 backend.app.native_runtime agent_tool request=d7686922054b4504bb27bf9b67245391 call=1 name=search_rules status=ok evidence=('d7686922054b4504bb27bf9b67245391:1', 'd7686922054b4504bb27bf9b67245391:2', 'd7686922054b4504bb27bf9b67245391:3', 'd7686922054b4504bb27bf9b67245391:4', 'd7686922054b4504bb27bf9b67245391:5')
+2026-12-14 15:19:43,063 backend.app.native_runtime agent_grounding request=d7686922054b4504bb27bf9b67245391 withheld=1
+2026-12-14 15:19:44,843 backend.app.native_runtime agent_entry request=9ad8832ed7a147a3aac0bfe993392a67 protocol=native provider=qwen
+2026-12-14 15:19:47,794 backend.app.native_runtime lookup_review request=9ad8832ed7a147a3aac0bfe993392a67 tool=search_rules
+2026-12-14 15:19:47,802 backend.app.native_runtime agent_tool request=9ad8832ed7a147a3aac0bfe993392a67 call=1 name=search_rules status=ok evidence=()
+2026-12-14 15:19:50,455 backend.app.native_runtime agent_grounding request=9ad8832ed7a147a3aac0bfe993392a67 withheld=1
+2026-12-14 15:19:52,114 backend.app.native_runtime agent_entry request=b0c3f640d7a5496899129b4bd6be26cc protocol=native provider=qwen
+2026-12-14 15:19:58,376 backend.app.agent_tools planner_target request=b0c3f640d7a5496899129b4bd6be26cc source=turn_or_plan simulated=True
+2026-12-14 15:19:58,378 backend.app.native_runtime agent_tool request=b0c3f640d7a5496899129b4bd6be26cc call=1 name=simulate_plan status=ok evidence=()
+2026-12-14 15:20:02,952 backend.app.native_runtime agent_grounding request=b0c3f640d7a5496899129b4bd6be26cc withheld=3
+2026-12-14 15:20:05,290 backend.app.native_runtime agent_entry request=1a2b5e612b2140de86d81322019fd7cd protocol=native provider=qwen
+2026-12-14 15:20:07,226 backend.app.native_runtime lookup_review request=1a2b5e612b2140de86d81322019fd7cd tool=request_memory
+2026-12-14 15:20:08,466 backend.app.native_runtime agent_entry request=b659b865044e4f7986140e867ea62a34 protocol=native provider=qwen
+2026-12-14 15:20:12,498 backend.app.native_runtime lookup_review request=b659b865044e4f7986140e867ea62a34 tool=none

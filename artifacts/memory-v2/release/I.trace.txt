@@ -1,0 +1,8 @@
+2026-12-14 15:49:07,357 backend.app.native_runtime agent_entry request=a3809576b94d4e8a8eb1318784756d7c protocol=native provider=qwen
+2026-12-14 15:49:10,570 backend.app.native_runtime lookup_review request=a3809576b94d4e8a8eb1318784756d7c tool=search_rules
+2026-12-14 15:49:10,673 backend.app.native_runtime agent_tool request=a3809576b94d4e8a8eb1318784756d7c call=1 name=search_rules status=ok evidence=()
+2026-12-14 15:49:10,675 backend.app.native_runtime agent_tool request=a3809576b94d4e8a8eb1318784756d7c call=2 name=search_policies status=ok evidence=()
+2026-12-14 15:49:16,429 backend.app.native_runtime agent_entry request=3090bd3d6472419e858f709589477f50 protocol=native provider=qwen
+2026-12-14 15:49:20,744 backend.app.native_runtime lookup_review request=3090bd3d6472419e858f709589477f50 tool=search_rules
+2026-12-14 15:49:20,752 backend.app.native_runtime agent_tool request=3090bd3d6472419e858f709589477f50 call=1 name=search_rules status=ok evidence=('3090bd3d6472419e858f709589477f50:1', '3090bd3d6472419e858f709589477f50:2')
+2026-12-14 15:49:20,754 backend.app.native_runtime agent_tool request=3090bd3d6472419e858f709589477f50 call=2 name=search_policies status=ok evidence=()
