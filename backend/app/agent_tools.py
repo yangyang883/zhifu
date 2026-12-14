@@ -436,6 +436,13 @@ class AcademicTools:
                     if pos >= 0 and topic:
                         row = row | {"passage":body[max(0,pos-160):pos+400]}
                     matches.append(row)
+        # A scope clause explains who is covered, not how the rule works.
+        # Include the reviewed clauses from the same applicable edition.
+        scoped = {(r["url"],r["version"]) for r in matches if r.get("scope_evidence")}
+        for row in rows:
+            if (row["url"],row["version"]) in scoped and row.get("excerpt") and not row.get("scope_evidence"):
+                if not any(r["url"]==row["url"] and r.get("locator")==row.get("locator") for r in matches):
+                    matches.insert(0,row)
         return {"matches": [{field: row[field] for field in row if field not in {
                                 "search_topics", "fulltext", "scope_evidence", "cohort", "min_cohort",
                             }}

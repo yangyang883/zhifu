@@ -46,5 +46,5 @@ def summarize(root):
 
 
 if __name__ == "__main__":
-    root=Path(__file__).resolve().parents[1]/"artifacts/memory-v2/final"
+    root=Path(__file__).resolve().parents[1]/"artifacts/memory-v2/release"
     print(json.dumps(summarize(root),ensure_ascii=False,indent=2))

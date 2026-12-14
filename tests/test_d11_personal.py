@@ -364,11 +364,12 @@ def test_scoped_hint_lifecycle_and_untrusted_inputs(tmp_path):
             assert hints.read(db,"other",fk) is None
             with pytest.raises(ValueError):
                 hints.apply(db,s,fk,1,{"goal":("过期",1)},"duplicate")
-        def extract(text, quote, score=.99):
+        def extract(text, quote, score=.99, kind="goal"):
             decision=dict.fromkeys(("goal","strengths","difficulties","interest","method","category","credits"))
-            decision.update(goal=dict(quote=quote,operation="set",confidence=score),relevant=["goal"])
+            decision.update({kind:dict(quote=quote,operation="set",confidence=score),"relevant":[kind]})
             provider=SimpleNamespace(chat_json=lambda *a,**kw:SimpleNamespace(content=json.dumps(decision)))
             return hints.prepare(db,provider,context,text)["changes"]
+        assert not extract("我是管理学专业学生","管理学专业",kind="category")
         assert not extract("能否帮我判断培养缺口？","培养缺口")
         assert not extract("按工程方向推荐课程","工程方向")
         assert not extract("以后每学期尽量修18学分","18学分")

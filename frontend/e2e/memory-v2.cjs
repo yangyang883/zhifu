@@ -37,6 +37,18 @@ const step=process.env.STEP, out='../artifacts/memory-v2/'+(process.env.EVIDENCE
   await ask('我只想了解一下其他行业。假设下学期改成10学分，请模拟目标变化并分析风险，不修改原计划。')
   await ask('如果学期负担换成14学分，请再模拟一次。')
  }
+ if(step==='I'){
+  await ask('综合素质评价有哪些权重？能当推免成绩吗？')
+  await ask('按学校正式文件，综测分数怎样加权计算？')
+ }
+ if(step==='H'){
+  await p.getByRole('button',{name:'学业档案',exact:true}).first().click()
+  await p.getByText('开启自动记忆',{exact:true}).click()
+  await p.getByText('关闭自动记忆',{exact:true}).waitFor()
+  await p.getByRole('button',{name:'关闭弹窗'}).click()
+  await ask('我是2024级数据科学与大数据技术专业的学生，会一点编程，我的长期职业目标是数据分析。先给我一句入门建议。')
+  assert.ok(!log.at(-1).memory.items.some(i=>i.kind==='category'))
+ }
  if(step==='E'){
   await p.getByRole('button',{name:'学业档案',exact:true}).first().click()
   await p.getByText('开启自动记忆',{exact:true}).click()

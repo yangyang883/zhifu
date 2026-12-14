@@ -7,7 +7,7 @@ from uuid import uuid4
 from pydantic import BaseModel, ConfigDict, Field
 from ai import errors
 from .db.migration_runner import apply_migration
-from .db.repository import CurriculumRepository
+from .db.repository import CurriculumRepository, StagedCurriculumRepository
 
 Kind = Literal["goal","strengths","difficulties","interest","method","category","credits"]
 
@@ -141,6 +141,10 @@ def prepare(db, provider, context, message):
                 if not asserted(kind, item.quote, message):
                     continue
                 value = safe_value(kind,item.quote)
+                if kind=="category":
+                    catalog = StagedCurriculumRepository(db).payload(context.curriculum) or {}
+                    if value not in {row.get("category") for row in catalog.get("courses",[])}:
+                        continue
                 if kind=="goal" and value and values.get(kind):
                     # Keep the same target when only the framing differs.
                     old = values[kind]
