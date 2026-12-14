@@ -57,6 +57,21 @@ const step=process.env.STEP, out='../artifacts/product-loop/'+step
   assert.ok(rec.length && log.at(-1).cards.sources.length)
   await p.getByRole('region',{name:'相关课程'}).getByText(rec[0].course.name,{exact:false}).first().waitFor()
  }
+ if(step==='5'){
+  await ask('我学过一点统计，希望以后做商业数据分析。请用本校课程设计一条跨学期的学习路线，分两阶段，写清技能和项目。')
+  const route=log.at(-1).cards.academic_pathway
+  assert.ok(route.stages.length>=2)
+  await p.getByText('核对并保存完整路线').click()
+  await p.getByText('保存为个人路线新版本').click()
+  await p.getByText('个人路线已保存。').waitFor()
+  const saved=(await workspace()).pathways[0]
+  assert.ok(saved.stages[0].text.includes(route.stages[0].practice))
+  await p.getByText('标记完成',{exact:true}).first().click()
+  await p.getByText('撤销完成',{exact:true}).first().waitFor()
+  await p.getByRole('button',{name:'关闭弹窗'}).click()
+  await p.getByRole('button',{name:/新建学业规划/}).click()
+  await ask('我已经保存的路线是什么目标？我标了哪个阶段完成？')
+ }
  await p.screenshot({path:out+'.png'})
  }finally{await b.close()}
 })()

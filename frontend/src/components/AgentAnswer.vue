@@ -39,6 +39,17 @@ function courseLabel(code: string) {
     </article>
   </section>
   <small v-if="cards?.recommend_courses">{{cards.recommend_courses.limitations}}</small>
+  <section v-if="cards?.academic_pathway" class="answer-courses" aria-label="学习路线">
+    <h4>{{cards.academic_pathway.goal}}</h4>
+    <p>{{cards.academic_pathway.current_stage}} · {{cards.academic_pathway.gaps.join('、')}}</p>
+    <article v-for="(s,i) in cards.academic_pathway.stages" :key="i" class="evidence-item">
+      <strong>{{i+1}}. {{s.title}} {{s.semester}}</strong><p>{{s.objective}}</p>
+      <p v-for="c in s.courses" :key="c.code">{{c.name}}（{{c.code}}） {{c.credits}} 学分</p>
+      <p v-for="d in s.deferred" :key="d.course.code">暂缓 {{d.course.name}}，先核对 {{d.needed.join('、')}}</p>
+      <p>技能 · {{s.skills.join('、')}}</p><p>实践 · {{s.practice}}</p>
+    </article>
+    <small>{{cards.academic_pathway.advisory_risks.join('。')}} {{cards.academic_pathway.limitations}}</small>
+  </section>
   <section v-if="cards?.academic_risk" aria-label="风险自查">
     <p v-for="r in cards.academic_risk.rules" :key="r.rule_id">{{r.assessment==='PASS'?'已满足':r.assessment==='FAIL'?'有缺口':'待核实'}} · {{r.message}}</p>
     <small>{{cards.academic_risk.limitations}}</small>

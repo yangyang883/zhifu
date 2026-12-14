@@ -5,7 +5,7 @@ import { memoryContentLabel, sameCurriculum, splitAnswer } from '../domain'
 import type { CurriculumKey } from '../types/contracts'
 
 const props = defineProps<{ tab:'profile'|'diagnosis'|'history'|'pathway'; curriculum:CurriculumKey|null;
-  answer?:string; sessionId?:string; candidateId?:string }>()
+  suggestion?:import('../domain').RouteSuggestion;answer?:string; sessionId?:string; candidateId?:string }>()
 const emit = defineEmits<{ changed:[]; continueDraft:[codes:string[]] }>()
 const data=ref<PersonalWorkspace|null>(null), busy=ref(false), error=ref(''), notice=ref('')
 const grade=ref<number|''>('')
@@ -82,6 +82,17 @@ function initialize() {
     const result=await loadWorkspace()
     routeGoal.value=result.pathways?.[0]?.goal || result.profile.goal || ''
     routeStages.value=result.pathways?.[0]?.stages.map(s=>s.text).join('\n') || ''
+    if(props.suggestion){
+      const path=props.suggestion
+      routeGoal.value=path.goal
+      routeStages.value=path.stages.map((s,i)=>[
+        s.semester,s.title,s.objective,
+        s.courses.length?'建议课程 '+s.courses.map(c=>c.name+'（'+c.code+'）').join('、'):'',
+        '练习技能 '+s.skills.join('、'),'实践 '+s.practice,
+        ...s.deferred.map(d=>d.course.name+' 暂缓，先核对 '+d.needed.join('、')),
+        i===0?[path.current_stage,...path.gaps,...path.advisory_risks,path.limitations].join(' · '):''
+      ].filter(Boolean).join(' ｜ ')).join('\n')
+    }
     studyNote.value=result.profile.study_note || ''
     goal.value=result.profile.goal || ''
     strengths.value=result.profile.strengths || ''

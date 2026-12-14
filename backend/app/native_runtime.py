@@ -15,7 +15,7 @@ from ai.intent_schema import Scope
 
 from .academic_advice import ADVICE_TOOLS, advice_panels
 from .academic_agent import AcademicAgent, AcademicTurn, wire
-from .agent_tools import Recommendation, SkillMatch, AcademicTools, AnswerNeeds, Args, Query, Records, TOOLS
+from .agent_tools import AcademicPathway, Recommendation, SkillMatch, AcademicTools, AnswerNeeds, Args, Query, Records, TOOLS
 from .contracts.v3 import CurriculumKey, IntentResult
 from .course_mentions import bare_list, catalog_list, rank_mention
 from .turn_stream import report, report_tool, course_draft, sheet_edit, turn_cards
@@ -77,7 +77,7 @@ def enrich_recommendation(scope, provider, call, message, deadline):
 
 
 class MissingLookup(Args):
-    tool: Literal["recommend_courses","credit_audit", "search_courses", "search_rules", "search_policies", "none"]
+    tool: Literal["academic_pathway","recommend_courses","credit_audit", "search_courses", "search_rules", "search_policies", "none"]
     queries: list[Query] = Field(default_factory=list, max_length=6)
 
 
@@ -156,6 +156,8 @@ class ToolDefinition:
             " 只读；真实范围由服务端确定；缺证据、无数据或超时时返回明确限制。"
         )
         schema = self.arguments.model_json_schema()
+        if self.arguments is AcademicPathway:
+            schema["properties"]["stages"]["items"] = schema.pop("$defs")["PathStage"]
         if self.arguments is Recommendation:
             schema["properties"].pop("skill_matches")
             schema.pop("$defs", None)
@@ -423,14 +425,15 @@ class NativeAcademicAgent(AcademicAgent):
                 course_draft.get().extend({"course": label, "status": "UNKNOWN", "grade": None,
                                            **rank_mention(label, scope.lookup_courses)} for label in mentions[:40])
                 return AcademicTurn(intent(), message=DRAFT_NOTICE)
-            if (index == 0 and course_draft.get() is not None and not plain_list and scope.key
+            if (not final_only and course_draft.get() is not None and not plain_list and scope.key
+                    and (index == 0 or all(r["tool"] in {"recommend_courses","search_courses","course_details"} for r in results))
                     and (not reply.tool_calls or all(c.name == "request_clarification" for c in reply.tool_calls))
                     and deadline - monotonic() > 8):
                 # Verify an apparent direct answer against the read-only capabilities.
                 check = self.provider.chat_json([
                     {"role":"system","content":(
                         '判断用户需要的真实数据。仅输出 JSON 对象 tool 和 queries（短词数组）。'
-                        '个人选课推荐用 recommend_courses，queries 给目标相关能力关键词；个人学分、毕业缺口需要 credit_audit；具体课程评价、学分或查课用 search_courses，提取课程核心词；'
+                        '要求生成或调整跨阶段路线选 academic_pathway（优先于课程推荐），仅回顾已有路线选 none。个人选课推荐用 recommend_courses，queries 给目标相关能力关键词；个人学分、毕业缺口需要 credit_audit；具体课程评价、学分或查课用 search_courses，提取课程核心词；'
                         '培养要求用 search_rules；学校政策用 search_policies。普通知识、档案录入和其他请求用 none。')},
                     {"role":"user","content":message}
                 ], request_id=context.request_id, timeout=min(10,deadline-monotonic()),max_tokens=180)
@@ -438,7 +441,27 @@ class NativeAcademicAgent(AcademicAgent):
                     lookup = MissingLookup.model_validate_json(check.content)
                 except ValueError:
                     lookup = None
-                if lookup and lookup.tool != "none" and (lookup.queries or lookup.tool=="credit_audit"):
+                if lookup and lookup.tool=="academic_pathway" and deadline-monotonic()>10:
+                    from .academic_advice import scoped_courses, records_for
+                    catalog = scoped_courses(scope)
+                    record_map = {r.course_code:r.completion_status for r in records_for(scope)}
+                    plan = self.provider.chat_json([
+                        {"role":"system","content":(
+                            '生成 JSON 个人学习路线。仅用候选代码。每个字段用简短中文，不含换行。'
+                            '{"current_stage":"当前阶段","goal":"目标","gaps":["能力缺口"],'
+                            '"stages":[{"title":"阶段名","objective":"目标","skills":["技能"],'
+                            '"practice":"实践任务","courses":["代码"]}],"advisory_risks":["风险"]}。给2至3个阶段。')},
+                        {"role":"user","content":wire({"input":json.loads(messages[1]["content"]),
+                         "records":record_map,"catalog":{c:r["name"] for c,r in catalog.items()
+                         if record_map.get(c) not in {"PASSED","IN_PROGRESS"}}})}
+                    ],request_id=context.request_id,timeout=min(24,deadline-monotonic()),max_tokens=1050)
+                    try:
+                        route = AcademicPathway.model_validate_json(plan.content)
+                    except ValueError:
+                        route = None
+                    if route:
+                        reply = replace(reply,content=None,tool_calls=(ToolCall("route-proposal","academic_pathway",route.model_dump()),))
+                elif index == 0 and lookup and lookup.tool != "none" and (lookup.queries or lookup.tool=="credit_audit"):
                     args = {} if lookup.tool=="credit_audit" else {"queries":lookup.queries}
                     if lookup.tool == "recommend_courses":
                         args.update(goal=message[:150])
