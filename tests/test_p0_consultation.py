@@ -126,3 +126,12 @@ def test_automatic_load_hint_requires_long_term_scope():
     assert not asserted("credits","14学分","下个学期想修14学分")
     assert not asserted("credits","14学分","想修14学分")
     assert asserted("credits","14学分","以后每学期希望修14学分，帮我出个方案")
+
+
+def test_consultation_only_recovers_prior_scoped_catalog_references():
+    from backend.app.native_runtime import prior_course_references
+    catalog = {"A101":{"name":"工程制图"}, "B102":{"name":"材料学"}}
+    history = [{"role":"assistant", "text":"工程制图（A101）、材料学（B102）、外专业（F900）"}]
+    assert prior_course_references(history, catalog, "可以练习表达") == []
+    assert prior_course_references(history, catalog, "外专业（F900）") == []
+    assert prior_course_references(history, catalog, "工程制图适合练习空间想象") == ["A101","B102"]

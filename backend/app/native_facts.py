@@ -156,9 +156,8 @@ class NativeFacts:
         if limitation and not values and not any(marker in text[:limitation.start()] for marker in
                                                 ("已完成", "已修", "已通过", "正式确认", "已排定", "是必修", "必须先修")):
             return not refs
-        if self.courses or self.candidates:
-            if _SYLLABUS_CLAIM.search(text):
-                return False
+        if _SYLLABUS_CLAIM.search(text) and (self.courses or self.candidates or titles or identity):
+            return False
         if _PLAN_RESULT.search(text) or _PLAN_ASSURANCE.search(text):
             if not self.candidates:
                 return False
