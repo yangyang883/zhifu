@@ -1,0 +1,43 @@
+const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:assert/strict')
+const step=process.env.STEP, out='../artifacts/product-loop/'+step
+;(async()=>{
+ const b=await chromium.launch({channel:'msedge'})
+ try{
+ const p=await b.newPage({viewport:{width:1480,height:1100}})
+ await p.addInitScript(()=>{
+  const original=window.fetch
+  window.fetch=async(...args)=>{
+   const r=await original(...args)
+   if(r.url.endsWith('/chat/turn'))window.turn=r.clone().text()
+   return r
+  }
+ })
+ await p.goto('http://127.0.0.1:5197/')
+ const log=[]
+ const workspace=()=>p.evaluate(()=>fetch('/api/personal-workspace').then(r=>r.json()))
+ async function ask(text){
+  const pending=p.waitForResponse(r=>r.url().endsWith('/chat/turn'),{timeout:120000})
+  await p.locator('#chat-input').fill(text)
+  await p.getByRole('button',{name:'发送消息'}).click()
+  await (await pending).finished()
+  const events=(await p.evaluate(()=>window.turn)).trim().split('\n').map(s=>JSON.parse(s))
+  const last=events.at(-1), r=last.result
+  assert.equal(r?.source,'qwen',JSON.stringify(last.failure))
+  log.push({text,message:r.message,stages:events.map(x=>x.stage).filter(Boolean),cards:last.cards,request:r.request_id})
+  fs.writeFileSync(out+'.json',JSON.stringify(log,null,2))
+  console.log(r.message.slice(0,180),Object.keys(last.cards||{}))
+  await p.locator('.message.assistant').last().waitFor()
+  return r
+ }
+ if(step==='1'){
+  await ask('帮我把程序设计基础已通过、人工智能伦理与数据治理在修录到我的档案里')
+  await p.getByRole('button',{name:'确认保存 2 门课'}).click()
+  await p.getByText(/已保存到个人档案/).waitFor()
+  const data=await workspace()
+  console.log(data.diagnosis.credits)
+  const r=await ask('帮我查一下个人已经获得多少学分，还差哪些学分？')
+  assert.ok(r.audit && r.message.includes('已通过 4 学分，在修 2 学分'))
+ }
+ await p.screenshot({path:out+'.png'})
+ }finally{await b.close()}
+})()

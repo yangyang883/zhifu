@@ -206,11 +206,9 @@ def _workspace(db, student):
     key_id, key, version = _scope(db, student)
     staged = StagedCurriculumRepository(db).payload(key) or {}
     catalog = record_catalog(key, staged)
-    records = CourseRecordRepository(db).completed(student, key)
+    records = CourseRecordRepository(db).review_records(student, key, personal=True)
     grades = CourseRecordRepository(db).declared_grades(student, key)
-    committed = {row.course_code: row for row in records if row.source_type == "VERIFIED"}
-    declared = {row.course_code: row for row in records if row.source_type == "USER_DECLARED"}
-    applicable = declared | committed
+    applicable = {r.course_code:r for r in records}
     totals = {status: round(sum(catalog[code]["credits"] for code, record in applicable.items()
                                if record.completion_status == status and code in catalog
                                and catalog[code]["credits"] is not None), 2)

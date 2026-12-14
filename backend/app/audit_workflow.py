@@ -113,13 +113,8 @@ def audit_workflow(db, context, intent, *, personal_review=False):
     source = common["source"]
     pdf = DATA / "curriculum-source" / source["file"]
     common_verified = hashlib.sha256(pdf.read_bytes()).hexdigest() == source["sha256"]
-    records = CourseRecordRepository(db).completed(context.student_id, key)
-    completed = {row.course_code for row in records
-                 if row.completion_status == "PASSED" and row.confirmed and row.source_type == "VERIFIED"}
-    if personal_review:
-        verified = {row.course_code for row in records if row.source_type == "VERIFIED"}
-        completed.update(row.course_code for row in records if row.source_type == "USER_DECLARED"
-                         and row.completion_status == "PASSED" and row.course_code not in verified)
+    records = CourseRecordRepository(db).review_records(context.student_id, key, personal=personal_review)
+    completed = {r.course_code for r in records if r.completion_status == "PASSED"}
     result = audit_credit(staged, sorted(completed), simulated=intent.source == "mock" or
                           intent.intent_type == "SCENARIO_SIMULATION")
     missing = {f"supplement-{rule_id}": "审核补充件与培养方案证据数值不一致。"

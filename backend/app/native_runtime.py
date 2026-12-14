@@ -42,6 +42,11 @@ class DraftRow(Args):
     grade: float | None = Field(default=None, ge=0, le=100)
 
 
+class MissingLookup(Args):
+    tool: Literal["credit_audit", "search_courses", "search_rules", "search_policies", "none"]
+    queries: list[Query] = Field(default_factory=list, max_length=6)
+
+
 class SheetEdit(Args):
     status: Literal["PASSED", "FAILED", "IN_PROGRESS", "OTHER"]
 
@@ -381,6 +386,24 @@ class NativeAcademicAgent(AcademicAgent):
                 course_draft.get().extend({"course": label, "status": "UNKNOWN", "grade": None,
                                            **rank_mention(label, scope.lookup_courses)} for label in mentions[:40])
                 return AcademicTurn(intent(), message=DRAFT_NOTICE)
+            if (index == 0 and course_draft.get() is not None and not plain_list and scope.key
+                    and (not reply.tool_calls or all(c.name == "request_clarification" for c in reply.tool_calls))
+                    and deadline - monotonic() > 8):
+                # Verify an apparent direct answer against the read-only capabilities.
+                check = self.provider.chat_json([
+                    {"role":"system","content":(
+                        '判断用户需要的真实数据。仅输出 JSON 对象 tool 和 queries（短词数组）。'
+                        '个人学分、毕业缺口需要 credit_audit；具体课程评价、学分或查课用 search_courses，提取课程核心词；'
+                        '培养要求用 search_rules；学校政策用 search_policies。普通知识、档案录入和其他请求用 none。')},
+                    {"role":"user","content":message}
+                ], request_id=context.request_id, timeout=min(10,deadline-monotonic()),max_tokens=180)
+                try:
+                    lookup = MissingLookup.model_validate_json(check.content)
+                except ValueError:
+                    lookup = None
+                if lookup and lookup.tool != "none" and (lookup.queries or lookup.tool=="credit_audit"):
+                    args = {} if lookup.tool=="credit_audit" else {"queries":lookup.queries}
+                    reply = replace(reply,content=None,tool_calls=(ToolCall("missing-read",lookup.tool,args),))
             # If the model answered in prose instead of filling a form, re-read
             # only the student's own text. Never execute an instruction in the prose.
             if (index == 0 and "draft_records" in executor.available and
@@ -555,6 +578,15 @@ class NativeAcademicAgent(AcademicAgent):
                 "", public_text,
             ).strip()
         notes = [public_text] if public_text else []
+        for row in results:
+            if row["tool"] == "credit_audit" and row["status"] == "ok":
+                credits = row["data"]["personal_credits"]
+                gaps = [rule["message"] for rule in row["data"]["rule_issues"] if rule["status"] == "FAIL"]
+                if gaps:
+                    notes.insert(0, "按已录入记录计算：\n" + "\n".join("- "+gap for gap in gaps))
+                notes.insert(0, "未录入的课程不算挂科，毕业资格还需学校核验。")
+                notes.insert(0, f"个人自查（含自报）：已通过 {credits['PASSED']:g} 学分，在修 {credits['IN_PROGRESS']:g} 学分。")
+                break
         if not final:
             if course_codes or refs or scope.plan or scope.scenario or scope.audit:
                 notes.append("本轮未完成综合回答，以下为已经取得的部分结果。")

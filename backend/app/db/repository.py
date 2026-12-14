@@ -133,6 +133,16 @@ class CourseRecordRepository(_Repository):
                                (student_id, key_id)).fetchall()
 
 
+    def review_records(self, student_id, key, *, personal=False):
+        records = self.completed(student_id, key)
+        official = {r.course_code:r for r in records if r.source_type == "VERIFIED"}
+        rows = {r.course_code:r for r in records if personal and r.source_type == "USER_DECLARED"}
+        for code, row in official.items():
+            rows.pop(code, None)
+            if row.confirmed:
+                rows[code] = row
+        return list(rows.values())
+
     def completed(self, student_id, key, *, include_simulated=False):
         records = []
         for row in self.list(student_id, key):

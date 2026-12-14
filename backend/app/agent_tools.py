@@ -135,7 +135,7 @@ TOOLS = {
     "student_records": (Records, "Read current student's passed/failed/in-progress records, optionally filtered by status and codes. Returns at most 25 plus pagination, with verification status. Empty does not establish that the student took no courses."),
     "planning_constraints": (Args, "Read effective current-plan constraints. Does not include confirmed long-term preferences."),
     "confirmed_preferences": (Args, "Read applicable, effective confirmed long-term preferences. Only call when pertinent."),
-    "credit_audit": (Args, "Run CreditAudit over official rules and verified student records. The result may be PARTIAL or unavailable."),
+    "credit_audit": (Args, "个人学分自查，统计已保存的自报和核验记录，不能证明毕业资格。 The result may be PARTIAL or unavailable."),
     "plan_semester": (Plan, "Run Planner for a real semester draft using official candidates and active preferences. Optional overrides apply only to this draft. Accepts exact codes, soft credit target or explicit hard bounds. Unknown constraints remain unknown."),
     "simulate_plan": (Scenario, "Run an isolated Planner what-if: compare a baseline with one credit-target change or one course removal."),
     "plan_versions": (Details, "Read current formal plan and prior versions of its lineage in the bound curriculum, optionally one version. Does not retrieve unrelated plans."),
@@ -415,7 +415,7 @@ class AcademicTools:
 
     def student_records(self, args):
         rows = [row.model_dump(mode="json", exclude={"student_id", "curriculum"})
-                for row in CourseRecordRepository(self.db).completed(self.context.student_id, self.key)
+                for row in CourseRecordRepository(self.db).review_records(self.context.student_id, self.key, personal=True)
                 if (not args.codes or row.course_code in args.codes)
                 and (args.status is None or row.completion_status == args.status)]
         end = args.offset + 25
@@ -446,7 +446,7 @@ class AcademicTools:
 
     def run_audit(self):
         if not self.audited:
-            self.audit = audit_workflow(self.db, self.context, self.make_intent("CREDIT_AUDIT"))
+            self.audit = audit_workflow(self.db, self.context, self.make_intent("CREDIT_AUDIT"), personal_review=True)
             self.audited = True
         return self.audit
 
@@ -474,7 +474,11 @@ class AcademicTools:
                         if "description" in entry:
                             row["description"] = entry["description"]
             issues.append(row)
-        return data | {"rule_issues": issues}
+        records = CourseRecordRepository(self.db).review_records(self.context.student_id, self.key, personal=True)
+        totals = {status: round(sum(self.lookup_courses[r.course_code]["credits"] or 0 for r in records
+                                  if r.course_code in self.lookup_courses and r.completion_status == status), 2)
+                  for status in ("PASSED", "IN_PROGRESS")}
+        return data | {"rule_issues": issues, "personal_credits":totals, "basis":"个人自查，含自报，不是正式核验"}
 
     def curriculum_options(self, args):
         rows = CurriculumRepository(self.db).catalog(self.context.profile.cohort)
@@ -537,7 +541,7 @@ class AcademicTools:
             change = (ScenarioChange(change_type="REMOVE_CANDIDATE", course_code=scenario.remove_course)
                       if scenario.remove_course else ScenarioChange(change_type="UPDATE_TARGET_CREDITS",
                                                                     target_credits=scenario.target_credits))
-        result = self.planning(self.db, self.context, intent, state, audit=self.run_audit(), change=change)
+        result = self.planning(self.db, self.context, intent, state, audit=audit_workflow(self.db, self.context, self.make_intent("CREDIT_AUDIT")), change=change)
         target_source = ("turn_or_plan" if "goal.target_credits" in state else "confirmed_memory"
                          if any(item.key == "target_credits" and item.scope == "long_term"
                                 for item in self.context.effective_state) else "default")

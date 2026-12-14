@@ -37,7 +37,7 @@ def profile_of(tools):
 
 
 def records_for(tools):
-    return CourseRecordRepository(tools.db).completed(tools.context.student_id, tools.key)
+    return CourseRecordRepository(tools.db).review_records(tools.context.student_id, tools.key, personal=True)
 
 
 def scoped_courses(tools):
@@ -186,7 +186,7 @@ def pathway(tools, args):
     for stage in args.stages:
         accepted, deferred = [], []
         for code in dict.fromkeys(stage.courses):
-            if code not in catalog or code in prior:
+            if code not in catalog or code in prior or any(r.course_code == code and r.completion_status in {"PASSED","IN_PROGRESS"} for r in records):
                 continue
             blocking = [rule for rule in verified_rules.get(code, []) if set(rule.required_courses) - prior]
             if blocking:
@@ -240,13 +240,14 @@ def risk(tools, args):
         tools.run_audit()
     records = records_for(tools)
     counts = Counter(row.completion_status for row in records if row.source_type == "VERIFIED" and row.confirmed)
+    personal_counts = Counter(r.completion_status for r in records)
     coverage = tools.audit.coverage if tools.audit else "PENDING"
     audit_rows = tools.credit_audit(args).get("rule_issues", []) if tools.audit else []
     issues = []
     for row in audit_rows:
         # A shortage on the available records alone cannot establish a complete transcript or graduation verdict.
         status = row["status"]
-        if status == "FAIL" and not counts.get("PASSED"):
+        if status == "FAIL" and not personal_counts.get("PASSED"):
             status = "UNKNOWN"
         issues.append({"rule_id": row["rule_id"], "assessment": status, "observed_audit_status": row["status"],
                        "message": row["message"], **({"description": row["description"]} if "description" in row else {}),
@@ -258,6 +259,7 @@ def risk(tools, args):
     mandatory_rows = [row for row in scoped_courses(tools).values() if "必修" in (row.get("category") or "")]
     passed = {row.course_code for row in records if row.source_type == "VERIFIED" and row.confirmed
               and row.completion_status == "PASSED"}
+    passed.update(r.course_code for r in records if r.completion_status=="PASSED")
     unchecked = [tools.course(row) for row in mandatory_rows if row["code"] not in passed][:5] if activated else []
     # 自然语言解释：每条规则给出「依据 / 影响 / 下一步」三件事，下一步一律标为建议，
     # 不让它读起来像官方要求。措辞由三张固定表拼出，同一输入永远同一输出。
@@ -267,13 +269,13 @@ def risk(tools, args):
                   "official": bool(row.get("reference"))} for row in issues]
     summary = Counter(row["assessment"] for row in issues)
     return {"coverage": coverage, "catalog_status": "activated" if activated else "not_activated",
-            "verified_records": dict(counts), "rules": issues, "narrative": narrative,
+            "verified_records": dict(counts), "personal_records":dict(personal_counts), "rules": issues, "narrative": narrative,
             "summary": {"checked_rules": len(issues), "satisfied": summary.get("PASS", 0),
                         "shortfall": summary.get("FAIL", 0), "insufficient_evidence": summary.get("UNKNOWN", 0)},
             "mandatory": {"labelled_count": len(mandatory_rows), "without_verified_pass": unchecked},
             "plan_checks": [row.model_dump(mode="json", include={"status", "code", "message"})
                             for row in planning_issues[:8]],
-            "limitations": "学分差额仅基于现有核验记录。记录完整性、未覆盖规则、实际开课或课表未知时，不能判断完整毕业资格。负担与发展匹配属于建议。"}
+            "limitations": "学分差额按个人自查计算，含自报。未录入不等于未通过。记录完整性、未覆盖规则、实际开课或课表未知时，不能判断完整毕业资格。负担与发展匹配属于建议。"}
 
 def advice_panels(results):
     """Compose RC4's existing message blocks from structured tool results."""
@@ -329,8 +331,8 @@ def advice_panels(results):
     risks = latest.get("academic_risk")
     if risks:
         lines = ["### 学业风险与毕业条件", f"规则审核覆盖：{risks['coverage']}。"]
-        records = risks["verified_records"]
-        lines.append(f"现有核验记录：通过 {records.get('PASSED', 0)} 门，在修 {records.get('IN_PROGRESS', 0)} 门，"
+        records = risks.get("personal_records",risks["verified_records"])
+        lines.append(f"个人自查（含自报）：通过 {records.get('PASSED', 0)} 门，在修 {records.get('IN_PROGRESS', 0)} 门，"
                      f"未通过 {records.get('FAILED', 0)} 门。")
         summary = risks.get("summary") or {}
         if summary:
@@ -361,7 +363,7 @@ def advice_panels(results):
         if mandatory["labelled_count"] == 0:
             lines.append("- 缺少明确标注的必修课程清单，无法逐门核对。")
         for row in mandatory["without_verified_pass"]:
-            lines.append(f"- 未找到必修课 {row['name']}（{row['code']}）的核验通过记录。")
+            lines.append(f"- 未找到必修课 {row['name']}（{row['code']}）的通过记录。")
             if row.get("reference"):
                 refs.add(row["reference"])
         for row in risks["plan_checks"]:
