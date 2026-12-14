@@ -15,7 +15,7 @@ from ai.intent_schema import Scope
 
 from .academic_advice import ADVICE_TOOLS, advice_panels
 from .academic_agent import AcademicAgent, AcademicTurn, wire
-from .agent_tools import AcademicTools, AnswerNeeds, Args, Query, Records, TOOLS
+from .agent_tools import Recommendation, SkillMatch, AcademicTools, AnswerNeeds, Args, Query, Records, TOOLS
 from .contracts.v3 import CurriculumKey, IntentResult
 from .course_mentions import bare_list, catalog_list, rank_mention
 from .turn_stream import report, report_tool, course_draft, sheet_edit
@@ -42,8 +42,42 @@ class DraftRow(Args):
     grade: float | None = Field(default=None, ge=0, le=100)
 
 
+class SkillReview(Args):
+    matches: list[SkillMatch] = Field(max_length=5)
+
+
+def enrich_recommendation(scope, provider, call, message, deadline):
+    from .academic_advice import records_for, scoped_courses
+    available = scoped_courses(scope)
+    records = records_for(scope)
+    completed = {r.course_code:r.completion_status for r in records}
+    candidates = {code:r["name"] for code,r in available.items()
+                  if completed.get(code) not in {"PASSED","IN_PROGRESS"}}
+    if not candidates or deadline - monotonic() < 9:
+        return call
+    try:
+        review = provider.chat_json([
+            {"role":"system","content": (
+                '按目标所需技能和已有基础，找出值得练习的能力，按相关性选最多三门目录候选。'
+                '不给没有记录的学生断定能力不足。不虚构大纲或官方要求。'
+                '返回 JSON {"matches":[{"code":"候选代码","skill":"待练能力短语","practice":"具体练习"}]}。'
+                '练习只给行动建议，不写课号、分数或学校事实。')},
+            {"role":"user","content":wire({"question":message,"goal":call.arguments.get("goal"),
+                "background":call.arguments.get("background"),"profile":scope.saved_profile,
+                "records":[[available.get(c,{}).get("name",c),s] for c,s in completed.items()],
+                "candidates":candidates})}
+        ],request_id=scope.context.request_id,timeout=min(14,deadline-monotonic()),max_tokens=550)
+        matches = SkillReview.model_validate_json(review.content).matches
+    except (ValueError,errors.AIError):
+        return call
+    verified = [m.model_dump() for m in matches if m.code in candidates
+                and not re.search(r"[A-Z]{2,}\d|学分|先修|必修|授课",m.skill+m.practice)]
+    log.info("skill_review request=%s candidates=%d matched=%d",scope.context.request_id,len(candidates),len(verified))
+    return replace(call,arguments=call.arguments | {"skill_matches":verified})
+
+
 class MissingLookup(Args):
-    tool: Literal["credit_audit", "search_courses", "search_rules", "search_policies", "none"]
+    tool: Literal["recommend_courses","credit_audit", "search_courses", "search_rules", "search_policies", "none"]
     queries: list[Query] = Field(default_factory=list, max_length=6)
 
 
@@ -122,6 +156,9 @@ class ToolDefinition:
             " 只读；真实范围由服务端确定；缺证据、无数据或超时时返回明确限制。"
         )
         schema = self.arguments.model_json_schema()
+        if self.arguments is Recommendation:
+            schema["properties"].pop("skill_matches")
+            schema.pop("$defs", None)
         if self.arguments is DraftRows:
             schema["properties"]["rows"]["items"] = schema.pop("$defs")["DraftRow"]
         return {"type": "function", "function": {
@@ -393,7 +430,7 @@ class NativeAcademicAgent(AcademicAgent):
                 check = self.provider.chat_json([
                     {"role":"system","content":(
                         '判断用户需要的真实数据。仅输出 JSON 对象 tool 和 queries（短词数组）。'
-                        '个人学分、毕业缺口需要 credit_audit；具体课程评价、学分或查课用 search_courses，提取课程核心词；'
+                        '个人选课推荐用 recommend_courses，queries 给目标相关能力关键词；个人学分、毕业缺口需要 credit_audit；具体课程评价、学分或查课用 search_courses，提取课程核心词；'
                         '培养要求用 search_rules；学校政策用 search_policies。普通知识、档案录入和其他请求用 none。')},
                     {"role":"user","content":message}
                 ], request_id=context.request_id, timeout=min(10,deadline-monotonic()),max_tokens=180)
@@ -403,6 +440,8 @@ class NativeAcademicAgent(AcademicAgent):
                     lookup = None
                 if lookup and lookup.tool != "none" and (lookup.queries or lookup.tool=="credit_audit"):
                     args = {} if lookup.tool=="credit_audit" else {"queries":lookup.queries}
+                    if lookup.tool == "recommend_courses":
+                        args.update(goal=message[:150])
                     reply = replace(reply,content=None,tool_calls=(ToolCall("missing-read",lookup.tool,args),))
             # If the model answered in prose instead of filling a form, re-read
             # only the student's own text. Never execute an instruction in the prose.
@@ -463,6 +502,8 @@ class NativeAcademicAgent(AcademicAgent):
                     break
                 previously_seen = set(scope.seen_courses)
                 report_tool(call.name)
+                if call.name == "recommend_courses" and course_draft.get() is not None:
+                    call = enrich_recommendation(scope,self.provider,call,message,deadline)
                 result = executor.run(call)
                 if result.status == "ok":
                     course_codes.update(scope.seen_courses.keys() - previously_seen)

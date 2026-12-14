@@ -87,6 +87,9 @@ def recommendations(tools, args, rank):
                    and row.course_code in covered | declared]
     current_load = {row.course_code for row in in_progress}
     relevant = rank(available, args.queries, lambda row: row["code"] + " " + _row_text(row), args.limit * 3)
+    semantic = {s.code:s for s in getattr(args, "skill_matches", [])}
+    relevant = [row for row in available if row["code"] in semantic] + [
+        row for row in relevant if row["code"] not in semantic]
     def matched_codes(field):
         text = saved.get(field, "")
         if not text:
@@ -98,7 +101,8 @@ def recommendations(tools, args, rank):
     focus = matched_codes("goal") if not (signals and signals.goal_label) else set()
     def priority(row):
         code = row["code"]
-        return (not any(q.casefold() in row["name"].casefold() for q in args.queries),
+        return (list(semantic).index(code) if code in semantic else len(semantic),
+                not any(q.casefold() in row["name"].casefold() for q in args.queries),
                 -len(_interest_hits(row, signals)), code not in focus, code not in strengths,
                 row.get("category") not in groups, code in difficulties)
 
@@ -129,7 +133,9 @@ def recommendations(tools, args, rank):
             reasons.append("课名与档案中的能力自述有交集，可以从熟悉的部分入手")
         if code in focus:
             reasons.append("课名与档案中的发展目标有共同关键词")
-        reason = "；".join(reasons) + "。"
+        match = semantic.get(code)
+        reason = (f"建议补强{match.skill}。可以先试试：{match.practice}（学习建议，课程内容以大纲为准）"
+                  if match else "；".join(reasons) + "。")
         if row.get("category") in groups:
             reason += "符合已确认的课程类别偏好。"
         gaps = _gap_hits(row, signals)
@@ -149,7 +155,7 @@ def recommendations(tools, args, rank):
             warnings.append("、".join(related_grades) + "。可先复习薄弱部分，自报成绩仅供参考。")
         if missing:
             warnings.append("尚缺核验通过记录的先修课：" + "、".join(missing) + "。")
-        results.append({"course": row, "reason": reason, "reason_signals": {
+        results.append({"course": row, "reason": reason, "skill": match.skill if match else None, "reason_signals": {
                             "goal": goal_label, "interests": interests, "exact": exact,
                             "category_preference": row.get("category") in groups,
                             "evidence": "catalog_match + user_declared",

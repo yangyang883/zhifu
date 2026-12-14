@@ -75,7 +75,14 @@ class Scenario(Args):
         return self
 
 
+class SkillMatch(Args):
+    code: Query
+    skill: AdviceText
+    practice: AdviceText
+
+
 class Recommendation(Args):
+    skill_matches: list[SkillMatch] = Field(default_factory=list, max_length=5)
     goal: AdviceText
     queries: list[AdviceText] = Field(min_length=1, max_length=6)
     background: list[AdviceText] = Field(default_factory=list, max_length=4)

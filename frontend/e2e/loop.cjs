@@ -38,6 +38,11 @@ const step=process.env.STEP, out='../artifacts/product-loop/'+step
   const r=await ask('帮我查一下个人已经获得多少学分，还差哪些学分？')
   assert.ok(r.audit && r.message.includes('已通过 4 学分，在修 2 学分'))
  }
+ if(step==='2'){
+  const a=await ask('我做过一些小程序，想往数据可视化发展，推荐两门适合我的专业课。')
+  const z=await ask('我改主意了，现在想做网络安全，重新推荐两门。')
+  for(const r of [a,z])assert.match(r.message,/recommend_courses: ok/)
+ }
  await p.screenshot({path:out+'.png'})
  }finally{await b.close()}
 })()
