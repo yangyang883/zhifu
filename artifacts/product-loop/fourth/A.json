@@ -1,0 +1,518 @@
+[
+  {
+    "text": "我是2024级数据科学与大数据技术专业的学生，会一点编程，想往数据分析方向走。先给我一句入门建议。",
+    "message": "先从真实数据集动手清洗和画图，比光看理论快得多。  \n马上找一个你感兴趣的公开数据集（比如豆瓣电影、某城市天气），用 Python 的 pandas 和 matplotlib 跑通「读数据→查缺失→画个柱状图」这三步——做完你就已经跨过入门门槛了。",
+    "stages": [
+      "正在读取本次会话",
+      "正在理解你的问题",
+      "正在核对回答和依据"
+    ],
+    "cards": {
+      "request": "72938cac02b84556b91c5fdafa4a1269",
+      "answer": "先从真实数据集动手清洗和画图，比光看理论快得多。  \n马上找一个你感兴趣的公开数据集（比如豆瓣电影、某城市天气），用 Python 的 pandas 和 matplotlib 跑通「读数据→查缺失→画个柱状图」这三步——做完你就已经跨过入门门槛了。",
+      "sources": [],
+      "tools": []
+    },
+    "request": "72938cac02b84556b91c5fdafa4a1269"
+  },
+  {
+    "text": "请帮我填档案，程序设计基础已通过，人工智能伦理与数据治理还在修。",
+    "message": "我把课程整理好了。核对一下，点确认后才会存进你的档案。",
+    "stages": [
+      "正在读取本次会话",
+      "正在理解你的问题"
+    ],
+    "request": "b66f7d64ea6641cc9f1c530e507d2398"
+  },
+  {
+    "records": [
+      {
+        "code": "AIT202",
+        "name": "人工智能伦理与数据治理",
+        "credits": 2,
+        "status": "IN_PROGRESS",
+        "grade": null,
+        "source_type": "USER_DECLARED"
+      },
+      {
+        "code": "CMP330",
+        "name": "程序设计基础",
+        "credits": 4,
+        "status": "PASSED",
+        "grade": null,
+        "source_type": "USER_DECLARED"
+      }
+    ],
+    "diagnosis": {
+      "PASSED": 4,
+      "IN_PROGRESS": 2
+    }
+  },
+  {
+    "text": "帮我做个人学分自查，已经获得多少学分，缺口在哪里？",
+    "message": "个人自查（含自报）：已通过 4 学分，在修 2 学分。\n\n未录入的课程不算挂科，毕业资格还需学校核验。\n\n按已录入记录计算：\n- 专业课程已获 4 学分，要求 58，尚差 54\n- 已获课程学分 4，要求 142，尚差 138\n\n其他类别（通修、通识、实践）因课程目录不全或信息未录入，暂无法核验具体缺口。\n\n部分陈述缺少对应证据，本轮无法核实。\n\n工具调用\nstudent_records: ok\ncredit_audit: ok",
+    "stages": [
+      "正在读取本次会话",
+      "正在核对学生已修/在修记录",
+      "正在理解你的问题",
+      "正在核对毕业学分审核结论",
+      "正在综合查询结果",
+      "正在核对回答和依据"
+    ],
+    "cards": {
+      "request": "5ff1148417224628b462a0356f611367",
+      "answer": "个人自查（含自报）：已通过 4 学分，在修 2 学分。\n\n未录入的课程不算挂科，毕业资格还需学校核验。\n\n按已录入记录计算：\n- 专业课程已获 4 学分，要求 58，尚差 54\n- 已获课程学分 4，要求 142，尚差 138\n\n其他类别（通修、通识、实践）因课程目录不全或信息未录入，暂无法核验具体缺口。\n\n部分陈述缺少对应证据，本轮无法核实。",
+      "sources": [],
+      "tools": [
+        "credit_audit: ok"
+      ],
+      "credit_audit": {
+        "coverage": "PARTIAL",
+        "unknown_reason": "通修课程课程目录不完整",
+        "evidence_refs": [
+          "2024/09_信息学院本科培养方案.pdf"
+        ],
+        "audited_at": "2026-12-14T03:11:17.980467Z",
+        "simulated": false,
+        "rule_issues": [
+          {
+            "rule_id": "cat-专业课程-2024-080910T-none",
+            "status": "FAIL",
+            "message": "专业课程已获 4 学分，要求 58，尚差 54",
+            "code": null,
+            "course_codes": [],
+            "evidence_level": "SOURCE_BACKED",
+            "source_ref": "2024/09_信息学院本科培养方案.pdf",
+            "verified_at": null,
+            "unknown_reason": null,
+            "evidence": {
+              "excerpt": "专业课程",
+              "extraction": "extracted",
+              "file": "2024/09_信息学院本科培养方案.pdf",
+              "page": 6,
+              "verification": "verified"
+            },
+            "reference": "5ff1148417224628b462a0356f611367:1",
+            "description": "专业课程学分要求：58 学分"
+          },
+          {
+            "rule_id": "cat-通修课程-2024-080910T-none",
+            "status": "UNKNOWN",
+            "message": "培养方案课程目录中「通修课程」课程学分合计不足 70，课程目录可能未完整列出该类别，需提供外部核验的分类学分",
+            "code": null,
+            "course_codes": [],
+            "evidence_level": "UNKNOWN",
+            "source_ref": null,
+            "verified_at": null,
+            "unknown_reason": "通修课程课程目录不完整"
+          },
+          {
+            "rule_id": "cat-通识课程-2024-080910T-none",
+            "status": "UNKNOWN",
+            "message": "培养方案课程目录中「通识课程」课程学分合计不足 14，课程目录可能未完整列出该类别，需提供外部核验的分类学分",
+            "code": null,
+            "course_codes": [],
+            "evidence_level": "UNKNOWN",
+            "source_ref": null,
+            "verified_at": null,
+            "unknown_reason": "通识课程课程目录不完整"
+          },
+          {
+            "rule_id": "grad-course_credits-2024-080910T-none",
+            "status": "FAIL",
+            "message": "已获课程学分 4，要求 142，尚差 138",
+            "code": null,
+            "course_codes": [],
+            "evidence_level": "SOURCE_BACKED",
+            "source_ref": "2024/09_信息学院本科培养方案.pdf",
+            "verified_at": null,
+            "unknown_reason": null,
+            "evidence": {
+              "excerpt": "1. 课程学分为142 学分",
+              "extraction": "extracted",
+              "file": "2024/09_信息学院本科培养方案.pdf",
+              "page": 5,
+              "verification": "verified"
+            },
+            "reference": "5ff1148417224628b462a0356f611367:2",
+            "description": "课程学分要求：142 学分"
+          },
+          {
+            "rule_id": "grad-min_total_credits-2024-080910T-none",
+            "status": "UNKNOWN",
+            "message": "毕业最低总学分需要课程学分、实践教学学分且无未映射课程才能核对",
+            "code": null,
+            "course_codes": [],
+            "evidence_level": "UNKNOWN",
+            "source_ref": null,
+            "verified_at": null,
+            "unknown_reason": "实践学分缺失或存在未映射课程"
+          },
+          {
+            "rule_id": "grad-practice_credits-2024-080910T-none",
+            "status": "UNKNOWN",
+            "message": "未提供实践教学学分，无法核对实践学分要求",
+            "code": null,
+            "course_codes": [],
+            "evidence_level": "UNKNOWN",
+            "source_ref": null,
+            "verified_at": null,
+            "unknown_reason": "缺少实践教学学分"
+          },
+          {
+            "rule_id": "audit-gap-prerequisites",
+            "status": "UNKNOWN",
+            "message": "已检索《2024/09_信息学院本科培养方案.pdf》第 1 页起的本专业段落，未找到明确先修条款。具体课程的先修要求仍需核实。",
+            "code": null,
+            "course_codes": [],
+            "evidence_level": "UNKNOWN",
+            "source_ref": null,
+            "verified_at": null,
+            "unknown_reason": "已检索《2024/09_信息学院本科培养方案.pdf》第 1 页起的本专业段落，未找到明确先修条款。具体课程的先修要求仍需核实。"
+          },
+          {
+            "rule_id": "audit-gap-personal-review",
+            "status": "UNKNOWN",
+            "message": "这是个人自查；学生自报修读记录未经教务核验。",
+            "code": null,
+            "course_codes": [],
+            "evidence_level": "UNKNOWN",
+            "source_ref": null,
+            "verified_at": null,
+            "unknown_reason": "这是个人自查；学生自报修读记录未经教务核验。"
+          }
+        ],
+        "personal_credits": {
+          "PASSED": 4,
+          "IN_PROGRESS": 2
+        },
+        "basis": "个人自查，含自报，不是正式核验"
+      }
+    },
+    "request": "5ff1148417224628b462a0356f611367"
+  },
+  {
+    "text": "结合我已学和在修的课，按数据分析方向推荐两门适合我的专业课，并解释值得补哪些技能。",
+    "message": "值得先补的技能很具体：**用 Python 做一次完整分析流程**（读→查→算→画），再加一个**简单预测模型跑通训练+评估**。不用等上课，现在就能拿豆瓣或天气数据练起来。\n\n部分陈述缺少对应证据，本轮无法核实。\n\n相关性用于缩小候选范围。一般学习基础建议独立于官方先修；实际开课和教学班时间待核实。已按个人自报排除已通过或在修课程；该筛选不构成正式核验。\n\n选课提示（依据你的自述，不是官方要求）\n- 档案中有 1 门在修课。加课前先对照现有作业和考试安排估算每周可用时间。\n\n相关课程\n大数据分析技术基础（BDT211） · 建议补强大数据分析技术基础。可以先试试：用 Python（pandas、NumPy）清洗并分析一个真实 CSV 数据集，完成缺失值处理、分组统计和简单可视化（学习建议，课程内容以大纲为准） · 4 学分 · 专业课程 · 官方先修待核验 · 目录来源 [1]\n机器学习（BDT210） · 建议补强机器学习核心概念与建模流程。可以先试试：在 scikit-learn 中实现线性回归和决策树，用训练/验证集评估预测效果，解释特征重要性（学习建议，课程内容以大纲为准） · 3 学分 · 专业课程 · 官方先修待核验 · 目录来源 [1]\n\n工具调用\nrecommend_courses: ok\n判定口径：官方事实：工具返回且带官方来源的目录、规则与学籍记录；本轮计算：Planner、CreditAudit 与情景模拟的输出；建议与一般知识：技能、实践、负担、方向判断以及由个人自述派生的提示。\n\n官方来源\n[1] 2024/09_信息学院本科培养方案.pdf · 第 11 页",
+    "stages": [
+      "正在读取本次会话",
+      "正在理解你的问题",
+      "正在核对个性化课程推荐",
+      "正在综合查询结果",
+      "正在核对回答和依据"
+    ],
+    "cards": {
+      "request": "1b43155e5dbe40ad9627cb074f87912f",
+      "answer": "值得先补的技能很具体：**用 Python 做一次完整分析流程**（读→查→算→画），再加一个**简单预测模型跑通训练+评估**。不用等上课，现在就能拿豆瓣或天气数据练起来。\n\n部分陈述缺少对应证据，本轮无法核实。",
+      "sources": [
+        {
+          "id": 1,
+          "file": "2024/09_信息学院本科培养方案.pdf",
+          "page": 11
+        }
+      ],
+      "tools": [
+        "recommend_courses: ok"
+      ],
+      "recommend_courses": {
+        "goal": "结合我已学和在修的课，按数据分析方向推荐两门适合我的专业课，并解释值得补哪些技能。",
+        "stated_background": [],
+        "recommendations": [
+          {
+            "course": {
+              "category": "专业课程",
+              "code": "BDT211",
+              "credits": 4,
+              "evidence": {
+                "excerpt": "BDT211",
+                "extraction": "extracted",
+                "file": "2024/09_信息学院本科培养方案.pdf",
+                "page": 11,
+                "verification": "verified"
+              },
+              "name": "大数据分析技术基础",
+              "suggested_term": 5,
+              "reference": "1b43155e5dbe40ad9627cb074f87912f:1"
+            },
+            "reason": "建议补强大数据分析技术基础。可以先试试：用 Python（pandas、NumPy）清洗并分析一个真实 CSV 数据集，完成缺失值处理、分组统计和简单可视化（学习建议，课程内容以大纲为准）",
+            "skill": "大数据分析技术基础",
+            "reason_signals": {
+              "goal": null,
+              "interests": [],
+              "exact": [
+                "数据分析"
+              ],
+              "category_preference": false,
+              "evidence": "catalog_match + user_declared"
+            },
+            "caution": null,
+            "prerequisites": [],
+            "prerequisite_status": "UNKNOWN",
+            "records": []
+          },
+          {
+            "course": {
+              "category": "专业课程",
+              "code": "BDT210",
+              "credits": 3,
+              "evidence": {
+                "excerpt": "BDT210",
+                "extraction": "extracted",
+                "file": "2024/09_信息学院本科培养方案.pdf",
+                "page": 11,
+                "verification": "verified"
+              },
+              "name": "机器学习",
+              "suggested_term": 4,
+              "reference": "1b43155e5dbe40ad9627cb074f87912f:1"
+            },
+            "reason": "建议补强机器学习核心概念与建模流程。可以先试试：在 scikit-learn 中实现线性回归和决策树，用训练/验证集评估预测效果，解释特征重要性（学习建议，课程内容以大纲为准）",
+            "skill": "机器学习核心概念与建模流程",
+            "reason_signals": {
+              "goal": null,
+              "interests": [],
+              "exact": [],
+              "category_preference": false,
+              "evidence": "catalog_match + user_declared"
+            },
+            "caution": null,
+            "prerequisites": [],
+            "prerequisite_status": "UNKNOWN",
+            "records": []
+          }
+        ],
+        "profile_notes": [
+          "档案中有 1 门在修课。加课前先对照现有作业和考试安排估算每周可用时间。"
+        ],
+        "limitations": "相关性用于缩小候选范围。一般学习基础建议独立于官方先修；实际开课和教学班时间待核实。已按个人自报排除已通过或在修课程；该筛选不构成正式核验。"
+      }
+    },
+    "request": "1b43155e5dbe40ad9627cb074f87912f"
+  },
+  {
+    "text": "现在目标是数据分析，请生成两阶段的跨学期学习路线，给出专业课程、技能和实践项目。",
+    "message": "### 跨学期学业与职业路径建议\n当前阶段：已通过程序设计基础，正在修人工智能伦理与数据治理\n发展目标：具备求职级数据分析能力\n能力缺口：数据处理全流程能力、建模验证闭环能力\n\n**阶段：第一阶段：夯实分析流程**\n目标：能独立完成真实数据集的清洗、探索、可视化与基础统计推断\n技能：pandas数据清洗、matplotlib/seaborn可视化、描述性统计解读\n实践：用Kaggle上的‘Titanic’或‘House Prices’数据集，从读入开始，跑通缺失值填充、异常值识别、分组聚合、相关性热力图、箱线图对比，最后写一段中文结论\n建议了解：按阶段技能选择练习材料\n\n**阶段：第二阶段：构建预测能力**\n目标：能选择合适模型、调参、评估并解释结果\n技能：scikit-learn建模流程、交叉验证、特征重要性解读\n实践：在同一数据集上，对比线性回归、随机森林、XGBoost三种模型的RMSE/准确率，画出特征重要性排序图，并说明为什么某个变量影响最大\n建议了解：按阶段技能选择练习材料\n\n**建议关注的风险**\n- BDT211与BDT210官方先修关系尚未核验，请开课前确认是否需补修概率统计或Python进阶\n\n部分陈述缺少对应证据，本轮无法核实。\n\n目录核验结果\n- 大数据分析方法与政策研究（ADM275） · 2 学分 · 通修课程 [1]\n- 大数据分析技术基础（BDT211） · 4 学分 · 专业课程 [2]\n\n阶段是学习建议；未求解跨学期硬约束，实际开课、先修可修性和教学班时间需单独核验。已省略 2 门不在本方案核验目录中的课程。\n\n工具调用\nsearch_courses: ok\nacademic_pathway: ok\n判定口径：官方事实：工具返回且带官方来源的目录、规则与学籍记录；本轮计算：Planner、CreditAudit 与情景模拟的输出；建议与一般知识：技能、实践、负担、方向判断以及由个人自述派生的提示。\n\n官方来源\n[1] 2024/02_通识通修部分培养方案.pdf · 第 12 页\n[2] 2024/09_信息学院本科培养方案.pdf · 第 11 页",
+    "stages": [
+      "正在读取本次会话",
+      "正在理解你的问题",
+      "正在核对课程目录检索结果",
+      "正在核对发展路线",
+      "正在综合查询结果",
+      "正在核对回答和依据"
+    ],
+    "cards": {
+      "request": "a57ddc97ccd444e5ab2c239488aaac8e",
+      "answer": "### 跨学期学业与职业路径建议\n当前阶段：已通过程序设计基础，正在修人工智能伦理与数据治理\n发展目标：具备求职级数据分析能力\n能力缺口：数据处理全流程能力、建模验证闭环能力\n\n**阶段：第一阶段：夯实分析流程**\n目标：能独立完成真实数据集的清洗、探索、可视化与基础统计推断\n技能：pandas数据清洗、matplotlib/seaborn可视化、描述性统计解读\n实践：用Kaggle上的‘Titanic’或‘House Prices’数据集，从读入开始，跑通缺失值填充、异常值识别、分组聚合、相关性热力图、箱线图对比，最后写一段中文结论\n建议了解：按阶段技能选择练习材料\n\n**阶段：第二阶段：构建预测能力**\n目标：能选择合适模型、调参、评估并解释结果\n技能：scikit-learn建模流程、交叉验证、特征重要性解读\n实践：在同一数据集上，对比线性回归、随机森林、XGBoost三种模型的RMSE/准确率，画出特征重要性排序图，并说明为什么某个变量影响最大\n建议了解：按阶段技能选择练习材料\n\n**建议关注的风险**\n- BDT211与BDT210官方先修关系尚未核验，请开课前确认是否需补修概率统计或Python进阶\n\n部分陈述缺少对应证据，本轮无法核实。\n\n目录核验结果\n- 大数据分析方法与政策研究（ADM275） · 2 学分 · 通修课程 [1]\n- 大数据分析技术基础（BDT211） · 4 学分 · 专业课程 [2]",
+      "sources": [
+        {
+          "id": 1,
+          "file": "2024/02_通识通修部分培养方案.pdf",
+          "page": 12
+        },
+        {
+          "id": 2,
+          "file": "2024/09_信息学院本科培养方案.pdf",
+          "page": 11
+        }
+      ],
+      "tools": [
+        "search_courses: ok",
+        "academic_pathway: ok"
+      ],
+      "academic_pathway": {
+        "goal": "具备求职级数据分析能力",
+        "current_stage": "已通过程序设计基础，正在修人工智能伦理与数据治理",
+        "gaps": [
+          "数据处理全流程能力",
+          "建模验证闭环能力"
+        ],
+        "stages": [
+          {
+            "semester": null,
+            "title": "第一阶段：夯实分析流程",
+            "objective": "能独立完成真实数据集的清洗、探索、可视化与基础统计推断",
+            "skills": [
+              "pandas数据清洗",
+              "matplotlib/seaborn可视化",
+              "描述性统计解读"
+            ],
+            "practice": "用Kaggle上的‘Titanic’或‘House Prices’数据集，从读入开始，跑通缺失值填充、异常值识别、分组聚合、相关性热力图、箱线图对比，最后写一段中文结论",
+            "courses": [],
+            "deferred": [],
+            "credits_total": 0,
+            "credits_unknown": 0
+          },
+          {
+            "semester": null,
+            "title": "第二阶段：构建预测能力",
+            "objective": "能选择合适模型、调参、评估并解释结果",
+            "skills": [
+              "scikit-learn建模流程",
+              "交叉验证",
+              "特征重要性解读"
+            ],
+            "practice": "在同一数据集上，对比线性回归、随机森林、XGBoost三种模型的RMSE/准确率，画出特征重要性排序图，并说明为什么某个变量影响最大",
+            "courses": [],
+            "deferred": [],
+            "credits_total": 0,
+            "credits_unknown": 0
+          }
+        ],
+        "structured": {
+          "stage_count": 2,
+          "course_count": 0,
+          "unverified_course_count": 2,
+          "deferred_count": 0,
+          "credits_total": 0,
+          "credits_unknown": 0,
+          "semesters": [],
+          "labels": {
+            "courses_credits": "官方事实：目录已核验课程及其学分数",
+            "prerequisites": "官方事实：先修关系仅取已核验规则",
+            "stages_skills_practice": "建议：阶段划分、技能与实践来自模型建议",
+            "unknowns": "未知：开课学期、教学班时间、实际可修性与跨学期硬约束均未求解"
+          }
+        },
+        "goal_change_note": null,
+        "profile_notes": [],
+        "advisory_risks": [
+          "BDT211与BDT210官方先修关系尚未核验，请开课前确认是否需补修概率统计或Python进阶"
+        ],
+        "limitations": "阶段是学习建议；未求解跨学期硬约束，实际开课、先修可修性和教学班时间需单独核验。已省略 2 门不在本方案核验目录中的课程。"
+      }
+    },
+    "request": "a57ddc97ccd444e5ab2c239488aaac8e"
+  },
+  {
+    "saved": {
+      "version": 1,
+      "goal": "具备求职级数据分析能力",
+      "stages": [
+        {
+          "text": "第一阶段：夯实分析流程 ｜ 能独立完成真实数据集的清洗、探索、可视化与基础统计推断 ｜ 练习技能 pandas数据清洗、matplotlib/seaborn可视化、描述性统计解读 ｜ 实践 用Kaggle上的‘Titanic’或‘House Prices’数据集，从读入开始，跑通缺失值填充、异常值识别、分组聚合、相关性热力图、箱线图对比，最后写一段中文结论 ｜ 已通过程序设计基础，正在修人工智能伦理与数据治理 · 数据处理全流程能力 · 建模验证闭环能力 · BDT211与BDT210官方先修关系尚未核验，请开课前确认是否需补修概率统计或Python进阶 · 阶段是学习建议；未求解跨学期硬约束，实际开课、先修可修性和教学班时间需单独核验。已省略 2 门不在本方案核验目录中的课程。",
+          "completed": false
+        },
+        {
+          "text": "第二阶段：构建预测能力 ｜ 能选择合适模型、调参、评估并解释结果 ｜ 练习技能 scikit-learn建模流程、交叉验证、特征重要性解读 ｜ 实践 在同一数据集上，对比线性回归、随机森林、XGBoost三种模型的RMSE/准确率，画出特征重要性排序图，并说明为什么某个变量影响最大",
+          "completed": false
+        }
+      ]
+    }
+  },
+  {
+    "text": "我之前保存的路线目标是什么？第一阶段先做什么？",
+    "message": "你之前保存的路线目标是「具备求职级数据分析能力」，第一阶段先做「夯实分析流程」——用 Kaggle 的 Titanic 或 House Prices 数据集，从读入开始跑通清洗、可视化和统计解读，并写一段中文结论。",
+    "stages": [
+      "正在读取本次会话",
+      "正在理解你的问题",
+      "正在核对回答和依据"
+    ],
+    "cards": {
+      "request": "f6b94a65e1c14592a18699b327e69dd8",
+      "answer": "你之前保存的路线目标是「具备求职级数据分析能力」，第一阶段先做「夯实分析流程」——用 Kaggle 的 Titanic 或 House Prices 数据集，从读入开始跑通清洗、可视化和统计解读，并写一段中文结论。",
+      "sources": [],
+      "tools": []
+    },
+    "request": "f6b94a65e1c14592a18699b327e69dd8"
+  },
+  {
+    "text": "我的发展目标改成了机器学习，按新目标重新推荐两门课。",
+    "message": "按你新目标「机器学习」，推荐这两门课：  \n- **BDT210 机器学习**（3学分，建议第4学期）——打基础，学线性回归、决策树、SVM这些核心算法；  \n- **BDT212 机器学习实践**（3学分，建议第4学期）——练手，做端到端项目，从数据清洗到模型调优。\n\n部分陈述缺少对应证据，本轮无法核实。\n\n相关性用于缩小候选范围。一般学习基础建议独立于官方先修；实际开课和教学班时间待核实。已按个人自报排除已通过或在修课程；该筛选不构成正式核验。\n\n选课提示（依据你的自述，不是官方要求）\n- 档案中有 1 门在修课。加课前先对照现有作业和考试安排估算每周可用时间。\n\n相关课程\n机器学习（BDT210） · 建议补强掌握机器学习核心概念与经典算法。可以先试试：用Python实现线性回归、决策树、SVM和朴素贝叶斯，并在UCI数据集上训练评估（学习建议，课程内容以大纲为准） · 3 学分 · 专业课程 · 官方先修待核验 · 目录来源 [1]\n机器学习实践（BDT212） · 建议补强将机器学习方法应用于真实任务并调优模型。可以先试试：完成一个端到端项目：从数据清洗、特征工程，到模型训练、交叉验证与结果可视化（学习建议，课程内容以大纲为准） · 3 学分 · 专业课程 · 官方先修待核验 · 目录来源 [1]\n\n工具调用\nrecommend_courses: ok\n判定口径：官方事实：工具返回且带官方来源的目录、规则与学籍记录；本轮计算：Planner、CreditAudit 与情景模拟的输出；建议与一般知识：技能、实践、负担、方向判断以及由个人自述派生的提示。\n\n官方来源\n[1] 2024/09_信息学院本科培养方案.pdf · 第 11 页",
+    "stages": [
+      "正在读取本次会话",
+      "正在理解你的问题",
+      "正在核对个性化课程推荐",
+      "正在综合查询结果",
+      "正在核对回答和依据"
+    ],
+    "cards": {
+      "request": "eafa4888f6714f8ab3f3036fbc730c35",
+      "answer": "按你新目标「机器学习」，推荐这两门课：  \n- **BDT210 机器学习**（3学分，建议第4学期）——打基础，学线性回归、决策树、SVM这些核心算法；  \n- **BDT212 机器学习实践**（3学分，建议第4学期）——练手，做端到端项目，从数据清洗到模型调优。\n\n部分陈述缺少对应证据，本轮无法核实。",
+      "sources": [
+        {
+          "id": 1,
+          "file": "2024/09_信息学院本科培养方案.pdf",
+          "page": 11
+        }
+      ],
+      "tools": [
+        "recommend_courses: ok"
+      ],
+      "recommend_courses": {
+        "goal": "我的发展目标改成了机器学习，按新目标重新推荐两门课。",
+        "stated_background": [],
+        "recommendations": [
+          {
+            "course": {
+              "category": "专业课程",
+              "code": "BDT210",
+              "credits": 3,
+              "evidence": {
+                "excerpt": "BDT210",
+                "extraction": "extracted",
+                "file": "2024/09_信息学院本科培养方案.pdf",
+                "page": 11,
+                "verification": "verified"
+              },
+              "name": "机器学习",
+              "suggested_term": 4,
+              "reference": "eafa4888f6714f8ab3f3036fbc730c35:1"
+            },
+            "reason": "建议补强掌握机器学习核心概念与经典算法。可以先试试：用Python实现线性回归、决策树、SVM和朴素贝叶斯，并在UCI数据集上训练评估（学习建议，课程内容以大纲为准）",
+            "skill": "掌握机器学习核心概念与经典算法",
+            "reason_signals": {
+              "goal": null,
+              "interests": [],
+              "exact": [
+                "机器学习"
+              ],
+              "category_preference": false,
+              "evidence": "catalog_match + user_declared"
+            },
+            "caution": null,
+            "prerequisites": [],
+            "prerequisite_status": "UNKNOWN",
+            "records": []
+          },
+          {
+            "course": {
+              "category": "专业课程",
+              "code": "BDT212",
+              "credits": 3,
+              "evidence": {
+                "excerpt": "BDT212",
+                "extraction": "extracted",
+                "file": "2024/09_信息学院本科培养方案.pdf",
+                "page": 11,
+                "verification": "verified"
+              },
+              "name": "机器学习实践",
+              "suggested_term": 4,
+              "reference": "eafa4888f6714f8ab3f3036fbc730c35:1"
+            },
+            "reason": "建议补强将机器学习方法应用于真实任务并调优模型。可以先试试：完成一个端到端项目：从数据清洗、特征工程，到模型训练、交叉验证与结果可视化（学习建议，课程内容以大纲为准）",
+            "skill": "将机器学习方法应用于真实任务并调优模型",
+            "reason_signals": {
+              "goal": null,
+              "interests": [],
+              "exact": [
+                "机器学习"
+              ],
+              "category_preference": false,
+              "evidence": "catalog_match + user_declared"
+            },
+            "caution": null,
+            "prerequisites": [],
+            "prerequisite_status": "UNKNOWN",
+            "records": []
+          }
+        ],
+        "profile_notes": [
+          "档案中有 1 门在修课。加课前先对照现有作业和考试安排估算每周可用时间。"
+        ],
+        "limitations": "相关性用于缩小候选范围。一般学习基础建议独立于官方先修；实际开课和教学班时间待核实。已按个人自报排除已通过或在修课程；该筛选不构成正式核验。"
+      }
+    },
+    "request": "eafa4888f6714f8ab3f3036fbc730c35"
+  }
+]

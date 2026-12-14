@@ -1,0 +1,7 @@
+2026-12-14 11:19:59,908 backend.app.native_runtime agent_entry request=eec507d13999433ab504affa1baaa78c protocol=native provider=qwen
+2026-12-14 11:20:04,900 backend.app.native_runtime lookup_review request=eec507d13999433ab504affa1baaa78c tool=plan_semester
+2026-12-14 11:20:10,358 backend.app.native_runtime skill_review request=eec507d13999433ab504affa1baaa78c candidates=34 matched=3
+2026-12-14 11:20:10,360 backend.app.native_runtime plan_context request=eec507d13999433ab504affa1baaa78c goal_codes=['BDT210', 'BDT212', 'BDT208']
+2026-12-14 11:20:10,360 backend.app.native_runtime agent_tool request=eec507d13999433ab504affa1baaa78c call=1 name=plan_semester status=unavailable evidence=()
+2026-12-14 11:20:13,555 backend.app.native_runtime agent_grounding request=eec507d13999433ab504affa1baaa78c withheld=1
+2026-12-14 11:20:13,988 backend.app.academic_agent academic_agent request=eec507d13999433ab504affa1baaa78c reviewed=1 withheld=0

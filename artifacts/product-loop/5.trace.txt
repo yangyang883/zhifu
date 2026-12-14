@@ -1,0 +1,5 @@
+2026-12-14 11:19:27,985 backend.app.native_runtime agent_entry request=313b08766e794ff68ced31cfef8219f1 protocol=native provider=qwen
+2026-12-14 11:19:31,934 backend.app.native_runtime lookup_review request=313b08766e794ff68ced31cfef8219f1 tool=academic_pathway
+2026-12-14 11:19:37,153 backend.app.native_runtime agent_tool request=313b08766e794ff68ced31cfef8219f1 call=1 name=academic_pathway status=ok evidence=('313b08766e794ff68ced31cfef8219f1:1', '313b08766e794ff68ced31cfef8219f1:2')
+2026-12-14 11:19:44,776 backend.app.native_runtime agent_entry request=4b405b82eeba4ad6b18fb4e0e3c7b936 protocol=native provider=qwen
+2026-12-14 11:19:47,693 backend.app.native_runtime lookup_review request=4b405b82eeba4ad6b18fb4e0e3c7b936 tool=recall_pathway
