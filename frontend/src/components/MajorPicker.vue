@@ -3,7 +3,9 @@ import {computed,onMounted,onUnmounted,ref,watch} from 'vue'
 import {localOptions,verifyWorkspace,type LocalOption} from '../api/client'
 import type {CurriculumKey} from '../types/contracts'
 import {sameCurriculum} from '../domain'
-const props=defineProps<{current:CurriculumKey;disabled:boolean;catalog?:LocalOption[];name?:string}>()
+const props=defineProps<{current:CurriculumKey;disabled:boolean;dirty:boolean;catalog?:LocalOption[];name?:string}>()
+const emit=defineEmits<{pending:[value:boolean]}>()
+const confirmLoss=ref(false)
 const options=ref<LocalOption[]>([])
 const year=ref(props.current.cohort), major=ref(props.current.major_code)
 const slot=ref('')
@@ -42,17 +44,40 @@ async function load(){
 }
 onMounted(()=>{if(!options.value.length)fallback=window.setTimeout(load,500)})
 onUnmounted(()=>clearTimeout(fallback))
-function resetMajor(){major.value='';slot.value='-';error.value=''}
-function choose(){slot.value=tracks.value.find(o=>o.key.program_track==='none')?.workspace??tracks.value[0]?.workspace??'-';error.value=''}
-async function open(){
+const incomplete=computed(()=>!!options.value.length && (!target.value || !!changed.value))
+watch(incomplete,value=>emit('pending',value))
+onUnmounted(()=>emit('pending',false))
+function cancel(){
+  year.value=props.current.cohort
+  major.value=props.current.major_code
+  slot.value=options.value.find(o=>sameCurriculum(o.key,props.current))?.workspace??'-'
+  error.value=''
+  confirmLoss.value=false
+}
+function resetMajor(){
+  major.value=''
+  slot.value='-'
+  error.value=''
+  confirmLoss.value=false
+}
+function choose(){
+  slot.value=tracks.value.length===1?tracks.value[0]!.workspace:'-'
+  void open()
+}
+async function open(approved=false){
   const option=target.value
+  confirmLoss.value=false
+  error.value=''
   if(!option || !changed.value || props.disabled || switching.value)return
-  if(!window.confirm('切换到 '+option.key.cohort+'级 '+option.name+'？已保存的课程、规划和记忆保留在原档案，未保存的内容会丢失。'))return
+  if(!approved && (props.dirty || document.querySelector('.course-intake input:checked'))){
+    confirmLoss.value=true
+    return
+  }
   switching.value=true
   error.value=''
   try{
     await verifyWorkspace(option)
-    if(props.disabled || !sameCurriculum(option.key,target.value?.key))return
+    if(props.disabled || !sameCurriculum(option.key,target.value?.key))throw new Error("当前档案忙，请稍后重试。")
     if(option.workspace)sessionStorage.setItem('local-workspace',option.workspace)
     else sessionStorage.removeItem('local-workspace')
     window.location.reload()
@@ -75,12 +100,23 @@ async function open(){
       </select>
     </label>
     <label class="context-select" v-if="tracks.length>1"><span class="eyebrow">培养方向</span>
-      <select v-model="slot" aria-label="培养方向" :disabled="disabled || switching">
+      <select v-model="slot" aria-label="培养方向" :disabled="disabled || switching" @change="open()">
+        <option value="-" disabled>请选择培养方向</option>
         <option v-for="o in tracks" :key="o.workspace" :value="o.workspace">{{o.key.program_track==='none'?'普通班':o.key.program_track}}</option>
       </select>
     </label>
-    <button v-if="changed" class="small-button primary" :disabled="disabled || switching" @click="open">{{switching?'正在核对…':'切换档案'}}</button>
-    <small v-if="changed || !target">当前仍为 {{current.cohort}}级 {{name}}</small>
+    <template v-if="incomplete">
+      <small role="status" v-if="switching">正在载入 {{year}}级 {{target?.name}} 的档案…</small>
+      <template v-else>
+        <template v-if="confirmLoss">
+          <small role="alert">切换后未保存的内容会丢失。已保存的记录留在原档案。</small>
+          <button class="small-button primary" :disabled="disabled" @click="open(true)">放弃未保存内容并切换</button>
+        </template>
+        <button v-else-if="error" class="small-button" @click="open()">重试切换</button>
+        <small v-else role="status">请继续选择{{major?'培养方向':'专业'}}，选好后自动载入档案。</small>
+        <button class="text-button" @click="cancel">取消切换</button>
+      </template>
+    </template>
     <small v-if="error" role="alert">{{error}}</small>
   </div>
   <div v-else class="picker" role="status">

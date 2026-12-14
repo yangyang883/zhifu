@@ -34,6 +34,7 @@ let previousFocus:HTMLElement|null=null
 const selectedKey=computed(()=>keyOf(vm.selected))
 const sameCurriculumLocal=(c:Parameters<typeof sameCurriculum>[0])=>sameCurriculum(c,vm.selected)
 const offered=computed(()=>vm.curricula.filter(c=>(!filter.value || `${c.cohort} ${majorName(c)} ${c.program_track}`.includes(filter.value)) && (coverageFilter.value!=='verified')))
+const changingWorkspace=ref(false)
 const personal=ref<WorkspaceData|null>(null)
 let checkNumber=0
 async function refreshDiagnosis(){
@@ -116,7 +117,7 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
   <a class="skip-link" href="#chat-input">跳到对话输入</a>
   <div class="app-shell">
     <button v-if="mobileNav" class="nav-scrim" aria-label="关闭导航" @click="mobileNav=false"></button>
-    <aside class="sidebar" :class="{open:mobileNav}" aria-label="主导航">
+    <aside class="sidebar" :inert="changingWorkspace" :class="{open:mobileNav}" aria-label="主导航">
       <a class="brand" href="#" @click.prevent="vm.newChat();mobileNav=false"><span class="brand-symbol"><Icon name="Compass" :size="27"/></span><span><strong>智辅</strong><small>PathPilot</small></span></a>
       <button class="new-chat" @click="vm.newChat();mobileNav=false"><Icon name="Plus"/>新建学业规划<span class="shortcut">＋</span></button>
       <span class="nav-caption">我的工作空间</span>
@@ -133,12 +134,12 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
     </aside>
 
     <div class="main-shell">
-      <header class="topbar"><div class="topbar-title"><button class="icon-button mobile-menu" aria-label="打开导航" @click="mobileNav=true"><Icon name="Menu"/></button><div class="college-brand"><img src="/college-mark.png" alt="人工智能与数据科学学院院徽"/><span><strong>人工智能与数据科学学院</strong><small>智辅 · 学业规划助手</small></span></div><span class="workspace-breadcrumb">学业规划 <span class="breadcrumb">/</span> <strong>工作台</strong></span></div><div class="topbar-actions"><span class="mode-label"><i></i>{{vm.mode==='mock'?'本地演示':'已选后端模式'}}</span><select aria-label="数据连接模式" :value="vm.mode" @change="vm.setMode(($event.target as HTMLSelectElement).value as Mode)"><option value="mock">演示模式</option><option value="api">连接后端</option></select><button class="icon-button" aria-label="查看使用说明" @click="dialog='help'"><Icon name="CircleHelp"/></button></div></header>
-      <section class="contextbar" aria-label="培养方案选择"><div class="context-symbol"><Icon name="GraduationCap" :size="21"/></div><MajorPicker v-if="vm.mode==='api' && vm.curricula.length===1 && vm.selected && vm.selected.curriculum_id.startsWith('uibe-')" :current="vm.selected" :catalog="personal?.workspaces" :name="personal?.major_name" :disabled="vm.pending || vm.loading || !!vm.authorization" :key="selectedKey"/><div v-else class="context-select"><span class="eyebrow">当前培养方案</span><select aria-label="培养方案" :value="selectedKey" @change="choose" :disabled="vm.loading"><option value="">{{vm.loading?'正在读取目录…':'选择年级、专业与培养项目'}}</option><option v-for="c in vm.curricula" :key="keyOf(c)" :value="keyOf(c)">{{c.cohort}}级 · {{majorName(c)}} · {{c.program_track==='standard'?'普通培养项目':c.program_track}} · {{c.curriculum_version}}</option></select></div><span class="badge amber">{{coverageLabel[coverage]}}</span><button class="text-button context-more" @click="dialog='profile'">管理档案<Icon name="ChevronRight" :size="15"/></button></section>
+      <header class="topbar" :inert="changingWorkspace"><div class="topbar-title"><button class="icon-button mobile-menu" aria-label="打开导航" @click="mobileNav=true"><Icon name="Menu"/></button><div class="college-brand"><img src="/college-mark.png" alt="人工智能与数据科学学院院徽"/><span><strong>人工智能与数据科学学院</strong><small>智辅 · 学业规划助手</small></span></div><span class="workspace-breadcrumb">学业规划 <span class="breadcrumb">/</span> <strong>工作台</strong></span></div><div class="topbar-actions"><span class="mode-label"><i></i>{{vm.mode==='mock'?'本地演示':'已选后端模式'}}</span><select aria-label="数据连接模式" :value="vm.mode" @change="vm.setMode(($event.target as HTMLSelectElement).value as Mode)"><option value="mock">演示模式</option><option value="api">连接后端</option></select><button class="icon-button" aria-label="查看使用说明" @click="dialog='help'"><Icon name="CircleHelp"/></button></div></header>
+      <section class="contextbar" aria-label="培养方案选择"><div class="context-symbol"><Icon name="GraduationCap" :size="21"/></div><MajorPicker v-if="vm.mode==='api' && vm.curricula.length===1 && vm.selected && vm.selected.curriculum_id.startsWith('uibe-')" :current="vm.selected" @pending="changingWorkspace=$event" :dirty="!!input.trim() || vm.messages.some(m=>!!m.draft && !m.replaced)" :catalog="personal?.workspaces" :name="personal?.major_name" :disabled="vm.pending || vm.loading || !!vm.authorization" :key="selectedKey"/><div v-else class="context-select"><span class="eyebrow">当前培养方案</span><select aria-label="培养方案" :value="selectedKey" @change="choose" :disabled="vm.loading"><option value="">{{vm.loading?'正在读取目录…':'选择年级、专业与培养项目'}}</option><option v-for="c in vm.curricula" :key="keyOf(c)" :value="keyOf(c)">{{c.cohort}}级 · {{majorName(c)}} · {{c.program_track==='standard'?'普通培养项目':c.program_track}} · {{c.curriculum_version}}</option></select></div><span class="badge amber">{{coverageLabel[coverage]}}</span><button class="text-button context-more" @click="dialog='profile'">管理档案<Icon name="ChevronRight" :size="15"/></button></section>
       <div class="demo-strip"><Icon name="CircleAlert" :size="15"/><span>{{vm.mode==='mock'?'演示模式仅支持页面中的示例操作。开放式咨询请连接真实后端。':'本机个人工作区 · 录入的成绩用于自查，修读建议需在学校教务系统另行选课。'}}</span></div>
       <div v-if="vm.notice" class="notice" role="status"><Icon name="Check" :size="16"/><span>{{vm.notice}}</span><button class="icon-button" aria-label="关闭提示" @click="vm.notice='' "><Icon name="X" :size="15"/></button></div>
       <div class="mobile-tabs"><button :class="{selected:mobileTab==='chat'}" @click="mobileTab='chat'">对话规划</button><button :class="{selected:mobileTab==='results'}" @click="mobileTab='results'">方案与学分</button></div>
-      <main class="workspace">
+      <main class="workspace" :inert="changingWorkspace" :style="changingWorkspace?{visibility:'hidden'}:undefined">
         <section class="chat-pane" :class="{'mobile-hidden':mobileTab!=='chat'}" aria-label="学业规划对话">
           <div class="chat-heading"><div><Icon name="Sparkles" :size="18"/><strong>你的学业规划助手</strong></div><span>从想法，到下一步</span></div>
           <div ref="chatScroll" class="chat-scroll" aria-live="polite" aria-relevant="additions">

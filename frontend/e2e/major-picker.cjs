@@ -20,6 +20,7 @@ const url = live ? process.env.LOOP_URL : 'http://127.0.0.1:4182/'
     await p.route('**/api/local-workspaces',r=>r.abort())
     const box = name=>p.getByRole('combobox',{name,exact:true})
     const year=box('年级'), major=box('专业')
+    let catalog=[]
     const verify=async(y,code,track='none')=>{
       await major.waitFor()
       assert.equal(await year.inputValue(),y)
@@ -30,17 +31,30 @@ const url = live ? process.env.LOOP_URL : 'http://127.0.0.1:4182/'
       const selected=await major.locator('option:checked').innerText()
       assert.ok(text.includes(selected.replace('（双学士）','')))
       if(track!=='none')assert.ok(text.includes(track))
-      console.log(y,selected,track)
+      const fetchProfile=p.waitForResponse(r=>r.url().endsWith('/personal-workspace') && r.request().method()==='GET')
+      await p.getByRole('button',{name:'学业档案',exact:true}).first().click()
+      const profile=await (await fetchProfile).json()
+      catalog=profile.workspaces
+      const dialog=p.getByRole('dialog')
+      const intro=await dialog.locator('.dialog-intro').first().innerText()
+      assert.equal(profile.curriculum.cohort,Number(y))
+      assert.equal(profile.curriculum.major_code,code)
+      assert.equal(profile.curriculum.program_track,track)
+      assert.ok(intro.includes(y+'级') && intro.includes(selected.replace('（双学士）','')),intro)
+      if(track!=='none')assert.ok(intro.includes(track))
+      assert.ok(profile.catalog.file.startsWith(y+'/'))
+      assert.ok((await dialog.innerText()).includes(profile.catalog.file))
+      console.log(intro,profile.catalog.file)
+      await dialog.getByRole('button',{name:'关闭弹窗'}).click()
     }
     const change=async(y,code,track='none')=>{
       if(await year.inputValue()!==y){
         await year.selectOption(y)
         assert.equal(await major.inputValue(),'')
       }
-      await major.selectOption(code)
-      if(track!=='none')await box('培养方向').selectOption({label:track})
       const nav=p.waitForEvent('framenavigated')
-      await p.getByRole('button',{name:'切换档案'}).click()
+      await major.selectOption(code)
+      if(code==='080910T')await box('培养方向').selectOption({label:track==='none'?'普通班':track})
       await nav
       await verify(y,code,track)
     }
@@ -55,6 +69,14 @@ const url = live ? process.env.LOOP_URL : 'http://127.0.0.1:4182/'
       assert.equal(names.includes('电子商务'),y==='2024')
       assert.equal(names.includes('智能科学与技术'),y==='2025')
     }
+    await p.getByRole('button',{name:'取消切换'}).click()
+    await p.locator('#chat-input').fill('保留草稿')
+    await year.selectOption('2025')
+    await major.selectOption('080717T')
+    await p.getByText('放弃未保存内容并切换').waitFor()
+    await p.getByRole('button',{name:'取消切换'}).click()
+    assert.equal(await p.locator('#chat-input').inputValue(),'保留草稿')
+    await p.locator('#chat-input').fill('')
     await change('2025','080717T')
     await p.reload()
     await verify('2025','080717T')
@@ -77,6 +99,13 @@ const url = live ? process.env.LOOP_URL : 'http://127.0.0.1:4182/'
     if(live)await ask('电子商务',2024)
     await change('2025','080910T','数字贸易实验班')
     await change('2024','080910T')
+    if(!live){
+      assert.equal(catalog.length,14)
+      for(const {key} of catalog){
+        if(key.cohort===2024 && key.major_code==='080910T' && key.program_track==='none')continue
+        await change(String(key.cohort),key.major_code,key.program_track)
+      }
+    }
     await p.setViewportSize({width:390,height:844})
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   }finally{await browser.close()}
