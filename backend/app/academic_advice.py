@@ -124,7 +124,7 @@ def recommendations(tools, args, rank):
         interests = _interest_hits(row, signals)
         reasons = []
         if exact:
-            reasons.append("课程名称或目录说明命中「" + "、".join(exact[:2]) + "」")
+            reasons.append("可以先查看大纲中的「" + "、".join(exact[:2]) + "」")
         if interests:
             reasons.append("目录说明与你在意的「" + "、".join(interests[:2]) + "」方向一致")
         if not reasons:
@@ -132,9 +132,9 @@ def recommendations(tools, args, rank):
         if goal_label:
             reasons.insert(0, f"对照你本轮提到的目标「{goal_label}」")
         if code in strengths:
-            reasons.append("课名与档案中的能力自述有交集，可以从熟悉的部分入手")
+            reasons.append("可以先从熟悉的部分入手，试做一次练习")
         if code in focus:
-            reasons.append("课名与档案中的发展目标有共同关键词")
+            reasons.append("选前可以对照个人目标查看课程项目")
         match = semantic.get(code)
         reason = (f"建议补强{match.skill}。可以先试试：{match.practice}（学习建议，课程内容以大纲为准）"
                   if match else "；".join(reasons) + "。")
@@ -157,7 +157,8 @@ def recommendations(tools, args, rank):
             warnings.append("、".join(related_grades) + "。可先复习薄弱部分，自报成绩仅供参考。")
         if missing:
             warnings.append("尚缺核验通过记录的先修课：" + "、".join(missing) + "。")
-        results.append({"course": row, "reason": reason, "skill": match.skill if match else None, "reason_signals": {
+        results.append({"course": row, "priority":len(results)+1,
+                        "contributions":getattr(tools,"contributions",{}).get(code,{}), "reason": reason, "skill": match.skill if match else None, "reason_signals": {
                             "goal": goal_label, "interests": interests, "exact": exact,
                             "category_preference": row.get("category") in groups,
                             "evidence": "catalog_match + user_declared",

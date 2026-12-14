@@ -74,6 +74,9 @@ def enrich_recommendation(scope, provider, call, message, deadline):
                   if completed.get(code) not in {"PASSED","IN_PROGRESS"}}
     if not candidates or deadline - monotonic() < 9:
         return call
+    audit = scope.run_audit()
+    gaps = [i for i in audit.rule_issues if i.status == "FAIL"] if audit else []
+    scope.advice_gaps = [i.rule_id for i in gaps]
     try:
         review = provider.chat_json([
             {"role":"system","content": (
@@ -82,7 +85,7 @@ def enrich_recommendation(scope, provider, call, message, deadline):
                 '返回 JSON {"matches":[{"code":"候选代码","skill":"待练能力短语","practice":"具体练习"}]}。'
                 '练习只给行动建议，不写课号、分数或学校事实。')},
             {"role":"user","content":wire({"question":message,"goal":call.arguments.get("goal"),
-                "background":call.arguments.get("background"),"profile":scope.saved_profile,
+                "personal_gaps":[i.message for i in gaps[:6]],"background":call.arguments.get("background"),"profile":scope.saved_profile,
                 "records":[[available.get(c,{}).get("name",c),s] for c,s in completed.items()],
                 "candidates":candidates})}
         ],request_id=scope.context.request_id,timeout=min(14,deadline-monotonic()),max_tokens=550)
@@ -91,6 +94,16 @@ def enrich_recommendation(scope, provider, call, message, deadline):
         return call
     verified = [m.model_dump() for m in matches if m.code in candidates
                 and not re.search(r"[A-Z]{2,}\d|学分|先修|必修|授课",m.skill+m.practice)]
+    def contributions(i, match):
+        row = available[match["code"]]
+        category = row.get("category") or ""
+        need = any(rule.startswith("cat-" + category + "-") for rule in scope.advice_gaps)
+        return {"semantic_rank":30-5*i, "practice":25 if match["practice"] else 0,
+                "requirement":20 if need else 0,
+                "foundation":-15 if completed.get(match["code"])=="FAILED" else 0,
+                "preference":10 if category and category==scope.saved_profile.get("category") else 0}
+    scope.contributions = {m["code"]:contributions(i,m) for i,m in enumerate(verified)}
+    verified.sort(key=lambda m:-sum(scope.contributions[m["code"]].values()))
     log.info("skill_review request=%s candidates=%d matched=%d",scope.context.request_id,len(candidates),len(verified))
     return replace(call,arguments=call.arguments | {"skill_matches":verified})
 
