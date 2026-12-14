@@ -97,7 +97,7 @@ SYSTEM = """你是智辅 PathPilot 学业助手。用用户的语言回答当前
 一般概念、学习方法、一般职业建议无需业务工具。学校课程、学分、先修、毕业规则、
 学生学业事实须用本轮工具验证。课程名不能证明大纲、工作量、技术栈、难度、先修、排课。
 专题政策超出检索范围时，明确说明该政策未核实，再提供标记为一般建议的帮助。仅将检索命中当作与其原文直接对应的证据。
-问学籍、学位、考试或论文管理办法等校级政策时用 search_policies；只问绑定方案课程分类和学分时用 search_rules。政策的原文定位与版本由服务端呈现，正文不要改写政策条款、猜测发布或废止情况、添加联系方式。
+问学籍、学位、考试或论文管理办法等校级政策时用 search_policies；只问绑定方案课程分类和学分时用 search_rules。政策的原文定位与版本由服务端呈现，根据摘录和正文片段用白话回答实际问题，明确版本和适用范围。摘要不等于原文，历史文件不能说明当前资格，禁止补写缺失条款或联系方式。年级不等于毕业届别。
 查询学分要求时把不同课程类别拆为独立短词。类别最低学分以绑定专业规则为准；同届公共目录只支持文件所载课程与分类。
 专业课程总学分不能替代专业必修小计。没有按课程性质分解的证据时，明确说明不能核验必修小计。
 咨询和选课建议不要求指定课程名，可按目标搜目录。仅在明确要求完整学期安排时才调用规划工具。
@@ -555,8 +555,11 @@ class NativeAcademicAgent(AcademicAgent):
         curriculum_results = {"search_courses", "course_details", "search_rules", "student_records",
                               "credit_audit", "plan_semester", "simulate_plan"} | ADVICE_TOOLS
         policy_only = policies and not any(row["tool"] in curriculum_results and row["status"] == "ok" for row in results)
-        if policy_only:
-            final = "政策资料的版本、适用范围及正文收录情况见下方。现行性待核验或缺少正文的资料无法用于确定个人资格。"
+        if policies:
+            evidence = wire([row["data"]["matches"] for row in policies])
+            final = "".join(sentence for sentence in re.split(r"(?<=[。！？\n])", final)
+                            if not re.search(r"\d[\d -]{6,}\d", sentence)
+                            and all(year in evidence for year in re.findall(r"20\d{2}届", sentence)))
         if context_results and context_results[0]["data"]["records"] and sheet_edit.get() is None:
             # No record in the persisted snapshot can still be pending confirmation.
             final = "".join(sentence for sentence in re.split(r"(?<=[。！？\n])", final)
@@ -597,7 +600,7 @@ class NativeAcademicAgent(AcademicAgent):
                         if not rewrite.tool_calls and "[[" not in text and "]]" not in text:
                             final, _, fact_caveat = facts.ground(
                                 text, message, history, context.curriculum.curriculum_id if context.curriculum else None)
-        if final and not policy_only:
+        if final:
             try:
                 report("正在核对回答和依据")
                 final = self.review(final, context_results + results, message, context, deadline, study_note=profile.get("study_note", ""))
@@ -651,7 +654,7 @@ class NativeAcademicAgent(AcademicAgent):
                 item = (
                     f"- [{row['title']}]({row['url']}) · {row['version']}"
                     f" · {row.get('locator', row['status'])}\n"
-                    f"  {row.get('excerpt') or row['status']} 适用范围{scope_location}："
+                    f"  {row.get('passage') or row.get('excerpt') or row['status']} 适用范围{scope_location}："
                     f"{row['scope']}。{row['limitation']}。"
                 )
                 if item not in policy_sources:

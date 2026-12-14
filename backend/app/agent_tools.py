@@ -405,14 +405,18 @@ class AcademicTools:
             parts = {part[i:i + 4] for part in terms(topic) for i in range(len(part) - 3)}
             document = re.search(r"(20\d{2})\D{0,4}(\d{1,3})\s*号", query)
             def searchable(row):
-                return row["title"] + " " + row["version"] + " " + row.get("search_topics", "")
+                return " ".join(row.get(field,"") for field in ("title","version","search_topics","excerpt","fulltext"))
             candidates = [
                 row for row in rows if (document[1] in row["version"] and document[2] + "号" in row["version"])
             ] if document else [row for row in rows if any(part in searchable(row) for part in parts)
-                                or (len(topic) in (2, 3) and topic in row.get("search_topics", "").split())]
+                                or (len(topic) in (2, 3) and topic in searchable(row))]
             for row in rank(candidates, [query], lambda item: searchable(item) + " " + item.get("excerpt", ""),
                             3 if document else 2):
-                if row not in matches:
+                if not any(m["title"] == row["title"] and m.get("locator")==row.get("locator") for m in matches):
+                    body = row.get("fulltext","")
+                    pos = body.find(topic)
+                    if pos >= 0 and topic:
+                        row = row | {"passage":body[max(0,pos-100):pos+200]}
                     matches.append(row)
         return {"matches": [{field: row[field] for field in row if field not in {
                                 "search_topics", "fulltext", "scope_evidence", "cohort", "min_cohort",

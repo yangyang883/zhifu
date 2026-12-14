@@ -43,6 +43,14 @@ const step=process.env.STEP, out='../artifacts/product-loop/'+step
   const z=await ask('我改主意了，现在想做网络安全，重新推荐两门。')
   for(const r of [a,z])assert.match(r.message,/recommend_courses: ok/)
  }
+ if(step==='3'){
+  const policy=await ask('学校学士学位授予办法的版本能确定吗？现在能直接照这个判断吗？')
+  assert.match(policy.message,/search_policies: ok/)
+  assert.doesNotMatch(policy.message,/\d{3}-\d{7}/)
+  const rules=await ask('按我的培养方案，专业必修、通识课程和通修课程分别要求多少学分？')
+  assert.match(rules.message,/search_rules: ok/)
+  for(const n of [45,14,70])assert.ok(rules.message.includes(String(n)))
+ }
  await p.screenshot({path:out+'.png'})
  }finally{await b.close()}
 })()
