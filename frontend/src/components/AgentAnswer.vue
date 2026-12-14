@@ -44,7 +44,7 @@ function courseLabel(code: string) {
   <section v-if="answer.courses.length" aria-label="相关课程" class="answer-courses">
     <h4>相关课程</h4>
     <article v-for="(course, index) in answer.courses" :key="index" class="evidence-item">
-      <strong>{{course.title}}</strong>
+      <strong>{{index+1}}. {{course.title}}</strong>
       <p v-if="course.details">{{course.details}}</p>
     </article>
   </section>
@@ -82,6 +82,13 @@ function courseLabel(code: string) {
   </section>
   <details v-if="answer.calculation || answer.tools.length" class="request-info">
     <summary>查看计算依据</summary>
+    <template v-if="cards?.basis">
+      <p v-if="cards.basis.target">学分软目标 {{cards.basis.target}} 学分 {{cards.basis.source==='automatic_memory'?'（来自自动记忆）':''}}</p>
+      <p v-if="cards.basis.bounds.min_credits!=null">最低 {{cards.basis.bounds.min_credits}} 学分</p>
+      <p v-if="cards.basis.bounds.max_credits!=null">最高 {{cards.basis.bounds.max_credits}} 学分</p>
+      <p v-if="cards.goal_courses?.length">排序参考 {{cards.goal_courses.join('、')}}。硬条件优先，部分课程可能未入选。</p>
+      <p v-if="cards.basis.personal_gaps.length">个人自查中有 {{cards.basis.personal_gaps.length}} 项缺口，完整性请查看诊断。</p>
+    </template>
     <div v-if="answer.calculation" class="calculation-text">{{answer.calculation}}</div>
     <template v-if="answer.tools.length">
       <h4>工具调用记录</h4>

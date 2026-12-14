@@ -7,6 +7,8 @@ export type RouteSuggestion={goal:string;current_stage:string;gaps:string[];limi
 }[]}
 export type TurnCards={
   memoryChanges?:string[]
+  basis?:{target?:number;source:string;bounds:{min_credits?:number;max_credits?:number};personal_gaps:string[]}
+  goal_courses?:string[]
   answer:string;tools:string[];sources:{id:number;file:string;page:number}[]
   planCourses?:CatalogCourse[]
   saved_pathway?:{goal:string;version:number;stages:{text:string;completed:boolean}[]}
