@@ -267,7 +267,17 @@ class ToolExecutor:
             return {key: value for key, value in call.arguments.items() if key != "candidate_id"}
         interval = credit_interval(self.message) if call.name == "plan_semester" else None
         if interval is None:
-            return {key: value for key, value in call.arguments.items() if key != "covers"}
+            args = {key: value for key, value in call.arguments.items() if key != "covers"}
+            if call.name == "plan_semester":
+                for clause in re.split("[，,；。]", self.message):
+                    if re.search("取消|撤销|不要限制|如果|假设|尽量",clause):
+                        continue
+                    match = re.fullmatch(r"(?:下学期|本学期)?(?:最多|至多|不得超过|不超过)(?:只能|可以)?(?:修|选)?\s*(\d+(?:\.\d+)?)\s*学分",clause.strip())
+                    if match:
+                        args["max_credits"] = float(match[1])
+                        if args.get("target_credits")==args["max_credits"]:
+                            args.pop("target_credits")
+            return args
         low, high, hard = interval
         if not 0 <= low <= high <= 40:
             raise ValueError("Invalid user credit interval")
@@ -332,12 +342,13 @@ class NativeAcademicAgent(AcademicAgent):
 
         started = monotonic()
         from .academic_memory import prepare
+        report("正在读取学业档案")
         memory = prepare(self.db,self.provider,context,message) if turn_cards.get() is not None else None
         selected = (memory or {}).get("selected",{})
         changes = (memory or {}).get("changes",{})
         log.info("agent_entry request=%s protocol=native provider=qwen", context.request_id)
         # 个人目标/兴趣/基础/负担：只读用户自己的原话，只用于排序与建议措辞。
-        # 不写记忆、不进证据集合，也不参与下面的接地判定（三层接线仍由组员3 维护）。
+        # 个人陈述不作为官方证据。
         signals = profile_read(message, "\n".join(
             turn.text for turn in context.recent_turns if turn.role == "user"))
         scope = AcademicTools(self.db, context, state, self.planning, intent, profile=signals)
@@ -347,7 +358,7 @@ class NativeAcademicAgent(AcademicAgent):
         if memory is not None:
             profile = {**profile, **selected}
             if memory.get("revision",0)>1 or changes:
-                history = history[-2:] if not changes else []
+                history = history[-4:] if not changes and not memory.get("erased") else []
                 scope.profile = signals = profile_read(message,"")
         scope.saved_profile = profile
         scope.auto_target = int(selected["credits"][:-2]) if selected.get("credits") else None
@@ -363,10 +374,13 @@ class NativeAcademicAgent(AcademicAgent):
             {"role": "user", "content": wire({
                 "question": message, "user_profile": signals.brief(), "history": model_history,
                 "active_constraints": state,
+                "record_summary": [{"course":r.course_code,"status":r.completion_status,"source":r.source_type}
+                    for r in scope.personal_records[:40]] if memory and memory["enabled"] else [],
                 "effective_confirmed_preferences": [item.model_dump(mode="json") for item in context.effective_state
                                                     if item.scope == "long_term"],
                 "saved_personal_pathway": saved_pathway(self.db, context.student_id, context.curriculum)
-                if context.curriculum else None,
+                if context.curriculum and "goal" not in (memory or {}).get("erased",set())
+                    and "goal" not in changes else None,
                 "saved_personal_profile": profile,
                 # 绑定方案是服务端事实：不给模型，它会因为"不知道学生专业"先追问，
                 # 而不是先在方案内检索（D10 真实验收里正是这样退化成澄清）。
@@ -481,6 +495,8 @@ class NativeAcademicAgent(AcademicAgent):
                                            **rank_mention(label, scope.lookup_courses)} for label in mentions[:40])
                 return AcademicTurn(intent(), message=DRAFT_NOTICE)
             if (not final_only and course_draft.get() is not None and not plain_list and scope.key
+                    and not (any(c.name=="academic_pathway" for c in reply.tool_calls)
+                             and not json.loads(messages[1]["content"]).get("saved_personal_pathway"))
                     and index==0 and all(c.name in {"academic_pathway","request_clarification","student_records","search_courses",
                         "confirmed_preferences","search_rules","course_details","declare_answer_needs","planning_constraints"}
                         for c in reply.tool_calls)
@@ -490,7 +506,7 @@ class NativeAcademicAgent(AcademicAgent):
                     check = self.provider.chat_json([
                         {"role":"system","content":(
                             '判断用户需要的真实数据。仅返回 JSON，tool 必填，queries 始终为短词数组，plan 与 rows 按需提供。'
-                            '明确要求生成学期修读组合必须选 plan_semester（优先于推荐），例如 {"tool":"plan_semester","queries":[],"plan":{}}。只在明确时向 plan 内传 target_credits 数字、min_credits、max_credits、required_courses 或 excluded_courses 代码数组，没说时留空对象。课程代码必须来自用户原话，方向和兴趣不构成必选课，禁止猜代码。要求填档案或报修读清单选 draft_records，并给 rows 数组，每项 course 原文、status 为 PASSED/FAILED/IN_PROGRESS/UNKNOWN、grade 数字或 null。'
+                            '生成学期修读组合、变更或撤销条件后要求重新规划都必须选 plan_semester（优先于推荐），例如 {"tool":"plan_semester","queries":[],"plan":{}}。只在明确时向 plan 内传 target_credits 数字、min_credits、max_credits、required_courses 或 excluded_courses 代码数组，没说时留空对象。课程代码必须来自用户原话，方向和兴趣不构成必选课，禁止猜代码。要求填档案或报修读清单选 draft_records，并给 rows 数组，每项 course 原文、status 为 PASSED/FAILED/IN_PROGRESS/UNKNOWN、grade 数字或 null。'
                             '要求生成或调整跨阶段路线选 academic_pathway（优先于课程推荐），仅回顾已有路线选 recall_pathway。个人选课推荐用 recommend_courses，用户指定推荐数量时提供 limit 整数（最多5），queries 给目标相关能力关键词；个人学分、毕业缺口需要 credit_audit；具体课程评价、学分或查课用 search_courses，提取课程核心词；'
                             '仅用户明确请求保存本人长期偏好时选 request_memory。读取、假设、撤销、讨论与临时条件均不选此项。培养要求用 search_rules；学校政策用 search_policies。普通知识和其他请求用 none。')},
                         {"role":"user","content":message}
@@ -506,6 +522,8 @@ class NativeAcademicAgent(AcademicAgent):
                     lookup = None
                 log.info("lookup_review request=%s tool=%s",context.request_id,lookup.tool if lookup else "invalid")
                 existing_names = {c.name for c in reply.tool_calls}
+                if lookup and lookup.tool in {"search_rules","search_policies"} and not lookup.queries:
+                    lookup.queries = [message[:120]]
                 if lookup and lookup.tool == "request_memory":
                     lookup = None
                     if (memory is None and not existing_names and "propose_action" in executor.available
@@ -578,6 +596,16 @@ class NativeAcademicAgent(AcademicAgent):
                     break
                 final = reply.content or ""
                 break
+            names = {c.name for c in reply.tool_calls}
+            if (scope.key and course_draft.get() is not None and "search_rules" in names and "search_policies" not in names
+                    and "search_policies" in executor.available and used + len(reply.tool_calls)<MAX_TOOLS
+                    and not any(r["tool"]=="search_policies" for r in results)):
+                from .official_references import policy_rows
+                topics = {topic for row in policy_rows(self.db,scope.key.cohort)
+                          for topic in row["search_topics"].split() if topic in message and len(topic)>=2}
+                if topics:
+                    extra_call = ToolCall("policy-crosscheck","search_policies",{"queries":sorted(topics,key=lambda x:(-len(x),x))[:6]})
+                    reply = replace(reply,tool_calls=(*reply.tool_calls,extra_call))
             batch = reply.tool_calls
             if final_only or used + len(batch) > MAX_TOOLS or sum(call.name == "propose_action" for call in batch) > 1:
                 limited = True
@@ -640,6 +668,10 @@ class NativeAcademicAgent(AcademicAgent):
                 if course_draft.get():
                     return AcademicTurn(intent(), message=DRAFT_NOTICE)
                 return AcademicTurn(intent(), message="我没对上课名。把课名或课程代码发给我就行。")
+            if (proposal and proposal["proposal"]=="DELETE_MEMORY" and changes
+                    and all(not value for value,_ in changes.values())):
+                final = "本次只处理自动学业记忆，手动档案和已保存路线保持原样。"
+                break
             if proposal and memory is not None and proposal["proposal"] == "MEMORY_CANDIDATE":
                 final = "这项偏好只用于个人建议，不会改变正式修读记录。" if memory["enabled"] else "自动记忆已关闭。"
                 break

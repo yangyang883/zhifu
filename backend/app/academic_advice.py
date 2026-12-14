@@ -124,7 +124,7 @@ def recommendations(tools, args, rank):
         interests = _interest_hits(row, signals)
         reasons = []
         if exact:
-            reasons.append("可以先查看大纲中的「" + "、".join(exact[:2]) + "」")
+            reasons.append(("可以先查看大纲中的「" if signals or saved else "课程名称或目录说明命中「") + "、".join(exact[:2]) + "」")
         if interests:
             reasons.append("目录说明与你在意的「" + "、".join(interests[:2]) + "」方向一致")
         if not reasons:

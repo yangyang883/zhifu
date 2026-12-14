@@ -12,16 +12,21 @@ from .db.repository import CurriculumRepository
 Kind = Literal["goal","strengths","difficulties","interest","method","category","credits"]
 
 
-class Hint(BaseModel):
+class Evidence(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    kind: Kind
     quote: str = Field(min_length=1, max_length=72)
     operation: Literal["set","delete"]
     confidence: float = Field(ge=0,le=1)
 
 
 class Decision(BaseModel):
-    changes: list[Hint] = Field(max_length=7)
+    goal: Evidence | None
+    strengths: Evidence | None
+    difficulties: Evidence | None
+    interest: Evidence | None
+    method: Evidence | None
+    category: Evidence | None
+    credits: Evidence | None
     relevant: list[Kind] = Field(max_length=7)
 
 
@@ -80,40 +85,73 @@ def safe_value(kind, text):
     return text.strip()
 
 
+def asserted(kind, quote, message):
+    """A verbatim span is necessary but may itself be an instruction or a question."""
+    if not quote or quote not in message or re.search(r"[？?！!。；;\n]|https?://", quote):
+        return False
+    if re.search(r"假设|模拟|如果|不保存|别记|不要记|不要保存|请勿|测试用|举例|替我|帮别人",message):
+        return False
+    clauses = [part.strip() for part in re.split(r"[。！；;，,、\n]",message) if quote in part]
+    if len(clauses)!=1:
+        return False
+    clause = clauses[0]
+    if re.search(r"[?？]|暂时|本学期|下学期|探索|了解|能否|是否|怎么|多少|哪些|如何|帮我|请|推荐|生成|查询|自查|核对|计算|告诉我|删除|忘掉|不再",clause):
+        return False
+    if kind!="credits" and re.search(r"\d+(?:\.\d+)?\s*学分",clause):
+        return False
+    if kind=="credits":
+        from ai.resolution import HARD_CREDIT_MARKERS
+        return not any(word in clause for word in HARD_CREDIT_MARKERS)
+    return True
+
+
 def prepare(db, provider, context, message):
     if not context.curriculum or not db.execute("SELECT 1 FROM sqlite_master WHERE name='hint_settings'").fetchone():
         return None
     fk = CurriculumRepository(db)._require(context.curriculum)
     view = read(db,context.student_id,fk)
-    if not view or not view["enabled"]:
-        return view
+    if not view:
+        return None
+    erased = {r[0] for r in db.execute("""SELECT DISTINCT kind FROM academic_hints
+        WHERE student=? AND curriculum=? AND status='deleted'""",(context.student_id,fk))}
+    if not view["enabled"]:
+        return dict(enabled=False, revision=view["revision"], erased=erased)
     values = {i["kind"]:i["value"] for i in view["items"]}
     changes = {}
     try:
         result = provider.chat_json([{"role":"system","content":(
-            '仅处理当前用户本人明确稳定的学业自述。输出JSON {"changes":[{"kind":"goal","quote":"原文连续短语","operation":"set","confidence":0.99}],"relevant":["goal"]}。'
+            '逐分句处理当前用户本人明确稳定的学业自述。一句话可包含多类，必须独立检查能力、困难、兴趣、目标和负担，不能只返回最后一个目标。直接自述的当前学习基础无需出现“长期”字样。输出JSON，先排除咨询和操作请求，只从第一人称陈述提取，用户要求推荐或查询不等于长期自述。七类独立字段必须全部返回，每个值为null或{"quote":"原文连续短语","operation":"set","confidence":0.99}。另有relevant数组。字段从左到右是 strengths,difficulties,interest,goal,method,category,credits。available_types只表示已经保存的类型，不限制本轮提取。'
             '类别仅限 goal职业升学发展目标、strengths能力、difficulties学习困难、interest兴趣、method学习方式、category课程类别偏好、credits长期每学期软目标。'
-            'quote必须逐字摘录最短有意义片段，学分只摘数字和学分。明确改变目标才覆盖，语义相同不重复。明确删除用delete且摘录删除指令。'
-            '禁止保存敏感信息、课程记录、推测、引语、探索、假设、模拟、单学期、硬约束和问题中的示例。没有变化用空数组。relevant只列回答需要的类别。')},
+            'quote必须逐字摘录最短有意义片段，学分只摘数字和学分。每学期负担是长期软目标，即使同一消息的另一句要求生成具体某学期方案也保留它。明确改变目标才覆盖，语义相同不重复。明确删除用delete且摘录删除指令。'
+            '禁止保存敏感信息、课程记录、推测、引语、探索、假设、模拟、单学期、硬约束和问题中的示例。没有变化时七项全部为null。relevant只列回答需要的类别。')},
             {"role":"user","content":json.dumps({"current":message,"available_types":list(values)},ensure_ascii=False)}],
             request_id=context.request_id,timeout=9,max_tokens=480)
         decision = Decision.model_validate_json(result.content)
-        for item in decision.changes:
+        for kind in ("goal","strengths","difficulties","interest","method","category","credits"):
+            item = getattr(decision,kind)
+            if not item:
+                continue
             if item.confidence < .9 or item.quote not in message:
                 continue
             if item.operation=="delete":
-                if item.kind not in values or not re.search("删除|删掉|忘掉|忘记|停止使用|不要再用|不再使用",item.quote):
+                if re.search("不要删除|别删|如果|假设|模拟|如何|怎么|能否|不要忘|别忘",message) or kind not in values or not re.search("删除|删掉|忘掉|忘记|停止使用|不要再用|不再使用",item.quote):
                     continue
                 value = ""
             else:
-                if re.search("假设|模拟|如果|暂时|不保存|别记|不要记|不要保存|下学期|本学期|探索|想了解",message):
+                if not asserted(kind, item.quote, message):
                     continue
-                value = safe_value(item.kind,item.quote)
-                if not value or values.get(item.kind)==value:
+                value = safe_value(kind,item.quote)
+                if not value or values.get(kind)==value:
                     continue
-            changes[item.kind]=(value,item.confidence)
+            if kind in {"interest","goal","category"} and value and any(
+                    other in {"interest","goal","category"} and v and (value in v or v in value)
+                    for other,(v,_) in changes.items()):
+                continue
+            changes[kind]=(value,item.confidence)
         selected = {k:v for k,v in values.items() if k in decision.relevant or k=="credits"}
     except (ValueError,errors.AIError):
         selected = {k:v for k,v in values.items() if k=="credits"}
     selected.update({k:v for k,(v,_) in changes.items()})
-    return dict(enabled=True, revision=view["revision"],selected=selected,changes=changes)
+    erased.difference_update(values)
+    erased.update(k for k,(v,_) in changes.items() if not v)
+    return dict(enabled=True, revision=view["revision"],selected=selected,changes=changes,erased=erased)

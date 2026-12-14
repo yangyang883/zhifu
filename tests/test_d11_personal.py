@@ -342,3 +342,41 @@ def test_opt_in_memory_revision_and_erasure(tmp_path,monkeypatch):
         assert not data["memory"]["enabled"]
         with connect(database) as db:
             assert not db.execute("SELECT 1 FROM academic_hints WHERE value!=''").fetchone()
+
+
+def test_scoped_hint_lifecycle_and_untrusted_inputs(tmp_path):
+    from types import SimpleNamespace
+    from backend.app import academic_memory as hints
+    from backend.app.personal_workspace import _scope
+    from backend.app.db.transactions import transaction
+    import json
+    import pytest
+    path=tmp_path/"auto.sqlite"
+    initialize_dev(path,phase2=True,cohort=2024)
+    with connect(path) as db:
+        s="workflow-demo"
+        fk,key,_=_scope(db,s)
+        context=SimpleNamespace(curriculum=key,student_id=s,request_id="synthetic")
+        with transaction(db,immediate=True):
+            db.execute("INSERT INTO hint_settings VALUES (?,1,1)",(s,))
+            hints.apply(db,s,fk,1,{"goal":("统计",1)},"synthetic")
+            assert not hints.read(db,s,fk+1)["items"]
+            assert hints.read(db,"other",fk) is None
+            with pytest.raises(ValueError):
+                hints.apply(db,s,fk,1,{"goal":("过期",1)},"duplicate")
+        def extract(text, quote, score=.99):
+            decision=dict.fromkeys(("goal","strengths","difficulties","interest","method","category","credits"))
+            decision.update(goal=dict(quote=quote,operation="set",confidence=score),relevant=["goal"])
+            provider=SimpleNamespace(chat_json=lambda *a,**kw:SimpleNamespace(content=json.dumps(decision)))
+            return hints.prepare(db,provider,context,text)["changes"]
+        assert not extract("能否帮我判断培养缺口？","培养缺口")
+        assert not extract("按工程方向推荐课程","工程方向")
+        assert not extract("以后每学期尽量修18学分","18学分")
+        assert not extract("假设目标是科研","科研")
+        assert not extract("我的目标是科研","伪造")
+        assert not extract("我的目标是科研","科研",.6)
+        assert not extract("只想了解科研","科研")
+        assert extract("我的目标是科研","科研")
+        with transaction(db,immediate=True):
+            db.execute("UPDATE hint_settings SET enabled=0")
+        assert not hints.prepare(db,None,context,"普通咨询")["enabled"]
