@@ -32,6 +32,26 @@ const step=process.env.STEP, out='../artifacts/memory-v2/'+(process.env.EVIDENCE
   await p.locator('.message.assistant').filter({hasText:r.request_id}).waitFor()
   return r
  }
+ if(step==='F'||step==='G'){
+  await ask('综合素质评价有哪些权重？能当推免成绩吗？')
+  await ask('我只想了解一下其他行业。假设下学期改成10学分，请模拟目标变化并分析风险，不修改原计划。')
+  await ask('如果学期负担换成14学分，请再模拟一次。')
+ }
+ if(step==='E'){
+  await p.getByRole('button',{name:'学业档案',exact:true}).first().click()
+  await p.getByText('开启自动记忆',{exact:true}).click()
+  await p.getByText('关闭自动记忆',{exact:true}).waitFor()
+  await p.getByRole('button',{name:'关闭弹窗'}).click()
+  await ask('我数学基础比较薄弱，我的长期职业目标是网络安全。如何入门？')
+  await ask('帮我做个人学分自查，已经获得多少学分，缺口在哪里？')
+  await ask('我的发展目标改成了机器学习，按新目标重新推荐两门课。')
+  await ask('以后每学期我都希望修16学分左右，这样的负担怎么样？')
+  await p.getByRole('button',{name:/新建学业规划/}).click()
+  await ask('请结合我的目标和学习负担偏好生成下学期修读方案。')
+  await ask('请删除我的职业目标记忆，停止使用它。')
+  await p.getByRole('button',{name:/新建学业规划/}).click()
+  await ask('我之前存了什么职业目标？')
+ }
  if(step==='D'){
   await p.getByRole('button',{name:'学业档案',exact:true}).first().click()
   await p.getByText('开启自动记忆',{exact:true}).click()

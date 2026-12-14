@@ -141,11 +141,18 @@ def prepare(db, provider, context, message):
                 if not asserted(kind, item.quote, message):
                     continue
                 value = safe_value(kind,item.quote)
+                if kind=="goal" and value and values.get(kind):
+                    # Keep the same target when only the framing differs.
+                    old = values[kind]
+                    if re.sub(r"^.{0,8}目标(?:是|为|改成了)", "", old) == re.sub(r"^.{0,8}目标(?:是|为|改成了)", "", value):
+                        continue
                 if not value or values.get(kind)==value:
                     continue
             if kind in {"interest","goal","category"} and value and any(
                     other in {"interest","goal","category"} and v and (value in v or v in value)
                     for other,(v,_) in changes.items()):
+                continue
+            if value and kind in {"category","interest"} and value in values.get("goal",""):
                 continue
             changes[kind]=(value,item.confidence)
         selected = {k:v for k,v in values.items() if k in decision.relevant or k=="credits"}

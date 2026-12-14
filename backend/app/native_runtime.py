@@ -353,6 +353,7 @@ class NativeAcademicAgent(AcademicAgent):
             turn.text for turn in context.recent_turns if turn.role == "user"))
         scope = AcademicTools(self.db, context, state, self.planning, intent, profile=signals)
         executor = ToolExecutor(scope, message)
+        hypothetical = bool(re.search(r"假设|模拟|假如|what.if",message,re.I))
         history = [{"role": turn.role, "text": turn.text[:1400]} for turn in context.recent_turns[-8:]]
         profile = personal_profile(self.db, context.student_id, context.curriculum) if context.curriculum else {}
         if memory is not None:
@@ -458,6 +459,9 @@ class NativeAcademicAgent(AcademicAgent):
                 break
             final_only = recall_only or index == MAX_DECISIONS - 1 or used >= MAX_TOOLS or (results and remaining < 12)
             available = [] if final_only else [item.wire() for item in executor.available.values()]
+            if hypothetical:
+                available = [item for item in available if item["function"]["name"] not in
+                             {"plan_semester","draft_records","propose_action"}]
             if recheck_memory and not final_only:
                 proposal_tool = executor.available["propose_action"].wire()
                 proposal_tool["function"]["parameters"]["properties"]["kind"]["enum"] = ["MEMORY_CANDIDATE"]
@@ -565,7 +569,16 @@ class NativeAcademicAgent(AcademicAgent):
                     if lookup.rows:
                         reply = replace(reply,content=None,tool_calls=(ToolCall("form-extraction","draft_records",
                             {"rows":[r.model_dump() for r in lookup.rows]}),))
-                elif lookup and lookup.tool=="plan_semester":
+                elif lookup and lookup.tool=="plan_semester" and hypothetical:
+                    target = lookup.plan.target_credits if lookup.plan else None
+                    amounts = {float(v) for v in re.findall(r"(?<![\d.])(\d+(?:\.\d+)?)\s*学分",message)}
+                    if len(amounts)==1 and (target is None or target in amounts):
+                        reply = replace(reply,content=None,tool_calls=(ToolCall(
+                            "scenario-preview","simulate_plan",{"target_credits":next(iter(amounts))}),))
+                    elif not reply.tool_calls:
+                        final = "还没有完成模拟。请明确要比较的目标学分或要移除的课程。"
+                        break
+                elif lookup and lookup.tool=="plan_semester" and not hypothetical:
                     params = lookup.plan.model_dump(exclude_unset=True) if lookup.plan else {}
                     reply = replace(reply,content=None,tool_calls=(ToolCall("semester-preview","plan_semester",params),))
                 elif index == 0 and lookup and lookup.tool != "none" and (lookup.queries or lookup.tool=="credit_audit"):
@@ -618,6 +631,10 @@ class NativeAcademicAgent(AcademicAgent):
                 if monotonic() >= deadline:
                     limited = True
                     break
+                if hypothetical and call.name in {"plan_semester","draft_records","propose_action"}:
+                    messages.append({"role":"tool","tool_call_id":call.call_id,
+                                     "content":"假设场景只允许只读计算，使用 simulate_plan，不创建真实记录或方案。"})
+                    continue
                 previously_seen = set(scope.seen_courses)
                 report_tool(call.name)
                 if call.name == "recommend_courses" and course_draft.get() is not None:
@@ -748,6 +765,21 @@ class NativeAcademicAgent(AcademicAgent):
                 if not results:
                     raise
                 limited, final = True, ""
+        if policies and scope.key:
+            from .official_references import policy_rows
+            indexed = [r for r in policy_rows(self.db,scope.key.cohort)
+                       if not r.get("excerpt") and any(t in message for t in r["search_topics"].split())]
+            if indexed:
+                # A title has no evidentiary value for the applicability of another policy.
+                # Keep the checked excerpts available even if synthesis conflates the two.
+                blocked = {t for r in indexed for t in r["search_topics"].split()}
+                paragraphs = [p for p in final.split("\n\n") if not any(t in p for t in blocked)]
+                extracts = list(dict.fromkeys(f"{r['locator']} · {r['excerpt']}" for result in policies
+                            for r in result["data"]["matches"] if r.get("excerpt") and r.get("locator")))
+                final = "\n\n".join(paragraphs + extracts[:3] +
+                         [f"《{r['title']}》只收录了索引，无法确认其中的计算方式和适用条件。" for r in indexed])
+        if hypothetical and not scope.scenario and any(r["tool"]=="simulate_plan" for r in results):
+            final = "模拟没有完成，暂时不能判断方案是否可行。"
         if scope.scenario is not None:
             # The structured scenario and its rule checks own all numerical and feasibility claims.
             final = (f"已运行本轮情景模拟，返回 {len(scope.scenario.plan_candidates)} 个候选。"
@@ -855,4 +887,4 @@ class NativeAcademicAgent(AcademicAgent):
         kind = ("SCENARIO_SIMULATION" if scope.scenario else "PLAN_CREATE" if scope.plan else
                 "CREDIT_AUDIT" if scope.audited else "COURSE_QUERY")
         return AcademicTurn(intent(kind), "\n\n".join(notes), scope.audit, payload,
-                            memory_update=memory if changes and not scope.scenario else None)
+                            memory_update=memory if changes and not scope.scenario and not hypothetical else None)
