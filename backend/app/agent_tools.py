@@ -557,6 +557,11 @@ class AcademicTools:
                        if item.key == "target_credits" and item.scope == "long_term"]
             if targets and type(targets[-1]) in (int, float) and args.target_credits == targets[-1]:
                 state.pop("goal.target_credits", None)
+        auto = getattr(self, "auto_target", None)
+        use_auto = (not scenario and auto and "goal.target_credits" not in self.state
+                    and args.target_credits in (None,auto) and not targets)
+        if use_auto:
+            state["goal.target_credits"] = auto
         bounds = args.model_dump(include={"min_credits", "max_credits"}, exclude_none=True)
         if bounds:
             bounds = state.get("constraints.credit_bounds", {}) | bounds
@@ -578,9 +583,13 @@ class AcademicTools:
         if not self.audited:
             self.audit = formal_audit
         result = self.planning(self.db, self.context, intent, state, audit=formal_audit, change=change)
-        target_source = ("turn_or_plan" if "goal.target_credits" in state else "confirmed_memory"
+        target_source = ("automatic_memory" if use_auto else "turn_or_plan" if "goal.target_credits" in state else "confirmed_memory"
                          if any(item.key == "target_credits" and item.scope == "long_term"
                                 for item in self.context.effective_state) else "default")
+        self.plan_basis = {"source":target_source,"target":state.get("goal.target_credits"),
+                           "bounds":state.get("constraints.credit_bounds",{}),
+                           "personal_gaps":getattr(self,"advice_gaps",[]),
+                           "ranking":getattr(self,"contributions",{})}
         log.info("planner_target request=%s source=%s simulated=%s",
                  self.context.request_id, target_source, bool(scenario))
         if scenario:

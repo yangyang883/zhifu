@@ -74,7 +74,9 @@ def enrich_recommendation(scope, provider, call, message, deadline):
                   if completed.get(code) not in {"PASSED","IN_PROGRESS"}}
     if not candidates or deadline - monotonic() < 9:
         return call
-    audit = scope.run_audit()
+    from .audit_workflow import audit_workflow
+    audit = scope.audit if scope.audited else audit_workflow(
+        scope.db,scope.context,scope.make_intent("CREDIT_AUDIT"), personal_review=True)
     gaps = [i for i in audit.rule_issues if i.status == "FAIL"] if audit else []
     scope.advice_gaps = [i.rule_id for i in gaps]
     try:
@@ -595,7 +597,7 @@ class NativeAcademicAgent(AcademicAgent):
                 if call.name=="plan_semester" and course_draft.get() is not None:
                     current = json.loads(messages[1]["content"])
                     saved = current.get("saved_personal_pathway") or {}
-                    goal = message + "。最近保存的发展目标：" + saved.get("goal","")
+                    goal = message + "。最近保存的发展目标：" + (profile.get("goal") or saved.get("goal",""))
                     ranked = enrich_recommendation(scope,self.provider,replace(call,arguments={"goal":goal}),message,deadline)
                     scope.goal_courses = [r["code"] for r in ranked.arguments.get("skill_matches",[])]
                     from .academic_advice import records_for
@@ -788,6 +790,7 @@ class NativeAcademicAgent(AcademicAgent):
                             message, history, context.curriculum.curriculum_id if context.curriculum else None)
                     cards[row["tool"]] = data
             if scope.plan or scope.scenario:
+                cards["basis"] = getattr(scope,"plan_basis",{})
                 cards["goal_courses"] = getattr(scope,"goal_courses",[])
                 cards["planCourses"] = [scope.courses[c] for c in dict.fromkeys(
                     code for candidate in (scope.scenario or scope.plan).plan_candidates
