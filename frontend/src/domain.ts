@@ -1,6 +1,19 @@
 import type { CurriculumKey, ChatTurnResponse, PlanCandidatePayload } from './types/contracts'
 export type Mode = 'mock' | 'api'
-export type Message = { openSheet?:boolean;sheetStatus?:import("./api/client").PersonalStatus;replaced?:boolean; draft?:import("./api/client").CourseDraftRow[]; id: string; role: 'user' | 'assistant'; text: string; requestId?: string; source?: string; status?: ChatTurnResponse["status"]; plan?: ChatTurnResponse["plan"]; issues?: ChatTurnResponse["issues"]; planning?: ChatTurnResponse["planning"] }
+type CatalogCourse={code:string;name:string;credits:number|null;category?:string;reference?:string}
+export type RouteSuggestion={goal:string;current_stage:string;gaps:string[];limitations:string;advisory_risks:string[];stages:{
+  title:string;semester?:string;objective:string;courses:CatalogCourse[];skills:string[];practice:string;
+  deferred:{course:CatalogCourse;needed:string[]}[]
+}[]}
+export type TurnCards={
+  answer:string;tools:string[];sources:{id:number;file:string;page:number}[]
+  planCourses?:CatalogCourse[]
+  academic_pathway?:RouteSuggestion
+  recommend_courses?:{recommendations:{course:CatalogCourse;reason:string;caution?:string;prerequisite_status:string}[];limitations:string}
+  credit_audit?:{rule_issues:{rule_id:string;status:string;message:string}[]}
+  academic_risk?:{rules:{rule_id:string;assessment:string;message:string}[];limitations:string}
+}
+export type Message = {cards?:TurnCards; openSheet?:boolean;sheetStatus?:import("./api/client").PersonalStatus;replaced?:boolean; draft?:import("./api/client").CourseDraftRow[]; id: string; role: 'user' | 'assistant'; text: string; requestId?: string; source?: string; status?: ChatTurnResponse["status"]; plan?: ChatTurnResponse["plan"]; issues?: ChatTurnResponse["issues"]; planning?: ChatTurnResponse["planning"] }
 export type LocalPreference = { id: string; content: string; scope: 'long_term' | 'current_plan'; status: 'pending' | 'confirmed' }
 export type Snapshot = { id: string; title: string; createdAt: string; curriculum: CurriculumKey; response: ChatTurnResponse; mode: Mode }
 export const keyOf = (c: CurriculumKey | null | undefined) => c ? JSON.stringify([c.cohort,c.major_code,c.program_track,c.curriculum_id,c.curriculum_version]) : ''

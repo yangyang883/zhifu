@@ -1,0 +1,162 @@
+[
+  {
+    "text": "我会一点编程，想做统计建模，推荐适合我的专业课。",
+    "message": "R语言（CMP244）、机器学习（BDT210）、Python与大数据分析（CMP245）这三门课最贴合你“会一点编程+想做统计建模”的目标[1]。\n\n部分陈述缺少对应证据，本轮无法核实。\n\n相关性用于缩小候选范围。一般学习基础建议独立于官方先修；实际开课和教学班时间待核实。\n\n相关课程\nR 语言（CMP244） · 建议补强用R进行统计建模与推断。可以先试试：从R基础语法开始，逐个实现线性回归、逻辑回归、ANOVA和简单贝叶斯模型，用内置数据集（如mtcars、iris）跑通完整建模流程：数据探索→拟合→诊断→解释结果（学习建议，课程内容以大纲为准） · 2 学分 · 专业课程 · 官方先修待核验 · 目录来源 [1]\n机器学习（BDT210） · 建议补强机器学习中的统计建模范式。可以先试试：聚焦监督学习中带概率解释的模型（如线性/逻辑回归、决策树、随机森林），用Python或R复现训练-验证-预测过程，重点练习模型假设检验、残差分析和系数解读（学习建议，课程内容以大纲为准） · 3 学分 · 专业课程 · 官方先修待核验 · 目录来源 [1]\nPython 与大数据分析（CMP245） · 建议补强用Python开展可复现的统计分析。可以先试试：用pandas清洗数据、statsmodels/scikit-learn拟合模型、seaborn/matplotlib可视化诊断图，完成一个端到端小项目（如房价影响因素建模）（学习建议，课程内容以大纲为准） · 2 学分 · 专业课程 · 官方先修待核验 · 目录来源 [1]\n大数据分析技术基础（BDT211） · 课程名称或目录说明命中「数据分析」。 · 4 学分 · 专业课程 · 官方先修待核验 · 目录来源 [1]\n\n工具调用\nrecommend_courses: ok\n判定口径：官方事实：工具返回且带官方来源的目录、规则与学籍记录；本轮计算：Planner、CreditAudit 与情景模拟的输出；建议与一般知识：技能、实践、负担、方向判断以及由个人自述派生的提示。\n\n官方来源\n[1] 2024/09_信息学院本科培养方案.pdf · 第 11 页",
+    "stages": [
+      "正在读取本次会话",
+      "正在理解你的问题",
+      "正在核对个性化课程推荐",
+      "正在综合查询结果",
+      "正在核对回答和依据"
+    ],
+    "cards": {
+      "request": "a76820e62d794c50a4b7ec47d73ca6e0",
+      "answer": "R语言（CMP244）、机器学习（BDT210）、Python与大数据分析（CMP245）这三门课最贴合你“会一点编程+想做统计建模”的目标[1]。\n\n部分陈述缺少对应证据，本轮无法核实。",
+      "sources": [
+        {
+          "id": 1,
+          "file": "2024/09_信息学院本科培养方案.pdf",
+          "page": 11
+        }
+      ],
+      "tools": [
+        "recommend_courses: ok"
+      ],
+      "recommend_courses": {
+        "goal": "统计建模",
+        "stated_background": [
+          "会一点编程"
+        ],
+        "recommendations": [
+          {
+            "course": {
+              "category": "专业课程",
+              "code": "CMP244",
+              "credits": 2,
+              "evidence": {
+                "excerpt": "CMP244",
+                "extraction": "extracted",
+                "file": "2024/09_信息学院本科培养方案.pdf",
+                "page": 11,
+                "verification": "verified"
+              },
+              "name": "R 语言",
+              "suggested_term": 4,
+              "reference": "a76820e62d794c50a4b7ec47d73ca6e0:1"
+            },
+            "reason": "建议补强用R进行统计建模与推断。可以先试试：从R基础语法开始，逐个实现线性回归、逻辑回归、ANOVA和简单贝叶斯模型，用内置数据集（如mtcars、iris）跑通完整建模流程：数据探索→拟合→诊断→解释结果（学习建议，课程内容以大纲为准）",
+            "skill": "用R进行统计建模与推断",
+            "reason_signals": {
+              "goal": null,
+              "interests": [],
+              "exact": [],
+              "category_preference": false,
+              "evidence": "catalog_match + user_declared"
+            },
+            "caution": null,
+            "prerequisites": [],
+            "prerequisite_status": "UNKNOWN",
+            "records": []
+          },
+          {
+            "course": {
+              "category": "专业课程",
+              "code": "BDT210",
+              "credits": 3,
+              "evidence": {
+                "excerpt": "BDT210",
+                "extraction": "extracted",
+                "file": "2024/09_信息学院本科培养方案.pdf",
+                "page": 11,
+                "verification": "verified"
+              },
+              "name": "机器学习",
+              "suggested_term": 4,
+              "reference": "a76820e62d794c50a4b7ec47d73ca6e0:1"
+            },
+            "reason": "建议补强机器学习中的统计建模范式。可以先试试：聚焦监督学习中带概率解释的模型（如线性/逻辑回归、决策树、随机森林），用Python或R复现训练-验证-预测过程，重点练习模型假设检验、残差分析和系数解读（学习建议，课程内容以大纲为准）",
+            "skill": "机器学习中的统计建模范式",
+            "reason_signals": {
+              "goal": null,
+              "interests": [],
+              "exact": [],
+              "category_preference": false,
+              "evidence": "catalog_match + user_declared"
+            },
+            "caution": null,
+            "prerequisites": [],
+            "prerequisite_status": "UNKNOWN",
+            "records": []
+          },
+          {
+            "course": {
+              "category": "专业课程",
+              "code": "CMP245",
+              "credits": 2,
+              "evidence": {
+                "excerpt": "CMP245",
+                "extraction": "extracted",
+                "file": "2024/09_信息学院本科培养方案.pdf",
+                "page": 11,
+                "verification": "verified"
+              },
+              "name": "Python 与大数据分析",
+              "suggested_term": 3,
+              "reference": "a76820e62d794c50a4b7ec47d73ca6e0:1"
+            },
+            "reason": "建议补强用Python开展可复现的统计分析。可以先试试：用pandas清洗数据、statsmodels/scikit-learn拟合模型、seaborn/matplotlib可视化诊断图，完成一个端到端小项目（如房价影响因素建模）（学习建议，课程内容以大纲为准）",
+            "skill": "用Python开展可复现的统计分析",
+            "reason_signals": {
+              "goal": null,
+              "interests": [],
+              "exact": [
+                "数据分析"
+              ],
+              "category_preference": false,
+              "evidence": "catalog_match + user_declared"
+            },
+            "caution": null,
+            "prerequisites": [],
+            "prerequisite_status": "UNKNOWN",
+            "records": []
+          },
+          {
+            "course": {
+              "category": "专业课程",
+              "code": "BDT211",
+              "credits": 4,
+              "evidence": {
+                "excerpt": "BDT211",
+                "extraction": "extracted",
+                "file": "2024/09_信息学院本科培养方案.pdf",
+                "page": 11,
+                "verification": "verified"
+              },
+              "name": "大数据分析技术基础",
+              "suggested_term": 5,
+              "reference": "a76820e62d794c50a4b7ec47d73ca6e0:1"
+            },
+            "reason": "课程名称或目录说明命中「数据分析」。",
+            "skill": null,
+            "reason_signals": {
+              "goal": null,
+              "interests": [],
+              "exact": [
+                "数据分析"
+              ],
+              "category_preference": false,
+              "evidence": "catalog_match + user_declared"
+            },
+            "caution": null,
+            "prerequisites": [],
+            "prerequisite_status": "UNKNOWN",
+            "records": []
+          }
+        ],
+        "profile_notes": [],
+        "limitations": "相关性用于缩小候选范围。一般学习基础建议独立于官方先修；实际开课和教学班时间待核实。"
+      }
+    },
+    "request": "a76820e62d794c50a4b7ec47d73ca6e0"
+  }
+]

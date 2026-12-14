@@ -18,7 +18,7 @@ from .academic_agent import AcademicAgent, AcademicTurn, wire
 from .agent_tools import Recommendation, SkillMatch, AcademicTools, AnswerNeeds, Args, Query, Records, TOOLS
 from .contracts.v3 import CurriculumKey, IntentResult
 from .course_mentions import bare_list, catalog_list, rank_mention
-from .turn_stream import report, report_tool, course_draft, sheet_edit
+from .turn_stream import report, report_tool, course_draft, sheet_edit, turn_cards
 from pydantic import Field
 from .native_facts import CITATION, NativeFacts
 from .answer_coverage import describe_coverage, supplement_answer
@@ -663,6 +663,19 @@ class NativeAcademicAgent(AcademicAgent):
             notes.append("### 政策资料与适用性\n" + "\n".join(policy_sources))
         elif policy_only:
             notes.append("本轮政策资料库没有匹配的正文或索引。")
+        cards = turn_cards.get()
+        if cards is not None:
+            cards.update(request=context.request_id, answer="\n\n".join(notes), sources=[
+                {"id":ref,"file":file,"page":page} for (file,page),ref in scope.references.items()
+                if f"{context.request_id}:{ref}" in used_refs], tools=[
+                    f"{r['tool']}: {r['status']}" for r in results if r["tool"] in REGISTRY])
+            for row in results:
+                if row["status"] == "ok" and row["tool"] in ADVICE_TOOLS | {"credit_audit"}:
+                    cards[row["tool"]] = row["data"]
+            if scope.plan or scope.scenario:
+                cards["planCourses"] = [scope.courses[c] for c in dict.fromkeys(
+                    code for candidate in (scope.scenario or scope.plan).plan_candidates
+                    for code in candidate.course_codes) if c in scope.courses]
         notes.extend(panel for panel in panels if not panel.startswith(("相关课程\n", "判定口径：")))
         notes.extend(panel for panel in panels if panel.startswith("相关课程\n"))
         payload = scope.scenario or scope.plan

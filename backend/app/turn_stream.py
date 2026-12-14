@@ -10,6 +10,7 @@ from starlette.concurrency import run_in_threadpool
 from .academic_agent import TOOL_FACTS
 
 sheet_edit = ContextVar("sheet_edit", default=None)
+turn_cards = ContextVar("turn_cards", default=None)
 course_draft = ContextVar("course_draft", default=None)
 _report = ContextVar("turn_progress", default=None)
 
@@ -39,16 +40,19 @@ def stream_turn(run, *, open_sheet=False):
         queue = asyncio.Queue()
         loop = asyncio.get_running_loop()
 
+        cards = {}
         drafts = []
         edit = {} if open_sheet else None
 
         def execute():
+            card_token = turn_cards.set(cards)
             edit_token = sheet_edit.set(edit)
             draft_token = course_draft.set(drafts)
             token = _report.set(lambda stage: loop.call_soon_threadsafe(queue.put_nowait, stage))
             try:
                 return run()
             finally:
+                turn_cards.reset(card_token)
                 sheet_edit.reset(edit_token)
                 course_draft.reset(draft_token)
                 _report.reset(token)
@@ -75,6 +79,9 @@ def stream_turn(run, *, open_sheet=False):
                 event["course_draft"] = drafts
             if edit and result.status == "ok" and result.source == "qwen":
                 event["sheet_status"] = edit["status"]
+            if (cards and result.status == "ok" and result.source == "qwen" and not result.memory_candidates
+                    and not (result.intent and result.intent.business_action) and result.request_id == cards["request"]):
+                event["cards"] = cards
             yield encode(event)
         except HTTPException as exc:
             yield encode({"failure": {"message": exc.detail}, "status": exc.status_code})

@@ -51,6 +51,12 @@ const step=process.env.STEP, out='../artifacts/product-loop/'+step
   assert.match(rules.message,/search_rules: ok/)
   for(const n of [45,14,70])assert.ok(rules.message.includes(String(n)))
  }
+ if(step==='4'){
+  await ask('我会一点编程，想做统计建模，推荐适合我的专业课。')
+  const rec=log.at(-1).cards.recommend_courses.recommendations
+  assert.ok(rec.length && log.at(-1).cards.sources.length)
+  await p.getByRole('region',{name:'相关课程'}).getByText(rec[0].course.name,{exact:false}).first().waitFor()
+ }
  await p.screenshot({path:out+'.png'})
  }finally{await b.close()}
 })()

@@ -18,7 +18,7 @@ async function readTurnStream(response:Response, progress:Progress) {
       for(const line of lines){
         const event=JSON.parse(line)
         if(event.failure) throw new ApiError(event.failure.message,event.failure.request_id,event.failure.error?.code)
-        if(event.result)return {...event.result,courseDraft:event.course_draft,sheetStatus:event.sheet_status}
+        if(event.result)return {...event.result,cards:event.cards?.request===event.result.request_id?event.cards:undefined,courseDraft:event.course_draft,sheetStatus:event.sheet_status}
         if(event.stage)stage=event.stage
         if(event.text)text+=event.text
         progress(stage,text)

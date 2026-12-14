@@ -2,11 +2,23 @@
 import { computed } from 'vue'
 import MarkdownIt from 'markdown-it'
 import type { ChatTurnResponse } from '../types/contracts'
-import { splitAnswer } from '../domain'
+import { splitAnswer,type TurnCards } from '../domain'
 
-const props = defineProps<{ text: string; planning?: ChatTurnResponse["planning"] }>()
+const props = defineProps<{ text: string; cards?:TurnCards; planning?: ChatTurnResponse["planning"] }>()
 const markdown = new MarkdownIt({html: false, breaks: true}).disable('image')
-const answer = computed(() => splitAnswer(props.text))
+const answer = computed(() => {
+  const c=props.cards
+  if(!c)return splitAnswer(props.text)
+  return {
+    body:c.answer,tools:c.tools,calculation:'',sources:c.sources.map(s=>'['+s.id+'] '+s.file+' · 第 '+s.page+' 页'),
+    planCourses:(c.planCourses||[]).map(r=>({title:r.name+'（'+r.code+'）',details:r.credits==null?'':r.credits+' 学分'})),
+    courses:(c.recommend_courses?.recommendations||[]).map(r=>({
+      title:r.course.name+'（'+r.course.code+'）',
+      details:[r.course.credits==null?'':r.course.credits+' 学分',r.reason,r.caution,r.prerequisite_status==='UNKNOWN'?'官方先修待核实':'',
+        r.course.reference?'目录来源 ['+r.course.reference.split(':').pop()+']':''].filter(Boolean).join(' · ')
+    }))
+  }
+})
 const body = computed(() => markdown.render(answer.value.body))
 const candidates = computed(() => props.planning?.plan_candidates ?? [])
 const shared = computed(() => candidates.value.length < 2 ? [] :
@@ -26,6 +38,14 @@ function courseLabel(code: string) {
       <p v-if="course.details">{{course.details}}</p>
     </article>
   </section>
+  <small v-if="cards?.recommend_courses">{{cards.recommend_courses.limitations}}</small>
+  <section v-if="cards?.academic_risk" aria-label="风险自查">
+    <p v-for="r in cards.academic_risk.rules" :key="r.rule_id">{{r.assessment==='PASS'?'已满足':r.assessment==='FAIL'?'有缺口':'待核实'}} · {{r.message}}</p>
+    <small>{{cards.academic_risk.limitations}}</small>
+  </section>
+  <details v-if="cards?.credit_audit"><summary>查看自查依据</summary>
+    <p v-for="r in cards.credit_audit.rule_issues" :key="r.rule_id">{{r.message}}</p>
+  </details>
   <section v-if="planning" class="answer-courses" aria-label="课程修读结果">
     <h4>{{planning.is_simulated ? '情景模拟 · 只读' : '学期课程修读建议'}}</h4>
     <p v-if="shared.length">共同课程</p>
