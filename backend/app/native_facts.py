@@ -15,6 +15,12 @@ _PLAN_ASSURANCE = re.compile(r"(?:合规|可行|满足全部条件)(?:的)?(?:�
 _RECORDS = {"PASSED": ("已通过", "已修完", "已经修完", "已完成", "已经完成", "修过", "已修", "已获得", "自述通过", "自报通过", "本人通过"),
             "FAILED": ("未通过", "不及格", "挂科"), "IN_PROGRESS": ("正在修", "在修")}
 _CATEGORIES = ("必修", "任选", "限选", "选修")
+# Course catalog metadata does not establish teaching content, assessment or difficulty.
+_SYLLABUS_CLAIM = re.compile(
+    r"(?:这门课|该课(?:程)?|课程|课上|课堂|它).{0,12}?(?:教你|会教|不?考(?:你|查|核|试|算法)|不讲|主讲|重点讲|主要讲|门槛低|难度低|专门讲)"
+    r"|(?:下学期|当前学期|本学期)[（(即为是暂按预设\s]*第[一二三四五六七八0-9]+学期"
+    r"|(?:课程|这门课|重点|它).{0,8}(?:不是推导|聚焦的是|以.+为考核|门槛低)"
+)
 _UNSUPPORTED = ("开课", "授课教师", "教学班", "教室", "教学内容", "大纲包括", "上课时间")
 
 
@@ -116,7 +122,14 @@ class NativeFacts:
         for index in range(0, len(parts), 2):
             topics = [first or second for first, second in topic_in_material.findall(parts[index])]
             if section_reference.search(parts[index]) and not CITATION.search(parts[index]):
-                topics.extend(named_material.findall(parts[index]))
+                # A quoted concept before an example is not a title in materials
+                # mentioned only inside the example. Preserve lists of section names.
+                for clause in re.split(r"[，,]|——", parts[index]):
+                    if not section_reference.search(clause):
+                        continue
+                    heading, separator, example = clause.partition("：")
+                    linked = example if separator and not section_reference.search(heading) else clause
+                    topics.extend(named_material.findall(linked))
             locators = material.findall(parts[index])
             if all(value in user_text for value in locators + topics) and self.supports(parts[index]):
                 output.append(parts[index])
@@ -143,6 +156,9 @@ class NativeFacts:
         if limitation and not values and not any(marker in text[:limitation.start()] for marker in
                                                 ("已完成", "已修", "已通过", "正式确认", "已排定", "是必修", "必须先修")):
             return not refs
+        if self.courses or self.candidates:
+            if _SYLLABUS_CLAIM.search(text):
+                return False
         if _PLAN_RESULT.search(text) or _PLAN_ASSURANCE.search(text):
             if not self.candidates:
                 return False

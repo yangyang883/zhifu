@@ -100,8 +100,10 @@ def asserted(kind, quote, message):
     if kind!="credits" and re.search(r"\d+(?:\.\d+)?\s*学分",clause):
         return False
     if kind=="credits":
-        from ai.resolution import HARD_CREDIT_MARKERS
-        return not any(word in clause for word in HARD_CREDIT_MARKERS)
+        from ai.intent_schema import Scope
+        from ai.resolution import HARD_CREDIT_MARKERS, scope_from_text
+        return (scope_from_text(clause) == Scope.LONG_TERM
+                and not any(word in clause for word in HARD_CREDIT_MARKERS))
     return True
 
 
@@ -121,6 +123,8 @@ def prepare(db, provider, context, message):
     try:
         result = provider.chat_json([{"role":"system","content":(
             '逐分句处理当前用户本人明确稳定的学业自述。一句话可包含多类，必须独立检查能力、困难、兴趣、目标和负担，不能只返回最后一个目标。直接自述的当前学习基础无需出现“长期”字样。输出JSON，先排除咨询和操作请求，只从第一人称陈述提取，用户要求推荐或查询不等于长期自述。七类独立字段必须全部返回，每个值为null或{"quote":"原文连续短语","operation":"set","confidence":0.99}。另有relevant数组。字段从左到右是 strengths,difficulties,interest,goal,method,category,credits。available_types只表示已经保存的类型，不限制本轮提取。'
+            '不喜欢某类任务是兴趣取舍而非能力困难，不得写入difficulties，只有明确说做不到或有困难才写。'
+            '把享受过程、偏好或成就感归为兴趣，不能同时据此认定能力。暂时情绪不入库。探索是否适合某方向或比较选项不能设为目标。'
             '类别仅限 goal职业升学发展目标、strengths能力、difficulties学习困难、interest兴趣、method学习方式、category课程类别偏好、credits长期每学期软目标。'
             'quote必须逐字摘录最短有意义片段，学分只摘数字和学分。每学期负担是长期软目标，即使同一消息的另一句要求生成具体某学期方案也保留它。明确改变目标才覆盖，语义相同不重复。明确删除用delete且摘录删除指令。'
             '禁止保存敏感信息、课程记录、推测、引语、探索、假设、模拟、单学期、硬约束和问题中的示例。没有变化时七项全部为null。relevant只列回答需要的类别。')},
@@ -152,6 +156,8 @@ def prepare(db, provider, context, message):
                         continue
                 if not value or values.get(kind)==value:
                     continue
+            if kind == "difficulties" and value and re.search(r"不(?:太)?喜欢|不感兴趣|不想", value):
+                continue
             if kind in {"interest","goal","category"} and value and any(
                     other in {"interest","goal","category"} and v and (value in v or v in value)
                     for other,(v,_) in changes.items()):
@@ -159,9 +165,15 @@ def prepare(db, provider, context, message):
             if value and kind in {"category","interest"} and value in values.get("goal",""):
                 continue
             changes[kind]=(value,item.confidence)
+        interest = changes.get("interest", ("",))[0]
+        strength = changes.get("strengths", ("",))[0]
+        if interest and strength and (strength in interest or interest in strength):
+            changes.pop("strengths")
         selected = {k:v for k,v in values.items() if k in decision.relevant or k=="credits"}
     except (ValueError,errors.AIError):
         selected = {k:v for k,v in values.items() if k=="credits"}
+    # A short follow-up may not repeat the topics that motivated it.
+    selected.update({k:v for k,v in values.items() if k in {"strengths","interest","goal","difficulties","method"}})
     selected.update({k:v for k,(v,_) in changes.items()})
     erased.difference_update(values)
     erased.update(k for k,(v,_) in changes.items() if not v)

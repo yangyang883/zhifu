@@ -67,6 +67,12 @@ def supplement_answer(results, text, cited):
             continue
         key, title = fields[tool]
         rows = [row for row in data[key] if row.get("reference") in result["evidence_ids"]]
+        if text and tool in {"search_courses", "course_details"} and not label:
+            # A lookup can return many neighbours. Only complete the facts for courses
+            # the reviewed answer actually discusses, unless a separate need was declared.
+            rows = [r for r in rows if r.get("code") in text or r.get("name") in text]
+            if not rows:
+                continue
         if not rows:
             subject = f"「{label}」" if label else f"{title}中的一次检索"
             gaps[need] = f"{subject}：本轮没有找到可引用的对应资料。"
