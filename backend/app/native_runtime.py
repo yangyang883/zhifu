@@ -293,6 +293,11 @@ class ToolExecutor:
             log.warning("tool_failure name=%s exception=%s", call.name, type(exc).__name__)
             return ToolResult(call.call_id, "failed", scope, limitation="工具当前无法提供可核验结果。")
         if isinstance(data, dict) and data.get("available") is False:
+            if call.name == "plan_semester" and data.get("unknown_courses"):
+                log.info("plan_unknown_courses request=%s count=%d", self.tools.context.request_id,
+                         len(data["unknown_courses"]))
+                return ToolResult(call.call_id, "unavailable", scope, data=data,
+                    limitation="课程代码不属于当前目录。仅保留用户明确指定的约束。若用户指定了课名，先查询代码；仅有发展方向时不要填必选课，改正参数后重新调用。")
             return ToolResult(call.call_id, "unavailable", scope, data=data,
                               limitation="当前目录、记录或参数不足以完成计算。")
         refs = set()
@@ -457,7 +462,7 @@ class NativeAcademicAgent(AcademicAgent):
                     check = self.provider.chat_json([
                         {"role":"system","content":(
                             '判断用户需要的真实数据。仅返回 JSON，tool 必填，queries 始终为短词数组，plan 与 rows 按需提供。'
-                            '明确要求生成学期修读组合必须选 plan_semester（优先于推荐），例如 {"tool":"plan_semester","queries":[],"plan":{}}。只在明确时向 plan 内传 target_credits 数字、min_credits、max_credits、required_courses 或 excluded_courses 代码数组，没说时留空对象。要求填档案或报修读清单选 draft_records，并给 rows 数组，每项 course 原文、status 为 PASSED/FAILED/IN_PROGRESS/UNKNOWN、grade 数字或 null。'
+                            '明确要求生成学期修读组合必须选 plan_semester（优先于推荐），例如 {"tool":"plan_semester","queries":[],"plan":{}}。只在明确时向 plan 内传 target_credits 数字、min_credits、max_credits、required_courses 或 excluded_courses 代码数组，没说时留空对象。课程代码必须来自用户原话，方向和兴趣不构成必选课，禁止猜代码。要求填档案或报修读清单选 draft_records，并给 rows 数组，每项 course 原文、status 为 PASSED/FAILED/IN_PROGRESS/UNKNOWN、grade 数字或 null。'
                             '要求生成或调整跨阶段路线选 academic_pathway（优先于课程推荐），仅回顾已有路线选 recall_pathway。个人选课推荐用 recommend_courses，用户指定推荐数量时提供 limit 整数（最多5），queries 给目标相关能力关键词；个人学分、毕业缺口需要 credit_audit；具体课程评价、学分或查课用 search_courses，提取课程核心词；'
                             '仅用户明确请求保存本人长期偏好时选 request_memory。读取、假设、撤销、讨论与临时条件均不选此项。培养要求用 search_rules；学校政策用 search_policies。普通知识和其他请求用 none。')},
                         {"role":"user","content":message}
@@ -704,7 +709,9 @@ class NativeAcademicAgent(AcademicAgent):
                 notes.insert(0, f"个人自查（含自报）：已通过 {credits['PASSED']:g} 学分，在修 {credits['IN_PROGRESS']:g} 学分。")
                 break
         if not final:
-            if course_codes or refs or scope.plan or scope.scenario or scope.audit:
+            if recalled:
+                notes.append(f"已找到你保存的第 {recalled['version']} 版个人路线。阶段进度来自你自己的标记。")
+            elif course_codes or refs or scope.plan or scope.scenario or scope.audit:
                 notes.append("本轮未完成综合回答，以下为已经取得的部分结果。")
             else:
                 notes.append("暂时缺少能支持更具体回答的资料。")

@@ -17,6 +17,8 @@ def verify(root, case):
     assert first and second and first != second and not recorded.intersection(first + second)
     old, new = [t["saved"] for t in turns if t.get("saved")]
     assert old["goal"] != new["goal"] and len(old["stages"]) >= 2 and len(new["stages"]) >= 2
+    recalled, = [c["saved_pathway"] for c in cards if c.get("saved_pathway")]
+    assert recalled["goal"] == old["goal"] and recalled["stages"] == old["stages"]
     pref, = [t["preference"] for t in turns if t.get("confirmed")]
     planned, = [t for t in turns if t.get("planning")]
     best = planned["planning"][0]
