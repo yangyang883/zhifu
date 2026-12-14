@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from .audit_workflow import audit_workflow
-from .agent_tools import general_by_cohort, general_courses, verified_pdf
+from .agent_tools import personal_totals, general_by_cohort, general_courses, verified_pdf
 from .catalog_activation import catalog_binding_status
 from .contracts.v3 import ChatTurnResponse, CurriculumKey
 from .db.connection import connect
@@ -209,10 +209,7 @@ def _workspace(db, student):
     records = CourseRecordRepository(db).review_records(student, key, personal=True)
     grades = CourseRecordRepository(db).declared_grades(student, key)
     applicable = {r.course_code:r for r in records}
-    totals = {status: round(sum(catalog[code]["credits"] for code, record in applicable.items()
-                               if record.completion_status == status and code in catalog
-                               and catalog[code]["credits"] is not None), 2)
-              for status in ("PASSED", "IN_PROGRESS")}
+    totals = personal_totals(records, catalog)
     mandatory = [row for row in staged.get("courses", []) if "必修" in (row["category"] or "")]
     unknown_credits = [code for code, record in applicable.items() if code not in catalog
                        or catalog[code]["credits"] is None]

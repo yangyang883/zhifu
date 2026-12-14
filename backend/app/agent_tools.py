@@ -247,7 +247,21 @@ def general_courses(common):
     }
 
 
+def personal_totals(records, catalog):
+    unique = {r.course_code:r.completion_status for r in records if r.source_type != "SIMULATED"}
+    return {status: round(sum(catalog[c]["credits"] or 0 for c,s in unique.items()
+                              if c in catalog and s == status), 2)
+            for status in ("PASSED", "IN_PROGRESS")}
+
+
 class AcademicTools:
+    @property
+    def personal_records(self):
+        if not hasattr(self, "_personal_records"):
+            self._personal_records = CourseRecordRepository(self.db).review_records(
+                self.context.student_id, self.key, personal=True)
+        return self._personal_records
+
     def __init__(self, db, context, state, planning, make_intent, profile=None):
         self.db = db
         self.context = context
@@ -427,7 +441,7 @@ class AcademicTools:
 
     def student_records(self, args):
         rows = [row.model_dump(mode="json", exclude={"student_id", "curriculum"})
-                for row in CourseRecordRepository(self.db).review_records(self.context.student_id, self.key, personal=True)
+                for row in self.personal_records
                 if (not args.codes or row.course_code in args.codes)
                 and (args.status is None or row.completion_status == args.status)]
         end = args.offset + 25
@@ -486,10 +500,7 @@ class AcademicTools:
                         if "description" in entry:
                             row["description"] = entry["description"]
             issues.append(row)
-        records = CourseRecordRepository(self.db).review_records(self.context.student_id, self.key, personal=True)
-        totals = {status: round(sum(self.lookup_courses[r.course_code]["credits"] or 0 for r in records
-                                  if r.course_code in self.lookup_courses and r.completion_status == status), 2)
-                  for status in ("PASSED", "IN_PROGRESS")}
+        totals = personal_totals(self.personal_records, self.lookup_courses)
         return data | {"rule_issues": issues, "personal_credits":totals, "basis":"个人自查，含自报，不是正式核验"}
 
     def curriculum_options(self, args):

@@ -37,6 +37,8 @@ def profile_of(tools):
 
 
 def records_for(tools):
+    if hasattr(tools, "personal_records"):
+        return tools.personal_records
     return CourseRecordRepository(tools.db).review_records(tools.context.student_id, tools.key, personal=True)
 
 
