@@ -154,6 +154,7 @@ def solve(
     request: PlanRequest,
     context: CurriculumContext,
     max_combinations: int = MAX_ENUMERATED_COMBINATIONS,
+    *, goal_courses: frozenset[str] = frozenset(),
 ) -> PlanResult:
     """D4 真实候选枚举求解入口。不会修改传入的 request 与 context。"""
     validation = validate_plan_input(request, context)
@@ -179,7 +180,7 @@ def solve(
     }
     credits_by_code = {code: c.credits for code, c in catalog_by_code.items()}
 
-    sorted_courses = sorted(validation.filtered_candidates)
+    sorted_courses = sorted(validation.filtered_candidates, key=lambda c: (c not in goal_courses, c))
     hc = request.hard_constraints
     excluded_set = set(hc.excluded_courses)
     required_set = set(hc.required_courses)
@@ -368,6 +369,7 @@ def solve(
         key=lambda cand: (
             -(cand.soft_score_detail.total_score if cand.soft_score_detail else 0.0),
             len(cand.soft_score_detail.unknown_items) if cand.soft_score_detail else 0,
+            -len(goal_courses.intersection(cand.course_codes)),
             -cand.total_credits,
             tuple(cand.course_codes),
         )

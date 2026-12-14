@@ -72,6 +72,12 @@ const step=process.env.STEP, out='../artifacts/product-loop/'+step
   await p.getByRole('button',{name:/新建学业规划/}).click()
   await ask('我已经保存的路线是什么目标？我标了哪个阶段完成？')
  }
+ if(step==='6'){
+  await ask('我想学深度学习，这门课怎么样？')
+  assert.match(log.at(-1).message,/BDT208/)
+  await ask('我想往机器学习方向走，请帮我实际规划下学期的课程，目标16学分。')
+  assert.ok(log.at(-1).cards.planCourses?.length)
+ }
  await p.screenshot({path:out+'.png'})
  }finally{await b.close()}
 })()

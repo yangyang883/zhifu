@@ -75,7 +75,8 @@ def planning_workflow(db, context, intent, state, *, synthetic_catalog=None, aud
         scenario = simulate_scenario(request, catalog, change)
         result, diff = scenario.simulated_result, scenario.diff
     else:
-        result = solve(request, catalog)
+        goal_courses = frozenset(state.get("advice.goal_courses", ())).intersection(request.candidate_courses)
+        result = solve(request, catalog, goal_courses=goal_courses) if goal_courses else solve(request, catalog)
     if audit is not None:
         if audit.curriculum != request.curriculum:
             raise ValueError("Audit belongs to a different curriculum")

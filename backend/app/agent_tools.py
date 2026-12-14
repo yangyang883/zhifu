@@ -335,7 +335,8 @@ class AcademicTools:
         for query in args.queries:
             exact = [row for row in self.lookup_courses.values()
                      if normalized(query) in {normalized(row["code"]), normalized(row["name"])}]
-            ranked = exact or rank(self.lookup_courses.values(), [query], lambda row: " ".join(
+            contained = [r for r in self.lookup_courses.values() if normalized(query) in normalized(r["name"])]
+            ranked = exact or contained or rank(self.lookup_courses.values(), [query], lambda row: " ".join(
                 [row["code"], row["name"], row["category"] or "", row.get("group") or "", row.get("course_note") or ""]), 6)
             matches.extend(row for row in ranked if row not in matches)
         matches = matches[:12]
@@ -528,6 +529,8 @@ class AcademicTools:
         if codes - self.courses.keys():
             return {"available": False, "unknown_courses": sorted(codes - self.courses.keys())}
         state = dict(self.state)
+        if not scenario and getattr(self,"goal_courses",None):
+            state["advice.goal_courses"] = self.goal_courses
         overrides = {
             "goal.target_credits": args.target_credits,
             "preferences.avoid_early_morning": args.avoid_early_morning,
@@ -552,7 +555,10 @@ class AcademicTools:
             change = (ScenarioChange(change_type="REMOVE_CANDIDATE", course_code=scenario.remove_course)
                       if scenario.remove_course else ScenarioChange(change_type="UPDATE_TARGET_CREDITS",
                                                                     target_credits=scenario.target_credits))
-        result = self.planning(self.db, self.context, intent, state, audit=audit_workflow(self.db, self.context, self.make_intent("CREDIT_AUDIT")), change=change)
+        formal_audit = audit_workflow(self.db, self.context, self.make_intent("CREDIT_AUDIT"))
+        if not self.audited:
+            self.audit = formal_audit
+        result = self.planning(self.db, self.context, intent, state, audit=formal_audit, change=change)
         target_source = ("turn_or_plan" if "goal.target_credits" in state else "confirmed_memory"
                          if any(item.key == "target_credits" and item.scope == "long_term"
                                 for item in self.context.effective_state) else "default")
@@ -569,6 +575,7 @@ class AcademicTools:
         data = result.model_dump(mode="json", include={
             "is_simulated", "planning_status", "truncated", "scenario_diff", "infeasibility",
         })
+        data["goal_courses"] = list(state.get("advice.goal_courses", []))
         data["warnings"] = result.warnings[:5]
         data["errors"] = [issue.message for issue in result.errors[:5]]
         data["plan_candidates"] = [{

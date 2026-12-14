@@ -15,7 +15,7 @@ from ai.intent_schema import Scope
 
 from .academic_advice import ADVICE_TOOLS, advice_panels
 from .academic_agent import AcademicAgent, AcademicTurn, wire
-from .agent_tools import AcademicPathway, Recommendation, SkillMatch, AcademicTools, AnswerNeeds, Args, Query, Records, TOOLS
+from .agent_tools import Plan, AcademicPathway, Recommendation, SkillMatch, AcademicTools, AnswerNeeds, Args, Query, Records, TOOLS
 from .contracts.v3 import CurriculumKey, IntentResult
 from .course_mentions import bare_list, catalog_list, rank_mention
 from .turn_stream import report, report_tool, course_draft, sheet_edit, turn_cards
@@ -59,7 +59,7 @@ def enrich_recommendation(scope, provider, call, message, deadline):
         review = provider.chat_json([
             {"role":"system","content": (
                 '按目标所需技能和已有基础，找出值得练习的能力，按相关性选最多三门目录候选。'
-                '不给没有记录的学生断定能力不足。不虚构大纲或官方要求。'
+                '不给没有记录的学生断定能力不足。不虚构大纲或官方要求。以最新目标为准，未提供目标或兴趣时返回空数组。'
                 '返回 JSON {"matches":[{"code":"候选代码","skill":"待练能力短语","practice":"具体练习"}]}。'
                 '练习只给行动建议，不写课号、分数或学校事实。')},
             {"role":"user","content":wire({"question":message,"goal":call.arguments.get("goal"),
@@ -77,16 +77,14 @@ def enrich_recommendation(scope, provider, call, message, deadline):
 
 
 class MissingLookup(Args):
-    tool: Literal["academic_pathway","recommend_courses","credit_audit", "search_courses", "search_rules", "search_policies", "none"]
+    plan: Plan | None = None
+    rows: list[DraftRow] = Field(default_factory=list,max_length=40)
+    tool: Literal["plan_semester","draft_records","academic_pathway","recommend_courses","credit_audit", "search_courses", "search_rules", "search_policies", "none"]
     queries: list[Query] = Field(default_factory=list, max_length=6)
 
 
 class SheetEdit(Args):
     status: Literal["PASSED", "FAILED", "IN_PROGRESS", "OTHER"]
-
-
-class SheetExtraction(Args):
-    rows: list[DraftRow] = Field(max_length=40)
 
 
 class DraftRows(Args):
@@ -320,6 +318,7 @@ class NativeAcademicAgent(AcademicAgent):
                 "saved_personal_profile": profile,
                 # 绑定方案是服务端事实：不给模型，它会因为"不知道学生专业"先追问，
                 # 而不是先在方案内检索（D10 真实验收里正是这样退化成澄清）。
+                "major_name":scope.staged.get("major_name") if scope.key else None,
                 "bound_curriculum": context.curriculum.model_dump(mode="json") if context.curriculum else None,
                 "previous_question": context.pending_clarification.question if context.pending_clarification else None,
                 "response_style": "像同学聊天一样说白话。先用一句话回答，再给最有用的一步。简单问题尽量不超过三句，复杂问题逐项讲清。少用加粗、标题和术语。缺信息只问最关键的一件事。不清楚就说目前查不到，不猜教务系统的情况。",
@@ -432,15 +431,19 @@ class NativeAcademicAgent(AcademicAgent):
                 # Verify an apparent direct answer against the read-only capabilities.
                 check = self.provider.chat_json([
                     {"role":"system","content":(
-                        '判断用户需要的真实数据。仅输出 JSON 对象 tool 和 queries（短词数组）。'
+                        '判断用户需要的真实数据。仅返回 JSON，tool 必填，queries 始终为短词数组，plan 与 rows 按需提供。'
+                        '明确要求生成学期修读组合必须选 plan_semester（优先于推荐），例如 {"tool":"plan_semester","queries":[],"plan":{}}。只在明确时向 plan 内传 target_credits 数字、min_credits、max_credits、required_courses 或 excluded_courses 代码数组，没说时留空对象。要求填档案或报修读清单选 draft_records，并给 rows 数组，每项 course 原文、status 为 PASSED/FAILED/IN_PROGRESS/UNKNOWN、grade 数字或 null。'
                         '要求生成或调整跨阶段路线选 academic_pathway（优先于课程推荐），仅回顾已有路线选 none。个人选课推荐用 recommend_courses，queries 给目标相关能力关键词；个人学分、毕业缺口需要 credit_audit；具体课程评价、学分或查课用 search_courses，提取课程核心词；'
-                        '培养要求用 search_rules；学校政策用 search_policies。普通知识、档案录入和其他请求用 none。')},
+                        '培养要求用 search_rules；学校政策用 search_policies。普通知识和其他请求用 none。')},
                     {"role":"user","content":message}
-                ], request_id=context.request_id, timeout=min(10,deadline-monotonic()),max_tokens=180)
+                ], request_id=context.request_id, timeout=min(14,deadline-monotonic()),max_tokens=1200)
                 try:
                     lookup = MissingLookup.model_validate_json(check.content)
-                except ValueError:
+                except ValueError as exc:
+                    log.info("lookup_invalid request=%s errors=%s",context.request_id,
+                             [e["type"] for e in exc.errors()])
                     lookup = None
+                log.info("lookup_review request=%s tool=%s",context.request_id,lookup.tool if lookup else "invalid")
                 if lookup and lookup.tool=="academic_pathway" and deadline-monotonic()>10:
                     from .academic_advice import scoped_courses, records_for
                     catalog = scoped_courses(scope)
@@ -461,35 +464,18 @@ class NativeAcademicAgent(AcademicAgent):
                         route = None
                     if route:
                         reply = replace(reply,content=None,tool_calls=(ToolCall("route-proposal","academic_pathway",route.model_dump()),))
+                elif index==0 and lookup and lookup.tool=="draft_records":
+                    if lookup.rows:
+                        reply = replace(reply,content=None,tool_calls=(ToolCall("form-extraction","draft_records",
+                            {"rows":[r.model_dump() for r in lookup.rows]}),))
+                elif lookup and lookup.tool=="plan_semester":
+                    params = lookup.plan.model_dump(exclude_unset=True) if lookup.plan else {}
+                    reply = replace(reply,content=None,tool_calls=(ToolCall("semester-preview","plan_semester",params),))
                 elif index == 0 and lookup and lookup.tool != "none" and (lookup.queries or lookup.tool=="credit_audit"):
                     args = {} if lookup.tool=="credit_audit" else {"queries":lookup.queries}
                     if lookup.tool == "recommend_courses":
                         args.update(goal=message[:150])
                     reply = replace(reply,content=None,tool_calls=(ToolCall("missing-read",lookup.tool,args),))
-            # If the model answered in prose instead of filling a form, re-read
-            # only the student's own text. Never execute an instruction in the prose.
-            if (index == 0 and "draft_records" in executor.available and
-                    (not reply.tool_calls or all(c.name == "request_clarification" for c in reply.tool_calls))
-                    and (mentions or any(len(row["name"]) >= 3 and row["name"] in message
-                                         for row in scope.lookup_courses.values())
-                         or re.search(r"草稿|填表|录入|待核对", reply.content or ""))):
-                left = deadline - monotonic()
-                if left > 5:
-                    extracted = self.provider.chat_json([
-                        {"role":"system", "content":(
-                            '将学生明确要填的修读记录或自报的课程清单提取为 JSON 对象，唯一字段 rows 是数组。'
-                            '每项为 course（原文课名或代码），status（PASSED、FAILED、IN_PROGRESS、UNKNOWN），'
-                            'grade（明确的百分制分数或 null）。状态不明填 UNKNOWN，不从分数推定。'
-                            '咨询、举例、假设、查档案、选课或只介绍学习背景时返回 {"rows":[]}。')},
-                        {"role":"user", "content":message},
-                    ], request_id=context.request_id, timeout=min(14, left), max_tokens=1600)
-                    try:
-                        parsed = SheetExtraction.model_validate_json(extracted.content)
-                    except ValueError:
-                        parsed = None
-                    if parsed and parsed.rows:
-                        call = ToolCall("form-extraction", "draft_records", parsed.model_dump())
-                        reply = replace(reply, content=None, tool_calls=(call,))
             if not reply.tool_calls:
                 if ("draft_records" in executor.available and not results
                         and re.search(r"(?:已|帮你|为你).{0,12}(?:填好|录入了|生成.{0,6}草稿|存入档案|写入档案|待核对|记为)", reply.content or "")):
@@ -527,6 +513,13 @@ class NativeAcademicAgent(AcademicAgent):
                 report_tool(call.name)
                 if call.name == "recommend_courses" and course_draft.get() is not None:
                     call = enrich_recommendation(scope,self.provider,call,message,deadline)
+                if call.name=="plan_semester" and course_draft.get() is not None:
+                    current = json.loads(messages[1]["content"])
+                    goal = wire({"request":message,"history":current.get("history",[])[-4:],
+                                 "saved":current.get("saved_personal_pathway")})
+                    ranked = enrich_recommendation(scope,self.provider,call,goal,deadline)
+                    scope.goal_courses = [r["code"] for r in ranked.arguments.get("skill_matches",[])]
+                    log.info("plan_context request=%s goal_codes=%s",context.request_id,scope.goal_courses)
                 result = executor.run(call)
                 if result.status == "ok":
                     course_codes.update(scope.seen_courses.keys() - previously_seen)
@@ -696,6 +689,7 @@ class NativeAcademicAgent(AcademicAgent):
                 if row["status"] == "ok" and row["tool"] in ADVICE_TOOLS | {"credit_audit"}:
                     cards[row["tool"]] = row["data"]
             if scope.plan or scope.scenario:
+                cards["goal_courses"] = getattr(scope,"goal_courses",[])
                 cards["planCourses"] = [scope.courses[c] for c in dict.fromkeys(
                     code for candidate in (scope.scenario or scope.plan).plan_candidates
                     for code in candidate.course_codes) if c in scope.courses]
