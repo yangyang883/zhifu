@@ -8,6 +8,7 @@ export type RouteSuggestion={goal:string;current_stage:string;gaps:string[];limi
 export type TurnCards={
   answer:string;tools:string[];sources:{id:number;file:string;page:number}[]
   planCourses?:CatalogCourse[]
+  saved_pathway?:{goal:string;version:number;stages:{text:string;completed:boolean}[]}
   academic_pathway?:RouteSuggestion
   recommend_courses?:{recommendations:{course:CatalogCourse;reason:string;caution?:string;prerequisite_status:string}[];limitations:string}
   credit_audit?:{rule_issues:{rule_id:string;status:string;message:string}[]}

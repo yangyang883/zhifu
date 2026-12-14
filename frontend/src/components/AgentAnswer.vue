@@ -30,6 +30,13 @@ function courseLabel(code: string) {
 </script>
 
 <template>
+  <section v-if="cards?.saved_pathway" class="answer-courses" aria-label="已保存的个人路线">
+    <h4>{{cards.saved_pathway.goal}} · 已保存版本 {{cards.saved_pathway.version}}</h4>
+    <p v-for="(stage,i) in cards.saved_pathway.stages" :key="i">
+      <strong>阶段 {{i+1}} · {{stage.completed?'你已标记完成':'未标记完成'}}</strong><br>{{stage.text}}
+    </p>
+    <small>这是你保存的个人建议和自报进度，课程要求以学校公布为准。</small>
+  </section>
   <div class="markdown-answer" v-html="body"></div>
   <section v-if="answer.courses.length" aria-label="相关课程" class="answer-courses">
     <h4>相关课程</h4>

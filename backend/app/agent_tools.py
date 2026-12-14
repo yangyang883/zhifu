@@ -529,6 +529,8 @@ class AcademicTools:
         if codes - self.courses.keys():
             return {"available": False, "unknown_courses": sorted(codes - self.courses.keys())}
         state = dict(self.state)
+        if not scenario and getattr(self,"already_studying",None):
+            state["advice.omit"] = self.already_studying
         if not scenario and getattr(self,"goal_courses",None):
             state["advice.goal_courses"] = self.goal_courses
         overrides = {
@@ -538,6 +540,12 @@ class AcademicTools:
             "preferences.preferred_course_groups": args.preferred_course_groups,
         }
         state.update({key: value for key, value in overrides.items() if value is not None})
+        # A model echo of a confirmed target must not shadow the effective preference.
+        if not scenario and "goal.target_credits" not in self.state:
+            targets = [item.params.get("value") for item in self.context.effective_state
+                       if item.key == "target_credits" and item.scope == "long_term"]
+            if targets and type(targets[-1]) in (int, float) and args.target_credits == targets[-1]:
+                state.pop("goal.target_credits", None)
         bounds = args.model_dump(include={"min_credits", "max_credits"}, exclude_none=True)
         if bounds:
             bounds = state.get("constraints.credit_bounds", {}) | bounds

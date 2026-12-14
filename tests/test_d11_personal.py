@@ -32,6 +32,10 @@ def test_declared_records_change_only_personal_audit(tmp_path, monkeypatch):
         assert any("已获课程学分 4" in rule["message"] for rule in data["diagnosis"]["audit"]["rule_issues"])
         with connect(database) as db:
             repo = CourseRecordRepository(db)
+            assert repo.review_records("workflow-demo", key) == []
+            assert [(r.course_code, r.source_type) for r in repo.review_records(
+                "workflow-demo", key, personal=True)] == [("CMP330", "USER_DECLARED")]
+            assert not repo.review_records("some-other-student", key, personal=True)
             assert not repo.completed("some-other-student",key)
             assert not repo.completed("workflow-demo",key.model_copy(update={"major_code":"080717T",
                 "curriculum_id":"uibe-2025-080717T-none"}))
@@ -299,3 +303,14 @@ def test_local_major_picker_is_scoped(tmp_path, monkeypatch):
                 assert client.get("/sessions/"+original).status_code == 403
         client.headers["X-Local-Workspace"] = "workflow-demo"
         assert client.get("/curricula").status_code == 403
+
+
+def test_pathway_card_rechecks_generated_prose_without_changing_scoped_rows():
+    from backend.app.native_runtime import grounded_pathway
+    route = {"goal": "学会数据分析", "stages": [{"title": "入门", "skills": ["Python"],
+        "practice": "必须通过 CS428 才能毕业。", "courses": [{"code": "CMP330"}]}]}
+    card = grounded_pathway(route, NativeFacts([], None), "", [], None)
+    assert card["goal"] == route["goal"]
+    assert "CS428" not in card["stages"][0]["practice"]
+    assert card["stages"][0]["courses"] == route["stages"][0]["courses"]
+    assert "CS428" in route["stages"][0]["practice"]
