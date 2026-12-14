@@ -114,7 +114,14 @@ export function saveCourseBatch(curriculum:CurriculumKey,state_version:number,re
 }
 export type PersonalStatus = 'PASSED'|'FAILED'|'IN_PROGRESS'
 export type PersonalDraft = {draft_id:string;version:number;title:string;candidate:PlanCandidatePayload}
+export async function verifyWorkspace(option:LocalOption){
+  const result:PersonalWorkspace=await request('/personal-workspace',{headers:{'X-Local-Workspace':option.workspace}})
+  if(!sameCurriculum(result.curriculum,option.key) || !result.catalog.activated)
+    throw new ApiError('所选档案与当前目录不一致，请刷新后重试。')
+}
 export type PersonalWorkspace = {
+  major_name?:string
+  workspaces?:LocalOption[]
   curriculum:CurriculumKey
   state_version:number
   memory?:{enabled:boolean;revision:number;items:{kind:string;value:string}[]}|null

@@ -244,6 +244,7 @@ def _workspace(db, student):
     return {
         "identity_mode": "isolated-dev", "curriculum": key, "state_version": version,
         "memory": hints.read(db, student, key_id),
+        "major_name": staged.get("major_name"),
         "profile": personal_profile(db, student, key),
         "course_options": [{"code": code, "name": row["name"]} for code, row in catalog.items()],
         "records": [{"code": code, "name": catalog.get(code, {}).get("name"),
@@ -266,7 +267,7 @@ def _workspace(db, student):
     }
 
 
-def personal_router(identity):
+def personal_router(identity, options=None):
     router = APIRouter(prefix="/personal-workspace", include_in_schema=False)
 
     @router.get("")
@@ -277,7 +278,10 @@ def personal_router(identity):
             # Existing isolated installations can opt into the additive internal store.
             migrate_personal_workspace(db)
             with transaction(db):
-                return _workspace(db, student)
+                result = _workspace(db, student)
+                if options:
+                    result["workspaces"] = options(db)
+                return result
 
     @router.get("/intake")
     def course_intake(request: Request, response: Response):

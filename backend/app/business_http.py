@@ -18,7 +18,7 @@ from ai.provider import ProviderConfig, QwenProvider
 
 from .academic_agent import AcademicAgent
 from .audit_workflow import DATA, load_supplement
-from .catalog_activation import activate_catalog, approved_catalog, migrate_catalog_activation
+from .catalog_activation import activate_catalog, approved_catalog, migrate_catalog_activation, catalog_binding_status
 from .contracts.v3 import ChatTurnRequest, ChatTurnResponse, CurriculumKey, ErrorDetail, StudentProfile
 from .db.importer import import_bundle
 from .db.connection import ConflictError, ScopeError, connect
@@ -89,7 +89,8 @@ def local_options(db, provision=False):
             students.add(StudentProfile(student_id=student, cohort=key.cohort, major_code=key.major_code,
                                         program_track=key.program_track, curriculum=key))
         profile = students.get(student)
-        if profile and profile["curriculum_fk"] == row["id"]:
+        if (profile and profile["curriculum_fk"] == row["id"]
+                and catalog_binding_status(db, key, row["id"]) is True):
             yield {"workspace":slug, "name":names[key.curriculum_id], "key":key}
 
 
@@ -101,13 +102,15 @@ def provision_local():
 @app.get("/local-workspaces", include_in_schema=False)
 def workspace_options(request:Request):
     database, _ = development_identity(request)
-    if os.getenv("PATHPILOT_LOCAL_WORKSPACES") != "1":
-        return []
     with connect(database) as db:
-        return list(local_options(db))
+        return selectable_workspaces(db)
 
 
-app.include_router(personal_router(development_identity))
+def selectable_workspaces(db):
+    return list(local_options(db)) if os.getenv("PATHPILOT_LOCAL_WORKSPACES") == "1" else []
+
+
+app.include_router(personal_router(development_identity, selectable_workspaces))
 
 
 TARGET_KEY = CurriculumKey(cohort=2024, major_code="080910T", program_track="none",

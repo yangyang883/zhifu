@@ -299,6 +299,11 @@ def test_local_major_picker_is_scoped(tmp_path, monkeypatch):
         for o in options:
             client.headers["X-Local-Workspace"] = o["workspace"]
             assert client.get("/curricula").json() == [o["key"]]
+            workspace = client.get("/personal-workspace").json()
+            assert workspace["workspaces"] == options
+            assert workspace["curriculum"] == o["key"]
+            assert workspace["major_name"] == o["name"]
+            assert workspace["catalog"]["activated"]
             if o["workspace"]:
                 assert client.get("/sessions/"+original).status_code == 403
         client.headers["X-Local-Workspace"] = "workflow-demo"

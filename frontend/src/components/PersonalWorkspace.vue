@@ -163,7 +163,7 @@ onMounted(initialize)
   <p v-if="notice" role="status">{{notice}}</p>
   <p v-if="busy && !data" role="status">正在读取个人工作区…</p>
   <template v-if="data">
-    <p class="dialog-intro">{{data.curriculum.cohort}} 级 · {{data.curriculum.major_code}} · {{data.curriculum.program_track}} · {{data.curriculum.curriculum_id}} / {{data.curriculum.curriculum_version}}</p>
+    <p class="dialog-intro">{{data.curriculum.cohort}}级 · {{data.major_name || data.curriculum.major_code}} · {{data.catalog.activated?'已载入课程目录':'课程目录待核验'}}</p>
     <template v-if="tab==='pathway'">
       <details v-if="excerpts.length" open>
         <summary>从本轮回答选取阶段或实践建议</summary>
