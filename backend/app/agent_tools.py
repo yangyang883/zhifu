@@ -430,8 +430,11 @@ class AcademicTools:
                 if not any(m["title"] == row["title"] and m.get("locator")==row.get("locator") for m in matches):
                     body = row.get("fulltext","")
                     pos = body.find(topic)
+                    if pos < 0 and body:
+                        hits = [body.find(part) for part in sorted(parts) if part in body]
+                        pos = min(hits,default=-1)
                     if pos >= 0 and topic:
-                        row = row | {"passage":body[max(0,pos-100):pos+200]}
+                        row = row | {"passage":body[max(0,pos-160):pos+400]}
                     matches.append(row)
         return {"matches": [{field: row[field] for field in row if field not in {
                                 "search_topics", "fulltext", "scope_evidence", "cohort", "min_cohort",
