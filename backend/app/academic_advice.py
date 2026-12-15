@@ -162,7 +162,7 @@ def recommendations(tools, args, rank):
             ordered.append(front)
             pending.remove(front)
         related["courses"] = ordered + pending
-    goal_label = saved.get("goal") or (signals.goal_label if signals else None)
+    goal_label = getattr(tools,"goal_input",None) or saved.get("goal") or (signals.goal_label if signals else None)
     op = getattr(tools, "operation", "new")
     basis = getattr(tools, "match_basis", {})
     scores = getattr(tools, "contributions", {})
@@ -207,7 +207,7 @@ def recommendations(tools, args, rank):
                            "unknown":"基础掌握程度未知，建议先做小范围预习。"}[match.foundation]
             elif op == "compare":
                 reason += "优先考虑该能力时可侧重这门课。"
-            elif op not in {"exclude","demote","filter","difference"}:
+            elif op not in {"exclude","demote","filter","difference"} and match.practice != "暂未提供独立练习":
                 reason += f"课外练习建议：{match.practice}。"
             if parts.get("requirement"):
                 reason += "同时涉及当前审核中的类别缺口，已单独计入培养要求维度。"
@@ -288,7 +288,7 @@ def recommendations(tools, args, rank):
     if op == "sequence":
         shortage += "此处顺序是学习建议，不是官方先修链。"
     return {"operation":op, "sequence_conflict":getattr(tools,"sequence_conflict",False), "coverage_info":coverage, "unmatched":unmatched,
-            "goal": saved.get("goal") or args.goal, "stated_background": args.background, "recommendations": results,
+            "goal": getattr(tools,"goal_input",None) or saved.get("goal") or args.goal, "stated_background": args.background, "recommendations": results,
             "previous_request": tools.previous_advice["request"] if replay is not None else None,
             "profile_notes": notes,
             "limitations": coverage.get("status","") + shortage + "相关性用于缩小候选范围。一般学习基础建议独立于官方先修；实际开课和教学班时间待核实。"

@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import re
+import json
 import unicodedata
-from typing import Literal
+from typing import Literal, get_args
 from pydantic import BaseModel, ConfigDict, Field
 
 from .academic_advice import AdviceText
@@ -33,16 +34,94 @@ class Objectives(BaseModel):
     objectives: list[Objective] = Field(max_length=10)
 
 
-OBJECTIVE_PROMPT = """先独立分析学生目标所需的能力，不选课。以本次明确目标、有效自述为准，
-不从专业名称或历史助手建议推断职业目标。给出按重要性排列的能力，每项提供2至5个能直接描述
-该能力的具体技能短词 terms。synonyms 放同层同义或近义表达。capabilities 放去掉具体工具和品牌后可迁移的通用专业能力，
-domains 放支撑这些能力的细分学科名词。后两层分别提供1至3个中文短词，尽量使用本科目录常见的独立学科词根，
-不要把多个概念连写，不使用专业名称笼统代替能力。仅在用户自述支持时判断掌握状态mastery和缺口程度severity，否则unknown。禁止以宽泛的项目、实践、技术、系统等作为匹配词。
-没有记录不能断言基础差，通过一门课不等于熟练。弱项用build，已有基础的拓展用extend，未说明用explore。
-foundation指自述基础适配ready、需准备prepare或未知unknown。practice只写一句可自选的课外练习，
-不写课程名称、编号、教学内容、数学门槛或学校事实。仅返回JSON
-{"objectives":[{"skill":"原始能力描述","terms":["具体技能"],"capabilities":["通用能力"],"domains":["学科领域"],"synonyms":["同义术语"],"mastery":"unknown或beginner或working或proficient","severity":"unknown或small或medium或large","weight":"core或support","gap":"build或extend或explore","foundation":"ready或prepare或unknown","practice":"练习"}]}。
-优先给出最重要的4至6项，最多十项。没有明确目标时依照本次兴趣或要求，缺乏依据则返回空数组。"""
+OBJECTIVE_PROMPT = """只提取能力，不选课。按当前明确目标及本人陈述列3至5项核心能力，信息少时可更少。
+当前提问优先，其次有效会话目标、记忆和档案。历史假设、比较对象、专业名不能当作目标。
+仅输出JSON，使用短词。每项skill为能力，terms为1至3个具体术语。可选capabilities为通用能力，
+domains为本科细分学科，synonyms为近义词，各1至2个词，无依据省略。不要用整句、课程代码或泛词。
+weight取core或support。gap为build补弱、extend拓展或explore未知。foundation为ready、prepare或unknown。
+可选mastery为beginner/working/proficient/unknown，severity为small/medium/large/unknown，仅依本人自述。
+practice可省略或写极短的个人练习，不断言课堂内容。不能从没有修读记录推断基础。无依据返回空数组。
+格式 {"objectives":[{"skill":"能力名","terms":["技能短词"],"capabilities":["通用能力"],"domains":["学科名"],"weight":"core","gap":"explore","foundation":"unknown"}]}"""
+
+
+def parse_objectives(content, info):
+    """Validate independent items. Optional enrichment cannot invalidate core terms."""
+    def fail(stage, code):
+        info.update(stage=stage, error=code)
+        return []
+
+    if not isinstance(content, str) or not content.strip():
+        return fail("format", "empty_response")
+    text = content.strip()
+    if text.startswith("```") and text.endswith("```"):
+        text = re.sub(r"^[`]{3}(?:json)?\s*", "", text[:-3], flags=re.I)
+        info["compat"] = True
+    try:
+        data = json.loads(text)
+    except (json.JSONDecodeError, RecursionError) as exc:
+        info["json"] = "invalid"
+        return fail("json", type(exc).__name__)
+    info["json"] = "ok"
+    if isinstance(data, list):
+        rows = data
+        info["compat"] = True
+    elif isinstance(data, dict):
+        rows = data.get("objectives")
+    else:
+        return fail("format", "unexpected_root")
+    if not isinstance(rows, list):
+        info["schema"] = "invalid"
+        return fail("schema", "objectives_not_array")
+    info.update(raw=len(rows), schema="ok")
+    if not rows:
+        return fail("empty", "empty_objectives")
+
+    defaults = {"weight":"support", "gap":"explore", "foundation":"unknown",
+                "mastery":"unknown", "severity":"unknown", "practice":"暂未提供独立练习"}
+    valid = []
+    for row in rows[:10]:
+        if not isinstance(row, dict) or not isinstance(row.get("skill"), str):
+            continue
+        item = {"skill":row["skill"]}
+        for key, cap in (("terms",5),("capabilities",4),("domains",3),("synonyms",4)):
+            values = row.get(key, [])
+            if isinstance(values, str):
+                values = [values]
+                info["compat"] = True
+            clean = [v.strip() for v in values if isinstance(v,str) and 0 < len(v.strip()) <= 160
+                     and not re.search(r"[\r\n\[\]<>]",v)] if isinstance(values,list) else []
+            item[key] = clean[:cap]
+            if item[key] != values:
+                info["compat"] = True
+        for key, default in defaults.items():
+            value = row.get(key)
+            if (not isinstance(value,str) or not value.strip() or len(value)>160 or re.search(r"[\r\n\[\]<>]",value)
+                    or (key != "practice" and value not in get_args(Objective.model_fields[key].annotation))):
+                if key in row or key in {"weight","gap","foundation"}:
+                    info["compat"] = True
+                value = default
+            item[key] = value
+        try:
+            obj = Objective.model_validate(item)
+        except ValueError:
+            continue
+        info["valid"] += 1
+        if not semantic_terms(obj) and len(norm(obj.skill)) <= 12:
+            # A short, explicitly supplied skill can itself be a direct term.
+            obj = obj.model_copy(update={"terms":[obj.skill]})
+            info["compat"] = True
+        if semantic_terms(obj):
+            valid.append(obj)
+    if info["valid"] != len(rows):
+        info.update(schema="partial" if info["valid"] else "invalid", compat=True)
+    if not info["valid"]:
+        return fail("schema","no_valid_items")
+    if not valid:
+        return fail("normalize","no_specific_terms")
+    layered = sum(bool(o.capabilities or o.domains or o.synonyms) for o in valid)
+    info.update(normalized=len(valid), layered=layered, compat=info["compat"] or layered<len(valid)
+                or len(valid)!=len(rows), stage="ready")
+    return valid
 
 
 def norm(text):
@@ -174,14 +253,19 @@ def match_skills(scope, catalog, records, objectives):
     mandatory = [r.rule_id for r in scope.personal_audit.rule_issues if r.status == "FAIL"] if scope.personal_audit else []
     scope.contributions, scope.match_basis = {}, {}
     hits, usable = recall(catalog, objectives)
+    if hasattr(scope, "extraction"):
+        scope.extraction["entered"] = len(usable)
+        if not usable:
+            scope.extraction.update(stage="normalize", error="no_usable_terms")
+            scope.match_error = "能力分析中没有可安全用于匹配的术语，尚未完成课程检索。"
     recalled = {code for group in hits.values() for code in group}
     scope.match_debug = getattr(scope,"match_debug",{})
     scope.match_debug.update(
         objectives=[obj.model_dump(exclude={"practice"}) for obj in usable.values()],
-        searched=len(catalog), recalled=len(recalled), rejectedObjectives=len(objectives)-len(usable),
+        searched=len(catalog) if usable else 0, recalled=len(recalled), rejectedObjectives=len(objectives)-len(usable),
         layers={kind:len({c for group in hits.values() for c,(level,_,_) in group.items() if level == kind})
                 for kind in FACTORS},
-        noLink=len(catalog)-len(recalled),
+        noLink=len(catalog)-len(recalled) if usable else 0,
         excludedPassed=sum(records.get(c)=="PASSED" for c in recalled),
         excludedCurrent=sum(records.get(c)=="IN_PROGRESS" for c in recalled))
     for order, obj in usable.items():
@@ -217,7 +301,7 @@ def match_skills(scope, catalog, records, objectives):
         unmatchedDomains=sorted({domain for obj in usable.values() for domain in obj.domains}
                                 - {domain for i,obj in usable.items() if i in hits for domain in obj.domains}),
         outsideShortlist=max(0,len(scored)-MAX_RECOMMENDATIONS))
-    scope.study_suggestions = [obj.practice for obj in usable.values() if obj.skill in unmatched][:2]
+    scope.study_suggestions = [obj.practice for obj in usable.values() if obj.skill in unmatched and obj.practice != "暂未提供独立练习"][:2]
     if not scored:
         scope.empty_reason = ("insufficient_semantics" if not usable else
                               "record_filter" if recalled else "no_relevant_course")

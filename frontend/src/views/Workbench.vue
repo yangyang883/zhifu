@@ -172,7 +172,7 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
               <template v-if="m.cards?.recommendationTrace">
                 <div>后端 {{m.cards.recommendationTrace.protocol}} · PID {{m.cards.recommendationTrace.pid}}</div>
                 <code style="overflow-wrap:anywhere">{{m.cards.recommendationTrace.build}}</code>
-                <div>初判 {{m.cards.recommendationTrace.decision || '未取得'}} {{m.cards.recommendationTrace.decisionError}}</div>
+                <div>需求 {{m.cards.recommendationTrace.deliverable || '未标明'}} · 推荐初判 {{m.cards.recommendationTrace.decision || '未取得'}} {{m.cards.recommendationTrace.decisionError}}</div>
                 <div>任务 {{m.cards.recommendationTrace.task}} {{m.cards.recommendationTrace.operation}}</div>
                 <div>需要推荐 {{m.cards.recommendationTrace.required?'是':'否'}} · 补调 {{m.cards.recommendationTrace.repaired?'是':'否'}}</div>
                 <div>推荐工具 {{m.cards.recommendationTrace.attempted?'已提交':'未提交'}} · 引擎 {{m.cards.recommendationTrace.executed?'已执行':'未执行'}} · {{m.cards.recommendationTrace.status}}</div>
@@ -182,7 +182,13 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
                 <template v-if="m.cards.recommendationTrace.matching">
                   <div v-for="stats in [m.cards.recommendationTrace.matching]" :key="m.requestId">
                     <div>用户明确数量 {{m.cards?.recommendationTrace?.userCount ?? '未识别唯一数量'}} · 生效上限 {{m.cards?.recommendationTrace?.requested ?? '未知'}}</div>
-                    <div>个人目标 {{stats.goal || '未记录，按当前对话分析'}}</div>
+                    <div>目标来源 {{stats.goalSource || '未知'}} · {{stats.goal || '未提取独立目标，参考本人对话'}}</div>
+                    <template v-if="stats.extraction">
+                      <div>传入目标 {{stats.extraction.goalProvided ? stats.goal : '无独立目标字段'}}</div>
+                      <div>能力提取 {{stats.extraction.call}} · JSON {{stats.extraction.json}} · 结构校验 {{stats.extraction.schema}}</div>
+                      <div>阶段 {{stats.extraction.stage}} · {{stats.extraction.error || '无异常'}} · 兼容处理 {{stats.extraction.compat?'是':'否'}}</div>
+                      <div>原始 {{stats.extraction.raw}} · 有效 {{stats.extraction.valid}} · 规范化 {{stats.extraction.normalized}} · 分层 {{stats.extraction.layered}} · 进入匹配 {{stats.extraction.entered}}</div>
+                    </template>
                     <div>{{stats.strategy}}</div>
                     <div>目录范围 {{stats.catalog}} 门（专业 {{stats.program}}，同届公共 {{stats.shared}}，公共课具体资格待核实）</div>
                     <div>未纳入：专业证据不足 {{stats.missingEvidence}}，公共范围或来源未确认 {{stats.excludedShared}}</div>

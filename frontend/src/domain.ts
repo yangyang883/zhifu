@@ -10,7 +10,11 @@ export type TurnCards={
     build:string;protocol:string;pid:number;task:string;decision?:string;decisionError?:string;operation?:string;required:boolean
     repaired:boolean;attempted:boolean;executed:boolean;status:string;requested?:number|null
     candidates:number;returned:number;publication:string;reason:string;userCount?:number|null
+    deliverable?:string|null
     matching?:{
+      goalSource?:string
+      extraction?:{call:string;json:string;schema:string;stage:string;error?:string;raw:number;valid:number
+        normalized:number;layered:number;entered:number;compat:boolean;goalProvided?:boolean}
       goal?:string|null;strategy:string;program:number;shared:number;catalog:number;eligible:number
       missingEvidence:number;excludedShared:number;searched:number;recalled?:number;scored?:number
       snapshot?:number;removed?:number;outsideShortlist?:number;trimmed?:number|null
