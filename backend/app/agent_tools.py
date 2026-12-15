@@ -511,7 +511,9 @@ class AcademicTools:
                             row["description"] = entry["description"]
             issues.append(row)
         totals = personal_totals(self.personal_records, self.lookup_courses)
-        return data | {"rule_issues": issues, "personal_credits":totals, "basis":"个人自查，含自报，不是正式核验"}
+        from .audit_workflow import record_status
+        status = record_status(self.db, self.context.student_id, self.key, self.personal_records)
+        return data | {"record_status": status, "rule_issues": issues, "personal_credits":None if status == "MISSING" else totals, "basis":"个人自查，含自报，不是正式核验"}
 
     def curriculum_options(self, args):
         rows = CurriculumRepository(self.db).catalog(self.context.profile.cohort)
@@ -573,6 +575,11 @@ class AcademicTools:
         if use_auto:
             state["goal.target_credits"] = auto
         bounds = args.model_dump(include={"min_credits", "max_credits"}, exclude_none=True)
+        if not scenario:
+            for source in (state.get("constraints.credit_bounds", {}), state.get("advice.session_bounds", {})):
+                for name, merge in (("max_credits", min), ("min_credits", max)):
+                    if source.get(name) is not None:
+                        bounds[name] = merge(source[name], bounds.get(name, source[name]))
         if bounds:
             bounds = state.get("constraints.credit_bounds", {}) | bounds
             if bounds.get("min_credits", 0) > bounds.get("max_credits", 40):

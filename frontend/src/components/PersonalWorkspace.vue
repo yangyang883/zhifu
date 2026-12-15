@@ -107,6 +107,9 @@ async function edit(route:string, method:'PUT'|'POST'|'DELETE', values:Record<st
   data.value=result
 }
 const labels:Record<string,string>={goal:'发展目标',strengths:'能力',difficulties:'学习困难',interest:'兴趣',method:'学习方法',category:'课程偏好',credits:'每学期学分偏好'}
+function declareRecords(status:string){
+  return operate(()=>edit('/completeness','PUT',{curriculum:data.value!.curriculum,status}))
+}
 function memoryEdit(kind?:string,value=''){
   return operate(async()=>{
     const m=data.value?.memory
@@ -202,6 +205,12 @@ onMounted(initialize)
           <button class="text-button" :disabled="busy" @click="removeRecord(record.code)">删除 {{record.code}}</button>
         </span>
       </div>
+      <section v-if="data.diagnosis.record_status && data.diagnosis.record_status!=='VERIFIED_COMPLETE'">
+        <p>修读记录完整性 · {{data.diagnosis.record_status==='NO_PASSES'?'自报尚未通过任何课程':data.diagnosis.record_status==='DECLARED_COMPLETE'?'自报已录全':data.records.length?'暂按部分记录自查':'尚未提供记录'}}</p>
+        <button v-if="data.records.length && data.diagnosis.record_status==='PARTIAL'" :disabled="busy" @click="declareRecords('DECLARED_COMPLETE')">我已录全修读记录</button>
+        <button v-if="!data.records.some(r=>r.status==='PASSED') && data.diagnosis.record_status!=='NO_PASSES'" :disabled="busy" @click="declareRecords('NO_PASSES')">我确认尚未通过任何课程</button>
+        <button v-if="['DECLARED_COMPLETE','NO_PASSES'].includes(data.diagnosis.record_status)" :disabled="busy" @click="declareRecords('RESET')">撤回声明</button>
+      </section>
       <section class="profile-fields">
         <h3>自动学业记忆</h3>
         <p>开启后，从聊天中保存你自述的长期目标、学习基础和偏好，供本方案后续咨询使用。关闭会暂停记录和使用，不删除原有数据。手动档案和已授权偏好单独管理。</p>
@@ -234,7 +243,8 @@ onMounted(initialize)
     </template>
     <template v-else-if="tab==='diagnosis'">
       <p>{{data.diagnosis.limitations}}</p>
-      <p>已通过 {{data.diagnosis.credits.PASSED}} 学分 · 在修 {{data.diagnosis.credits.IN_PROGRESS}} 学分</p>
+      <p v-if="data.diagnosis.record_status==='MISSING'">尚未提供修读记录，实际已获学分和毕业缺口未知。</p>
+      <p v-else>按已录入记录，已通过 {{data.diagnosis.credits.PASSED}} 学分 · 在修 {{data.diagnosis.credits.IN_PROGRESS}} 学分</p>
       <p v-if="!data.catalog.activated">当前目录未激活，无法运行个人审核。</p>
       <p v-else>审核覆盖 {{data.diagnosis.audit?.coverage || 'PENDING'}}</p>
       <p v-if="!data.diagnosis.mandatory_known">目录中缺少可核验的逐门必修清单。</p>

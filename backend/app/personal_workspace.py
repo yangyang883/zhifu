@@ -9,7 +9,7 @@ from uuid import uuid4
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from .audit_workflow import audit_workflow
+from .audit_workflow import audit_workflow, record_status, record_signature
 from .agent_tools import personal_totals, general_by_cohort, general_courses, verified_pdf
 from .catalog_activation import catalog_binding_status
 from .contracts.v3 import ChatTurnResponse, CurriculumKey
@@ -27,6 +27,11 @@ class Versioned(BaseModel):
 
 
 StageText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+
+
+class Declaration(Versioned):
+    curriculum: CurriculumKey
+    status: Literal["DECLARED_COMPLETE", "NO_PASSES", "RESET"]
 
 
 class MemoryEdit(Versioned):
@@ -149,6 +154,11 @@ def migrate_personal_workspace(db):
         BEGIN SELECT RAISE(ABORT, 'Invalid personal grade'); END;
     """)
     hints.migrate(db)
+    apply_migration(db, 17, "record_declarations", """
+        CREATE TABLE record_declarations(
+          student TEXT REFERENCES students(student_id), curriculum_fk INTEGER REFERENCES curricula(id),
+          signature TEXT NOT NULL, status TEXT NOT NULL, PRIMARY KEY(student,curriculum_fk));
+    """)
 
 
 def saved_pathway(db, student, key):
@@ -254,7 +264,7 @@ def _workspace(db, student):
         "confirmed_preferences": [dict(row) for row in MemoryRepository(db).confirmed_for_scope(student, key)],
         "catalog": {"activated": active, "coverage": staged.get("coverage", "PENDING"),
                     "file": (staged.get("evidence") or {}).get("file")},
-        "diagnosis": {"purpose": "PERSONAL_REVIEW", "credits": totals, "audit": audit,
+        "diagnosis": {"record_status": record_status(db, student, key, records), "purpose": "PERSONAL_REVIEW", "credits": totals, "audit": audit,
                       "mandatory_known": bool(mandatory), "unknown_credits": sorted(unknown_credits),
                       "mandatory_missing": [row["code"] for row in mandatory
                                             if not (row["code"] in applicable and
@@ -282,6 +292,29 @@ def personal_router(identity, options=None):
                 if options:
                     result["workspaces"] = options(db)
                 return result
+
+    @router.put("/completeness")
+    def declare(edit: Declaration, request: Request):
+        path, student = identity(request)
+        with connect(path) as db:
+            migrate_personal_workspace(db)
+            with transaction(db):
+                fk, key = _version(db, student, edit.state_version)
+                if key != edit.curriculum:
+                    raise HTTPException(409, "培养方案已变化")
+                rows = CourseRecordRepository(db).review_records(student,key,personal=True)
+                if record_status(db,student,key,rows) == "VERIFIED_COMPLETE":
+                    raise HTTPException(409, "已核验记录不能由个人覆盖")
+                if edit.status == "NO_PASSES" and any(r.completion_status == "PASSED" for r in rows):
+                    raise HTTPException(422, "已有通过课程")
+                if edit.status == "DECLARED_COMPLETE" and not rows:
+                    raise HTTPException(422, "请先录入课程或明确声明尚未通过任何课程")
+                db.execute("DELETE FROM record_declarations WHERE student=? AND curriculum_fk=?", (student,fk))
+                if edit.status != "RESET":
+                    db.execute("INSERT INTO record_declarations VALUES(?,?,?,?)",
+                               (student,fk,record_signature(rows),edit.status))
+                _increment(db,student)
+                return _workspace(db,student)
 
     @router.get("/intake")
     def course_intake(request: Request, response: Response):

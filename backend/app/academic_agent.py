@@ -127,6 +127,7 @@ class AcademicTurn:
     action: str | None = None
     candidate_id: str | None = None
     memory_update: dict | None = None
+    session_bounds: dict | None = None
 
 
 def wire(obj):

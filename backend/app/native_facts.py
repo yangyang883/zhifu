@@ -140,6 +140,8 @@ class NativeFacts:
         return "".join(output).strip(), checked.withheld_blocks + withheld, bool(checked.caveat or withheld)
 
     def supports(self, sentence):
+        if re.search(r"无(?:需任何)?先修(?:课|要求|门槛|限制)|没有(?:任何)?先修|不设先修|保证开课|保证无冲突|时间无冲突|不存在时间冲突", sentence):
+            return False
         refs = set(CITATION.findall(sentence))
         text = CITATION.sub("", sentence)
         codes, titles = course_codes(text), course_titles(text)

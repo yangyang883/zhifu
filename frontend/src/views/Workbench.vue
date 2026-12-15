@@ -39,12 +39,13 @@ const personal=ref<WorkspaceData|null>(null)
 let checkNumber=0
 async function refreshDiagnosis(){
   const number=++checkNumber
-  personal.value=null
+  if (!personal.value || !sameCurriculumLocal(personal.value.curriculum) || vm.mode!=='api' || vm.needsDevToken) personal.value=null
   if(vm.mode!=='api' || !vm.selected || vm.needsDevToken)return
   try{
     const data=await getPersonalWorkspace()
     if(number===checkNumber && sameCurriculumLocal(data.curriculum))personal.value=data
   }catch{
+    if(number===checkNumber) personal.value=null
     // The existing profile and diagnosis dialogs provide error details and retry.
   }
 }
@@ -53,6 +54,9 @@ function personalChanged(){
   void vm.refreshWorkspaceState()
   void refreshDiagnosis()
 }
+watch(dialog,(value,old)=>{ if(old==='profile' && !value) void refreshDiagnosis() })
+watch(()=>vm.pending,(busy,wasBusy)=>{ if(wasBusy && !busy) void refreshDiagnosis() })
+const hintLabels:Record<string,string>={goal:'发展目标',strengths:'能力',difficulties:'学习困难',interest:'兴趣',method:'学习方法',category:'课程偏好',credits:'每学期软目标'}
 const diagnosis=computed(()=>personal.value?.diagnosis)
 const nextStep=computed(()=>{
   const failed=personal.value?.records.filter(r=>r.status==='FAILED') || []
@@ -192,7 +196,8 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
           </section>
           <section class="result-card"><div class="card-title"><span class="card-icon violet"><Icon name="BarChart3"/></span><h3>学分进度</h3><span class="badge neutral">{{creditRows.length?'模拟数据':diagnosis && !vm.scenario?'个人自查':vm.audit?.simulated?'模拟修读依据':vm.audit?coverageLabel[vm.audit.coverage]:'待审核'}}</span></div><template v-if="creditRows.length"><div class="credit-overview"><div class="credit-ring" :style="{'--progress':`${progress}%`}"><span>{{progress}}<small>%</small></span></div><div><p><strong>{{earned}}</strong><span> / {{total}} 学分</span></p><small>已完成 · 还需 {{total-earned}} 学分</small></div></div><div v-for="r in creditRows" :key="r.name" class="credit-row"><div><span>{{r.name}}</span><small>{{r.earned}} / {{r.required}}</small></div><div class="progress-track" role="progressbar" :aria-label="r.name" :aria-valuenow="r.earned" :aria-valuemax="r.required" aria-valuemin="0"><span :style="{width:`${r.earned/r.required*100}%`}"></span></div></div></template><div v-else-if="diagnosis && !vm.scenario" class="personal-progress">
             <p>个人自查 · 含自报记录</p>
-            <strong>已通过 {{diagnosis.credits.PASSED}} 学分 · 在修 {{diagnosis.credits.IN_PROGRESS}} 学分</strong>
+            <strong v-if="diagnosis.record_status==='MISSING'">尚未提供修读记录，暂时无法计算实际学分缺口。</strong>
+            <strong v-else>按已录入记录，已通过 {{diagnosis.credits.PASSED}} 学分 · 在修 {{diagnosis.credits.IN_PROGRESS}} 学分</strong>
             <p>{{nextStep}}</p>
             <button class="text-button" @click="dialog='diagnosis'">查看缺口与待核验项</button>
           </div><div v-else class="empty-state compact"><p>{{vm.audit?.unknown_reason || '当前接口尚未返回可核验的学分数值。'}}</p><small v-if="vm.auditBoard">{{vm.auditBoard.turn===vm.revision && !vm.pending?'本轮审核':'历史审核'}} · 第 {{vm.auditBoard.turn}} 轮 · 状态版本 {{vm.auditBoard.state_version}} · {{vm.audit && coverageLabel[vm.audit.coverage]}}</small>
@@ -205,7 +210,11 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
               <button v-if="p.status==='pending'" class="small-button" :disabled="vm.pending" @click="send('确认记忆 '+p.memory_id)">申请确认</button>
               <button class="small-button" :disabled="vm.pending" @click="send('删除记忆 '+p.memory_id)">申请删除</button>
             </div>
-            <p v-if="!vm.memories.length" class="field-note">当前会话范围内暂无待确认或已确认的长期记忆。</p>
+            <template v-if="personal?.memory?.enabled">
+              <p class="field-note">自动记忆已开启 · 可在学业档案中管理</p>
+              <p v-for="item in personal.memory.items" :key="item.kind">{{hintLabels[item.kind]}} · {{item.value}}</p>
+            </template>
+            <p v-else-if="!vm.memories.length" class="field-note">当前会话范围内暂无待确认或已确认的长期记忆。</p>
           </template></section>
           <div class="results-caption"><Icon name="ShieldCheck" :size="14"/>规则有来源，偏好可管理，过程可追踪。</div>
         </aside>

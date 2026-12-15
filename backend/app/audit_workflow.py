@@ -94,6 +94,29 @@ def additional_rules(key, staged):
     return rows
 
 
+def record_signature(records):
+    snapshot = sorted((r.course_code, r.source_type, r.completion_status) for r in records)
+    return hashlib.sha256(repr(snapshot).encode()).hexdigest()
+
+
+def record_status(db, student, key, records):
+    fallback = "PARTIAL" if records else "MISSING"
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='record_declarations'").fetchone():
+        return fallback
+    row = db.execute("""SELECT d.status,d.signature FROM record_declarations d JOIN curricula c
+        ON c.id=d.curriculum_fk WHERE student=? AND c.cohort=? AND c.major_code=? AND c.program_track=?
+        AND c.curriculum_id=? AND c.curriculum_version=?""",
+        (student,key.cohort,key.major_code,key.program_track,key.curriculum_id,key.curriculum_version)).fetchone()
+    if not row or row["signature"] != record_signature(records):
+        return fallback
+    if row["status"] == "VERIFIED_COMPLETE" and any(r.source_type != "VERIFIED" for r in records):
+        return fallback
+    return row["status"]
+
+
+EMPTY_NOTICE = "尚未提供修读记录，实际已获学分未知，暂时无法计算实际学分缺口。"
+
+
 def audit_workflow(db, context, intent, *, personal_review=False):
     key = context.curriculum
     staged = StagedCurriculumRepository(db).payload(key)
@@ -126,6 +149,16 @@ def audit_workflow(db, context, intent, *, personal_review=False):
     if not any(rule["rule_id"].startswith("grad-min_total_credits") for rule in staged["rules"]):
         missing["minimum-total"] = "缺少可核验的毕业最低总学分规则。"
     if personal_review:
+        completeness = record_status(db, context.student_id, key, records)
+        if completeness in {"MISSING", "PARTIAL"}:
+            for issue in result.rule_issues:
+                if issue.status != "FAIL":
+                    continue
+                issue.status = "UNKNOWN"
+                issue.verified_at = None
+                issue.unknown_reason = "INCOMPLETE_RECORDS"
+                issue.message = EMPTY_NOTICE if not records else (
+                    "仅按已录入记录估算，实际缺口可能更小或为零。" + issue.message.replace("尚差", "缺口上限为"))
         missing["personal-review"] = "这是个人自查；学生自报修读记录未经教务核验。"
     if missing:
         issues = [RuleIssue(rule_id=f"audit-gap-{name}", status="UNKNOWN", message=reason,

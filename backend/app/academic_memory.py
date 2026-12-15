@@ -89,7 +89,7 @@ def asserted(kind, quote, message):
     """A verbatim span is necessary but may itself be an instruction or a question."""
     if not quote or quote not in message or re.search(r"[？?！!。；;\n]|https?://", quote):
         return False
-    if re.search(r"假设|模拟|如果|不保存|别记|不要记|不要保存|请勿|测试用|举例|替我|帮别人",message):
+    if re.search(r"假设|假如|倘若|模拟|如果|不保存|别记|不要记|不要保存|请勿|测试用|举例|替我|帮别人",message):
         return False
     clauses = [part.strip() for part in re.split(r"[。！；;，,、\n]",message) if quote in part]
     if len(clauses)!=1:

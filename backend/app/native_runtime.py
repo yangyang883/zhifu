@@ -175,9 +175,10 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
         question = {"history":history, "question":message}
         if profile:
             question["available_self_report"] = {k: v for k, v in profile.items()
-                if v and k in {"goal", "interest", "strengths", "difficulties", "method", "study_note"}}
+                if v and k in {"goal", "interest", "strengths", "difficulties", "method", "study_note", "credits", "session_limits"}}
         reply = provider.chat_json([
             {"role": "system", "content": (
+                '只陈述或解释个人偏好与限制、比较其优先级或询问未来会如何处理，并未要求现在输出组合时，两个字段均为 false。'
                 '判断当前请求的最终交付物。仅返回 JSON，包含两个布尔字段 requires_workspace 和 needs_semester_plan。'
                 '要求生成或调整一个学期具体修读组合时 needs_semester_plan 为 true，包括结合档案的方案。'
                 '仅查学分、介绍课程、单独推荐、模拟假设、确认旧方案或给一般学习建议均为 false。requires_workspace 独立判断。'
@@ -427,6 +428,15 @@ class ToolExecutor:
         if interval is None:
             args = {key: value for key, value in call.arguments.items() if key != "covers"}
             if call.name == "plan_semester":
+                prior = getattr(self.tools, "state", {}).get("advice.session_bounds")
+                if prior is not None:
+                    # A model echo of an earlier limit cannot resurrect a revoked bound.
+                    if re.search("取消|撤销|解除|去掉|不再限制", self.message):
+                        for name in ("max_credits", "min_credits", "target_credits"):
+                            args.pop(name, None)
+                    args.update(prior)
+                    if args.get("target_credits") in prior.values():
+                        args.pop("target_credits")
                 for clause in re.split("[，,；。]", self.message):
                     if re.search("取消|撤销|不要限制|如果|假设|尽量",clause):
                         continue
@@ -507,12 +517,22 @@ class NativeAcademicAgent(AcademicAgent):
         log.info("agent_entry request=%s protocol=native provider=qwen", context.request_id)
         # 个人目标/兴趣/基础/负担：只读用户自己的原话，只用于排序与建议措辞。
         # 个人陈述不作为官方证据。
-        signals = profile_read(message, "\n".join(
-            turn.text for turn in context.recent_turns if turn.role == "user"))
+        from .decision_state import exploration, session_limits, limit_statement, explain_limits
+        hypothetical = exploration(message)
+        previous = state.get("advice.session_bounds", {})
+        limits = session_limits(message, previous)
+        state = {**state, "advice.session_bounds": limits}
+        history = []
+        exploratory = False
+        for turn in context.recent_turns:
+            if turn.role == "user":
+                exploratory = exploration(turn.text)
+            if not exploratory or hypothetical:
+                history.append({"role": turn.role, "text": turn.text[:1400]})
+        history = history[-8:]
+        signals = profile_read(message, "\n".join(t["text"] for t in history if t["role"] == "user"))
         scope = AcademicTools(self.db, context, state, self.planning, intent, profile=signals)
         executor = ToolExecutor(scope, message)
-        hypothetical = bool(re.search(r"假设|模拟|假如|what.if",message,re.I))
-        history = [{"role": turn.role, "text": turn.text[:1400]} for turn in context.recent_turns[-8:]]
         profile = personal_profile(self.db, context.student_id, context.curriculum) if context.curriculum else {}
         if memory is not None:
             profile = {**profile, **selected}
@@ -616,7 +636,9 @@ class NativeAcademicAgent(AcademicAgent):
         initial = None
         if (turn_cards.get() is not None and not plain_list and not context_results
                 and not context.pending_clarification and sheet_edit.get() is None):
-            need, decision = evidence_decision(self.provider, message, model_history, context.request_id, deadline, profile)
+            need, decision = evidence_decision(self.provider, message, model_history, context.request_id, deadline, {**profile, 'session_limits': limits})
+            if limit_statement(message, limits):
+                need = EvidenceNeed(requires_workspace=False)
             if need:
                 consultation = not need.requires_workspace and not need.first_tool
                 call = need.first_read(message, model_history)
@@ -628,11 +650,11 @@ class NativeAcademicAgent(AcademicAgent):
         workspace_messages = messages
         if consultation:
             data = json.loads(messages[1]["content"])
-            background = {key:data[key] for key in ("question", "history", "saved_personal_profile",
+            background = {key:data[key] for key in ("question", "history", "active_constraints", "saved_personal_profile",
                           "effective_confirmed_preferences")}
             background["history"] = [
                 {**t,"text":t["text"].split("\n\n工具调用\n")[0]} for t in background["history"]]
-            messages = [{"role":"system", "content":CONSULTATION},
+            messages = [{"role":"system", "content":CONSULTATION + " active_constraints中的advice.session_bounds是本会话当前学期硬边界，优先于长期每学期软目标，空表示没有该临时限制。以当前状态为准，假设不改变真实目标。不要提内部字段名。只分析约束或学习节奏时不列举选课组合、学分分配，不把自学项目计入学分。"},
                         {"role":"user", "content":wire(background)}]
             log.info("agent_consultation request=%s", context.request_id)
         recalled = None
@@ -1032,6 +1054,32 @@ class NativeAcademicAgent(AcademicAgent):
             # The structured scenario and its rule checks own all numerical and feasibility claims.
             final = (f"已运行本轮情景模拟，返回 {len(scope.scenario.plan_candidates)} 个候选。"
                      "结果仅适用于本次假设，详细规则状态及变化见模拟结果。")
+        if not scope.plan and not scope.scenario and any(r["tool"] in {"course_details","search_courses"} for r in results):
+            if re.search(r"先修|前置|冲突|教学班|排课", message):
+                final += "\n\n课程目录不能证明没有先修限制，也不能保证实际开课或时间不冲突。未明确核验的条件请以学校当期选课信息为准。"
+        if consultation and not results and (scope.auto_target or limits):
+            # A discussion of preferences cannot allocate unverified credits to study activities.
+            if limit_statement(message, limits) or ("学分" in final and re.search(
+                    r"active_constraints|session_bounds|[一二三四五六两0-9]+\s*门|剩下?\s*\d+\s*学分|补足学分", final)):
+                final = explain_limits(limits, scope.auto_target)
+        if not scope.plan and not scope.scenario and any(r["tool"] == "plan_semester" for r in results):
+            final = "本轮未取得可核验的课程组合，请检查约束或稍后重试。"
+        if scope.plan and not scope.scenario:
+            # Composition and totals have exactly one publisher, the checked payload.
+            plans = scope.plan.plan_candidates
+            panel_refs = set(panel_refs) | (set(CITATION.findall(final)) & refs)
+            final = ("已生成规划草案，仅供个人修读参考。" + "、".join(
+                f"方案 {i+1} 共 {p.total_credits:g} 学分" for i,p in enumerate(plans))
+                + "。" if plans else "本轮未找到可发布的候选，不能据此断定无解。")
+            cap = getattr(scope, "plan_basis", {}).get("bounds", {}).get("max_credits")
+            if cap is not None:
+                final += f" 当前硬上限为 {cap:g} 学分。"
+            if scope.auto_target:
+                final += f" 长期每学期 {scope.auto_target:g} 学分是软目标，不能突破硬约束。"
+            if selected.get("goal") and getattr(scope, "goal_courses", None):
+                final += f" 排序参考了你的自述目标「{selected['goal']}」。"
+            final += " 先修、实际开课、教学班和时间冲突仍须向学校核实，不能据此确认选课资格。"
+            fact_caveat = False
         used_refs = (set(CITATION.findall(final)) | panel_refs) & refs
         public_text = CITATION.sub(lambda match: f"[{match[1].rsplit(':', 1)[1]}]", final)[:4000]
         # Remove unsolicited offers for a service this product cannot perform.
@@ -1044,12 +1092,23 @@ class NativeAcademicAgent(AcademicAgent):
         notes = [public_text] if public_text else []
         for row in results:
             if row["tool"] == "credit_audit" and row["status"] == "ok":
+                if not row["data"].get("available", True):
+                    notes.insert(0,"当前缺少可用的学分审核数据，实际进度未知。")
+                    break
                 credits = row["data"]["personal_credits"]
+                if credits is None:
+                    from .audit_workflow import EMPTY_NOTICE
+                    notes = [EMPTY_NOTICE] + (["以下仅为初步建议。", public_text] if scope.plan or scope.scenario else [])
+                    break
+                if row["data"].get("record_status") == "PARTIAL":
+                    estimates = [r["message"] for r in row["data"]["rule_issues"]
+                                 if r.get("unknown_reason") == "INCOMPLETE_RECORDS"]
+                    notes = ["档案尚不完整，实际学分缺口未知。", *estimates] + ([public_text] if scope.plan or scope.scenario else [])
                 gaps = [rule["message"] for rule in row["data"]["rule_issues"] if rule["status"] == "FAIL"]
                 if gaps:
                     notes.insert(0, "按已录入记录计算：\n" + "\n".join("- "+gap for gap in gaps))
                 notes.insert(0, "未录入的课程不算挂科，毕业资格还需学校核验。")
-                notes.insert(0, f"个人自查（含自报）：已通过 {credits['PASSED']:g} 学分，在修 {credits['IN_PROGRESS']:g} 学分。")
+                notes.insert(0, f"个人自查（仅按已录入记录，含自报）：已通过 {credits['PASSED']:g} 学分，在修 {credits['IN_PROGRESS']:g} 学分。")
                 break
         if not final:
             if recalled:
@@ -1064,7 +1123,7 @@ class NativeAcademicAgent(AcademicAgent):
             notes.append("部分查询或核验未在本轮预算内完成。")
         if fact_caveat:
             notes.append("部分陈述缺少对应证据，本轮无法核实。")
-        extra, extra_refs = supplement_answer(results, public_text, used_refs) if not policy_only else ([], set())
+        extra, extra_refs = supplement_answer(results, public_text, used_refs) if not policy_only and not scope.plan and not scope.audited else ([], set())
         notes.extend(extra)
         used_refs.update(extra_refs)
         if extra:
@@ -1135,4 +1194,5 @@ class NativeAcademicAgent(AcademicAgent):
         kind = ("SCENARIO_SIMULATION" if scope.scenario else "PLAN_CREATE" if scope.plan else
                 "CREDIT_AUDIT" if scope.audited else "COURSE_QUERY")
         return AcademicTurn(intent(kind), "\n\n".join(notes), scope.audit, payload,
+                            session_bounds=limits if limits != previous and not scope.scenario else None,
                             memory_update=memory if changes and not scope.scenario and not hypothetical else None)
