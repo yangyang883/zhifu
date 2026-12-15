@@ -335,6 +335,7 @@ class AcademicTools:
         return CourseRecordRepository(self.db).declared_grades(self.context.student_id, self.key)
 
     def recommend_courses(self, args):
+        self.recommendation_executed = True
         return recommendations(self, args, rank)
 
     def academic_pathway(self, args):

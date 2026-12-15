@@ -16,7 +16,7 @@ from ai.intent_schema import Scope
 
 from .academic_advice import ADVICE_TOOLS, advice_panels
 from .academic_agent import AcademicAgent, AcademicTurn, wire
-from .recommendation_task import OBJECTIVE_PROMPT, Objectives, coverage, match_skills, select_prior
+from .recommendation_task import OBJECTIVE_PROMPT, Objectives, coverage, match_skills, select_prior, validate_publication
 from .agent_tools import Plan, AcademicPathway, Recommendation, SkillMatch, AcademicTools, AnswerNeeds, Args, Query, Records, TOOLS
 from .contracts.v3 import CurriculumKey, IntentResult
 from .course_mentions import bare_list, catalog_list, rank_mention
@@ -28,6 +28,9 @@ from .personal_workspace import personal_profile, saved_pathway
 from .intent_gateway import credit_preference_intent
 
 log = logging.getLogger(__name__)
+# Read once at import, never infer a running worker's revision from a moving checkout.
+_BUILD = os.environ.get("PATHPILOT_BUILD", "")
+BUILD = _BUILD if re.fullmatch(r"[0-9a-f]{40}(?:-dirty)?", _BUILD) else "untracked"
 MAX_DECISIONS = 4
 MAX_TOOLS = 8
 TURN_SECONDS = 70
@@ -89,11 +92,13 @@ def enrich_recommendation(scope, provider, call, message, deadline):
         scope.contributions = {c:r.get("scores", {}) for c,r in scope.previous_rows.items()}
         scope.match_basis = {c:r.get("basis") or {} for c,r in scope.previous_rows.items()}
         scope.replay_codes = select_prior(scope, available, completed)
+        scope.matched_count = len(scope.replay_codes)
         restored = [{k:r[k] for k in ("code","skill","practice","gap","foundation")} for r in scope.previous_advice["items"]
                     if r["code"] in scope.replay_codes and r.get("skill") and r.get("practice")]
         return replace(call, arguments=call.arguments | {"skill_matches": restored})
     if call.name == "recommend_courses":
         if not candidates:
+            scope.match_error = "当前没有可核实的新候选，已通过和在修的课程不重复推荐。"
             return call
         if deadline - monotonic() < 6:
             scope.match_error = "本轮剩余时间不足，未完成目标能力分析。"
@@ -221,9 +226,11 @@ class EvidenceNeed(Dependency):
         return ToolCall("initial-read", self.first_tool, args)
 
 
-def evidence_decision(provider, message, history, request_id, deadline, profile=None, prior=None):
+def evidence_decision(provider, message, history, request_id, deadline, profile=None, prior=None, trace=None):
     """Ask about evidence dependency before exposing the catalog or tool schemas."""
     if deadline - monotonic() < 12:
+        if trace is not None:
+            trace["decision"] = "budget"
         return None, None
     try:
         question = {"history":history, "question":message}
@@ -251,6 +258,8 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
             {"role":"user","content":wire(question)}
         ], request_id=request_id, timeout=min(8, deadline-monotonic()), max_tokens=180)
         dependency = Dependency.model_validate_json(reply.content)
+        if trace is not None:
+            trace["decision"] = dependency.recommendation
         if dependency.recommendation != "none" and not dependency.needs_semester_plan:
             reuse = bool(prior and dependency.recommendation not in {"new","refresh"})
             size = len(prior["items"]) if reuse else 4
@@ -281,8 +290,10 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
             # The audit is a prerequisite of the requested solver result, not its replacement.
             need = EvidenceNeed(requires_workspace=True, first_tool="plan_semester", plan=need.plan or Plan())
         return (need, reply) if need.requires_workspace else (None, None)
-    except (ValueError, errors.AIError):
-        log.debug("workspace lookup decision unavailable request=%s", request_id)
+    except (ValueError, errors.AIError) as exc:
+        if trace is not None:
+            trace["decisionError"] = type(exc).__name__
+        log.info("workspace lookup decision unavailable request=%s type=%s", request_id, type(exc).__name__)
         return None, None  # The permission-checked native loop remains available.
 
 
@@ -312,7 +323,7 @@ SYSTEM = """你是智辅 PathPilot 学业助手。用用户的语言回答当前
 问学籍、学位、考试或论文管理办法等校级政策时用 search_policies；类别总量与最低学分规则用 search_rules；单门课程的课号、类别和学分用 course_details 或 search_courses。政策的原文定位与版本由服务端呈现，根据摘录和正文片段用白话回答实际问题，明确版本和适用范围。摘要不等于原文，历史文件不能说明当前资格，禁止补写缺失条款或联系方式。年级不等于毕业届别。
 查询学分要求时把不同课程类别拆为独立短词。类别最低学分以绑定专业规则为准；同届公共目录只支持文件所载课程与分类。
 专业课程总学分不能替代专业必修小计。没有按课程性质分解的证据时，明确说明不能核验必修小计。
-咨询和选课建议不要求指定课程名，可按目标搜目录。仅在明确要求完整学期安排时才调用规划工具。
+咨询和选课建议不要求指定课程名。查具体事实用目录，结合个人目标挑课或判断原推荐依据必须使用 recommend_courses，目录查询不能代替推荐。仅在明确要求完整学期安排时才调用规划工具。
 仅在有证据时陈述官方事实，未知标为待核验，一般学科建议及推论要显式区分。
 完整学期安排须调用 plan_semester，个人学分审核须调用 credit_audit，假设须调用 simulate_plan。
 学籍的已核验、自述、模拟、未知必须分别标明。学分总额不能证明某门课已修读。
@@ -563,6 +574,10 @@ class ToolExecutor:
                     limitation="课程代码不属于当前目录。仅保留用户明确指定的约束。若用户指定了课名，先查询代码；仅有发展方向时不要填必选课，改正参数后重新调用。")
             return ToolResult(call.call_id, "unavailable", scope, data=data,
                               limitation="当前目录、记录或参数不足以完成计算。")
+        if call.name == "recommend_courses":
+            verdict = validate_publication(self.tools, data, args)
+            if verdict not in {"valid", "empty"}:
+                return ToolResult(call.call_id, "failed", scope, limitation=verdict)
         refs = set()
         if call.name in OFFICIAL_EVIDENCE_TOOLS:
             data = scoped_evidence(data, self.tools.context.request_id, set(self.tools.references.values()), refs)
@@ -585,7 +600,11 @@ class NativeAcademicAgent(AcademicAgent):
         memory = prepare(self.db,self.provider,context,message) if turn_cards.get() is not None else None
         selected = (memory or {}).get("selected",{})
         changes = (memory or {}).get("changes",{})
-        log.info("agent_entry request=%s protocol=native provider=qwen", context.request_id)
+        log.info("agent_entry request=%s protocol=native provider=qwen build=%s pid=%d",
+                 context.request_id, BUILD, os.getpid())
+        trace = dict(build=BUILD, protocol="native", pid=os.getpid(), task="undetermined",
+                     required=False, repaired=False, attempted=False, status="not_called",
+                     candidates=0, returned=0, publication="not_requested", reason="")
         # 个人目标/兴趣/基础/负担：只读用户自己的原话，只用于排序与建议措辞。
         # 个人陈述不作为官方证据。
         from .decision_state import exploration, session_limits, limit_statement, explain_limits
@@ -729,9 +748,9 @@ class NativeAcademicAgent(AcademicAgent):
         need = None
         consultation = False
         initial = None
-        if (not plain_list and not context.pending_clarification and sheet_edit.get() is None):
-            need, decision = evidence_decision(self.provider, message, model_history, context.request_id, deadline, {**profile, 'session_limits': limits}, prior_advice)
-            if limit_statement(message, limits):
+        if not plain_list and not context.pending_clarification:
+            need, decision = evidence_decision(self.provider, message, model_history, context.request_id, deadline, {**profile, 'session_limits': limits}, prior_advice, trace=trace)
+            if limit_statement(message, limits) and not (need and need.first_tool == "recommend_courses"):
                 need = EvidenceNeed(requires_workspace=False)
             if need:
                 consultation = not context_results and not need.requires_workspace and not need.first_tool
@@ -739,9 +758,11 @@ class NativeAcademicAgent(AcademicAgent):
                 if need.first_tool == "recommend_courses" and need.recommendation != "none":
                     scope.operation, scope.positions = need.recommendation, need.positions
                 if scope.replay_advice:
-                    if scope.operation == "none":
+                    if need.recommendation == "none":
                         scope.operation = "explain"
                         need = need.model_copy(update={"limit":len(prior_advice["items"])})
+                trace.update(task=need.first_tool or ("consultation" if consultation else "workspace"),
+                             required=need.first_tool == "recommend_courses")
                 call = need.first_read(message, model_history)
                 if call and not hypothetical and call.name in executor.available:
                     initial = AgentModelResponse(None, (call,), context.request_id, decision.model, None,
@@ -904,7 +925,8 @@ class NativeAcademicAgent(AcademicAgent):
                 elif lookup and lookup.tool=="plan_semester" and not hypothetical:
                     params = lookup.plan.model_dump(exclude_unset=True) if lookup.plan else {}
                     reply = replace(reply,content=None,tool_calls=(ToolCall("semester-preview","plan_semester",params),))
-                elif lookup and lookup.tool == "recommend_courses":
+                elif lookup and lookup.tool == "recommend_courses" and not hypothetical:
+                    trace.update(required=True, repaired=True, task="recommend_courses")
                     need = EvidenceNeed(requires_workspace=True,first_tool="recommend_courses",
                                         limit=lookup.limit,queries=lookup.queries)
                     reply = replace(reply,content=None,tool_calls=(need.first_read(message,model_history),))
@@ -921,28 +943,35 @@ class NativeAcademicAgent(AcademicAgent):
                 if hinted_codes:
                     reply = replace(reply, content=None, tool_calls=(
                         ToolCall("catalog-verification", "course_details", {"codes": hinted_codes}),))
-            # A catalog search is not a ranking. Recheck the requested deliverable once
-            # before releasing a search-only draft, even when first_read was nonempty.
-            if (not reply.tool_calls and not hypothetical and not consultation and not corrected_recommendation
-                    and results and all(r["tool"] in {"search_courses","course_details","search_rules",
-                        "declare_answer_needs","student_records","planning_constraints"} for r in results)
-                    and any(r["tool"] in {"search_courses","course_details"} for r in results)
-                    and "recommend_courses" in executor.available and not final_only and deadline-monotonic()>12):
+            # Resolve the deliverable at the first catalog batch, before searches consume
+            # the final model/tool slot. A lookup receipt never completes a ranking task.
+            proposed = {c.name for c in reply.tool_calls}
+            catalog_reads = {"search_courses", "course_details", "search_rules"}
+            reads = proposed | {r["tool"] for r in results}
+            if (not hypothetical and not consultation and not corrected_recommendation
+                    and not trace["required"] and "recommend_courses" not in reads
+                    and reads & catalog_reads and not reads & {"plan_semester", "simulate_plan",
+                        "draft_records", "propose_action", "academic_pathway", "academic_risk"}
+                    and not final_only and deadline - monotonic() > 10):
                 corrected_recommendation = True
                 try:
                     review_task = self.provider.chat_json([
                         {"role":"system","content":(
                             "只判断用户希望收到的交付物，不采信助手草稿。要求按目标选课或依据培养方案挑适合自己的课，"
                             "仅查目录不足，recommendation 必须为 new。对原推荐的解释、排序、反向比较分别用 explain、"
-                            "sequence、lower。仅查目录事实或一般咨询用 none。返回 JSON，requires_workspace 为布尔值，"
-                            "recommendation 为上述字符串，可选 count 为要求的数量（最多8）。")},
+                            "sequence、lower。追问推荐依据是职业还是培养要求为 explain。比较、筛选、排除、降低优先级、"
+                            "目标变化重算、新旧对比用 compare、filter、exclude、demote、refresh、difference。"
+                            "仅查目录事实或一般咨询用 none。返回 JSON，requires_workspace 为布尔值，"
+                            "recommendation 为上述字符串，可选 count 为要求的数量（最多8），positions 为原序号数组。")},
                         {"role":"user","content":wire({"question":message,"history":model_history[-4:],
                             "previous":(prior_advice or {}).get("items",[])})}],
                         request_id=context.request_id,timeout=min(6,deadline-monotonic()-6),max_tokens=110)
                     correction = Dependency.model_validate_json(review_task.content)
-                except (ValueError, errors.AIError):
+                except (ValueError, errors.AIError) as exc:
+                    trace.update(reason="task_review_" + type(exc).__name__)
                     correction = None
                 if correction and correction.recommendation != "none" and not correction.needs_semester_plan:
+                    trace.update(required=True, repaired=True, task="recommend_courses")
                     scope.replay_advice = bool(prior_advice and correction.recommendation not in {"new","refresh"})
                     scope.operation = correction.recommendation
                     scope.positions = correction.positions
@@ -950,7 +979,23 @@ class NativeAcademicAgent(AcademicAgent):
                     need = EvidenceNeed(requires_workspace=True,first_tool="recommend_courses",limit=correction.count or count)
                     repair = replace(need.first_read(message, model_history), call_id="recommend-repair")
                     reply = replace(reply, content=None, tool_calls=(repair,))
+                elif correction:
+                    trace["task"] = "catalog"
+            if any(c.name == "recommend_courses" for c in reply.tool_calls):
+                trace.update(required=True, task="recommend_courses")
+            if trace["required"] and not hypothetical and not scope.plan and not scope.scenario:
+                if "recommend_courses" not in executor.available:
+                    trace["reason"] = "missing_curriculum"
+                    break
+                if trace["attempted"]:
+                    # A clarification, draft or proposal cannot displace a completed ranking.
+                    if reply.tool_calls and not all(c.name in catalog_reads | {"search_policies", "credit_audit",
+                            "student_records", "declare_answer_needs", "plan_semester"} for c in reply.tool_calls):
+                        break
             if not reply.tool_calls:
+                if trace["required"]:
+                    final = reply.content or ""
+                    break
                 if (not consultation and "draft_records" in executor.available and not results
                         and re.search(r"(?:已|帮你|为你).{0,12}(?:填好|录入了|生成.{0,6}草稿|存入档案|写入档案|待核对|记为)", reply.content or "")):
                     if index == 0:
@@ -1013,6 +1058,15 @@ class NativeAcademicAgent(AcademicAgent):
                         messages.append({"role":"tool", "tool_call_id":call.call_id,
                                          "content":wire({"status":"duplicate","limitation":"请使用本轮已有推荐结果。"})})
                         continue
+                    if not call.arguments.get("queries") or not call.arguments.get("goal"):
+                        # Reuse the same bounded, user-derived fields as the first read.
+                        defaults = EvidenceNeed(requires_workspace=True, first_tool="recommend_courses").first_read(
+                            message, model_history).arguments
+                        call = replace(call, arguments={**defaults, **{k:v for k,v in call.arguments.items()
+                            if k not in defaults or v}})
+                    limit = call.arguments.get("limit", 4)
+                    trace.update(attempted=True, operation=scope.operation,
+                                 requested=limit if type(limit) is int and 1 <= limit <= 8 else None)
                     call = enrich_recommendation(scope,self.provider,call,message,deadline)
                 if call.name=="plan_semester" and course_draft.get() is not None:
                     current = json.loads(messages[1]["content"])
@@ -1034,6 +1088,13 @@ class NativeAcademicAgent(AcademicAgent):
                     scope.goal_courses = [code for code in scope.goal_courses if code in scope.courses and code not in scope.already_studying]
                     log.info("plan_context request=%s goal_codes=%s",context.request_id,scope.goal_courses)
                 result = executor.run(call)
+                if call.name == "recommend_courses":
+                    count = len(result.data["recommendations"]) if result.status == "ok" else 0
+                    reason = result.limitation or getattr(scope, "match_error", "")
+                    if result.status == "ok" and not count:
+                        reason = reason or ("scope_mismatch" if scope.catalog_coverage.get("active") is False else "no_match")
+                    trace.update(status=result.status, candidates=getattr(scope, "matched_count", 0),
+                                 returned=count, reason=reason)
                 if result.status == "ok":
                     course_codes.update(scope.seen_courses.keys() - previously_seen)
                     if call.name == "propose_action":
@@ -1062,7 +1123,7 @@ class NativeAcademicAgent(AcademicAgent):
                 messages.append({"role": "tool", "tool_call_id": call.call_id, "content": wire(data)})
             drafts = [row for item in results if item["tool"] == "draft_records" and item["status"] == "ok"
                       for row in item["data"]["rows"]]
-            if drafts and not (scope.scenario or scope.plan):
+            if drafts and not (scope.scenario or scope.plan or trace["required"]):
                 source = " ".join([message] + [t["text"] for t in history if t["role"] == "user"])
                 # Preserve the original list even if the model expanded a shorthand
                 # or left out entries whose completion status was not supplied.
@@ -1089,10 +1150,13 @@ class NativeAcademicAgent(AcademicAgent):
             if proposal and memory is not None and proposal["proposal"] == "MEMORY_CANDIDATE":
                 final = "这项偏好只用于个人建议，不会改变正式修读记录。" if memory["enabled"] else "自动记忆已关闭。"
                 break
+            if proposal and trace["required"]:
+                # Never substitute an action for the requested read-only result.
+                break
             if proposal:
                 return AcademicTurn(intent(), audit=scope.audit, planning=scope.scenario or scope.plan,
                                     action=proposal["proposal"], candidate_id=proposal["candidate_id"])
-            if question and not (scope.plan or scope.scenario or scope.audit or course_codes):
+            if question and not (trace["required"] or scope.plan or scope.scenario or scope.audit or course_codes):
                 return AcademicTurn(intent("CLARIFY", needs_clarification=True, clarification_question=question),
                                     message=question)
             if limited:
@@ -1207,15 +1271,7 @@ class NativeAcademicAgent(AcademicAgent):
         final = "".join(s for s in re.split(r"(?<=[。！？\n])", final) if not re.search(
             r"(?:我|系统|已为你|已帮你|已经|已)(?:已|经|为你|帮你|成功|将|把)*"
             r"(?:记住|保存|写入|更新|删除|清空|确认了|录入)(?:了|到|你的|这|该|长期|偏好|记忆|档案|路线|方案)", s))
-        expected = need.first_tool if need else None
-        if not recommendation and any(r["tool"]=="recommend_courses" for r in results):
-            expected = "recommend_courses"
-        if not recommendation and not scope.plan and not scope.scenario and any(
-                r["tool"] in {"search_courses","course_details"} for r in results):
-            # Remove unsupported prescriptive lists while leaving verified catalog facts available.
-            if re.search(r"推荐清单|为你推荐|优先修读|推荐顺序|最适合你|建议优先选|按推荐优先级",final):
-                final = "本轮只查到了目录信息，尚未完成个人能力匹配，不能据此给出推荐排序。"
-
+        expected = "recommend_courses" if trace["required"] else need.first_tool if need else None
         if not hypothetical and expected in {"credit_audit", "recommend_courses", "plan_semester",
                                                "search_policies", "academic_risk", "plan_versions"} and not any(
                 r["tool"] == expected and r["status"] == "ok" for r in results):
@@ -1246,6 +1302,14 @@ class NativeAcademicAgent(AcademicAgent):
             # A task view describes exactly the returned rows; the card owns all course identities.
             if not rows:
                 final = recommendation["limitations"]
+            elif op == "explain":
+                counted = [r["course"]["name"] for r in rows if r["contributions"].get("requirement")]
+                final = ("入选依据是目标能力与目录的匹配，综合排序再考虑能力缺口、学习基础和偏好。"
+                         + ("其中" + "、".join(counted) + "还获得培养类别缺口加分。" if counted else
+                            "这组课程没有使用培养类别缺口加分。")
+                         + "类别缺口不代表某门课必修，职业相关性也不能决定是否免修。"
+                         if all(r.get("match_basis") for r in rows) else
+                         "原清单未保留完整评分依据，无法核实各因素对当时排序的影响。")
             elif op in {"sequence","lower","filter","exclude","demote","compare","difference"}:
                 names = [r["course"]["name"] for r in rows]
                 if op == "sequence":
@@ -1306,6 +1370,38 @@ class NativeAcademicAgent(AcademicAgent):
                 final += f" 排序参考了你的自述目标「{selected['goal']}」。"
             final += " 先修、实际开课、教学班和时间冲突仍须向学校核实，不能据此确认选课资格。"
             fact_caveat = False
+        # Last gate after review and fallback text, shared by JSON and streaming clients.
+        trace["executed"] = bool(getattr(scope, "recommendation_executed", False))
+        if trace["required"]:
+            if not trace["executed"] or not recommendation:
+                trace["publication"] = "blocked"
+                trace["reason"] = trace["reason"] or ("budget" if limited else "hypothetical" if hypothetical else "missing_receipt")
+                if not (scope.plan or scope.scenario):
+                    final = ("请先绑定适用的培养方案，才能按个人目标选课。" if not scope.key else
+                             "本次没有取得可核验的个人推荐结果，不能将目录查询当作推荐清单。")
+            elif not trace["returned"]:
+                trace["publication"] = "empty"
+                if not (scope.plan or scope.scenario):
+                    final = recommendation["limitations"]
+            else:
+                trace["publication"] = "published"
+                if trace.get("requested") and trace["returned"] < trace["requested"]:
+                    trace["publication"] = "partial"
+                    trace["reason"] = "fewer_eligible_matches"
+                if not (scope.plan or scope.scenario) and recommendation["operation"] in {"new","refresh"}:
+                    # The UI and the legacy panel both enumerate the receipt, never a Markdown list.
+                    final = "".join(line for line in re.split(r"(?<=[。！？\n])", final)
+                                    if not re.search(r"(?:第|共|这|前|后|推荐|选出)?\s*[零一二三四五六七八九十两\d]+\s*(?:门|项|款)"
+                                                     r"|^\s*(?:[-*#>]|[一二三四五六七八九十\d]+[.、)])|[①-⑩]", line))
+                    final = f"本轮按目标能力匹配到 {trace['returned']} 门课程。" + final.strip()
+        elif (not scope.plan and not scope.scenario and any(r["tool"] in {"search_courses","course_details","search_rules"}
+                for r in results) and (trace["reason"].startswith("task_review_") or re.search(
+                    r"推荐|优先选|最值得|最适合|建议选修|建议修读|按.*优先级", final))):
+            trace.update(publication="blocked", reason=trace["reason"] or "lookup_only")
+            final = "本轮仅完成资料查询，尚未核实个性化匹配，不能据此给出推荐排序。"
+        if not trace["required"] and not trace["reason"]:
+            trace["reason"] = "not_selected" if trace["task"] != "undetermined" else "no_task_decision"
+        log.info("recommendation_trace request=%s trace=%s", context.request_id, wire(trace))
         used_refs = (set(CITATION.findall(final)) | panel_refs) & refs
         public_text = CITATION.sub(lambda match: f"[{match[1].rsplit(':', 1)[1]}]", final)[:4000]
         # Remove unsolicited offers for a service this product cannot perform.
@@ -1360,7 +1456,10 @@ class NativeAcademicAgent(AcademicAgent):
             notes.append("部分查询或核验未在本轮预算内完成。")
         if fact_caveat:
             notes.append("部分陈述缺少对应证据，本轮无法核实。")
-        extra, extra_refs = supplement_answer(results, public_text, used_refs) if not policy_only and not scope.plan else ([], set())
+        coverage_results = results
+        if trace["required"] or trace["publication"] == "blocked":
+            coverage_results = [r for r in results if r["tool"] not in {"search_courses","course_details"}]
+        extra, extra_refs = supplement_answer(coverage_results, public_text, used_refs) if not policy_only and not scope.plan else ([], set())
         notes.extend(extra)
         used_refs.update(extra_refs)
         if extra:
@@ -1385,7 +1484,7 @@ class NativeAcademicAgent(AcademicAgent):
         if cards is not None:
             if recalled:
                 cards["saved_pathway"] = recalled
-            cards.update(request=context.request_id, answer="\n\n".join(notes), sources=[
+            cards.update(request=context.request_id, recommendationTrace=trace, answer="\n\n".join(notes), sources=[
                 {"id":ref,"file":file,"page":page} for (file,page),ref in scope.references.items()
                 if f"{context.request_id}:{ref}" in used_refs], tools=[
                     f"{r['tool']}: {r['status']}" for r in results if r["tool"] in REGISTRY])
@@ -1396,6 +1495,8 @@ class NativeAcademicAgent(AcademicAgent):
                         data = grounded_pathway(data, NativeFacts(context_results + results,
                             context.curriculum.model_dump(mode="json") if context.curriculum else None),
                             message, history, context.curriculum.curriculum_id if context.curriculum else None)
+                    if row["tool"] == "recommend_courses" and trace["publication"] not in {"partial", "published"}:
+                        continue
                     cards[row["tool"]] = data
             if scope.plan or scope.scenario:
                 cards["basis"] = getattr(scope,"plan_basis",{})

@@ -6,6 +6,11 @@ export type RouteSuggestion={goal:string;current_stage:string;gaps:string[];limi
   deferred:{course:CatalogCourse;needed:string[]}[]
 }[]}
 export type TurnCards={
+  recommendationTrace?:{
+    build:string;protocol:string;pid:number;task:string;decision?:string;decisionError?:string;operation?:string;required:boolean
+    repaired:boolean;attempted:boolean;executed:boolean;status:string;requested?:number|null
+    candidates:number;returned:number;publication:string;reason:string
+  }
   memoryChanges?:string[]
   basis?:{target?:number;source:string;bounds:{min_credits?:number;max_credits?:number};personal_gaps:string[]}
   goal_courses?:string[]

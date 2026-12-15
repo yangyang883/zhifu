@@ -168,7 +168,21 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
                 <p v-if="issue.unknown_reason">{{issue.unknown_reason}}</p>
                 <small v-if="issue.source_ref">{{issue.source_ref}}</small>
               </div>
-            </details><details v-if="m.requestId" class="request-info"><summary>查看请求信息</summary><code>{{m.requestId}}</code></details></div></article>
+            </details><details v-if="m.requestId" class="request-info"><summary>查看请求信息</summary><code>{{m.requestId}}</code>
+              <template v-if="m.cards?.recommendationTrace">
+                <div>后端 {{m.cards.recommendationTrace.protocol}} · PID {{m.cards.recommendationTrace.pid}}</div>
+                <code style="overflow-wrap:anywhere">{{m.cards.recommendationTrace.build}}</code>
+                <div>初判 {{m.cards.recommendationTrace.decision || '未取得'}} {{m.cards.recommendationTrace.decisionError}}</div>
+                <div>任务 {{m.cards.recommendationTrace.task}} {{m.cards.recommendationTrace.operation}}</div>
+                <div>需要推荐 {{m.cards.recommendationTrace.required?'是':'否'}} · 补调 {{m.cards.recommendationTrace.repaired?'是':'否'}}</div>
+                <div>推荐工具 {{m.cards.recommendationTrace.attempted?'已提交':'未提交'}} · 引擎 {{m.cards.recommendationTrace.executed?'已执行':'未执行'}} · {{m.cards.recommendationTrace.status}}</div>
+                <div>实际匹配 {{m.cards.recommendationTrace.candidates}} 门 · 返回 {{m.cards.recommendationTrace.returned}} 门
+                  <span v-if="m.cards.recommendationTrace.requested"> · 数量上限 {{m.cards.recommendationTrace.requested}}</span>
+                </div>
+                <div>推荐发布 {{m.cards.recommendationTrace.publication}} {{m.cards.recommendationTrace.reason}}</div>
+              </template>
+              <div v-else-if="m.source==='qwen' && m.status==='ok' && !m.cards?.memoryChanges">本次响应未附运行版本，无法核实后端是否已更新。</div>
+            </details></div></article>
             <div v-if="vm.authorization" class="memory-actions authorization-actions">
               <button class="small-button primary" :disabled="vm.pending" @click="send(vm.authorization)">{{vm.authorizationType==='memory'?'授权记忆操作':'授权正式操作'}}</button>
               <button class="small-button" :disabled="vm.pending" @click="send('取消操作')">取消操作</button>

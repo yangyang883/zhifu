@@ -112,8 +112,42 @@ def match_skills(scope, catalog, records, objectives):
             filtered.append(obj.skill)
     scope.filtered_skills = filtered
     scope.unmatched = unmatched
+    scope.matched_count = len(scored)
     return sorted(scored.values(),key=lambda x:(-sum(scope.contributions[x.code].values()),
                                                  -scope.contributions[x.code]["semantic_rank"],x.code))[:8]
+
+
+def validate_publication(scope, data, args):
+    """Check the actual tool receipt before it reaches either the model or the UI."""
+    from .academic_advice import recommendation_catalog
+
+    rows = data.get("recommendations") if isinstance(data, dict) else None
+    if not isinstance(rows, list) or len(rows) > args.limit:
+        return "invalid_result"
+    if not rows:
+        return "empty"
+    if not scope.key or scope.key != scope.context.curriculum or data.get("coverage_info", {}).get("active") is False:
+        return "scope_mismatch"
+    catalog = recommendation_catalog(scope)
+    matched = set(getattr(scope, "replay_codes", [m.code for m in args.skill_matches]))
+    seen = set()
+    for index, item in enumerate(rows, 1):
+        if not isinstance(item, dict) or item.get("priority") != index:
+            return "invalid_order"
+        course = item.get("course")
+        if not isinstance(course, dict) or not isinstance(course.get("code"), str):
+            return "invalid_course"
+        code = course["code"]
+        if code in seen or code not in matched or code not in catalog:
+            return "unmatched_course"
+        seen.add(code)
+        source = catalog[code]
+        evidence = source["evidence"]
+        if (any(course.get(k) != source.get(k) for k in ("name", "credits", "category", "evidence"))
+                or not course.get("reference")
+                or scope.references.get((evidence["file"], evidence["page"])) != course["reference"]):
+            return "unverified_course"
+    return "valid"
 
 
 def select_prior(scope, catalog, records):

@@ -13,6 +13,18 @@ $runtime = Join-Path $root '.venv'
 $python = Join-Path $runtime 'Scripts/python.exe'
 $pidFile = Join-Path $runtime 'pathpilot-launch.json'
 
+# Capture the checkout before starting Python. A live PID alone does not mean this build is loaded.
+function Get-PathPilotBuild {
+    $sha = git -C $root rev-parse --verify HEAD
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot identify PathPilot checkout.' }
+    $changed = git -C $root status --porcelain -- backend ai frontend/src scripts/start-native.ps1
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot identify PathPilot working tree.' }
+    if ($changed) { return "$sha-dirty" }
+    return $sha
+}
+if ($Action -ne 'Stop') {
+    $env:PATHPILOT_BUILD = Get-PathPilotBuild
+}
 $openBrowser = $Action -eq 'Open'
 if ($openBrowser -and (Test-Path $pidFile)) {
     $tracked = @(Get-Content $pidFile -Raw | ConvertFrom-Json)
@@ -21,6 +33,11 @@ if ($openBrowser -and (Test-Path $pidFile)) {
         $process -and $process.StartTime.ToFileTimeUtc().ToString() -eq $_.started
     })
     if ($live.Count -eq 2) {
+        if ($env:PATHPILOT_BUILD.EndsWith('-dirty') -or @($live | Where-Object {
+            $_.build -ne $env:PATHPILOT_BUILD -or $_.webPort -ne $WebPort -or $_.apiPort -ne $ApiPort
+        }).Count) {
+            throw 'Tracked build is stale or unverified. Run scripts/start-native.ps1 -Action Restart before opening.'
+        }
         Start-Process "http://127.0.0.1:$WebPort/"
         return
     }
@@ -34,8 +51,24 @@ if ($Action -in 'Stop','Restart' -and (Test-Path $pidFile)) {
     foreach ($service in (Get-Content $pidFile -Raw | ConvertFrom-Json)) {
         $process = Get-Process -Id $service.id -ErrorAction SilentlyContinue
         if ($process -and $process.StartTime.ToFileTimeUtc().ToString() -eq $service.started) {
-            Stop-Process -Id $service.id
-            $process.WaitForExit(5000) | Out-Null
+            # A Windows venv redirector and its Uvicorn child have different PIDs.
+            # Match only a direct child of this verified launcher, never a port owner alone.
+            if ($process.ProcessName -eq 'python') {
+                $workers = Get-CimInstance Win32_Process -Filter "ParentProcessId=$($service.id) AND Name='python.exe'" |
+                    Where-Object { $_.CommandLine -like "*$python*" -and
+                        $_.CommandLine -match '\s-m\s+uvicorn\s+backend\.app\.business_http:app\s' }
+                foreach ($worker in $workers) {
+                    $child = Get-Process -Id $worker.ProcessId -ErrorAction SilentlyContinue
+                    if ($child -and !$process.HasExited -and $child.StartTime -ge $process.StartTime) {
+                        Stop-Process -InputObject $child
+                        $child.WaitForExit(5000) | Out-Null
+                    }
+                }
+            }
+            if (!$process.HasExited) {
+                Stop-Process -InputObject $process
+                $process.WaitForExit(5000) | Out-Null
+            }
         }
     }
     Remove-Item $pidFile
@@ -103,7 +136,8 @@ try {
     Remove-Item Env:QWEN_API_KEY -ErrorAction SilentlyContinue
     $services += Start-Process $node -ArgumentList @('node_modules/vite/bin/vite.js','--host','127.0.0.1','--port',$WebPort,'--strictPort') -WorkingDirectory "$root/frontend" -WindowStyle Hidden -PassThru -RedirectStandardOutput "$runtime/web-out.log" -RedirectStandardError "$runtime/web.log"
     $null = Wait-Http "http://127.0.0.1:$WebPort/" @{}
-    ConvertTo-Json -InputObject @($services | ForEach-Object { @{id=$_.Id;started=$_.StartTime.ToFileTimeUtc().ToString()} }) | Set-Content $pidFile
+    ConvertTo-Json -InputObject @($services | ForEach-Object { @{id=$_.Id;started=$_.StartTime.ToFileTimeUtc().ToString();build=$env:PATHPILOT_BUILD;webPort=$WebPort;apiPort=$ApiPort} }) | Set-Content $pidFile
+    "Native build $env:PATHPILOT_BUILD"
     "http://127.0.0.1:$WebPort/"
     if ($openBrowser) { Start-Process "http://127.0.0.1:$WebPort/" }
 } catch {
