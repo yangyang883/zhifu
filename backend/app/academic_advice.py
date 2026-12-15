@@ -150,7 +150,8 @@ def recommendations(tools, args, rank):
             prerequisites.setdefault(item["course_code"], []).append(item)
     if getattr(tools, "operation", "") == "sequence":
         # Stable topological order on the known, verified subset only.
-        pending = list(related.get("courses", []))
+        order = {row["code"]:i for i,row in enumerate(matches)}
+        pending = sorted(related.get("courses", []), key=lambda row:order[row["code"]])
         ordered = []
         while pending:
             codes = {r["code"] for r in pending}
@@ -203,8 +204,13 @@ def recommendations(tools, args, rank):
                 reason += ("它主要对应辅助能力，对当前核心目标的支持较间接。" if relation=="辅助" else
                            "它仍关联核心能力，仅在本组目标优先次序中靠后。")
             elif op == "sequence":
-                reason += {"ready":"可利用已有基础先衔接。","prepare":"建议先补相关基础再深入。",
-                           "unknown":"基础掌握程度未知，建议先做小范围预习。"}[match.foundation]
+                if results and results[-1].get("skill"):
+                    reason += f"建议先练习「{results[-1]['skill']}」，再尝试「{match.skill}」。"
+                if code in getattr(tools, "prepare_codes", ()) and getattr(tools, "condition", None):
+                    reason += "按本轮设定的条件，可先试做基础练习，再决定是否深入。"
+                else:
+                    reason += {"ready":"可利用已有基础先衔接。","prepare":"建议先补相关基础再深入。",
+                               "unknown":"基础掌握程度未知，建议先做小范围预习。"}[match.foundation]
             elif op == "compare":
                 reason += "优先考虑该能力时可侧重这门课。"
             elif op not in {"exclude","demote","filter","difference"} and match.practice != "暂未提供独立练习":

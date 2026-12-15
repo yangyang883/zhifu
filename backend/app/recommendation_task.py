@@ -23,6 +23,8 @@ class Objective(BaseModel):
     synonyms: list[AdviceText] = Field(default_factory=list, max_length=4)
     mastery: Literal["unknown","beginner","working","proficient"] = "unknown"
     severity: Literal["unknown","small","medium","large"] = "unknown"
+    classified: bool = False
+    reported: bool = False
     weight: Literal["core", "support"]
     gap: Literal["build", "extend", "explore"]
     foundation: Literal["ready", "prepare", "unknown"]
@@ -34,7 +36,8 @@ class Objectives(BaseModel):
     objectives: list[Objective] = Field(max_length=10)
 
 
-OBJECTIVE_PROMPT = """只提取能力，不选课。按当前明确目标及本人陈述列3至5项核心能力，信息少时可更少。
+OBJECTIVE_PROMPT = """只提取能力，不选课。按目标先列必要核心能力，再列辅助能力，最多8项。隔离分析时只用本次设定目标。
+明确的已有技能、学习困难分别列出，附用户原文quote及掌握程度，入门技能不能代表整个领域。未提及的能力用unknown及explore。
 当前提问优先，其次有效会话目标、记忆和档案。历史假设、比较对象、专业名不能当作目标。
 仅输出JSON，使用短词。每项skill为能力，terms为1至3个具体术语。可选capabilities为通用能力，
 domains为本科细分学科，synonyms为近义词，各1至2个词，无依据省略。不要用整句、课程代码或泛词。
@@ -69,7 +72,20 @@ def normalize_item(row, info):
     return result
 
 
-def parse_objectives(content, info):
+def reusable_skills(rows, goal, profile):
+    core = [o for o in rows if o.weight == "core"]
+    if not goal or not core or not all(o.classified for o in rows):
+        return False
+    if not all(o.capabilities or o.domains for o in core):
+        return False
+    if profile.get("strengths") and not any(o.reported and o.mastery != "unknown" for o in rows):
+        return False
+    if profile.get("difficulties") and not any(o.reported and o.gap == "build" for o in rows):
+        return False
+    return True
+
+
+def parse_objectives(content, info, statements=None):
     """Validate independent items. Optional enrichment cannot invalidate core terms."""
     def fail(stage, code):
         info.update(stage=stage, error=code)
@@ -115,7 +131,11 @@ def parse_objectives(content, info):
             row = normalize_item(row, info)
         if not isinstance(row, dict) or not isinstance(row.get("skill"), str):
             continue
-        item = {"skill":row["skill"]}
+        quote = row.get("quote")
+        reported = bool(isinstance(quote, str) and len(quote.strip()) >= 2
+                        and any(quote in s for s in statements or () if isinstance(s,str)))
+        item = {"skill":row["skill"], "classified":row.get("weight") in ("core","support"),
+                "reported":reported}
         for key, cap in (("terms",5),("capabilities",4),("domains",3),("synonyms",4)):
             values = row.get(key, [])
             if isinstance(values, str):
@@ -132,6 +152,8 @@ def parse_objectives(content, info):
                     or (key != "practice" and value not in get_args(Objective.model_fields[key].annotation))):
                 if key in row or key in {"weight","gap","foundation"}:
                     info["compat"] = True
+                value = default
+            if statements is not None and not reported and key in {"mastery","severity","gap","foundation"}:
                 value = default
             item[key] = value
         try:
@@ -406,7 +428,8 @@ def select_prior(scope, catalog, records):
     if op == "sequence":
         if selected:
             return [c for c in selected if c in codes]+[c for c in codes if c not in selected]
-        return sorted(codes,key=lambda c:{"ready":0,"unknown":1,"prepare":2}.get(scope.previous_rows[c].get("foundation"),1))
+        return sorted(codes,key=lambda c:(c in getattr(scope,"prepare_codes",()),
+            {"ready":0,"unknown":1,"prepare":2}.get(scope.previous_rows[c].get("foundation"),1)))
     if selected:
         codes = [c for c in codes if c in selected]
     if op == "lower":
