@@ -16,7 +16,7 @@ from ai.intent_schema import Scope
 
 from .academic_advice import ADVICE_TOOLS, advice_panels
 from .academic_agent import AcademicAgent, AcademicTurn, wire
-from .recommendation_task import OBJECTIVE_PROMPT, Objectives, coverage, match_skills, select_prior, validate_publication
+from .recommendation_task import OBJECTIVE_PROMPT, Objectives, coverage, match_skills, select_prior, validate_publication, requested_count, MAX_RECOMMENDATIONS
 from .agent_tools import Plan, AcademicPathway, Recommendation, SkillMatch, AcademicTools, AnswerNeeds, Args, Query, Records, TOOLS
 from .contracts.v3 import CurriculumKey, IntentResult
 from .course_mentions import bare_list, catalog_list, rank_mention
@@ -77,15 +77,38 @@ def enrich_recommendation(scope, provider, call, message, deadline):
     available = recommendation_catalog(scope) if call.name == "recommend_courses" else scoped_courses(scope)
     records = records_for(scope)
     completed = {r.course_code:r.completion_status for r in records}
+    if call.name == "recommend_courses":
+        # Same exclusion policy as the final advice list, including repeated attempts.
+        completed = {}
+        for r in records:
+            if r.source_type != "USER_DECLARED" and not (r.source_type == "VERIFIED" and r.confirmed):
+                continue
+            if completed.get(r.course_code) not in {"PASSED","IN_PROGRESS"}:
+                completed[r.course_code] = r.completion_status
     candidates = {code:r["name"] for code,r in available.items()
                   if completed.get(code) not in {"PASSED","IN_PROGRESS"}}
     if call.name == "recommend_courses":
         scope.catalog_coverage = coverage(scope, available)
         scope.semantic_required = True
+        program = len(scope.courses.keys() & available.keys())
+        shared = len(available) - program
+        cohort = {row["code"] for row in (scope.general or {}).get("courses", [])} - scope.courses.keys()
+        scope.match_debug = dict(program=program, shared=shared, catalog=len(available),
+            missingEvidence=len(scope.courses)-program, excludedShared=len(cohort)-shared,
+            searched=0, eligible=len(candidates), strategy="至少一个具体术语命中，直接/近义/通用/领域系数 1/0.9/0.8/0.6")
+        scope.empty_reason = "insufficient_semantics"
         if scope.operation not in {"new","refresh"} and not scope.previous_advice:
+            scope.empty_reason = "missing_snapshot"
             scope.match_error = "没有可复用的同一方案、同一版本的推荐结果，请先按当前目标重新推荐。"
             return call
         if scope.catalog_coverage["active"] is False:
+            scope.empty_reason = "scope_mismatch"
+            return call
+        if not available:
+            scope.empty_reason = ("incomplete_catalog" if scope.courses or scope.catalog_coverage["indexed"]
+                                  else "empty_catalog")
+            scope.match_error = ("当前方案缺少可核实的目录数据，无法匹配。" if scope.empty_reason == "incomplete_catalog"
+                                 else "当前绑定方案的可用目录为空。")
             return call
     if getattr(scope, "replay_advice", False) and call.name == "recommend_courses":
         scope.previous_rows = {r["code"]:r for r in scope.previous_advice["items"]}
@@ -93,14 +116,21 @@ def enrich_recommendation(scope, provider, call, message, deadline):
         scope.match_basis = {c:r.get("basis") or {} for c,r in scope.previous_rows.items()}
         scope.replay_codes = select_prior(scope, available, completed)
         scope.matched_count = len(scope.replay_codes)
+        scope.empty_reason = "snapshot_filter"
+        scope.match_debug.update(strategy="原推荐快照复核", snapshot=len(scope.previous_rows),
+                                 removed=len(scope.previous_rows)-len(scope.replay_codes))
         restored = [{k:r[k] for k in ("code","skill","practice","gap","foundation")} for r in scope.previous_advice["items"]
                     if r["code"] in scope.replay_codes and r.get("skill") and r.get("practice")]
         return replace(call, arguments=call.arguments | {"skill_matches": restored})
     if call.name == "recommend_courses":
         if not candidates:
-            scope.match_error = "当前没有可核实的新候选，已通过和在修的课程不重复推荐。"
+            scope.empty_reason = "record_filter"
+            scope.match_debug.update(excludedPassed=sum(completed.get(c)=="PASSED" for c in available),
+                                     excludedCurrent=sum(completed.get(c)=="IN_PROGRESS" for c in available))
+            scope.match_error = "目录候选均已通过或在修，不重复推荐。"
             return call
         if deadline - monotonic() < 6:
+            scope.empty_reason = "budget"
             scope.match_error = "本轮剩余时间不足，未完成目标能力分析。"
             return call
         try:
@@ -110,9 +140,10 @@ def enrich_recommendation(scope, provider, call, message, deadline):
                     "user_statements":scope.discussion,
                     "study_record_coverage":scope.record_coverage,
                     "recorded_courses":[[available[c]["name"],status] for c,status in completed.items() if c in available]})}
-            ],request_id=scope.context.request_id, timeout=min(16,deadline-monotonic()-3),max_tokens=1450)
+            ],request_id=scope.context.request_id, timeout=min(16,deadline-monotonic()-3),max_tokens=2300)
             objectives = Objectives.model_validate_json(response.content).objectives
         except (ValueError,errors.AIError):
+            scope.empty_reason = "objective_extraction_failed"
             scope.match_error = "未取得可用的目标能力分析，无法给出可信排序。"
             return call
         if not objectives:
@@ -1064,6 +1095,12 @@ class NativeAcademicAgent(AcademicAgent):
                             message, model_history).arguments
                         call = replace(call, arguments={**defaults, **{k:v for k,v in call.arguments.items()
                             if k not in defaults or v}})
+                    # Only resolve count after a recommendation has been selected.
+                    explicit = requested_count(message)
+                    if explicit is not None:
+                        call = replace(call, arguments={**call.arguments, "limit":min(explicit, MAX_RECOMMENDATIONS)})
+                    scope.requested_count = explicit
+                    trace["userCount"] = explicit
                     limit = call.arguments.get("limit", 4)
                     trace.update(attempted=True, operation=scope.operation,
                                  requested=limit if type(limit) is int and 1 <= limit <= 8 else None)
@@ -1092,7 +1129,7 @@ class NativeAcademicAgent(AcademicAgent):
                     count = len(result.data["recommendations"]) if result.status == "ok" else 0
                     reason = result.limitation or getattr(scope, "match_error", "")
                     if result.status == "ok" and not count:
-                        reason = reason or ("scope_mismatch" if scope.catalog_coverage.get("active") is False else "no_match")
+                        reason = getattr(scope, "empty_reason", "no_match")
                     trace.update(status=result.status, candidates=getattr(scope, "matched_count", 0),
                                  returned=count, reason=reason)
                 if result.status == "ok":
@@ -1399,6 +1436,8 @@ class NativeAcademicAgent(AcademicAgent):
                     r"推荐|优先选|最值得|最适合|建议选修|建议修读|按.*优先级", final))):
             trace.update(publication="blocked", reason=trace["reason"] or "lookup_only")
             final = "本轮仅完成资料查询，尚未核实个性化匹配，不能据此给出推荐排序。"
+        if trace.get("userCount", 0) and trace["userCount"] > MAX_RECOMMENDATIONS and trace["publication"] == "published":
+            trace.update(publication="partial", reason="product_limit")
         if not trace["required"] and not trace["reason"]:
             trace["reason"] = "not_selected" if trace["task"] != "undetermined" else "no_task_decision"
         log.info("recommendation_trace request=%s trace=%s", context.request_id, wire(trace))
@@ -1484,6 +1523,12 @@ class NativeAcademicAgent(AcademicAgent):
         if cards is not None:
             if recalled:
                 cards["saved_pathway"] = recalled
+            # Keep private goal and extracted skills out of the process log and the provider receipt.
+            if trace["attempted"]:
+                trace["matching"] = {**getattr(scope, "match_debug", {}),
+                    "goal":scope.saved_profile.get("goal") or (signals.goal_label if signals else None),
+                    "trimmed":max(0, min(trace["candidates"], MAX_RECOMMENDATIONS)-trace["returned"])
+                              if trace["status"] == "ok" else None}
             cards.update(request=context.request_id, recommendationTrace=trace, answer="\n\n".join(notes), sources=[
                 {"id":ref,"file":file,"page":page} for (file,page),ref in scope.references.items()
                 if f"{context.request_id}:{ref}" in used_refs], tools=[

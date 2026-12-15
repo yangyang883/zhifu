@@ -48,15 +48,27 @@ def scoped_courses(tools):
 
 
 def recommendation_catalog(tools):
-    """Program rows win collisions. Cohort electives are never counted as program requirements."""
+    """Use verified program rows first and only scoped, evidenced shared categories."""
     program = {c:r for c,r in scoped_courses(tools).items() if r["evidence"].get("file")}
     general = getattr(tools, "general", None) or {}
-    electives = {r["code"] for r in general.get("courses", [])
-                 if r.get("attribute") == "选修" and r.get("category") == "通识课程"
-                 and (r.get("evidence") or {}).get("verification") == "verified"
-                 and r["evidence"].get("page") and r["evidence"].get("file")}
-    lookup = tools.lookup_courses if electives else {}
-    return program | {c:lookup[c] for c in electives if c not in tools.courses and c in lookup}
+    rules = getattr(tools, "staged", {}).get("rules", [])
+    groups = {category for category in ("通识课程", "通修课程")
+              if any(rule.get("rule_id", "").startswith("cat-" + category + "-")
+                     and (rule.get("evidence") or {}).get("verification") == "verified"
+                     for rule in rules)}
+    common = {}
+    for row in general.get("courses", []):
+        code = row["code"]
+        ev = row.get("evidence") or {}
+        if (code in tools.courses or row.get("category") not in groups
+                or row.get("attribute") not in {"必修", "选修"}
+                or ev.get("verification") != "verified" or not ev.get("file") or not ev.get("page")):
+            continue
+        # Shared catalog membership is not individual eligibility or credit recognition.
+        entry = tools.lookup_courses.get(code)
+        if entry and entry.get("evidence") == ev and entry["name"] == row["name"]:
+            common[code] = entry
+    return program | common
 
 
 def _row_text(row):
@@ -184,7 +196,9 @@ def recommendations(tools, args, rank):
         parts = scores.get(code, {})
         if match and link:
             relation = "核心" if link["weight"] == "core" else "辅助"
-            reason = f"{link['source']}中的「{link['term']}」与{relation}能力「{match.skill}」相关。"
+            level = {"direct":"直接术语","synonym":"近义术语","capability":"通用能力","domain":"学科领域"}.get(link.get("level"), "目录文字")
+            reason = (f"按{link['source']}中的「{link['term']}」推测，这门课可从{level}层面关联"
+                      f"{relation}能力「{match.skill}」。这不代表课堂教授具体工具。")
             if op == "lower":
                 reason += ("它主要对应辅助能力，对当前核心目标的支持较间接。" if relation=="辅助" else
                            "它仍关联核心能力，仅在本组目标优先次序中靠后。")
@@ -257,11 +271,18 @@ def recommendations(tools, args, rank):
     elif not results and replay is not None:
         shortage = "原清单中没有可核实且符合本次选择的课程。"
     elif not results:
-        shortage = "在已核验且可推荐的目录范围内未找到足够依据。"
+        shortage = {"insufficient_semantics":"未取得足够具体的能力术语，无法可靠匹配。",
+                    "record_filter":"匹配的课程均已通过或在修。",
+                    "no_relevant_course":"现有目录中暂未找到关联依据充分的课程，不代表学校没有开设相关课程。"
+                    }.get(getattr(tools,"empty_reason",""), "在已核验且可推荐的目录范围内未找到足够依据。")
+    if (getattr(tools, "requested_count", None) or 0) > args.limit:
+        shortage = f"你要求 {tools.requested_count} 门，单次最多展示 {args.limit} 门。" + shortage
     if getattr(tools, "filtered_skills", []):
         shortage += "相关课程已通过或在修，未重复推荐：" + "、".join(tools.filtered_skills) + "。"
     if unmatched:
-        shortage += "目录文字没有直接匹配：" + "、".join(unmatched) + "。不代表学校没有开设相关课程。"
+        shortage += "在现有资料中尚未建立关联的能力：" + "、".join(unmatched) + "。不代表学校没有开设相关课程。"
+    if getattr(tools,"study_suggestions",None):
+        shortage += "独立课外练习建议（不属于校内教学内容）：" + "；".join(tools.study_suggestions) + "。"
     if op == "lower":
         shortage += "仅比较职业关联，不代表可免修。"
     if op == "sequence":

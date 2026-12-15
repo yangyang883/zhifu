@@ -67,7 +67,7 @@ function courseLabel(code: string) {
   <details v-if="cards?.recommend_courses?.coverage_info" class="request-info">
     <summary>目录范围与匹配依据</summary>
     <p>{{cards.recommend_courses.coverage_info.status}}</p>
-    <p>专业目录 {{cards.recommend_courses.coverage_info.imported}} 门，含同届通识选修的核验范围共 {{cards.recommend_courses.coverage_info.verified}} 门。实际选课资格需另核实。</p>
+    <p>专业目录 {{cards.recommend_courses.coverage_info.imported}} 门，含同届通识和通修的核验范围共 {{cards.recommend_courses.coverage_info.verified}} 门。实际选课资格需另核实。</p>
     <p v-for="r in cards.recommend_courses.recommendations" :key="r.course.code">
       {{r.course.name}} · {{r.skill || '能力关联待核实'}}
       <template v-if="r.career_score!=null"> · 目标相关分 {{r.career_score}} / 30 · 综合排序分 {{r.score}}</template>

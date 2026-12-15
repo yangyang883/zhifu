@@ -179,6 +179,30 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
                 <div>实际匹配 {{m.cards.recommendationTrace.candidates}} 门 · 返回 {{m.cards.recommendationTrace.returned}} 门
                   <span v-if="m.cards.recommendationTrace.requested"> · 数量上限 {{m.cards.recommendationTrace.requested}}</span>
                 </div>
+                <template v-if="m.cards.recommendationTrace.matching">
+                  <div v-for="stats in [m.cards.recommendationTrace.matching]" :key="m.requestId">
+                    <div>用户明确数量 {{m.cards?.recommendationTrace?.userCount ?? '未识别唯一数量'}} · 生效上限 {{m.cards?.recommendationTrace?.requested ?? '未知'}}</div>
+                    <div>个人目标 {{stats.goal || '未记录，按当前对话分析'}}</div>
+                    <div>{{stats.strategy}}</div>
+                    <div>目录范围 {{stats.catalog}} 门（专业 {{stats.program}}，同届公共 {{stats.shared}}，公共课具体资格待核实）</div>
+                    <div>未纳入：专业证据不足 {{stats.missingEvidence}}，公共范围或来源未确认 {{stats.excludedShared}}</div>
+                    <div v-if="stats.snapshot!=null">原清单 {{stats.snapshot}} · 本次移出 {{stats.removed}}</div>
+                    <div v-else>实际检索 {{stats.searched}} · 去重召回 {{stats.recalled ?? 0}} · 进入评分 {{stats.scored ?? 0}}</div>
+                    <div v-if="stats.layers">直接 {{stats.layers.direct}} · 近义 {{stats.layers.synonym}} · 通用能力 {{stats.layers.capability}} · 学科领域 {{stats.layers.domain}}（跨能力可重叠）</div>
+                    <div v-if="stats.excludedPassed!=null">排除：已通过 {{stats.excludedPassed}}，在修 {{stats.excludedCurrent}}，未关联 {{stats.noLink ?? 0}}</div>
+                    <div v-if="stats.scored!=null">未进入前八 {{stats.outsideShortlist}} · 数量截断 {{stats.trimmed ?? '未知'}} · 不可用能力项 {{stats.rejectedObjectives}}</div>
+                    <div v-for="(o,i) in stats.objectives" :key="i">
+                      <strong>{{o.skill}}</strong>（{{o.weight}}，掌握 {{o.mastery}}，缺口 {{o.severity}}）
+                      <div>技能 {{o.terms.join('、')}} · 近义 {{o.synonyms.join('、') || '无'}}</div>
+                      <div>通用能力 {{o.capabilities.join('、') || '未提供'}} · 学科 {{o.domains.join('、') || '未提供'}}</div>
+                    </div>
+                    <div v-if="stats.unmatched?.length">未匹配能力 {{stats.unmatched.join('、')}}</div>
+                    <div v-if="stats.unmatchedDomains?.length">未匹配领域 {{stats.unmatchedDomains.join('、')}}</div>
+                    <div v-for="r in m.cards?.recommend_courses?.recommendations" :key="r.course.code">
+                      {{r.course.name}} · {{r.match_basis?.source}} {{r.match_basis?.term}} · {{r.match_basis?.level || '历史关联'}} {{r.match_basis?.factor}}
+                    </div>
+                  </div>
+                </template>
                 <div>推荐发布 {{m.cards.recommendationTrace.publication}} {{m.cards.recommendationTrace.reason}}</div>
               </template>
               <div v-else-if="m.source==='qwen' && m.status==='ok' && !m.cards?.memoryChanges">本次响应未附运行版本，无法核实后端是否已更新。</div>

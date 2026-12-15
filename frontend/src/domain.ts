@@ -9,7 +9,17 @@ export type TurnCards={
   recommendationTrace?:{
     build:string;protocol:string;pid:number;task:string;decision?:string;decisionError?:string;operation?:string;required:boolean
     repaired:boolean;attempted:boolean;executed:boolean;status:string;requested?:number|null
-    candidates:number;returned:number;publication:string;reason:string
+    candidates:number;returned:number;publication:string;reason:string;userCount?:number|null
+    matching?:{
+      goal?:string|null;strategy:string;program:number;shared:number;catalog:number;eligible:number
+      missingEvidence:number;excludedShared:number;searched:number;recalled?:number;scored?:number
+      snapshot?:number;removed?:number;outsideShortlist?:number;trimmed?:number|null
+      noLink?:number;excludedPassed?:number;excludedCurrent?:number;rejectedObjectives?:number
+      layers?:{direct:number;synonym:number;capability:number;domain:number}
+      unmatched?:string[];unmatchedDomains?:string[]
+      objectives?:{skill:string;terms:string[];capabilities:string[];domains:string[];synonyms:string[]
+        weight:string;mastery:string;severity:string;gap:string;foundation:string}[]
+    }
   }
   memoryChanges?:string[]
   basis?:{target?:number;source:string;bounds:{min_credits?:number;max_credits?:number};personal_gaps:string[]}
@@ -19,9 +29,9 @@ export type TurnCards={
   saved_pathway?:{goal:string;version:number;stages:{text:string;completed:boolean}[]}
   academic_pathway?:RouteSuggestion
   recommend_courses?:{previous_request?:string|null;operation?:string;sequence_conflict?:boolean;
-    coverage_info?:{status?:string;imported?:number;verified?:number;cohort_electives?:number;coverage?:string};
+    coverage_info?:{status?:string;imported?:number;verified?:number;cohort_shared?:number;cohort_electives?:number;coverage?:string};
     recommendations:{course:CatalogCourse;priority?:number;previous_priority?:number|null;skill?:string|null;
-    career_score?:number|null;score?:number|null;match_basis?:{source?:string;term?:string;weight?:string};
+    career_score?:number|null;score?:number|null;match_basis?:{source?:string;term?:string;weight?:string;level?:string;factor?:number;applicability?:string};
     gap?:'build'|'extend'|'explore'|null;foundation?:'ready'|'prepare'|'unknown';reason:string;caution?:string;prerequisite_status:string}[];limitations:string}
   credit_audit?:{rule_issues:{rule_id:string;status:string;message:string}[]}
   academic_risk?:{record_status?:string;rules:{rule_id:string;assessment:string;message:string}[];limitations:string}
