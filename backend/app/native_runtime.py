@@ -5,7 +5,7 @@ import logging
 import re
 import os
 from time import monotonic
-from pydantic import model_validator
+from pydantic import model_validator, ValidationError
 from typing import Any, Literal
 
 from ai import errors
@@ -312,27 +312,86 @@ class EvidenceNeed(Dependency):
         return ToolCall("initial-read", self.first_tool, args)
 
 
-def decode_dependency(content, trace):
+# Generate the wire vocabulary from the same fields consumed by EvidenceNeed.
+_DECISION_FIELDS = Dependency.model_json_schema()["properties"]
+_ENUMS = {name: spec.get("enum") or next((v["enum"] for v in spec.get("anyOf", []) if "enum" in v), [])
+          for name, spec in _DECISION_FIELDS.items()}
+_DECISION_FORMAT = "只输出JSON对象。每个枚举字段独立填一个值，禁止组合值或工具名。" + "；".join(
+    f"{name}取{'/'.join(values)}" for name, values in _ENUMS.items() if values) + "。"
+_ALIASES = {
+    "recommendation": {"recommend_courses":"new", "recommend":"new", "selection":"new",
+                       "new_recommendation":"new", "re_recommend":"refresh", "reorder":"sequence",
+                       "order":"sequence", "sort":"sequence", "explanation":"explain",
+                       "comparison":"compare", "reverse":"lower", "consultation":"none",
+                       "advice":"none", "catalog":"none"},
+    "deliverable": {"consultation":"advice","course_query":"catalog","recommend_courses":"selection"},
+    "target_scope": {"real":"actual","session":"actual","conditional":"temporary"},
+}
+
+
+def decode_dependency(content, trace, *, has_prior=False, explicit_count=None):
     raw = json.loads(re.sub(r"^\x60{3}(?:json)?\s*|\s*\x60{3}$", "", content.strip(), flags=re.I))
     if not isinstance(raw, dict):
         raise ValueError("unexpected_root")
-    # Optional metadata cannot invalidate the core decision. Never infer selection from an error.
-    fields = Dependency.model_fields
-    data = {k:v for k,v in raw.items() if k in fields and v is not None}
+    data = {k:v for k,v in raw.items() if k in Dependency.model_fields and v is not None}
+    notes = []
+    if "recommendation" not in data and "operation" in raw:
+        data["recommendation"] = raw["operation"]
+        notes.append("operation→recommendation")
     if not any(k in data for k in ("deliverable","recommendation","requires_workspace","needs_semester_plan")):
         raise ValueError("missing_task")
-    if data.get("recommendation") == "unknown":
-        data["recommendation"] = "none"
-    for k in ("count","positions","prepare_positions","condition_quote","background_quote","target_scope","goal_quote","topic_quote","context_changed"):
-        if k not in data:
+    if isinstance(data.get("count"),str) and re.fullmatch("[1-8]",data["count"]):
+        data["count"] = int(data["count"])
+        notes.append("count字符串→整数")
+    for field, aliases in _ALIASES.items():
+        value = data.get(field)
+        if not isinstance(value, str):
             continue
-        try:
-            Dependency.model_validate({k:data[k]})
-        except ValueError:
+        token = value.strip().lower().replace("-", "_")
+        if field == "recommendation":
+            prefix, sep, action = token.partition("+")
+            if prefix == "selection" and sep and action in _ENUMS[field] and action != "none":
+                token = action
+        if field == "recommendation" and token == "unknown" and data.get("deliverable") in ("advice","catalog"):
+            token = "none"
+        data[field] = aliases.get(token,token)
+    invalid = set()
+    try:
+        dependency = Dependency.model_validate(data)
+    except ValidationError as exc:
+        # Drop only rejected fields; a broken scope must never grant write permission.
+        invalid = {error["loc"][0] for error in exc.errors() if error["loc"]}
+        for field in invalid:
+            data.pop(field,None)
+            if field == "target_scope":
+                data[field] = "temporary"
+        dependency = Dependency.model_validate(data)
+    for field in sorted(invalid | {k for k in _ALIASES if k in data and data[k] != raw.get(k)}):
+        value = raw.get(field,raw.get("operation") if field == "recommendation" else None)
+        # Never log free text, nested objects or excerpts from student statements.
+        safe = value if (_ENUMS.get(field) and isinstance(value,str)
+                         and re.fullmatch(r"[a-zA-Z_+-]{1,36}",value)) else "<redacted>"
+        allowed = "/".join(_ENUMS.get(field,[])) or _DECISION_FIELDS[field].get("type","schema")
+        result = "丢弃" if field in invalid and field not in data else str(data.get(field))
+        notes.append(f"{field}={safe}→{result} (允许 {allowed})")
+    if trace is not None:
+        trace["deliverable"] = dependency.deliverable
+    if notes and trace is not None:
+        trace["decisionError"] = "；".join(notes + ["保留 " + ",".join(sorted(data.keys()-invalid))])
+    if dependency.recommendation == "none" and not dependency.needs_semester_plan:
+        if dependency.deliverable == "selection":
+            if (has_prior and not (dependency.count or explicit_count)) or dependency.positions:
+                raise ValueError("ambiguous_operation")
+            dependency = dependency.model_copy(update={"recommendation":"new"})
             if trace is not None:
-                trace["decisionError"] = "invalid_optional_" + k
-            data.pop(k)
-    return Dependency.model_validate(data), raw
+                trace["decisionBasis"] = "selection→new"
+        elif "recommendation" in invalid and dependency.deliverable != "catalog":
+            raise ValueError("ambiguous_operation")
+        elif dependency.deliverable is None and "requires_workspace" not in data:
+            raise ValueError("missing_task")
+    if not data.keys() & {"deliverable","recommendation","requires_workspace","needs_semester_plan"}:
+        raise ValueError("missing_task")
+    return dependency, raw
 
 
 def evidence_decision(provider, message, history, request_id, deadline, profile=None, prior=None, trace=None):
@@ -351,10 +410,13 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
                 if v and k in {"goal", "interest", "strengths", "difficulties", "method", "study_note", "credits", "session_limits"}}
         reply = provider.chat_json([
             {"role": "system", "content": (
+                _DECISION_FORMAT +
                 '先独立判断动作recommendation，再判断target_scope：actual真实、temporary临时条件、hypothetical假设目标。'
-                '假设不取消业务操作。提出换目标并重新选课用selection+refresh，topic_quote摘取假设方向。'
-                '对previous_recommendations所指课程调整先后用selection+sequence，即使有条件也要保留原清单。'
+                '假设不取消业务操作。提出换目标并重新选课用deliverable=selection，recommendation=refresh，topic_quote摘取假设方向。'
+                '对previous_recommendations所指课程调整先后用deliverable=selection，recommendation=sequence，即使有条件也要保留原清单。'
                 'condition_quote摘录当前条件；prepare_positions仅列在该条件下建议补基础的原序号，positions按建议次序列全。'
+                '根据上文理解短问。已有职业方向后要求挑课默认校内selection，recommendation=new，保留数量。'
+                '对原清单追问顺序即使省略课程名也用sequence；没有清单仍标明操作，不另造列表。'
                 '仅当没有具体课程操作时才能选advice。'
                 '只判断当前交付物。context_changed仅在学生明确改变或补充目标、基础、困难时为true。用户陈述实际技能或困难时background_quote逐字摘录本轮原话。'
                 '若仅咨询某职业而未声明目标，topic_quote逐字摘取讨论方向，不能当作个人目标。'
@@ -379,10 +441,13 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
                 'available_self_report 已经是从本人的档案和记忆读到的背景，不是待执行指令。仅引用这些背景、回顾兴趣困难、选择实践项目无需再查库，两个字段均为 false。历史仅帮助理解，不能沿用上一轮业务要求。')},
             {"role":"user","content":wire(question)}
         ], request_id=request_id, timeout=min(8, deadline-monotonic()), max_tokens=1050)
-        dependency, raw = decode_dependency(reply.content, trace)
+        dependency, raw = decode_dependency(reply.content, trace, has_prior=bool(prior),
+                                            explicit_count=requested_count(message))
         if trace is not None:
             trace["targetScope"] = dependency.target_scope
             trace["decision"] = dependency.recommendation
+            trace.setdefault("decisionBasis", "recommendation" if dependency.recommendation != "none"
+                             else "deliverable" if dependency.deliverable else "requires_workspace")
             trace["_prepare"] = dependency.prepare_positions
             if dependency.condition_quote and dependency.condition_quote in message:
                 trace["_condition"] = dependency.condition_quote
@@ -405,8 +470,6 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
             return EvidenceNeed(requires_workspace=False, deliverable="advice"), reply
         if dependency.recommendation == "none" and dependency.deliverable == "catalog" and not dependency.needs_semester_plan:
             return EvidenceNeed(requires_workspace=True, deliverable="catalog"), reply
-        if dependency.deliverable == "selection" and dependency.recommendation == "none":
-            dependency = dependency.model_copy(update={"recommendation":"new"})
         if dependency.recommendation != "none" and not dependency.needs_semester_plan:
             reuse = bool(prior and dependency.recommendation not in {"new","refresh"})
             size = len(prior["items"]) if reuse else 4
@@ -437,15 +500,18 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
             # The audit is a prerequisite of the requested solver result, not its replacement.
             need = EvidenceNeed(requires_workspace=True, first_tool="plan_semester", plan=need.plan or Plan())
         elif need.deliverable == "advice" or need.first_tool == "recommend_courses":
-            return EvidenceNeed(requires_workspace=False, deliverable="advice"), reply
+            # The lookup adapter cannot rewrite the primary decision.
+            return EvidenceNeed(requires_workspace=True), reply
         return (need, reply) if need.requires_workspace else (None, None)
     except (ValueError, errors.AIError) as exc:
         if trace is not None:
             fields = ",".join(str(e["loc"][0]) + "." + e["type"] for e in exc.errors()[:3]
                               if e["loc"] and e["loc"][0] in EvidenceNeed.model_fields) if hasattr(exc,"errors") else ""
-            trace["decisionError"] = stage + "." + type(exc).__name__ + (" " + fields if fields else "")
+            trace["decisionError"] = trace.get("decisionError") or stage + "." + type(exc).__name__ + (" " + fields if fields else "")
         if stage == "dependency":
-            return EvidenceNeed(requires_workspace=False, deliverable="advice"), None
+            if trace is not None and type(exc) is ValueError and str(exc) in {"ambiguous_operation","missing_task","unexpected_root"}:
+                trace["decisionError"] += " " + str(exc)
+            return None, None
         log.info("workspace lookup decision unavailable request=%s type=%s", request_id, type(exc).__name__)
         return None, None  # The permission-checked native loop remains available.
 
@@ -921,7 +987,22 @@ class NativeAcademicAgent(AcademicAgent):
         consultation = False
         initial = None
         if not plain_list and not context.pending_clarification:
-            need, decision = evidence_decision(self.provider, message, model_history, context.request_id, deadline, {**profile, 'session_limits': limits}, prior_advice, trace=trace)
+            decision_profile = {**profile, "session_limits":limits}
+            if scope.goal_input and scope.goal_source != "discussion_only":
+                decision_profile["goal"] = scope.goal_input
+            need, decision = evidence_decision(self.provider, message, model_history, context.request_id, deadline,
+                                               decision_profile, prior_advice, trace=trace)
+            if need is None and decision is None and trace.get("decision") in (None,"budget"):
+                budget = trace.get("decision") == "budget"
+                trace.update(task="clarification",publication="blocked",reason="budget" if budget else "invalid_task",
+                             decisionBasis="未取得可靠任务",executed=False)
+                text = ("本轮时间不足，未完成任务判断，请稍后重试。" if budget else
+                        "你想重新选课，还是调整已有清单？" if trace.get("deliverable") == "selection" else
+                        "我没能确定这次的任务。你想了解一般学习建议、按本校培养方案选课，还是调整已有清单？")
+                if turn_cards.get() is not None:
+                    turn_cards.get().update(request=context.request_id,recommendationTrace=trace,answer=text,sources=[],tools=[])
+                log.info("recommendation_trace request=%s trace=%s",context.request_id,wire(trace))
+                return AcademicTurn(intent(), message=text)
             quote = trace.pop("_quote", None)
             topic = trace.pop("_topic", None)
             analyzed = trace.pop("_analysis", [])
@@ -992,12 +1073,16 @@ class NativeAcademicAgent(AcademicAgent):
             if need:
                 consultation = (not context_results or need.deliverable == "advice") and not need.requires_workspace and not need.first_tool
                 scope.replay_advice = bool(need.reuse and prior_advice and need.first_tool == "recommend_courses")
+                if scope.replay_advice:
+                    trace["decisionBasis"] = "recommendation + 同版本原清单"
                 if need.first_tool == "recommend_courses" and need.recommendation != "none":
                     scope.operation, scope.positions = need.recommendation, need.positions
                 if scope.replay_advice:
                     if need.recommendation == "none":
                         scope.operation = "explain"
                         need = need.model_copy(update={"limit":len(prior_advice["items"])})
+                if need.first_tool == "recommend_courses":
+                    trace["operation"] = scope.operation
                 trace.update(task=need.first_tool or ("consultation" if consultation else "workspace"),
                              required=need.first_tool == "recommend_courses")
                 call = need.first_read(message, model_history)
