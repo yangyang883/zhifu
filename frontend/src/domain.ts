@@ -13,7 +13,10 @@ export type TurnCards={
   planCourses?:CatalogCourse[]
   saved_pathway?:{goal:string;version:number;stages:{text:string;completed:boolean}[]}
   academic_pathway?:RouteSuggestion
-  recommend_courses?:{previous_request?:string|null;recommendations:{course:CatalogCourse;priority?:number;skill?:string|null;
+  recommend_courses?:{previous_request?:string|null;operation?:string;sequence_conflict?:boolean;
+    coverage_info?:{status?:string;imported?:number;verified?:number;cohort_electives?:number;coverage?:string};
+    recommendations:{course:CatalogCourse;priority?:number;previous_priority?:number|null;skill?:string|null;
+    career_score?:number|null;score?:number|null;match_basis?:{source?:string;term?:string;weight?:string};
     gap?:'build'|'extend'|'explore'|null;foundation?:'ready'|'prepare'|'unknown';reason:string;caution?:string;prerequisite_status:string}[];limitations:string}
   credit_audit?:{rule_issues:{rule_id:string;status:string;message:string}[]}
   academic_risk?:{record_status?:string;rules:{rule_id:string;assessment:string;message:string}[];limitations:string}

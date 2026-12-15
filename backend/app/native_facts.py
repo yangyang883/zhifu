@@ -181,6 +181,11 @@ class NativeFacts:
         if limitation and not values and not any(marker in text[:limitation.start()] for marker in
                                                 ("已完成", "已修", "已通过", "正式确认", "已排定", "是必修", "必须先修")):
             return not refs
+        if (identity or titles or self.recommended_codes) and re.search(
+                r"(?:不需要|无需|没有要求|不涉及|零基础|不考|不用学).{0,10}(?:数学|高数|微积分|线代|概率)"
+                r"|(?:数学|高数|微积分|线代|概率).{0,8}(?:要求很低|无要求|没要求|门槛低)"
+                r"|(?:这门课|该课|课堂|课内|课程|实验课).{0,15}(?:教授|使用|采用|涵盖|会教|要求掌握)", text):
+            return False
         if _SYLLABUS_CLAIM.search(text) and (self.courses or self.candidates or titles or identity):
             return False
         if _PLAN_RESULT.search(text) or _PLAN_ASSURANCE.search(text):

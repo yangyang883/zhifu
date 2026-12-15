@@ -8,6 +8,14 @@ const props = defineProps<{ text: string; cards?:TurnCards; planning?: ChatTurnR
 const markdown = new MarkdownIt({html: false, breaks: true}).disable('image')
 const gapLabel={build:'补基础',extend:'拓展已有能力',explore:'探索方向'}
 const fitLabel={ready:'可从已有基础衔接',prepare:'建议先做基础练习',unknown:'基础适配待了解'}
+const viewTitles:Record<string,string>={sequence:'建议学习顺序',lower:'职业关联相对较低的课程',
+  compare:'课程比较',explain:'推荐依据',exclude:'排除后的清单',filter:'筛选结果',demote:'调整后的优先级',difference:'本版清单'}
+const recommendationTitle=computed(()=>{
+  const result=props.cards?.recommend_courses
+  if(!result)return '相关课程'
+  if(result.sequence_conflict)return '顺序待核实'
+  return viewTitles[result.operation || ''] || '按推荐优先级排列'
+})
 const answer = computed(() => {
   const c=props.cards
   if(!c)return splitAnswer(props.text)
@@ -16,7 +24,7 @@ const answer = computed(() => {
     planCourses:(c.planCourses||[]).map(r=>({title:r.name+'（'+r.code+'）',details:r.credits==null?'':r.credits+' 学分'})),
     courses:(c.recommend_courses?.recommendations||[]).map(r=>({
       title:r.course.name+'（'+r.course.code+'）',
-      details:[r.course.credits==null?'学分待核实':r.course.credits+' 学分',r.course.category,
+      details:[r.previous_priority?'原清单第 '+r.previous_priority+' 门':'',r.course.credits==null?'学分待核实':r.course.credits+' 学分',r.course.category,
         r.gap && gapLabel[r.gap],r.foundation && fitLabel[r.foundation],r.reason,r.caution,r.prerequisite_status==='UNKNOWN'?'官方先修待核实':'',
         r.course.reference?'目录来源 ['+r.course.reference.split(':').pop()+']':''].filter(Boolean).join(' · ')
     }))
@@ -49,13 +57,23 @@ function courseLabel(code: string) {
   </details>
   <div class="markdown-answer" v-html="body"></div>
   <section v-if="answer.courses.length" aria-label="相关课程" class="answer-courses">
-    <h4>{{cards?.recommend_courses?'按推荐优先级排列':'相关课程'}}</h4>
+    <h4>{{recommendationTitle}}</h4>
     <article v-for="(course, index) in answer.courses" :key="index" class="evidence-item">
       <strong>{{index+1}}. {{course.title}}</strong>
       <p v-if="course.details">{{course.details}}</p>
     </article>
   </section>
-  <small v-if="cards?.recommend_courses">{{cards.recommend_courses.limitations}}</small>
+  <small v-if="cards?.recommend_courses?.recommendations.length">{{cards.recommend_courses.limitations}}</small>
+  <details v-if="cards?.recommend_courses?.coverage_info" class="request-info">
+    <summary>目录范围与匹配依据</summary>
+    <p>{{cards.recommend_courses.coverage_info.status}}</p>
+    <p>专业目录 {{cards.recommend_courses.coverage_info.imported}} 门，含同届通识选修的核验范围共 {{cards.recommend_courses.coverage_info.verified}} 门。实际选课资格需另核实。</p>
+    <p v-for="r in cards.recommend_courses.recommendations" :key="r.course.code">
+      {{r.course.name}} · {{r.skill || '能力关联待核实'}}
+      <template v-if="r.career_score!=null"> · 目标相关分 {{r.career_score}} / 30 · 综合排序分 {{r.score}}</template>
+    </p>
+    <small>分数用于本次相对比较，不代表成绩、课程质量或修读资格。</small>
+  </details>
   <section v-if="cards?.academic_pathway" class="answer-courses" aria-label="学习路线">
     <h4>{{cards.academic_pathway.goal}}</h4>
     <p>{{cards.academic_pathway.current_stage}} · {{cards.academic_pathway.gaps.join('、')}}</p>

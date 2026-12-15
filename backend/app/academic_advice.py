@@ -47,6 +47,18 @@ def scoped_courses(tools):
             if row.get("evidence", {}).get("verification") == "verified" and row["evidence"].get("page")}
 
 
+def recommendation_catalog(tools):
+    """Program rows win collisions. Cohort electives are never counted as program requirements."""
+    program = {c:r for c,r in scoped_courses(tools).items() if r["evidence"].get("file")}
+    general = getattr(tools, "general", None) or {}
+    electives = {r["code"] for r in general.get("courses", [])
+                 if r.get("attribute") == "选修" and r.get("category") == "通识课程"
+                 and (r.get("evidence") or {}).get("verification") == "verified"
+                 and r["evidence"].get("page") and r["evidence"].get("file")}
+    lookup = tools.lookup_courses if electives else {}
+    return program | {c:lookup[c] for c in electives if c not in tools.courses and c in lookup}
+
+
 def _row_text(row):
     return " ".join([row.get("name") or "", row.get("category") or "", row.get("course_note") or ""])
 
@@ -68,7 +80,7 @@ def _gap_hits(row, signals):
 
 
 def recommendations(tools, args, rank):
-    catalog = scoped_courses(tools)
+    catalog = recommendation_catalog(tools)
     records = records_for(tools)
     signals = profile_of(tools)
     covered = {row.course_code for row in records if row.source_type == "VERIFIED" and row.confirmed
@@ -92,7 +104,7 @@ def recommendations(tools, args, rank):
     replay = getattr(tools, "replay_codes", None)
     if replay is not None:
         relevant = [row for row in available if row["code"] in replay]
-    elif semantic:
+    elif semantic or getattr(tools, "semantic_required", False):
         # Never backfill a semantic shortlist with weak bigram hits.
         relevant = [row for row in available if row["code"] in semantic]
     else:
@@ -124,7 +136,26 @@ def recommendations(tools, args, rank):
     for item in related.get("known_relations", []):
         if item.get("evidence_state") == "VERIFIED":
             prerequisites.setdefault(item["course_code"], []).append(item)
+    if getattr(tools, "operation", "") == "sequence":
+        # Stable topological order on the known, verified subset only.
+        pending = list(related.get("courses", []))
+        ordered = []
+        while pending:
+            codes = {r["code"] for r in pending}
+            front = next((r for r in pending if not any(
+                set(p.get("required_courses") or []) & codes for p in prerequisites.get(r["code"], []))), None)
+            if front is None:
+                tools.sequence_conflict = True
+                break
+            ordered.append(front)
+            pending.remove(front)
+        related["courses"] = ordered + pending
     goal_label = saved.get("goal") or (signals.goal_label if signals else None)
+    op = getattr(tools, "operation", "new")
+    basis = getattr(tools, "match_basis", {})
+    scores = getattr(tools, "contributions", {})
+    old_rows = (getattr(tools, "previous_advice", None) or {}).get("items", [])
+    previous_rank = {item["code"]:i+1 for i,item in enumerate(old_rows)}
     results = []
     for row in related.get("courses", []):
         code = row["code"]
@@ -149,6 +180,23 @@ def recommendations(tools, args, rank):
         match = semantic.get(code)
         reason = (f"从课名看，可以围绕「{match.skill}」练习。课外可尝试：{match.practice}（具体教学内容待核实）"
                   if match else "；".join(reasons) + "。")
+        link = basis.get(code) or {}
+        parts = scores.get(code, {})
+        if match and link:
+            relation = "核心" if link["weight"] == "core" else "辅助"
+            reason = f"{link['source']}中的「{link['term']}」与{relation}能力「{match.skill}」相关。"
+            if op == "lower":
+                reason += ("它主要对应辅助能力，对当前核心目标的支持较间接。" if relation=="辅助" else
+                           "它仍关联核心能力，仅在本组目标优先次序中靠后。")
+            elif op == "sequence":
+                reason += {"ready":"可利用已有基础先衔接。","prepare":"建议先补相关基础再深入。",
+                           "unknown":"基础掌握程度未知，建议先做小范围预习。"}[match.foundation]
+            elif op == "compare":
+                reason += "优先考虑该能力时可侧重这门课。"
+            elif op not in {"exclude","demote","filter","difference"}:
+                reason += f"课外练习建议：{match.practice}。"
+            if parts.get("requirement"):
+                reason += "同时涉及当前审核中的类别缺口，已单独计入培养要求维度。"
         if row.get("category") in groups:
             reason += "符合已确认的课程类别偏好。"
         gaps = _gap_hits(row, signals)
@@ -160,6 +208,8 @@ def recommendations(tools, args, rank):
             warnings.append("结合自述基础，建议先做入门练习再决定修读顺序。")
         if code in difficulties:
             warnings.append("课名与自述的学习困难有交集，建议先看大纲并试做一道基础练习。")
+        if row.get("scope"):
+            warnings.append(row["scope"] + "，专业计入和实际可选资格待核实。")
         if code in failed:
             warnings.append("档案中有未通过记录，建议先核实重修要求。")
         missing = sorted({needed for rule in rules for needed in rule.get("required_courses") or []
@@ -171,6 +221,9 @@ def recommendations(tools, args, rank):
         if missing:
             warnings.append("尚缺核验通过记录的先修课：" + "、".join(missing) + "。")
         results.append({"course": row, "priority":len(results)+1,
+                        "previous_priority": previous_rank.get(code), "match_basis": link,
+                        "career_score": parts.get("semantic_rank"),
+                        "score": sum(parts.values()) if parts else None,
                         "practice": match.practice if match else None,
                         "gap": match.gap if match else None,
                         "foundation": match.foundation if match else "unknown",
@@ -195,10 +248,29 @@ def recommendations(tools, args, rank):
         shortage += "仅依据已录入的部分记录筛选，未录入课程的状态未知。"
     if not records and getattr(tools, "record_coverage", "MISSING") == "MISSING":
         shortage += "未提供修读记录，不能判断是否已修。"
-    return {"goal": saved.get("goal") or args.goal, "stated_background": args.background, "recommendations": results,
+    coverage = getattr(tools, "catalog_coverage", {})
+    unmatched = getattr(tools, "unmatched", [])
+    if getattr(tools, "match_error", ""):
+        shortage = tools.match_error
+    elif not results and op == "lower":
+        shortage = "没有可区分的较低关联项，不能据此删课。"
+    elif not results and replay is not None:
+        shortage = "原清单中没有可核实且符合本次选择的课程。"
+    elif not results:
+        shortage = "在已核验且可推荐的目录范围内未找到足够依据。"
+    if getattr(tools, "filtered_skills", []):
+        shortage += "相关课程已通过或在修，未重复推荐：" + "、".join(tools.filtered_skills) + "。"
+    if unmatched:
+        shortage += "目录文字没有直接匹配：" + "、".join(unmatched) + "。不代表学校没有开设相关课程。"
+    if op == "lower":
+        shortage += "仅比较职业关联，不代表可免修。"
+    if op == "sequence":
+        shortage += "此处顺序是学习建议，不是官方先修链。"
+    return {"operation":op, "sequence_conflict":getattr(tools,"sequence_conflict",False), "coverage_info":coverage, "unmatched":unmatched,
+            "goal": saved.get("goal") or args.goal, "stated_background": args.background, "recommendations": results,
             "previous_request": tools.previous_advice["request"] if replay is not None else None,
             "profile_notes": notes,
-            "limitations": shortage + "相关性用于缩小候选范围。一般学习基础建议独立于官方先修；实际开课和教学班时间待核实。"
+            "limitations": coverage.get("status","") + shortage + "相关性用于缩小候选范围。一般学习基础建议独立于官方先修；实际开课和教学班时间待核实。"
             + ("已按个人自报排除已通过或在修课程；该筛选不构成正式核验。" if declared else "")}
 
 
@@ -439,8 +511,6 @@ def advice_panels(results):
             rows.append(f"{row['name']}（{row['code']}） · " + " · ".join(details))
         if rows:
             panels.append("相关课程\n" + "\n".join(rows))
-        else:
-            panels.append("未找到同时匹配目标且具有可核验目录来源的课程。")
         for note in recommendation.get("profile_notes") or []:
             panels.append("选课提示（依据你的自述，不是官方要求）\n- " + note)
 
