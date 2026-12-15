@@ -63,8 +63,10 @@ def planning_workflow(db, context, intent, state, *, synthetic_catalog=None, aud
             prefer_free_friday=state.get("preferences.prefer_free_friday", friday is True),
         ),
     )
-    records = CourseRecordRepository(db).completed(context.student_id, key, include_simulated=simulation)
+    records = CourseRecordRepository(db).completed(context.student_id, key, include_simulated=simulation and intent.source == "mock")
     request = request.model_copy(update={"completed_courses": completed_input(records, request)})
+    order = tuple(dict.fromkeys(c for c in state.get("advice.goal_courses", ()) if c in request.candidate_courses))
+    gaps = frozenset(g for g in state.get("advice.gap_groups", ()) if g in catalog_groups)
     diff = None
     if intent.intent_type == "SCENARIO_SIMULATION":
         if change is None:
@@ -73,11 +75,11 @@ def planning_workflow(db, context, intent, state, *, synthetic_catalog=None, aud
             if type(scenario_target) not in (int, float) or not 0 <= scenario_target <= 40:
                 raise ScopeError("This scenario requires an explicit supported credit target")
             change = ScenarioChange(change_type="UPDATE_TARGET_CREDITS", target_credits=scenario_target)
-        scenario = simulate_scenario(request, catalog, change)
+        scenario = simulate_scenario(request, catalog, change, goal_order=order, gap_groups=gaps)
         result, diff = scenario.simulated_result, scenario.diff
     else:
-        goal_courses = frozenset(state.get("advice.goal_courses", ())).intersection(request.candidate_courses)
-        result = solve(request, catalog, goal_courses=goal_courses) if goal_courses else solve(request, catalog)
+        result = (solve(request, catalog, goal_courses=frozenset(order), goal_order=order, gap_groups=gaps)
+                  if order or gaps else solve(request, catalog))
     if audit is not None:
         if audit.curriculum != request.curriculum:
             raise ValueError("Audit belongs to a different curriculum")

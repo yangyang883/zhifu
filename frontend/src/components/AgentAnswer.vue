@@ -8,7 +8,7 @@ const props = defineProps<{ text: string; cards?:TurnCards; planning?: ChatTurnR
 const markdown = new MarkdownIt({html: false, breaks: true}).disable('image')
 const gapLabel={build:'补基础',extend:'拓展已有能力',explore:'探索方向'}
 const fitLabel={ready:'可从已有基础衔接',prepare:'建议先做基础练习',unknown:'基础适配待了解'}
-const viewTitles:Record<string,string>={sequence:'建议学习顺序',lower:'职业关联相对较低的课程',
+const viewTitles:Record<string,string>={replace:'调整后的课程',sequence:'建议学习顺序',lower:'职业关联相对较低的课程',
   compare:'课程比较',explain:'推荐依据',exclude:'排除后的清单',filter:'筛选结果',demote:'调整后的优先级',difference:'本版清单'}
 const recommendationTitle=computed(()=>{
   const result=props.cards?.recommend_courses
@@ -87,26 +87,35 @@ function courseLabel(code: string) {
   </section>
   <section v-if="cards?.academic_risk" aria-label="风险自查">
     <p v-if="cards.academic_risk.record_status==='MISSING'">尚未提供修读记录，实际进度未知。</p>
+    <p v-if="cards.academic_risk.summary">核对 {{cards.academic_risk.summary.checked_rules}} 项，已满足 {{cards.academic_risk.summary.satisfied}} 项，缺口 {{cards.academic_risk.summary.shortfall}} 项，待核实 {{cards.academic_risk.summary.insufficient_evidence}} 项。</p>
+    <details><summary>查看逐项风险和依据</summary>
     <p v-for="r in cards.academic_risk.rules" :key="r.rule_id">{{r.assessment==='PASS'?'已满足':r.assessment==='FAIL'?'有缺口':'待核实'}} · {{r.message}}</p>
-    <small>{{cards.academic_risk.limitations}}</small>
+    </details><small>{{cards.academic_risk.limitations}}</small>
   </section>
   <details v-if="cards?.credit_audit"><summary>查看自查依据</summary>
     <p v-for="message in Array.from(new Set(cards.credit_audit.rule_issues.map(r=>r.message)))" :key="message">{{message}}</p>
   </details>
   <section v-if="planning" class="answer-courses" aria-label="课程修读结果">
     <h4>{{planning.is_simulated ? '情景模拟 · 只读' : '学期课程修读建议'}}</h4>
+    <p v-if="planning.is_simulated && planning.scenario_diff">{{planning.scenario_diff.summary}}</p>
     <p v-if="shared.length">共同课程</p>
     <ul v-if="shared.length"><li v-for="code in shared" :key="code">{{courseLabel(code)}}</li></ul>
     <article v-for="(candidate, index) in candidates" :key="candidate.candidate_id" class="evidence-item">
       <strong>方案 {{index + 1}} · {{candidate.total_credits}} 学分</strong>
       <ul><li v-for="code in candidate.course_codes.filter(code => !shared.includes(code))" :key="code">{{courseLabel(code)}}</li></ul>
+      <template v-for="detail in cards?.basis?.candidates?.filter(d=>d.id===candidate.candidate_id)" :key="detail.id">
+        <p v-if="cards?.goal_courses?.length">目标相关课程 · {{detail.goal_hits.map(courseLabel).join('、') || '本方案未包含匹配课程'}}</p>
+        <p v-if="detail.gap_hits?.length">可补充自查中待修类别的课程 · {{detail.gap_hits.map(courseLabel).join('、')}}。仍需核对实际认定。</p>
+        <p v-if="detail.distance!=null">{{detail.distance===0?'符合学分软目标':(detail.distance>0?'高于':'低于')+'软目标 '+Math.abs(detail.distance)+' 学分'}}。{{detail.unknown}} 项条件待核实。</p>
+        <small v-if="detail.unmet.length">{{detail.unmet.join('；')}}</small>
+      </template>
       <p v-if="!candidate.valid">这个组合存在未满足的条件。</p>
     </article>
     <p v-if="!candidates.length">当前条件下没有可展示的课程组合。</p>
     <p v-if="candidates.some(candidate => candidate.has_unknown)">部分条件尚待核实，请在选课前确认先修和实际开课安排。</p>
     <p v-if="planning.truncated">以上是已找到的组合，仍可能有其他可行方案。</p>
   </section>
-  <details v-if="answer.calculation || answer.tools.length" class="request-info">
+  <details v-if="answer.calculation || cards?.basis || cards?.credit_audit" class="request-info">
     <summary>查看计算依据</summary>
     <template v-if="cards?.basis">
       <p v-if="cards.basis.target">学分软目标 {{cards.basis.target}} 学分 {{cards.basis.source==='automatic_memory'?'（来自自动记忆）':''}}</p>
@@ -116,10 +125,7 @@ function courseLabel(code: string) {
       <p v-if="cards.basis.personal_gaps.length">个人自查中有 {{cards.basis.personal_gaps.length}} 项缺口，完整性请查看诊断。</p>
     </template>
     <div v-if="answer.calculation" class="calculation-text">{{answer.calculation}}</div>
-    <template v-if="answer.tools.length">
-      <h4>工具调用记录</h4>
-      <ul><li v-for="(item, index) in answer.tools" :key="index">{{item}}</li></ul>
-    </template>
+
   </details>
   <details v-if="answer.sources.length" class="request-info">
     <summary>展开官方来源（{{answer.sources.length}}）</summary>

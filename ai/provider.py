@@ -320,7 +320,8 @@ class QwenProvider:
     ) -> tuple[dict[str, Any], dict[str, Any], float]:
         counter = completion_counter.get()
         if counter is not None:
-            counter.append(1)
+            call_index = len(counter)
+            counter.append(None)
         headers = {
             "Authorization": "Bearer " + str(self.config.api_key),
             "Content-Type": "application/json",
@@ -384,6 +385,11 @@ class QwenProvider:
                 detail={"snippet": self._safe_snippet(resp.text)} if diagnostics else {},
                 retryable=False,
             ) from exc
+        if counter is not None:
+            usage = payload.get("usage")
+            tokens = usage.get("total_tokens") if isinstance(usage,dict) else None
+            counter[call_index] = {"tokens":tokens if type(tokens) is int else None,
+                                   "ms":round(latency_ms), "kind":"tools" if "tools" in body else "json"}
         return payload, message, round(latency_ms, 2)
 
     def _mock_chat(

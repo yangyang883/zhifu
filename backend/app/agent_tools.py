@@ -394,11 +394,22 @@ class AcademicTools:
         common = common_text(self.general["source"]["file"], self.general["source"]["sha256"]) if self.general else []
         describe = lambda row: row["description"] + " " + (row.get("evidence", {}).get("excerpt") or "")
         headings = [row for row in common if re.search(r"通[识修]课程教学计划", row["description"])]
+        # One query may name several categories. Reserve a slot for each evidenced
+        # requirement before fuzzy retrieval so a better lexical hit cannot displace its sibling.
+        wording = " ".join([*args.queries, getattr(self, "rule_request", "")])
+        requested = []
+        for row in program:
+            topic = row.get("rule_topic", "")
+            label = topic.removesuffix("课程")
+            total = row.get("rule_id", "").startswith("grad-min_total_credits") and "毕业" in wording
+            if total or (label and (topic in wording or (len(label)==2 and label in wording and label!="专业")
+                                    or (label=="专业" and "专业课" in wording))):
+                requested.append({**row, "requested_rule": True})
         primary = [row for query in args.queries for row in rank(program, [query], describe, 1)]
-        matches = []
+        matches = requested[:6]
         for row in (primary[:5] + rank(headings, args.queries, describe, 2)
                     + rank(program, args.queries, describe, 4) + rank(common, args.queries, describe, 4)):
-            if row not in matches:
+            if not any(item["description"] == row["description"] and item.get("evidence")==row.get("evidence") for item in matches):
                 matches.append(row)
         if common:
             scope = "绑定专业的培养方案规则摘录及同届通识通修原文"
@@ -519,7 +530,7 @@ class AcademicTools:
         issues = []
         staged_evidence = {entry["rule_id"]: entry
                            for key in ("rules", "prerequisites") for entry in self.staged.get(key, [])}
-        for issue in result.rule_issues[:12]:
+        for issue in result.rule_issues:
             row = issue.model_dump(mode="json", exclude={"curriculum"})
             source = (issue.source_ref or "").split("#page=")
             if len(source) == 2 and source[1].isdecimal() and issue.evidence_level == "SOURCE_BACKED":
@@ -578,9 +589,14 @@ class AcademicTools:
         if codes - self.courses.keys():
             return {"available": False, "unknown_courses": sorted(codes - self.courses.keys())}
         state = dict(self.state)
-        if not scenario and getattr(self,"already_studying",None):
-            state["advice.omit"] = self.already_studying
-        if not scenario and getattr(self,"goal_courses",None):
+        state["advice.omit"] = {r.course_code for r in self.personal_records
+                                if r.completion_status in {"PASSED","IN_PROGRESS"}}
+        self.advice_gaps = [i.rule_id for i in getattr(self.personal_audit, "rule_issues", ())
+                            if i.status == "FAIL" and self.record_coverage != "MISSING"]
+        categories = {c.get("category") for c in self.courses.values() if c.get("category")}
+        state["advice.gap_groups"] = sorted(g for g in categories if any(
+            rule.startswith("cat-" + g + "-") for rule in self.advice_gaps))
+        if getattr(self,"goal_courses",None):
             state["advice.goal_courses"] = self.goal_courses
         overrides = {
             "goal.target_credits": args.target_credits,
@@ -590,22 +606,25 @@ class AcademicTools:
         }
         state.update({key: value for key, value in overrides.items() if value is not None})
         # A model echo of a confirmed target must not shadow the effective preference.
-        if not scenario and "goal.target_credits" not in self.state:
+        targets = []
+        if "goal.target_credits" not in self.state:
             targets = [item.params.get("value") for item in self.context.effective_state
                        if item.key == "target_credits" and item.scope == "long_term"]
             if targets and type(targets[-1]) in (int, float) and args.target_credits == targets[-1]:
                 state.pop("goal.target_credits", None)
         auto = getattr(self, "auto_target", None)
-        use_auto = (not scenario and auto and "goal.target_credits" not in self.state
+        use_auto = (auto and "goal.target_credits" not in self.state
                     and args.target_credits in (None,auto) and not targets)
         if use_auto:
             state["goal.target_credits"] = auto
         bounds = args.model_dump(include={"min_credits", "max_credits"}, exclude_none=True)
-        if not scenario:
-            for source in (state.get("constraints.credit_bounds", {}), state.get("advice.session_bounds", {})):
-                for name, merge in (("max_credits", min), ("min_credits", max)):
-                    if source.get(name) is not None:
-                        bounds[name] = merge(source[name], bounds.get(name, source[name]))
+        if scenario:
+            # The baseline uses the same student, omissions and boundaries as normal planning.
+            bounds = {}
+        for source in (state.get("constraints.credit_bounds", {}), state.get("advice.session_bounds", {})):
+            for name, merge in (("max_credits", min), ("min_credits", max)):
+                if source.get(name) is not None:
+                    bounds[name] = merge(source[name], bounds.get(name, source[name]))
         if bounds:
             bounds = state.get("constraints.credit_bounds", {}) | bounds
             if bounds.get("min_credits", 0) > bounds.get("max_credits", 40):
@@ -628,14 +647,18 @@ class AcademicTools:
                                                                     target_credits=scenario.target_credits))
         formal_audit = audit_workflow(self.db, self.context, self.make_intent("CREDIT_AUDIT"))
         if not self.audited:
-            self.audit = formal_audit
+            self.audit = self.personal_audit
         result = self.planning(self.db, self.context, intent, state, audit=formal_audit, change=change)
         target_source = ("automatic_memory" if use_auto else "turn_or_plan" if "goal.target_credits" in state else "confirmed_memory"
                          if any(item.key == "target_credits" and item.scope == "long_term"
                                 for item in self.context.effective_state) else "default")
-        self.plan_basis = {"source":target_source,"target":state.get("goal.target_credits"),
+        baseline_target = state.get("goal.target_credits", targets[-1] if targets else None)
+        if scenario and scenario.target_credits is not None:
+            target_source = "scenario"
+        self.plan_basis = {"source":target_source, "baseline":baseline_target,
+                           "target":scenario.target_credits if target_source=="scenario" else baseline_target,
                            "bounds":state.get("constraints.credit_bounds",{}),
-                           "personal_gaps":getattr(self,"advice_gaps",[]),
+                           "personal_gaps":self.advice_gaps,
                            "ranking":getattr(self,"contributions",{})}
         log.info("planner_target request=%s source=%s simulated=%s",
                  self.context.request_id, target_source, bool(scenario))
@@ -643,6 +666,12 @@ class AcademicTools:
             self.scenario = result
         else:
             self.plan = result
+        self.plan_basis["candidates"] = [{
+            "id":c.candidate_id, "goal_hits":[code for code in c.course_codes if code in state.get("advice.goal_courses",())],
+            "gap_hits":[code for code in c.course_codes if self.courses.get(code,{}).get("category") in state["advice.gap_groups"]],
+            "unknown":c.unknown_count, "unmet":c.unmet_preferences[:3],
+            "distance":round(c.total_credits-self.plan_basis["target"],2) if type(self.plan_basis["target"]) in (int,float) else None
+        } for c in result.plan_candidates]
         # D09 / P0：方案候选与情景候选都是「计划要修」，不是「已经修过」。
         # 记下来供 FactCheck 拦截「你已通过 BDT201」这类升级表述。
         for candidate in result.plan_candidates:

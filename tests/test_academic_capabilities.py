@@ -13,7 +13,7 @@ from backend.app.contracts.v3 import CompletedCourseRecord
 from backend.app.db.repository import CourseRecordRepository
 
 
-def test_same_records_new_goal_path_and_risk_keep_advisory_scope(tmp_path, monkeypatch):
+def test_same_records_new_goal_path_and_risk_keep_advisory_scope(tmp_path, monkeypatch, native_json):
     path = tmp_path / "capabilities.sqlite"
     initialize_dev(path, phase2=True, cohort=2025)
     for name, value in {"DEV_DB": str(path), "DEV_TOKEN": "x" * 32, "IDENTITY_MODE": "isolated-dev",
@@ -76,7 +76,7 @@ def test_same_records_new_goal_path_and_risk_keep_advisory_scope(tmp_path, monke
                              request_id, "fixture", "qwen", "")
 
     monkeypatch.setattr(QwenProvider, "chat_tools", model)
-    monkeypatch.setattr(QwenProvider, "chat_json", review)
+    monkeypatch.setattr(QwenProvider, "chat_json", native_json(review))
     with TestClient(app, headers={"Authorization": "Bearer " + "x" * 32, "X-State-Version": "0"}) as client:
         session = client.post("/sessions").json()["session_id"]
 

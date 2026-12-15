@@ -172,7 +172,9 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
               <template v-if="m.cards?.recommendationTrace">
                 <div>后端 {{m.cards.recommendationTrace.protocol}} · PID {{m.cards.recommendationTrace.pid}}</div>
                 <code style="overflow-wrap:anywhere">{{m.cards.recommendationTrace.build}}</code>
+                <div v-if="m.cards.metrics">模型调用 {{m.cards.metrics.calls}} 次 · 有用量记录 {{m.cards.metrics.with_tokens}} 次，共 {{m.cards.metrics.tokens}} tokens · 收到响应的模型耗时 {{(m.cards.metrics.model_ms/1000).toFixed(1)}} 秒</div>
                 <div>需求 {{m.cards.recommendationTrace.deliverable || '未标明'}} · 推荐初判 {{m.cards.recommendationTrace.decision || '未取得'}} {{m.cards.recommendationTrace.decisionBasis}} {{m.cards.recommendationTrace.decisionError}}</div>
+                <div v-if="m.cards.tools.length">{{m.cards.tools.join(' · ')}}</div>
                 <div>任务 {{m.cards.recommendationTrace.task}} {{m.cards.recommendationTrace.operation}}</div>
                 <div>需要推荐 {{m.cards.recommendationTrace.required?'是':'否'}} · 补调 {{m.cards.recommendationTrace.repaired?'是':'否'}}</div>
                 <div>推荐工具 {{m.cards.recommendationTrace.attempted?'已提交':'未提交'}} · 引擎 {{m.cards.recommendationTrace.executed?'已执行':'未执行'}} · {{m.cards.recommendationTrace.status}}</div>

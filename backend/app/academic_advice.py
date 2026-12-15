@@ -261,6 +261,8 @@ def recommendations(tools, args, rank):
                         "records": [item.model_dump(mode="json", include={"completion_status", "source_type", "confirmed"})
                                     for item in records if item.course_code == code]})
     notes = list(signals.advisory_notes()) if signals else []
+    if results and goal_label and not getattr(tools, "isolated", False):
+        notes.append(f"参考方向为「{goal_label}」。课程关联是学习建议，不是官方要求。")
     if current_load:
         notes.append(f"档案中有 {len(current_load)} 门在修课。加课前先对照现有作业和考试安排估算每周可用时间。")
     shortage = f"当前只找到 {len(results)} 门有依据的相关课程。" if len(results) < args.limit else ""
@@ -355,7 +357,7 @@ def pathway(tools, args):
         },
     }
     goal_change_note = None
-    if signals is not None and signals.goal_changed:
+    if signals is not None and signals.goal_changed and not getattr(tools,"isolated",False):
         goal_change_note = (f"目标已从「{signals.previous_label}」变成「{signals.goal_label}」："
                             f"以下阶段按新目标重排，旧路径不再作为当前方案。")
     return {"goal": args.goal, "current_stage": args.current_stage, "gaps": args.gaps, "stages": stages,
@@ -380,15 +382,19 @@ def risk(tools, args):
     for row in audit_rows:
         # A shortage on the available records alone cannot establish a complete transcript or graduation verdict.
         status = row["status"]
-        if status == "FAIL" and getattr(tools, "record_coverage", "PARTIAL") in {"MISSING", "PARTIAL"} and not personal_counts.get("PASSED"):
+        if status == "FAIL" and getattr(tools, "record_coverage", "PARTIAL") in {"MISSING", "PARTIAL"}:
             status = "UNKNOWN"
+        label = row["message"]
+        if status != row["status"]:
+            label = ("未提供完整修读记录，实际是否达标未知。" if not personal_counts.get("PASSED")
+                     else "仅据已录入记录自查：" + label + " 实际差额需补全记录后核实。")
         issues.append({"rule_id": row["rule_id"], "assessment": status, "observed_audit_status": row["status"],
-                       "message": row["message"], **({"description": row["description"]} if "description" in row else {}),
+                       "message": label, **({"description": row["description"]} if "description" in row else {}),
                        **({"reference": row["reference"]} if "reference" in row else {})})
     planning = tools.scenario or tools.plan
     planning_issues = list(planning.errors) if planning else []
-    if planning and planning.plan_candidates:
-        planning_issues += planning.plan_candidates[0].hard_issues
+    if planning:
+        planning_issues.extend(i for c in planning.plan_candidates for i in c.hard_issues if i.status!="PASS")
     mandatory_rows = [row for row in scoped_courses(tools).values() if "必修" in (row.get("category") or "")]
     passed = {row.course_code for row in records if row.source_type == "VERIFIED" and row.confirmed
               and row.completion_status == "PASSED"}
@@ -405,7 +411,7 @@ def risk(tools, args):
             "verified_records": dict(counts), "personal_records":dict(personal_counts), "rules": issues, "narrative": narrative,
             "summary": {"checked_rules": len(issues), "satisfied": summary.get("PASS", 0),
                         "shortfall": summary.get("FAIL", 0), "insufficient_evidence": summary.get("UNKNOWN", 0)},
-            "mandatory": {"labelled_count": len(mandatory_rows), "without_verified_pass": unchecked},
+            "mandatory": {"labelled_count": len(mandatory_rows), "without_verified_pass": unchecked,"missing_count":sum(r["code"] not in passed for r in mandatory_rows)},
             "plan_checks": [row.model_dump(mode="json", include={"status", "code", "message"})
                             for row in planning_issues[:8]],
             "limitations": "学分差额按个人自查计算，含自报。未录入不等于未通过。记录完整性、未覆盖规则、实际开课或课表未知时，不能判断完整毕业资格。负担与发展匹配属于建议。"}

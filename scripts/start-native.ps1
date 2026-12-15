@@ -2,6 +2,7 @@ param(
     [ValidateSet('Start','Stop','Restart','Open')][string]$Action = 'Start',
     [string]$QwenEnvFile,
     [switch]$CheckQwen,
+    [ValidatePattern('^[a-zA-Z0-9_-]{1,32}$')][string]$IsolatedRun,
     [int]$WebPort = 4182,
     [int]$ApiPort = 8012
 )
@@ -11,13 +12,18 @@ Set-Location (Split-Path -Parent $PSScriptRoot)
 $root = (Get-Location).Path
 $runtime = Join-Path $root '.venv'
 $python = Join-Path $runtime 'Scripts/python.exe'
-$pidFile = Join-Path $runtime 'pathpilot-launch.json'
+$instance = $runtime
+if ($IsolatedRun) {
+    $instance = Join-Path $runtime "acceptance-$IsolatedRun"
+    New-Item -ItemType Directory -Path $instance -Force | Out-Null
+}
+$pidFile = Join-Path $instance 'pathpilot-launch.json'
 
 # Capture the checkout before starting Python. A live PID alone does not mean this build is loaded.
 function Get-PathPilotBuild {
     $sha = git -C $root rev-parse --verify HEAD
     if ($LASTEXITCODE -ne 0) { throw 'Cannot identify PathPilot checkout.' }
-    $changed = git -C $root status --porcelain -- backend ai frontend/src scripts/start-native.ps1
+    $changed = git -C $root status --porcelain -- backend ai planning data frontend/src scripts/start-native.ps1
     if ($LASTEXITCODE -ne 0) { throw 'Cannot identify PathPilot working tree.' }
     if ($changed) { return "$sha-dirty" }
     return $sha
@@ -95,7 +101,7 @@ $env:PATHPILOT_AI_MODE = 'qwen'
 $env:PATHPILOT_AGENT_PROTOCOL = 'native'
 $env:PATHPILOT_LOG_AGENT_TRACE = '1'
 $env:PATHPILOT_IDENTITY_MODE = 'isolated-dev'
-$env:PATHPILOT_DEV_DB = Join-Path $runtime 'pathpilot-local.sqlite'
+$env:PATHPILOT_DEV_DB = Join-Path $instance 'pathpilot-local.sqlite'
 $env:PATHPILOT_DEV_TOKEN = & $python -c 'import secrets; print(secrets.token_hex(32))'
 $env:PATHPILOT_PROXY_TARGET = "http://127.0.0.1:$ApiPort"
 $env:VITE_API_MODE = 'api'
@@ -129,12 +135,15 @@ function Wait-Http($url, $headers) {
 }
 $services = @()
 try {
-    $services += Start-Process $python -ArgumentList @('-m','uvicorn','backend.app.business_http:app','--host','127.0.0.1','--port',$ApiPort) -WorkingDirectory $root -WindowStyle Hidden -PassThru -RedirectStandardOutput "$runtime/api-out.log" -RedirectStandardError "$runtime/api.log"
+    $services += Start-Process $python -ArgumentList @('-m','uvicorn','backend.app.business_http:app','--host','127.0.0.1','--port',$ApiPort) -WorkingDirectory $root -WindowStyle Hidden -PassThru -RedirectStandardOutput "$instance/api-out.log" -RedirectStandardError "$instance/api.log"
     $null = Wait-Http "$env:PATHPILOT_PROXY_TARGET/health" @{}
     $null = Wait-Http "$env:PATHPILOT_PROXY_TARGET/curricula" @{Authorization="Bearer $env:PATHPILOT_DEV_TOKEN"}
+    if ($IsolatedRun) {
+        $null = Wait-Http "$env:PATHPILOT_PROXY_TARGET/local-workspaces" @{Authorization="Bearer $env:PATHPILOT_DEV_TOKEN"}
+    }
     $env:PATHPILOT_LOCAL_PROXY_TOKEN = $env:PATHPILOT_DEV_TOKEN
     Remove-Item Env:QWEN_API_KEY -ErrorAction SilentlyContinue
-    $services += Start-Process $node -ArgumentList @('node_modules/vite/bin/vite.js','--host','127.0.0.1','--port',$WebPort,'--strictPort') -WorkingDirectory "$root/frontend" -WindowStyle Hidden -PassThru -RedirectStandardOutput "$runtime/web-out.log" -RedirectStandardError "$runtime/web.log"
+    $services += Start-Process $node -ArgumentList @('node_modules/vite/bin/vite.js','--host','127.0.0.1','--port',$WebPort,'--strictPort') -WorkingDirectory "$root/frontend" -WindowStyle Hidden -PassThru -RedirectStandardOutput "$instance/web-out.log" -RedirectStandardError "$instance/web.log"
     $null = Wait-Http "http://127.0.0.1:$WebPort/" @{}
     ConvertTo-Json -InputObject @($services | ForEach-Object { @{id=$_.Id;started=$_.StartTime.ToFileTimeUtc().ToString();build=$env:PATHPILOT_BUILD;webPort=$WebPort;apiPort=$ApiPort} }) | Set-Content $pidFile
     "Native build $env:PATHPILOT_BUILD"

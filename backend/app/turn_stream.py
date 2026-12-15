@@ -85,11 +85,21 @@ def stream_turn(run, *, open_sheet=False):
                 event["sheet_status"] = edit["status"]
             if (cards and result.status == "ok" and result.source == "qwen" and not result.memory_candidates
                     and not (result.intent and result.intent.business_action) and result.request_id == cards["request"]):
+                measured = [v for v in counts if isinstance(v,dict)]
+                cards["metrics"] = {"calls":len(counts), "measured":len(measured),
+                                    "tokens":sum(v["tokens"] for v in measured if v["tokens"] is not None),
+                                    "with_tokens":sum(v["tokens"] is not None for v in measured),
+                                    "model_ms":sum(v["ms"] for v in measured)}
                 event["cards"] = cards
             yield encode(event)
         except HTTPException as exc:
             yield encode({"failure": {"message": exc.detail}, "status": exc.status_code})
-        except Exception:
+        except Exception as exc:
+            import logging
+            import traceback
+            tail = traceback.extract_tb(exc.__traceback__)[-1:]
+            logging.getLogger(__name__).error("turn_stream_failed error=%s frame=%s",
+                type(exc).__name__, [(f.name, f.lineno) for f in tail])
             yield encode({"failure": {"message": "回复中断，请刷新会话核对操作状态。"}, "status": 500})
         finally:
             if not task.done():

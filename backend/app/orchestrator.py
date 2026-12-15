@@ -313,10 +313,16 @@ class AgentOrchestrator:
         if response.status == "ok" and academic and (academic.audit or academic.planning):
             payload = academic.planning
             if payload is not None and candidates_enabled(self.db):
+                from .turn_stream import turn_cards
+                ids = {c.candidate_id: f"{context.request_id}:{c.candidate_id}" for c in payload.plan_candidates}
                 payload = payload.model_copy(update={"plan_candidates": [
-                    candidate.model_copy(update={"candidate_id": f"{context.request_id}:{candidate.candidate_id}"})
-                    for candidate in payload.plan_candidates
+                    c.model_copy(update={"candidate_id": ids[c.candidate_id]}) for c in payload.plan_candidates
                 ]})
+                cards = turn_cards.get()
+                if cards and cards.get("request")==context.request_id and cards.get("basis"):
+                    basis = cards["basis"]
+                    basis["candidates"] = [{**row, "id":ids[row["id"]]} for row in basis.get("candidates", [])
+                                           if row.get("id") in ids]
             response = ChatTurnResponse.model_validate(response.model_dump() | {
                 "planning": payload, "audit": academic.audit,
                 "coverage": academic.audit.coverage if academic.audit else "PENDING",

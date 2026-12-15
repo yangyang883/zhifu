@@ -82,12 +82,15 @@ def supplement_answer(results, text, cited):
         resolved.add(need)
         if tool == "search_rules":
             # A PDF page can support several different facts. A matching ID alone is insufficient.
-            rows.sort(key=lambda row: not bool(row.get("rule_topic")))
+            rows.sort(key=lambda row: (not row.get("requested_rule"), not row.get("rule_topic")))
             used = lambda row: row["description"][:36] in text
         else:
             used = lambda row: course_reported(row, text)
         lines = []
-        limit = 3 if tool == "search_rules" else 2
+        requested = [r for r in rows if r.get("requested_rule")]
+        if requested:
+            rows = requested
+        limit = (len(requested) or 3) if tool == "search_rules" else 2
         for row in rows:
             if used(row):
                 continue

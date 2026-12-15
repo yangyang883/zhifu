@@ -1,0 +1,84 @@
+"""Profile → verified tool receipt → planning and scenario boundaries."""
+import json
+from time import monotonic
+from types import SimpleNamespace
+
+import pytest
+from fastapi.testclient import TestClient
+
+from ai.provider import ModelResponse, ProviderConfig, QwenProvider
+from backend.app.business_http import app, initialize_dev
+from backend.app.native_runtime import decode_dependency, evidence_decision
+from backend.app.recommendation_task import parse_objectives, reusable_skills
+
+
+@pytest.mark.parametrize("delivery", ["advice","catalog","pathway","semester","audit","risk","simulation"])
+def test_primary_delivery_cannot_be_promoted_by_contradictory_modifier(delivery):
+    decision, _ = decode_dependency(json.dumps(dict(deliverable=delivery,recommendation="explain")), {})
+    assert decision.recommendation == "none"
+    assert decision.requires_workspace == (delivery != "advice")
+    assert decision.needs_semester_plan == (delivery == "semester")
+
+
+def test_misplaced_tools_do_not_count_as_knowledge_domains():
+    rows = parse_objectives(json.dumps({"objectives":[dict(skill="服务开发",weight="core",
+        domains=["API","工具","Spring Boot"],terms=["HTTP"])]}), {"valid":0,"compat":False})
+    assert rows and not rows[0].domains
+    assert "Spring Boot" in rows[0].terms and not reusable_skills(rows,"目标",{})
+
+
+def test_unquoted_solver_operation_is_not_preexecuted():
+    model = SimpleNamespace(chat_json=lambda *a,**kw: SimpleNamespace(content='{"deliverable":"semester"}'))
+    need, _ = evidence_decision(model, "每学期负担轻一点", [], "r", monotonic()+30)
+    assert need.first_read("每学期负担轻一点", []) is None
+
+
+def test_real_stream_checks_personal_snapshot_before_matching_and_planning(tmp_path, monkeypatch):
+    db = tmp_path/"turn.sqlite"
+    initialize_dev(db, phase2=True)
+    for name,value in {"DEV_DB":str(db),"DEV_TOKEN":"x"*32,"IDENTITY_MODE":"isolated-dev",
+                       "AI_MODE":"qwen","AGENT_PROTOCOL":"native"}.items():
+        monkeypatch.setenv("PATHPILOT_"+name,value)
+    monkeypatch.setattr(ProviderConfig,"from_env",lambda: ProviderConfig("http://unused","fixture","fake"))
+    monkeypatch.setattr(ProviderConfig,"check_real_call",lambda self:None)
+
+    def json_reply(self,messages,*,request_id,**kwargs):
+        data = json.loads(messages[-1]["content"])
+        if "recorded_courses" in data:
+            assert data["goal"]=="数据分析"
+            answer = {"objectives":[{"skill":"数据分析","domains":["数据库系统"],"terms":["数据库"],"weight":"core"}]}
+        elif "模拟" in data["question"]:
+            answer = {"deliverable":"simulation","scenario_target":9}
+        else:
+            answer = {"deliverable":"semester","action_quote":"生成修读组合","goal_quote":"数据分析",
+                      "plan":{"max_credits":22}}
+        return ModelResponse(json.dumps(answer,ensure_ascii=False),request_id,"fixture","qwen","")
+
+    monkeypatch.setattr(QwenProvider,"chat_json",json_reply)
+    monkeypatch.setattr(QwenProvider,"chat_tools",lambda *a,**kw:pytest.fail("Unexpected extra synthesis"))
+    with TestClient(app,headers={"Authorization":"Bearer "+"x"*32,"X-State-Version":"0"}) as client:
+        session = client.post("/sessions").json()["session_id"]
+
+        def ask(message):
+            response = client.post("/chat/turn",json={"session_id":session,"message":message},
+                                   headers={"accept":"application/x-ndjson"})
+            event = json.loads(response.text.strip().splitlines()[-1])
+            assert "result" in event,event
+            return event["cards"],event["result"]["planning"]
+
+        cards, plan = ask("我的目标是数据分析，下学期最多12学分，请生成修读组合。")
+        assert cards["tools"]==["credit_audit: ok","recommend_courses: ok","plan_semester: ok","academic_risk: ok"]
+        assert cards["goal_courses"] and cards["basis"]["bounds"]=={"max_credits":12}
+        assert cards["academic_risk"]["record_status"]=="MISSING" and "实际已获学分未知" in cards["answer"]
+        assert plan["plan_candidates"] and not plan["is_simulated"]
+        credits = {r["code"]:r["credits"] for r in cards["planCourses"]}
+        for candidate, detail in zip(plan["plan_candidates"],cards["basis"]["candidates"],strict=True):
+            assert candidate["candidate_id"]==detail["id"]
+            assert sum(credits[c] for c in candidate["course_codes"])==candidate["total_credits"]<=12
+            assert set(detail["goal_hits"])==set(candidate["course_codes"]) & set(cards["goal_courses"])
+        before = client.get("/sessions/"+session).json()
+        second, simulated = ask("请模拟改为9学分。")
+        assert second["tools"]==["simulate_plan: ok"] and simulated["is_simulated"]
+        assert second["basis"]["bounds"]==cards["basis"]["bounds"]
+        after = client.get("/sessions/"+session).json()
+        assert before["result"]==after["result"] and before["state_version"]==after["state_version"]

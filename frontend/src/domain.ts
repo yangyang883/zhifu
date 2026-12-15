@@ -6,6 +6,7 @@ export type RouteSuggestion={goal:string;current_stage:string;gaps:string[];limi
   deferred:{course:CatalogCourse;needed:string[]}[]
 }[]}
 export type TurnCards={
+  metrics?:{calls:number;measured:number;tokens:number;with_tokens:number;model_ms:number}
   recommendationTrace?:{
     build:string;protocol:string;pid:number;task:string;decision?:string;decisionBasis?:string;decisionError?:string;operation?:string;required:boolean
     repaired:boolean;attempted:boolean;executed:boolean;status:string;requested?:number|null
@@ -26,7 +27,7 @@ export type TurnCards={
     }
   }
   memoryChanges?:string[]
-  basis?:{target?:number;source:string;bounds:{min_credits?:number;max_credits?:number};personal_gaps:string[]}
+  basis?:{candidates?:{id:string;goal_hits:string[];gap_hits?:string[];unknown:number;unmet:string[];distance:number|null}[];target?:number;source:string;bounds:{min_credits?:number;max_credits?:number};personal_gaps:string[]}
   goal_courses?:string[]
   answer:string;tools:string[];sources:{id:number;file:string;page:number}[]
   planCourses?:CatalogCourse[]
@@ -38,7 +39,7 @@ export type TurnCards={
     career_score?:number|null;score?:number|null;match_basis?:{source?:string;term?:string;weight?:string;level?:string;factor?:number;applicability?:string};
     gap?:'build'|'extend'|'explore'|null;foundation?:'ready'|'prepare'|'unknown';reason:string;caution?:string;prerequisite_status:string}[];limitations:string}
   credit_audit?:{rule_issues:{rule_id:string;status:string;message:string}[]}
-  academic_risk?:{record_status?:string;rules:{rule_id:string;assessment:string;message:string}[];limitations:string}
+  academic_risk?:{record_status?:string;summary?:{checked_rules:number;satisfied:number;shortfall:number;insufficient_evidence:number};rules:{rule_id:string;assessment:string;message:string}[];limitations:string}
 }
 export type Message = {cards?:TurnCards; openSheet?:boolean;sheetStatus?:import("./api/client").PersonalStatus;replaced?:boolean; draft?:import("./api/client").CourseDraftRow[]; id: string; role: 'user' | 'assistant'; text: string; requestId?: string; source?: string; status?: ChatTurnResponse["status"]; plan?: ChatTurnResponse["plan"]; issues?: ChatTurnResponse["issues"]; planning?: ChatTurnResponse["planning"] }
 export type LocalPreference = { id: string; content: string; scope: 'long_term' | 'current_plan'; status: 'pending' | 'confirmed' }

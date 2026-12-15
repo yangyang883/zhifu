@@ -345,7 +345,8 @@ def match_skills(scope, catalog, records, objectives):
     unmatched, scored, filtered = [], {}, []
     prefs = {group for p in scope.context.effective_state if p.scope == "long_term"
              and p.key == "preferred_course_groups" for group in p.params.get("value") or []}
-    mandatory = [r.rule_id for r in scope.personal_audit.rule_issues if r.status == "FAIL"] if scope.personal_audit else []
+    mandatory = [r.rule_id for r in scope.personal_audit.rule_issues if r.status == "FAIL"] if (
+        scope.personal_audit and getattr(scope,"record_coverage",None)!="MISSING") else []
     scope.contributions, scope.match_basis = {}, {}
     hits, usable = recall(catalog, objectives)
     if hasattr(scope, "extraction"):
@@ -449,6 +450,9 @@ def select_prior(scope, catalog, records):
         return []
     if op in {"exclude", "demote"} and not selected:
         return []
+    if op == "replace":
+        scope.replace_codes = set(selected).intersection(codes)
+        return codes if scope.replace_codes else []
     if op == "exclude":
         return [c for c in codes if c not in selected]
     if op == "demote":
