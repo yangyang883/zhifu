@@ -13,7 +13,7 @@ export type TurnCards={
     deliverable?:string|null
     matching?:{
       goalSource?:string
-      extraction?:{call:string;json:string;schema:string;stage:string;error?:string;raw:number;valid:number
+      extraction?:{mode?:string;before?:number;call:string;json:string;schema:string;stage:string;error?:string;raw:number;valid:number
         normalized:number;layered:number;entered:number;compat:boolean;goalProvided?:boolean}
       goal?:string|null;strategy:string;program:number;shared:number;catalog:number;eligible:number
       missingEvidence:number;excludedShared:number;searched:number;recalled?:number;scored?:number

@@ -44,6 +44,31 @@ practice可省略或写极短的个人练习，不断言课堂内容。不能从
 格式 {"objectives":[{"skill":"能力名","terms":["技能短词"],"capabilities":["通用能力"],"domains":["学科名"],"weight":"core","gap":"explore","foundation":"unknown"}]}"""
 
 
+def normalize_item(row, info):
+    """Merge older and layered spellings without replacing nonempty arrays."""
+    aliases = {"skill":("name","ability"), "terms":("skills","specific_skills","keywords"),
+               "capabilities":("general_capabilities","general_abilities","general_skills","capability"),
+               "domains":("domain","knowledge_domains","academic_domains","disciplines"),
+               "synonyms":("aliases","related_terms"), "weight":("importance",),
+               "mastery":("proficiency",), "severity":("gap_severity",)}
+    result = dict(row)
+    for key, alternatives in aliases.items():
+        values = [row[a] for a in alternatives if row.get(a)]
+        if not values:
+            continue
+        info["compat"] = True
+        if key in {"skill","weight","mastery","severity"}:
+            result[key] = row.get(key) or values[0]
+        else:
+            merged = []
+            for group in [row.get(key), *values]:
+                for v in group if isinstance(group,list) else [group]:
+                    if isinstance(v,str) and v.strip() and v not in merged:
+                        merged.append(v)
+            result[key] = merged
+    return result
+
+
 def parse_objectives(content, info):
     """Validate independent items. Optional enrichment cannot invalidate core terms."""
     def fail(stage, code):
@@ -67,6 +92,9 @@ def parse_objectives(content, info):
         info["compat"] = True
     elif isinstance(data, dict):
         rows = data.get("objectives")
+        if rows is None and isinstance(data.get("abilities"),list):
+            rows = data["abilities"]
+            info["compat"] = True
     else:
         return fail("format", "unexpected_root")
     if not isinstance(rows, list):
@@ -79,7 +107,12 @@ def parse_objectives(content, info):
     defaults = {"weight":"support", "gap":"explore", "foundation":"unknown",
                 "mastery":"unknown", "severity":"unknown", "practice":"暂未提供独立练习"}
     valid = []
+    info["before"] = sum(isinstance(r,dict) and any(isinstance(r.get(k),list) and
+        any(isinstance(t,str) and t.strip() for t in r[k]) for k in ("capabilities","domains","synonyms"))
+        for r in rows[:10])
     for row in rows[:10]:
+        if isinstance(row,dict):
+            row = normalize_item(row, info)
         if not isinstance(row, dict) or not isinstance(row.get("skill"), str):
             continue
         item = {"skill":row["skill"]}
@@ -122,6 +155,18 @@ def parse_objectives(content, info):
     info.update(normalized=len(valid), layered=layered, compat=info["compat"] or layered<len(valid)
                 or len(valid)!=len(rows), stage="ready")
     return valid
+
+
+def restore_layers(rows, previous):
+    # Match by identity, never by the order in which the model listed skills.
+    old = {norm(r.skill):r for r in previous}
+    for obj in rows:
+        other = old.get(norm(obj.skill))
+        if other:
+            for key in ("capabilities","domains","synonyms"):
+                if not getattr(obj,key):
+                    setattr(obj,key,list(getattr(other,key)))
+    return rows
 
 
 def norm(text):

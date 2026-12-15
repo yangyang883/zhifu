@@ -185,10 +185,11 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
                     <div>目标来源 {{stats.goalSource || '未知'}} · {{stats.goal || '未提取独立目标，参考本人对话'}}</div>
                     <template v-if="stats.extraction">
                       <div>传入目标 {{stats.extraction.goalProvided ? stats.goal : '无独立目标字段'}}</div>
-                      <div>能力提取 {{stats.extraction.call}} · JSON {{stats.extraction.json}} · 结构校验 {{stats.extraction.schema}}</div>
+                      <div>能力分析 {{stats.extraction.mode}} · 原始分层 {{stats.extraction.before ?? 0}} · 能力提取 {{stats.extraction.call}} · JSON {{stats.extraction.json}} · 结构校验 {{stats.extraction.schema}}</div>
                       <div>阶段 {{stats.extraction.stage}} · {{stats.extraction.error || '无异常'}} · 兼容处理 {{stats.extraction.compat?'是':'否'}}</div>
                       <div>原始 {{stats.extraction.raw}} · 有效 {{stats.extraction.valid}} · 规范化 {{stats.extraction.normalized}} · 分层 {{stats.extraction.layered}} · 进入匹配 {{stats.extraction.entered}}</div>
                     </template>
+                    <template v-if="stats.strategy">
                     <div>{{stats.strategy}}</div>
                     <div>目录范围 {{stats.catalog}} 门（专业 {{stats.program}}，同届公共 {{stats.shared}}，公共课具体资格待核实）</div>
                     <div>未纳入：专业证据不足 {{stats.missingEvidence}}，公共范围或来源未确认 {{stats.excludedShared}}</div>
@@ -197,6 +198,7 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
                     <div v-if="stats.layers">直接 {{stats.layers.direct}} · 近义 {{stats.layers.synonym}} · 通用能力 {{stats.layers.capability}} · 学科领域 {{stats.layers.domain}}（跨能力可重叠）</div>
                     <div v-if="stats.excludedPassed!=null">排除：已通过 {{stats.excludedPassed}}，在修 {{stats.excludedCurrent}}，未关联 {{stats.noLink ?? 0}}</div>
                     <div v-if="stats.scored!=null">未进入前八 {{stats.outsideShortlist}} · 数量截断 {{stats.trimmed ?? '未知'}} · 不可用能力项 {{stats.rejectedObjectives}}</div>
+                    </template>
                     <div v-for="(o,i) in stats.objectives" :key="i">
                       <strong>{{o.skill}}</strong>（{{o.weight}}，掌握 {{o.mastery}}，缺口 {{o.severity}}）
                       <div>技能 {{o.terms.join('、')}} · 近义 {{o.synonyms.join('、') || '无'}}</div>

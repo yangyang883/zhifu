@@ -129,6 +129,7 @@ class AcademicTurn:
     memory_update: dict | None = None
     session_bounds: dict | None = None
     advice_snapshot: dict | None = None
+    skill_snapshot: dict | None = None
 
 
 def wire(obj):
