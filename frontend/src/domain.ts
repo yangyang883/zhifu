@@ -13,9 +13,10 @@ export type TurnCards={
   planCourses?:CatalogCourse[]
   saved_pathway?:{goal:string;version:number;stages:{text:string;completed:boolean}[]}
   academic_pathway?:RouteSuggestion
-  recommend_courses?:{recommendations:{course:CatalogCourse;reason:string;caution?:string;prerequisite_status:string}[];limitations:string}
+  recommend_courses?:{previous_request?:string|null;recommendations:{course:CatalogCourse;priority?:number;skill?:string|null;
+    gap?:'build'|'extend'|'explore'|null;foundation?:'ready'|'prepare'|'unknown';reason:string;caution?:string;prerequisite_status:string}[];limitations:string}
   credit_audit?:{rule_issues:{rule_id:string;status:string;message:string}[]}
-  academic_risk?:{rules:{rule_id:string;assessment:string;message:string}[];limitations:string}
+  academic_risk?:{record_status?:string;rules:{rule_id:string;assessment:string;message:string}[];limitations:string}
 }
 export type Message = {cards?:TurnCards; openSheet?:boolean;sheetStatus?:import("./api/client").PersonalStatus;replaced?:boolean; draft?:import("./api/client").CourseDraftRow[]; id: string; role: 'user' | 'assistant'; text: string; requestId?: string; source?: string; status?: ChatTurnResponse["status"]; plan?: ChatTurnResponse["plan"]; issues?: ChatTurnResponse["issues"]; planning?: ChatTurnResponse["planning"] }
 export type LocalPreference = { id: string; content: string; scope: 'long_term' | 'current_plan'; status: 'pending' | 'confirmed' }

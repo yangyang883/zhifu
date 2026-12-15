@@ -415,6 +415,12 @@ class AgentOrchestrator:
                 apply(self.db,trusted_student_id,key_id,m["revision"],m["changes"],context.request_id)
                 if turn_cards.get() is not None:
                     turn_cards.get()["memoryChanges"] = list(m["changes"])
+            if academic and getattr(academic, "advice_snapshot", None) is not None and response.status == "ok" and not academic.action:
+                updated = dict(updated)
+                if academic.advice_snapshot:
+                    updated["advice.last_recommendation"] = academic.advice_snapshot
+                else:
+                    updated.pop("advice.last_recommendation", None)
             if academic and academic.session_bounds is not None and response.status == "ok" and not academic.action:
                 updated = dict(updated)
                 if academic.session_bounds:

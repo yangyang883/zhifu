@@ -79,14 +79,16 @@ class SkillMatch(Args):
     code: Query
     skill: AdviceText
     practice: AdviceText
+    gap: Literal["build", "extend", "explore"] = "explore"
+    foundation: Literal["ready", "prepare", "unknown"] = "unknown"
 
 
 class Recommendation(Args):
-    skill_matches: list[SkillMatch] = Field(default_factory=list, max_length=5)
+    skill_matches: list[SkillMatch] = Field(default_factory=list, max_length=8)
     goal: AdviceText
     queries: list[AdviceText] = Field(min_length=1, max_length=6)
     background: list[AdviceText] = Field(default_factory=list, max_length=4)
-    limit: int = Field(default=4, ge=1, le=5)
+    limit: int = Field(default=4, ge=1, le=8)
 
     def course_args(self, codes):
         return Courses(codes=codes)
@@ -132,8 +134,8 @@ class FollowUp(Args):
 
 
 TOOLS = {
-    "search_courses": (Search, "Search names, codes or groups in the official catalog. Use short Chinese topic terms or exact names. Returns up to 18 matches with evidence and available groups."),
-    "recommend_courses": (Recommendation, "Use for personalized course recommendations. Supply the user's current goal, stated background and short course/topic search terms. Verified passed and current enrollment are excluded; user-declared records are labeled. For different goals revise the query terms. General skills and official prerequisites are distinct."),
+    "search_courses": (Search, "Search names, codes or groups in the official catalog. Use short Chinese topic terms or exact names. This lookup cannot produce a personalized ranking. Returns up to 12 matches with evidence and available groups."),
+    "recommend_courses": (Recommendation, "Required for personalized local course selection and ranking, even after a catalog lookup. Not for general career advice. Limit 1–8. Supply the user's current goal, stated background and short course/topic search terms. Verified passed and current enrollment are excluded; user-declared records are labeled. For different goals revise the query terms. General skills and official prerequisites are distinct."),
     "academic_pathway": (AcademicPathway, "Use for multi-semester study or career paths, including 'from now until graduation'. Retrieve real courses first, then propose stages with exact codes from scoped results. Skills, exercises, priorities and risk notes are advice. Does not solve across semesters or verify offerings."),
     "academic_risk": (Args, "Use only for graduation-requirement, credit-shortfall or risk questions; include actual Planner checks if already run. Not for study-path or course-recommendation questions. Rule states, incomplete evidence and advice must remain distinct."),
     "course_details": (Courses, "Look up exact course codes, credits, categories, suggested term and known prerequisite/dependent relations. An empty relation list means unknown. Teaching content and offerings may be unavailable."),
@@ -145,7 +147,7 @@ TOOLS = {
     "credit_audit": (Args, "个人学分自查，统计已保存的自报和核验记录，不能证明毕业资格。 The result may be PARTIAL or unavailable."),
     "plan_semester": (Plan, "Run Planner for a real semester draft using official candidates and active preferences. Optional overrides apply only to this draft. Accepts exact codes, soft credit target or explicit hard bounds. Unknown constraints remain unknown."),
     "simulate_plan": (Scenario, "Run an isolated Planner what-if: compare a baseline with one credit-target change or one course removal."),
-    "plan_versions": (Details, "Read current formal plan and prior versions of its lineage in the bound curriculum, optionally one version. Does not retrieve unrelated plans."),
+    "plan_versions": (Details, "Read previous draft candidates by ID, label, order and version when explaining or comparing prior results. Read current formal plan and prior versions of its lineage in the bound curriculum, optionally one version. Does not retrieve unrelated plans."),
     "curriculum_options": (Args, "Find registered, activated official curricula available to the same cohort. Use this to resolve an explicit switch or list the student's options. This does not switch the binding."),
     "request_clarification": (FollowUp, "Ask one focused question when a safe and useful answer is impossible without the missing information."),
     "propose_action": (Action, "Hand an explicit business execution request to the existing guarded workflow. Terminal. For CONFIRM_PLAN use a candidate_id returned by plan_versions when identifiable from the user's request. Choose MEMORY_CANDIDATE only for a clearly durable preference or explicit memory request, never for a semester-specific preference or a read. UPDATE_CONSTRAINTS is for saving or removing active plan constraints, not an ordinary draft."),
@@ -412,8 +414,12 @@ class AcademicTools:
                 "prerequisite_scan": prerequisite_scan(self.key, self.staged),
                 "pdf_backend": readable}
 
+    @cached_property
+    def policies(self):
+        return policy_rows(self.db, self.key.cohort)
+
     def search_policies(self, args):
-        rows = policy_rows(self.db, self.key.cohort)
+        rows = self.policies
         matches = []
         for query in args.queries:
             topic = "".join(re.findall(r"[\w]+", query))
@@ -429,12 +435,18 @@ class AcademicTools:
                             3 if document else 2):
                 if not any(m["title"] == row["title"] and m.get("locator")==row.get("locator") for m in matches):
                     body = row.get("fulltext","")
-                    pos = body.find(topic)
-                    if pos < 0 and body:
-                        hits = [body.find(part) for part in sorted(parts) if part in body]
-                        pos = min(hits,default=-1)
-                    if pos >= 0 and topic:
-                        row = row | {"passage":body[max(0,pos-160):pos+400]}
+                    if body and topic:
+                        # Stay on the approved page. Do not splice clauses across source boundaries.
+                        clauses = re.split(r"(?=第[一二三四五六七八九十百零〇0-9]+条)", body)
+                        hits = [s for s in clauses if topic in s or any(p in s for p in parts)]
+                        if hits:
+                            clause = (rank(hits, [query], lambda s:s, 1) or hits)[0]
+                            pos = clause.find(topic)
+                            if pos < 0:
+                                pos = min(clause.find(p) for p in parts if p in clause)
+                            start, end = max(0, pos-140), min(len(clause), pos+360)
+                            row = row | {"passage": ("…" if start else "") + clause[start:end]
+                                         + ("…" if end < len(clause) else "")}
                     matches.append(row)
         # A scope clause explains who is covered, not how the rule works.
         # Include the reviewed clauses from the same applicable edition.
@@ -443,11 +455,17 @@ class AcademicTools:
             if (row["url"],row["version"]) in scoped and row.get("excerpt") and not row.get("scope_evidence"):
                 if not any(r["url"]==row["url"] and r.get("locator")==row.get("locator") for r in matches):
                     matches.insert(0,row)
+        matches.sort(key=lambda r: (not bool(r.get("passage") or r.get("excerpt")), not bool(r.get("passage"))))
         return {"matches": [{field: row[field] for field in row if field not in {
                                 "search_topics", "fulltext", "scope_evidence", "cohort", "min_cohort",
                             }}
                             for row in matches[:4]],
                 "limitation": "仅供政策咨询；以文件的版本、条款和适用范围为准。正文缺失及现行性待核验的资料不得用于正式审核。"}
+
+    @cached_property
+    def record_coverage(self):
+        from .audit_workflow import record_status
+        return record_status(self.db, self.context.student_id, self.key, self.personal_records)
 
     def student_records(self, args):
         rows = [row.model_dump(mode="json", exclude={"student_id", "curriculum"})
@@ -459,7 +477,9 @@ class AcademicTools:
         # D09：把这一页里可核验的状态落成 FactCheck 能用的集合。
         # `VERIFIED` 才是已核验的已通过；`USER_DECLARED` 只是学生自报，回显不算违规。
         self.records_seen = True
-        self.records_complete = self.records_complete or len(rows) <= end
+        self.records_complete = self.records_complete or (
+            self.record_coverage == "VERIFIED_COMPLETE" and not args.offset and not args.codes
+            and args.status is None and len(rows) <= end)
         for row in page:
             if row["source_type"] == "USER_DECLARED" and row["course_code"] in self.declared_grades:
                 row["declared_grade"] = self.declared_grades[row["course_code"]]
@@ -472,17 +492,21 @@ class AcademicTools:
             elif row["completion_status"] == "PASSED":
                 (self.passed_courses if row["source_type"] == "VERIFIED"
                  else self.declared_courses).add(code)
-        return {"records": page, "total": len(rows), "next_offset": end if len(rows) > end else None}
+        return {"records": page, "record_status": self.record_coverage, "total": len(rows), "next_offset": end if len(rows) > end else None}
 
     def planning_constraints(self, args):
-        return self.state
+        return {k:v for k,v in self.state.items() if k != "advice.last_recommendation"}
 
     def confirmed_preferences(self, args):
         return [item.model_dump(mode="json") for item in self.context.effective_state if item.scope == "long_term"]
 
+    @cached_property
+    def personal_audit(self):
+        return audit_workflow(self.db, self.context, self.make_intent("CREDIT_AUDIT"), personal_review=True)
+
     def run_audit(self):
         if not self.audited:
-            self.audit = audit_workflow(self.db, self.context, self.make_intent("CREDIT_AUDIT"), personal_review=True)
+            self.audit = self.personal_audit
             self.audited = True
         return self.audit
 
@@ -511,8 +535,7 @@ class AcademicTools:
                             row["description"] = entry["description"]
             issues.append(row)
         totals = personal_totals(self.personal_records, self.lookup_courses)
-        from .audit_workflow import record_status
-        status = record_status(self.db, self.context.student_id, self.key, self.personal_records)
+        status = self.record_coverage
         return data | {"record_status": status, "rule_issues": issues, "personal_credits":None if status == "MISSING" else totals, "basis":"个人自查，含自报，不是正式核验"}
 
     def curriculum_options(self, args):
@@ -531,6 +554,8 @@ class AcademicTools:
             if (board.result and board.result.state_version == self.context.state_version
                     and board.result.response.planning):
                 draft = [{"candidate_id": row.candidate_id, "label": row.label, "course_codes": row.course_codes,
+                          "total_credits": row.total_credits, "turn": board.result.turn,
+                          "state_version": board.result.state_version, "has_unknown": row.has_unknown,
                           "eligible": not row.is_simulated and row.valid and not row.has_unknown}
                          for row in board.result.response.planning.plan_candidates]
         repo = PlanRepository(self.db)
@@ -586,8 +611,12 @@ class AcademicTools:
                 return {"available": False, "reason": "Conflicting credit bounds"}
             state["constraints.credit_bounds"] = bounds
         if args.required_courses or args.excluded_courses:
-            state["constraints.course_selection"] = args.model_dump(
-                include={"required_courses", "excluded_courses"})
+            initial = state.get("constraints.course_selection", {})
+            selection = {name: sorted(set(initial.get(name, ())) | set(getattr(args, name)))
+                         for name in ("required_courses", "excluded_courses")}
+            if set(selection["required_courses"]) & set(selection["excluded_courses"]):
+                return {"available": False, "reason": "Conflicting required and excluded courses"}
+            state["constraints.course_selection"] = selection
         intent = self.make_intent("SCENARIO_SIMULATION" if scenario else "PLAN_CREATE")
         change = None
         if scenario:

@@ -43,6 +43,7 @@ def _numbers(text):
 class NativeFacts:
     def __init__(self, results, curriculum):
         self.courses = []
+        self.recommended_codes = set()
         self.relations = []
         self.requirements = []
         self.records = []
@@ -61,6 +62,7 @@ class NativeFacts:
             elif kind == "recommend_courses":
                 for item in data["recommendations"]:
                     self.courses.append(item["course"])
+                    self.recommended_codes.add(_code(item["course"]["code"]))
                     self.relations.extend(item["prerequisites"])
                     self.records.extend(dict(record, course_code=item["course"]["code"])
                                         for record in item.get("records", []))
@@ -146,6 +148,27 @@ class NativeFacts:
         text = CITATION.sub("", sentence)
         codes, titles = course_codes(text), course_titles(text)
         official_rows = self.verified_courses
+        # Co-occurrence at paragraph level cannot prove that a name belongs to a code.
+        # Check explicit pairs locally, including reversed and unquoted catalog names.
+        if codes:
+            if self.recommended_codes and codes - self.recommended_codes and re.search("推荐|优先选|建议选", text):
+                return False
+            names = {}
+            for row in official_rows:
+                names.setdefault(_name(row["name"]), set()).add(_code(row["code"]))
+            compact = _name(text).upper()
+            for name in sorted(names, key=len, reverse=True):
+                if not name:
+                    continue
+                token = re.escape(name.upper())
+                for left, right in re.findall(
+                        rf"([A-Z]{{2,8}}-?\d{{3,5}})[:：·《（(]*{token}|"
+                        rf"{token}[》）):：·（(]*([A-Z]{{2,8}}-?\d{{3,5}})", compact):
+                    if _code(left or right) not in names[name]:
+                        return False
+                compact = compact.replace(name.upper(), " ")
+            if len(codes) == 1 and titles and not all(names.get(t, set()) & codes for t in titles):
+                return False
         identity = codes or {_code(row["code"]) for row in self.courses
                              if _name(row["name"]) in _name(text)}
         resolved = [row for row in official_rows if _code(row["code"]) in identity]

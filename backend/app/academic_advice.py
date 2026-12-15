@@ -88,10 +88,17 @@ def recommendations(tools, args, rank):
     in_progress = [row for row in records if row.completion_status == "IN_PROGRESS"
                    and row.course_code in covered | declared]
     current_load = {row.course_code for row in in_progress}
-    relevant = rank(available, args.queries, lambda row: row["code"] + " " + _row_text(row), args.limit * 3)
     semantic = {s.code:s for s in getattr(args, "skill_matches", [])}
-    relevant = [row for row in available if row["code"] in semantic] + [
-        row for row in relevant if row["code"] not in semantic]
+    replay = getattr(tools, "replay_codes", None)
+    if replay is not None:
+        relevant = [row for row in available if row["code"] in replay]
+    elif semantic:
+        # Never backfill a semantic shortlist with weak bigram hits.
+        relevant = [row for row in available if row["code"] in semantic]
+    else:
+        relevant = rank(available, args.queries, lambda row: row["code"] + " " + _row_text(row), args.limit * 3)
+        relevant = [row for row in relevant if any(
+            q.casefold() in (row["code"] + " " + _row_text(row)).casefold() for q in args.queries)]
     def matched_codes(field):
         text = saved.get(field, "")
         if not text:
@@ -103,7 +110,10 @@ def recommendations(tools, args, rank):
     focus = matched_codes("goal") if not (signals and signals.goal_label) else set()
     def priority(row):
         code = row["code"]
-        return (list(semantic).index(code) if code in semantic else len(semantic),
+        if replay is not None:
+            return (replay.index(code),)
+        return (-sum(getattr(tools, "contributions", {}).get(code, {}).values()),
+                list(semantic).index(code) if code in semantic else len(semantic),
                 not any(q.casefold() in row["name"].casefold() for q in args.queries),
                 -len(_interest_hits(row, signals)), code not in focus, code not in strengths,
                 row.get("category") not in groups, code in difficulties)
@@ -114,7 +124,7 @@ def recommendations(tools, args, rank):
     for item in related.get("known_relations", []):
         if item.get("evidence_state") == "VERIFIED":
             prerequisites.setdefault(item["course_code"], []).append(item)
-    goal_label = signals.goal_label if signals else None
+    goal_label = saved.get("goal") or (signals.goal_label if signals else None)
     results = []
     for row in related.get("courses", []):
         code = row["code"]
@@ -124,19 +134,20 @@ def recommendations(tools, args, rank):
         interests = _interest_hits(row, signals)
         reasons = []
         if exact:
-            reasons.append(("可以先查看大纲中的「" if signals or saved else "课程名称或目录说明命中「") + "、".join(exact[:2]) + "」")
+            reasons.append("课程名称或目录说明命中「" + "、".join(exact[:2]) + "」")
         if interests:
             reasons.append("目录说明与你在意的「" + "、".join(interests[:2]) + "」方向一致")
         if not reasons:
-            reasons.append("与检索方向相关，可优先核对教学大纲")
+            reasons.append("此前按目录文字匹配，具体内容需查教学大纲" if replay is not None
+                           else "与检索方向相关，可优先核对教学大纲")
         if goal_label:
-            reasons.insert(0, f"对照你本轮提到的目标「{goal_label}」")
+            reasons.insert(0, f"对照你的自述目标「{goal_label}」")
         if code in strengths:
             reasons.append("可以先从熟悉的部分入手，试做一次练习")
         if code in focus:
             reasons.append("选前可以对照个人目标查看课程项目")
         match = semantic.get(code)
-        reason = (f"建议补强{match.skill}。可以先试试：{match.practice}（学习建议，课程内容以大纲为准）"
+        reason = (f"从课名看，可以围绕「{match.skill}」练习。课外可尝试：{match.practice}（具体教学内容待核实）"
                   if match else "；".join(reasons) + "。")
         if row.get("category") in groups:
             reason += "符合已确认的课程类别偏好。"
@@ -145,6 +156,8 @@ def recommendations(tools, args, rank):
                    "建议先补基础再选，或先看教学大纲确认工作量（一般学习建议，不是官方要求）。"
                    if gaps else None)
         warnings = [caution] if caution else []
+        if match and match.foundation == "prepare":
+            warnings.append("结合自述基础，建议先做入门练习再决定修读顺序。")
         if code in difficulties:
             warnings.append("课名与自述的学习困难有交集，建议先看大纲并试做一道基础练习。")
         if code in failed:
@@ -158,6 +171,10 @@ def recommendations(tools, args, rank):
         if missing:
             warnings.append("尚缺核验通过记录的先修课：" + "、".join(missing) + "。")
         results.append({"course": row, "priority":len(results)+1,
+                        "practice": match.practice if match else None,
+                        "gap": match.gap if match else None,
+                        "foundation": match.foundation if match else "unknown",
+                        "mapping_source": "advisory" if match else "catalog_text",
                         "contributions":getattr(tools,"contributions",{}).get(code,{}), "reason": reason, "skill": match.skill if match else None, "reason_signals": {
                             "goal": goal_label, "interests": interests, "exact": exact,
                             "category_preference": row.get("category") in groups,
@@ -165,15 +182,23 @@ def recommendations(tools, args, rank):
                         },
                         "caution": "".join(warnings) or None,
                         "prerequisites": rules,
-                        "prerequisite_status": "VERIFIED" if rules else "UNKNOWN",
+                        "prerequisite_status": "VERIFIED" if rules and all(
+                            r.get("required_courses") or r.get("prereq_status") == "EXPLICIT_NONE"
+                            for r in rules) else "UNKNOWN",
                         "records": [item.model_dump(mode="json", include={"completion_status", "source_type", "confirmed"})
                                     for item in records if item.course_code == code]})
     notes = list(signals.advisory_notes()) if signals else []
     if current_load:
         notes.append(f"档案中有 {len(current_load)} 门在修课。加课前先对照现有作业和考试安排估算每周可用时间。")
-    return {"goal": args.goal, "stated_background": args.background, "recommendations": results,
+    shortage = f"当前只找到 {len(results)} 门有依据的相关课程。" if len(results) < args.limit else ""
+    if records and getattr(tools, "record_coverage", "PARTIAL") == "PARTIAL":
+        shortage += "仅依据已录入的部分记录筛选，未录入课程的状态未知。"
+    if not records and getattr(tools, "record_coverage", "MISSING") == "MISSING":
+        shortage += "未提供修读记录，不能判断是否已修。"
+    return {"goal": saved.get("goal") or args.goal, "stated_background": args.background, "recommendations": results,
+            "previous_request": tools.previous_advice["request"] if replay is not None else None,
             "profile_notes": notes,
-            "limitations": "相关性用于缩小候选范围。一般学习基础建议独立于官方先修；实际开课和教学班时间待核实。"
+            "limitations": shortage + "相关性用于缩小候选范围。一般学习基础建议独立于官方先修；实际开课和教学班时间待核实。"
             + ("已按个人自报排除已通过或在修课程；该筛选不构成正式核验。" if declared else "")}
 
 
@@ -256,7 +281,7 @@ def risk(tools, args):
     for row in audit_rows:
         # A shortage on the available records alone cannot establish a complete transcript or graduation verdict.
         status = row["status"]
-        if status == "FAIL" and not personal_counts.get("PASSED"):
+        if status == "FAIL" and getattr(tools, "record_coverage", "PARTIAL") in {"MISSING", "PARTIAL"} and not personal_counts.get("PASSED"):
             status = "UNKNOWN"
         issues.append({"rule_id": row["rule_id"], "assessment": status, "observed_audit_status": row["status"],
                        "message": row["message"], **({"description": row["description"]} if "description" in row else {}),
@@ -277,7 +302,7 @@ def risk(tools, args):
                   "impact": IMPACT_TEXT[row["assessment"]], "next": NEXT_STEP[row["assessment"]],
                   "official": bool(row.get("reference"))} for row in issues]
     summary = Counter(row["assessment"] for row in issues)
-    return {"coverage": coverage, "catalog_status": "activated" if activated else "not_activated",
+    return {"record_status": getattr(tools,"record_coverage", "PARTIAL" if records else "MISSING"), "coverage": coverage, "catalog_status": "activated" if activated else "not_activated",
             "verified_records": dict(counts), "personal_records":dict(personal_counts), "rules": issues, "narrative": narrative,
             "summary": {"checked_rules": len(issues), "satisfied": summary.get("PASS", 0),
                         "shortfall": summary.get("FAIL", 0), "insufficient_evidence": summary.get("UNKNOWN", 0)},
@@ -341,8 +366,11 @@ def advice_panels(results):
     if risks:
         lines = ["### 学业风险与毕业条件", f"规则审核覆盖：{risks['coverage']}。"]
         records = risks.get("personal_records",risks["verified_records"])
-        lines.append(f"个人自查（含自报）：通过 {records.get('PASSED', 0)} 门，在修 {records.get('IN_PROGRESS', 0)} 门，"
-                     f"未通过 {records.get('FAILED', 0)} 门。")
+        if risks.get("record_status") == "MISSING":
+            lines.append("未提供修读记录，实际学业进度未知。")
+        else:
+            lines.append(f"个人自查（含自报）：通过 {records.get('PASSED', 0)} 门，在修 {records.get('IN_PROGRESS', 0)} 门，"
+                         f"未通过 {records.get('FAILED', 0)} 门。")
         summary = risks.get("summary") or {}
         if summary:
             lines.append(f"风险总览：共核对 {summary['checked_rules']} 条规则，已满足 {summary['satisfied']} 条、"

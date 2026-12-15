@@ -67,7 +67,9 @@ def supplement_answer(results, text, cited):
             continue
         key, title = fields[tool]
         rows = [row for row in data[key] if row.get("reference") in result["evidence_ids"]]
-        if text and tool in {"search_courses", "course_details"} and not label:
+        if tool in {"search_courses", "course_details"} and not label and (
+                text or any(r["tool"] in {"recommend_courses", "academic_pathway", "plan_semester"}
+                            and r["status"] == "ok" for r in results)):
             # A lookup can return many neighbours. Only complete the facts for courses
             # the reviewed answer actually discusses, unless a separate need was declared.
             rows = [r for r in rows if r.get("code") in text or r.get("name") in text]

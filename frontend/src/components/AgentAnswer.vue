@@ -6,6 +6,8 @@ import { splitAnswer,type TurnCards } from '../domain'
 
 const props = defineProps<{ text: string; cards?:TurnCards; planning?: ChatTurnResponse["planning"] }>()
 const markdown = new MarkdownIt({html: false, breaks: true}).disable('image')
+const gapLabel={build:'补基础',extend:'拓展已有能力',explore:'探索方向'}
+const fitLabel={ready:'可从已有基础衔接',prepare:'建议先做基础练习',unknown:'基础适配待了解'}
 const answer = computed(() => {
   const c=props.cards
   if(!c)return splitAnswer(props.text)
@@ -14,12 +16,14 @@ const answer = computed(() => {
     planCourses:(c.planCourses||[]).map(r=>({title:r.name+'（'+r.code+'）',details:r.credits==null?'':r.credits+' 学分'})),
     courses:(c.recommend_courses?.recommendations||[]).map(r=>({
       title:r.course.name+'（'+r.course.code+'）',
-      details:[r.course.credits==null?'':r.course.credits+' 学分',r.reason,r.caution,r.prerequisite_status==='UNKNOWN'?'官方先修待核实':'',
+      details:[r.course.credits==null?'学分待核实':r.course.credits+' 学分',r.course.category,
+        r.gap && gapLabel[r.gap],r.foundation && fitLabel[r.foundation],r.reason,r.caution,r.prerequisite_status==='UNKNOWN'?'官方先修待核实':'',
         r.course.reference?'目录来源 ['+r.course.reference.split(':').pop()+']':''].filter(Boolean).join(' · ')
     }))
   }
 })
-const body = computed(() => markdown.render(answer.value.body))
+const body = computed(() => markdown.render(answer.value.body.replace(/\r\n?/g, '\n')
+  .replace(/^(?:[ \t]*\|[- :|]+\|[ \t]*)$/gm, line=>line.trim())))
 const candidates = computed(() => props.planning?.plan_candidates ?? [])
 const shared = computed(() => candidates.value.length < 2 ? [] :
   candidates.value[0]!.course_codes.filter(code => candidates.value.every(row => row.course_codes.includes(code))))
@@ -38,11 +42,14 @@ function courseLabel(code: string) {
     <small>这是你保存的个人建议和自报进度，课程要求以学校公布为准。</small>
   </section>
   <p v-if="candidates.some(c=>c.has_unknown)"><strong>仅供参考，仍有条件未核实。</strong>学分组合由系统计算，不能据此确认先修、开课或选课资格。</p>
-  <p v-if="cards?.recommend_courses"><strong>选课建议</strong> · 技能和练习是学习建议。课程类别以目录为准，具体教学内容请查大纲。</p>
-  <small v-if="cards?.memoryChanges?.length">已更新个人学业记忆，可在学业档案中管理。</small>
+  <p v-if="cards?.recommend_courses"><strong>{{cards.recommend_courses.previous_request?'回顾上次推荐':'选课建议'}}</strong> · 技能和练习是学习建议。课程类别以目录为准，具体教学内容请查大纲。</p>
+  <details v-if="cards?.memoryChanges?.length" class="request-info">
+    <summary>个人记忆已更新</summary>
+    <small>本轮涉及 {{cards.memoryChanges.length}} 项，可在学业档案中查看和管理。</small>
+  </details>
   <div class="markdown-answer" v-html="body"></div>
   <section v-if="answer.courses.length" aria-label="相关课程" class="answer-courses">
-    <h4>相关课程</h4>
+    <h4>{{cards?.recommend_courses?'按推荐优先级排列':'相关课程'}}</h4>
     <article v-for="(course, index) in answer.courses" :key="index" class="evidence-item">
       <strong>{{index+1}}. {{course.title}}</strong>
       <p v-if="course.details">{{course.details}}</p>
@@ -54,18 +61,19 @@ function courseLabel(code: string) {
     <p>{{cards.academic_pathway.current_stage}} · {{cards.academic_pathway.gaps.join('、')}}</p>
     <article v-for="(s,i) in cards.academic_pathway.stages" :key="i" class="evidence-item">
       <strong>{{i+1}}. {{s.title}} {{s.semester}}</strong><p>{{s.objective}}</p>
-      <p v-for="c in s.courses" :key="c.code">{{c.name}}（{{c.code}}） {{c.credits}} 学分</p>
+      <p v-for="c in s.courses" :key="c.code">{{c.name}}（{{c.code}}） {{c.credits==null?'学分待核实':c.credits+' 学分'}}</p>
       <p v-for="d in s.deferred" :key="d.course.code">暂缓 {{d.course.name}}，先核对 {{d.needed.join('、')}}</p>
       <p>技能 · {{s.skills.join('、')}}</p><p>实践 · {{s.practice}}</p>
     </article>
     <small>{{cards.academic_pathway.advisory_risks.join('。')}} {{cards.academic_pathway.limitations}}</small>
   </section>
   <section v-if="cards?.academic_risk" aria-label="风险自查">
+    <p v-if="cards.academic_risk.record_status==='MISSING'">尚未提供修读记录，实际进度未知。</p>
     <p v-for="r in cards.academic_risk.rules" :key="r.rule_id">{{r.assessment==='PASS'?'已满足':r.assessment==='FAIL'?'有缺口':'待核实'}} · {{r.message}}</p>
     <small>{{cards.academic_risk.limitations}}</small>
   </section>
   <details v-if="cards?.credit_audit"><summary>查看自查依据</summary>
-    <p v-for="r in cards.credit_audit.rule_issues" :key="r.rule_id">{{r.message}}</p>
+    <p v-for="message in Array.from(new Set(cards.credit_audit.rule_issues.map(r=>r.message)))" :key="message">{{message}}</p>
   </details>
   <section v-if="planning" class="answer-courses" aria-label="课程修读结果">
     <h4>{{planning.is_simulated ? '情景模拟 · 只读' : '学期课程修读建议'}}</h4>
@@ -103,4 +111,6 @@ function courseLabel(code: string) {
 
 <style scoped>
 .calculation-text { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: .75rem; }
+.markdown-answer :deep(table) { border-collapse: collapse; max-width: 100%; overflow-x: auto; }
+.markdown-answer :deep(:is(th,td)) { min-width: 5em; padding: .35em .55em; border: 1px solid #d6e1e6; vertical-align: top; }
 </style>

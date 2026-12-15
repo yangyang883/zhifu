@@ -370,7 +370,7 @@ def personal_router(identity, options=None):
                 if previous and previous["goal"] == edit.goal:
                     if [stage["text"] for stage in json.loads(previous["stages"])] == edit.stages:
                         return _workspace(db, student)
-                completed = {s["text"] for s in json.loads(previous["stages"]) if s["completed"]} if previous else set()
+                completed = {s["text"] for s in json.loads(previous["stages"]) if s["completed"]} if previous and previous["goal"] == edit.goal else set()
                 stages = [{"text": s, "completed": s in completed} for s in edit.stages]
                 db.execute("INSERT INTO personal_pathways VALUES (?,?,?,?,?)",
                            (student, key_id, previous["version"] + 1 if previous else 1, edit.goal, json.dumps(stages)))

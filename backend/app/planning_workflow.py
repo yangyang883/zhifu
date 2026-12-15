@@ -95,7 +95,10 @@ def validate_candidates(payload, request, catalog):
     for candidate in payload.plan_candidates:
         codes = candidate.course_codes
         total = fsum(credits[c] for c in codes if c in credits)
-        if (len(codes) != len(set(codes)) or set(codes) - credits.keys()
+        if (not getattr(candidate, "valid", True) or not codes or len(codes) != len(set(codes)) or set(codes) - credits.keys()
+                or set(getattr(hard, "required_courses", ())) - set(codes)
+                or set(getattr(hard, "excluded_courses", ())) & set(codes)
+                or set(codes) - set(getattr(request, "candidate_courses", codes))
                 or not isclose(total, candidate.total_credits, abs_tol=1e-8)
                 or (hard.credit_bounds_is_hard and (
                     hard.max_credits is not None and total > hard.max_credits

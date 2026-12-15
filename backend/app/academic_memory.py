@@ -119,6 +119,10 @@ def prepare(db, provider, context, message):
     if not view["enabled"]:
         return dict(enabled=False, revision=view["revision"], erased=erased)
     values = {i["kind"]:i["value"] for i in view["items"]}
+    from .decision_state import exploration
+    if exploration(message):
+        return dict(enabled=True, revision=view["revision"], selected=values,
+                    changes={}, erased=erased.difference(values))
     changes = {}
     try:
         result = provider.chat_json([{"role":"system","content":(
@@ -127,7 +131,7 @@ def prepare(db, provider, context, message):
             '把享受过程、偏好或成就感归为兴趣，不能同时据此认定能力。暂时情绪不入库。探索是否适合某方向或比较选项不能设为目标。'
             '类别仅限 goal职业升学发展目标、strengths能力、difficulties学习困难、interest兴趣、method学习方式、category课程类别偏好、credits长期每学期软目标。'
             'quote必须逐字摘录最短有意义片段，学分只摘数字和学分。每学期负担是长期软目标，即使同一消息的另一句要求生成具体某学期方案也保留它。明确改变目标才覆盖，语义相同不重复。明确删除用delete且摘录删除指令。'
-            '禁止保存敏感信息、课程记录、推测、引语、探索、假设、模拟、单学期、硬约束和问题中的示例。没有变化时七项全部为null。relevant只列回答需要的类别。')},
+            '明确变更目标时只引用新目标，排除被否定的旧方向。禁止保存敏感信息、课程记录、推测、引语、探索、假设、模拟、单学期、硬约束和问题中的示例。没有变化时七项全部为null。relevant只列回答需要的类别。')},
             {"role":"user","content":json.dumps({"current":message,"available_types":list(values)},ensure_ascii=False)}],
             request_id=context.request_id,timeout=9,max_tokens=480)
         decision = Decision.model_validate_json(result.content)
@@ -149,12 +153,14 @@ def prepare(db, provider, context, message):
                     catalog = StagedCurriculumRepository(db).payload(context.curriculum) or {}
                     if value not in {row.get("category") for row in catalog.get("courses",[])}:
                         continue
+                if kind == "goal" and value and re.search("不做|放弃|不再|而不是|不是要|不想", value):
+                    continue
                 if kind=="goal" and value and values.get(kind):
                     # Keep the same target when only the framing differs.
                     old = values[kind]
                     if re.sub(r"^.{0,8}目标(?:是|为|改成了)", "", old) == re.sub(r"^.{0,8}目标(?:是|为|改成了)", "", value):
                         continue
-                if not value or values.get(kind)==value:
+                if not value or re.sub(r"\s+", "", values.get(kind, "")).casefold() == re.sub(r"\s+", "", value).casefold():
                     continue
             if kind == "difficulties" and value and re.search(r"不(?:太)?喜欢|不感兴趣|不想", value):
                 continue

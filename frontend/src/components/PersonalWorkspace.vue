@@ -41,6 +41,7 @@ function adoptSummary(){
 }
 const routeGoal=ref(''), routeStages=ref('')
 const excerpts=computed(()=>{
+  if(props.suggestion)return []
   const {body,sources}=splitAnswer(props.answer || '')
   const readable=body.replace(/\[(\d+)\](?!\()/g, (_marker,id:string)=>{
     const source=sources.find(value=>value.startsWith('['+id+'] '))
@@ -168,7 +169,8 @@ onMounted(initialize)
   <template v-if="data">
     <p class="dialog-intro">{{data.curriculum.cohort}}级 · {{data.major_name || data.curriculum.major_code}}<template v-if="data.curriculum.program_track!=='none' && !data.major_name?.includes(data.curriculum.program_track)"> · {{data.curriculum.program_track}}</template> · {{data.catalog.activated?'已载入课程目录':'课程目录待核验'}}</p>
     <template v-if="tab==='pathway'">
-      <details v-if="excerpts.length" open>
+      <p v-if="suggestion">已按建议填入全部阶段。可编辑后保存，学习进度由你标记。</p>
+      <details v-if="excerpts.length">
         <summary>从本轮回答选取阶段或实践建议</summary>
         <p>点击需要的内容加入下方草稿，编辑后保存。</p>
         <button v-for="line in excerpts" :key="line" type="button" class="history-option" @click="addExcerpt(line)">{{line}}</button>
@@ -180,6 +182,8 @@ onMounted(initialize)
       </form>
       <section v-for="(route,i) in data.pathways" :key="route.version">
         <h3>版本 {{route.version}} · {{route.goal}}</h3>
+        <button v-if="i>0" type="button" class="text-button" :disabled="busy"
+          @click="routeGoal=route.goal;routeStages=route.stages.map(s=>s.text).join('\n')">载入此版本编辑（不直接保存）</button>
         <div v-for="(stage,j) in route.stages" :key="stage.text">
           {{stage.text}} · {{stage.completed?'本人已标记完成':'尚未标记完成'}}
           <button v-if="i===0" class="text-button" :disabled="busy" @click="operate(()=>edit('/pathways/progress/'+j,'PUT',{version:route.version,completed:!stage.completed}))">{{stage.completed?'撤销完成':'标记完成'}}</button>
