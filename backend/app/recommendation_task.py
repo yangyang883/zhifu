@@ -36,12 +36,16 @@ class Objectives(BaseModel):
     objectives: list[Objective] = Field(max_length=10)
 
 
-OBJECTIVE_PROMPT = """只提取能力，不选课。按目标先列必要核心能力，再列辅助能力，最多8项。隔离分析时只用本次设定目标。
+SKILL_FORMAT = """每项skill用通用能力短名，weight为core或support。terms放具体技能、框架、工具、协议或缩写；
+capabilities写能完成的专业任务，domains写支撑它的本科知识领域，均用中文短词，三者为数组各1至2词。
+不要把工具名或缩写复写到高层。优先用真实目录里的学科词，但不可为命中课程强行建立关联。"""
+
+OBJECTIVE_PROMPT = SKILL_FORMAT + """只提取能力，不选课。核心优先，列3至5项，依据不足可少列。隔离分析只用本次设定目标。
+从question或user_statements最近明确的本人真实目标逐字摘取goal_quote，放在objectives同级。提问、探索、否定、假设或缺少明确陈述时省略。
 明确的已有技能、学习困难分别列出，附用户原文quote及掌握程度，入门技能不能代表整个领域。未提及的能力用unknown及explore。
 当前提问优先，其次有效会话目标、记忆和档案。历史假设、比较对象、专业名不能当作目标。
-仅输出JSON，使用短词。每项skill为能力，terms为1至3个具体术语。可选capabilities为通用能力，
-domains为本科细分学科，synonyms为近义词，各1至2个词，无依据省略。不要用整句、课程代码或泛词。
-weight取core或support。gap为build补弱、extend拓展或explore未知。foundation为ready、prepare或unknown。
+仅输出JSON，可选synonyms为近义词数组。不要用课程代码或泛词。
+gap为build补弱、extend拓展或explore未知。foundation为ready、prepare或unknown。
 可选mastery为beginner/working/proficient/unknown，severity为small/medium/large/unknown，仅依本人自述。
 practice可省略或写极短的个人练习，不断言课堂内容。不能从没有修读记录推断基础。无依据返回空数组。
 格式 {"objectives":[{"skill":"能力名","terms":["技能短词"],"capabilities":["通用能力"],"domains":["学科名"],"weight":"core","gap":"explore","foundation":"unknown"}]}"""
@@ -72,11 +76,31 @@ def normalize_item(row, info):
     return result
 
 
+def normalize_layers(obj):
+    """Misplaced technologies remain searchable, never counted as academic domains."""
+    direct = list(obj.terms)
+    for field in ("domains","capabilities"):
+        clean = []
+        for text in getattr(obj,field):
+            word = norm(text)
+            if word in BROAD or len(word) < 2:
+                continue
+            if (not re.search(r"[\u4e00-\u9fff]{2}",word) or
+                    (field == "domains" and (re.search("[a-z]",word) or word.endswith(("工具","框架","协议","命令"))))):
+                if text not in direct and len(direct)<5:
+                    direct.append(text)
+            elif text not in clean:
+                clean.append(text)
+        setattr(obj,field,clean)
+    obj.terms = direct
+    return obj
+
+
 def reusable_skills(rows, goal, profile):
     core = [o for o in rows if o.weight == "core"]
-    if not goal or not core or not all(o.classified for o in rows):
+    if not goal or not core or not all(o.classified and semantic_terms(o) for o in core):
         return False
-    if not all(o.capabilities or o.domains for o in core):
+    if not all(o.domains or o.capabilities for o in core):
         return False
     if profile.get("strengths") and not any(o.reported and o.mastery != "unknown" for o in rows):
         return False
@@ -107,6 +131,8 @@ def parse_objectives(content, info, statements=None):
         rows = data
         info["compat"] = True
     elif isinstance(data, dict):
+        if statements and isinstance(data.get("goal_quote"),str) and len(data["goal_quote"]) <= 120:
+            info["_goal_quote"] = data["goal_quote"]
         rows = data.get("objectives")
         if rows is None and isinstance(data.get("abilities"),list):
             rows = data["abilities"]
@@ -157,11 +183,13 @@ def parse_objectives(content, info, statements=None):
                 value = default
             item[key] = value
         try:
-            obj = Objective.model_validate(item)
+            obj = normalize_layers(Objective.model_validate(item))
         except ValueError:
             continue
+        if obj.domains != item["domains"] or obj.capabilities != item["capabilities"]:
+            info["compat"] = True
         info["valid"] += 1
-        if not semantic_terms(obj) and len(norm(obj.skill)) <= 12:
+        if not (obj.terms or obj.synonyms or obj.domains or obj.capabilities) and len(norm(obj.skill)) <= 12:
             # A short, explicitly supplied skill can itself be a direct term.
             obj = obj.model_copy(update={"terms":[obj.skill]})
             info["compat"] = True
@@ -254,7 +282,7 @@ FIELDS = {"name":"课名", "course_note":"目录备注", "description":"课程�
 def semantic_terms(obj):
     strongest = {}
     for level, values in (("direct",obj.terms), ("synonym",obj.synonyms),
-                          ("capability",obj.capabilities), ("domain",obj.domains)):
+                          ("capability",[*obj.capabilities, obj.skill]), ("domain",obj.domains)):
         for value in values:
             for part in re.split(r"[,，、；;或与及/（）()]", value):
                 term = norm(part)
@@ -265,7 +293,7 @@ def semantic_terms(obj):
                 if term not in strongest or FACTORS[level] > FACTORS[strongest[term]]:
                     strongest[term] = level
                 # Only remove generic activity suffixes, never arbitrary character n-grams.
-                root = re.sub(r"(?:开发能力|应用能力|设计能力|开发实践|设计实践|编程实践|基础知识|基本原理|基础|实践|能力|应用|设计|开发)$", "", term)
+                root = re.sub(r"(?:开发能力|应用能力|设计能力|开发实践|设计实践|编程实践|基础知识|基本原理|操作|管理能力|基础|实践|能力|应用|设计|开发)$", "", term)
                 if root != term and len(root) >= 3 and root not in BROAD:
                     strongest.setdefault(root, "domain" if level == "domain" else "capability")
     return [(level, term) for term, level in strongest.items()]
