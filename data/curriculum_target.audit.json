@@ -305,6 +305,37 @@
     },
     {
       "key": {
+        "cohort": 2025,
+        "major_code": "080910T",
+        "program_track": "中外合作办学项目（乔治梅森）",
+        "curriculum_id": "uibe-2025-080910T-中外合作办学项目（乔治梅森）",
+        "curriculum_version": "1"
+      },
+      "audit": {
+        "course_credits": 146.0,
+        "min_total_credits": null,
+        "practice_credits": 28.0,
+        "categories": [
+          {
+            "name": "通识课程",
+            "credits": 14.0,
+            "line": 2399
+          },
+          {
+            "name": "通修课程",
+            "credits": 67.0,
+            "line": 2429
+          },
+          {
+            "name": "专业课程",
+            "credits": 65.0,
+            "line": 2456
+          }
+        ]
+      }
+    },
+    {
+      "key": {
         "cohort": 2024,
         "major_code": "030101T+080910T",
         "program_track": "none",

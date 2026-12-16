@@ -16,6 +16,7 @@ const tracks=computed(()=>options.value.filter(o=>o.key.cohort===year.value && o
 const target=computed(()=>tracks.value.find(o=>o.workspace===slot.value))
 const changed=computed(()=>target.value && !sameCurriculum(target.value.key,props.current))
 const error=ref(''), switching=ref(false)
+const coverageText=(c?:string)=>c==='VERIFIED'?'完整覆盖':c==='PARTIAL'?'部分覆盖':'待核验'
 let fallback:number|undefined
 function accept(rows:LocalOption[]){
   const current=rows.find(o=>sameCurriculum(o.key,props.current))
@@ -102,9 +103,10 @@ async function open(approved=false){
     <label class="context-select" v-if="tracks.length>1"><span class="eyebrow">培养方向</span>
       <select v-model="slot" aria-label="培养方向" :disabled="disabled || switching" @change="open()">
         <option value="-" disabled>请选择培养方向</option>
-        <option v-for="o in tracks" :key="o.workspace" :value="o.workspace">{{o.key.program_track==='none'?'普通班':o.key.program_track}}</option>
+        <option v-for="o in tracks" :key="o.workspace" :value="o.workspace">{{o.key.program_track==='none'?'普通班':o.key.program_track}} · v{{o.version||o.key.curriculum_version}} · {{coverageText(o.coverage)}}</option>
       </select>
     </label>
+    <small v-if="target" class="picker-scope">{{target.key.cohort}}级 · v{{target.version||target.key.curriculum_version}} · {{target.official_verified?'官方来源已核验':'来源待核验'}} · {{coverageText(target.coverage)}}（正式目录项，切换后知识查询/推荐/审核/规划共用此完整方案键）</small>
     <template v-if="incomplete">
       <small role="status" v-if="switching">正在载入 {{year}}级 {{target?.name}} 的档案…</small>
       <template v-else>
@@ -131,4 +133,5 @@ async function open(approved=false){
 .picker .context-select{display:grid;gap:4px;flex:none;max-width:100%}
 .picker select{max-width:min(52vw,280px)!important;text-overflow:ellipsis}
 .picker small{color:#886010}
+.picker .picker-scope{flex-basis:100%;color:#6b6b6b}
 </style>

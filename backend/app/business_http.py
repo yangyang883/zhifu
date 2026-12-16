@@ -64,13 +64,30 @@ def development_identity(request):
     raise HTTPException(403, "本机档案不可用，请重新选择")
 
 
+def catalog_meta():
+    """正式目录元数据：收录、官方核验、覆盖状态。来源已核验 != 完整覆盖。"""
+    bundle = json.loads((DATA / "curriculum_target.json").read_bytes())
+    meta = {}
+    for row in bundle["curricula"]:
+        key = CurriculumKey.model_validate(row["key"])
+        evidence = row.get("evidence") or {}
+        meta[key.curriculum_id] = {
+            "name": row.get("major_name"),
+            "track_name": row.get("track_name"),
+            "version": key.curriculum_version,
+            "coverage": row.get("coverage", "PENDING"),
+            "official_verified": evidence.get("verification") == "verified",
+            "source_file": evidence.get("file"),
+        }
+    return meta
+
+
 def local_options(db, provision=False):
     # Isolated local profiles only. Never accept a student ID from the browser.
     students = StudentRepository(db)
     catalog = CurriculumRepository(db)
     base = students.get("workflow-demo")
-    names = {CurriculumKey.model_validate(r["key"]).curriculum_id:r["major_name"]
-             for r in json.loads((DATA/"curriculum_target.json").read_bytes())["curricula"]}
+    meta = catalog_meta()
     for encoded in approved_catalog():
         key = CurriculumKey.model_validate_json(encoded)
         row = catalog.find(key)
@@ -79,7 +96,7 @@ def local_options(db, provision=False):
                 catalog.register_demo_track(key.major_code, key.program_track)
                 catalog.add(key)
                 row = catalog.find(key)
-            activate_catalog(db,key)
+            activate_catalog(db, key)
         if row is None:
             continue
         primary = row["id"] == base["curriculum_fk"]
@@ -89,9 +106,15 @@ def local_options(db, provision=False):
             students.add(StudentProfile(student_id=student, cohort=key.cohort, major_code=key.major_code,
                                         program_track=key.program_track, curriculum=key))
         profile = students.get(student)
+        info = meta.get(key.curriculum_id, {})
         if (profile and profile["curriculum_fk"] == row["id"]
                 and catalog_binding_status(db, key, row["id"]) is True):
-            yield {"workspace":slug, "name":names[key.curriculum_id], "key":key}
+            # key/version/coverage 与当前学生绑定完全解耦；切换入口只提供目录，
+            # 真正的学生作用域仍由 /curricula + X-Local-Workspace 决定。
+            yield {"workspace": slug, "name": info.get("name"), "key": key,
+                   "major_name": info.get("name"), "track_name": info.get("track_name"),
+                   "version": info.get("version"), "coverage": info.get("coverage"),
+                   "official_verified": info.get("official_verified", False)}
 
 
 def provision_local():
@@ -108,6 +131,52 @@ def workspace_options(request:Request):
 
 def selectable_workspaces(db):
     return list(local_options(db)) if os.getenv("PATHPILOT_LOCAL_WORKSPACES") == "1" else []
+
+
+def catalog_directory(db):
+    """只读浏览目录：全部正式方案的收录/暂存/激活/核验/覆盖语义，彼此独立。
+
+    与 /curricula（仅当前学生绑定）和 /local-workspaces（可切换档案）分离：
+    这里返回官方目录的完整清单，供界面展示；不包含任何学生档案写入。
+    """
+    meta = catalog_meta()
+    staged = set()
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name='curriculum_import_stage'").fetchone():
+        for row in db.execute("SELECT curriculum_key FROM curriculum_import_stage WHERE kind='official'"):
+            try:
+                staged.add(CurriculumKey.model_validate_json(row["curriculum_key"]).curriculum_id)
+            except Exception:
+                continue
+    catalog = CurriculumRepository(db)
+    entries = []
+    for encoded in approved_catalog():
+        key = CurriculumKey.model_validate_json(encoded)
+        row = catalog.find(key)
+        activated = row is not None and catalog_binding_status(db, key, row["id"]) is True
+        info = meta.get(key.curriculum_id, {})
+        entries.append({
+            "key": key,
+            "cohort": key.cohort,
+            "name": info.get("name"),
+            "track_name": info.get("track_name"),
+            "version": info.get("version"),
+            "enlisted": key.curriculum_id in meta,
+            "staged": key.curriculum_id in staged,
+            "activated": activated,
+            "official_verified": bool(info.get("official_verified")),
+            "coverage": info.get("coverage", "PENDING"),
+            "full_coverage": info.get("coverage") == "VERIFIED",
+            "source_file": info.get("source_file"),
+        })
+    entries.sort(key=lambda e: (-e["cohort"], e["key"].major_code, str(e["key"].program_track or "")))
+    return entries
+
+
+@app.get("/catalog/directory", include_in_schema=False)
+def catalog_directory_view(request: Request):
+    database, _ = development_identity(request)
+    with connect(database) as db:
+        return catalog_directory(db)
 
 
 app.include_router(personal_router(development_identity, selectable_workspaces))
@@ -138,14 +207,6 @@ def initialize_dev(database, *, phase2=False, cohort=2024):
             if curricula.find(key) is None:
                 curricula.register_demo_track(key.major_code, key.program_track)
                 curricula.add(key)
-            if phase2:
-                for encoded in approved_catalog():
-                    target = CurriculumKey.model_validate_json(encoded)
-                    if target.cohort == key.cohort:
-                        if curricula.find(target) is None:
-                            curricula.register_demo_track(target.major_code, target.program_track)
-                            curricula.add(target)
-                        activate_catalog(db, target)
             students = StudentRepository(db)
             existing = students.get("workflow-demo")
             if existing is not None and existing["cohort"] != key.cohort:
@@ -154,6 +215,20 @@ def initialize_dev(database, *, phase2=False, cohort=2024):
                 students.add(StudentProfile(student_id="workflow-demo", cohort=key.cohort,
                                             major_code=key.major_code, program_track=key.program_track,
                                             curriculum=key))
+            if phase2:
+                # 全部已核验正式方案（2024/2025 共 15 套）统一注册与激活，不再受单次
+                # 初始化的 cohort 限制。重复初始化依靠 curricula.find、staging 内容
+                # 校验与 binding 幂等写保证不产生重复数据；正式性由 official_catalog_bindings
+                # + official_catalog_evidence 的真实语义判定，不改写 curricula.simulated。
+                for encoded in approved_catalog():
+                    target = CurriculumKey.model_validate_json(encoded)
+                    if curricula.find(target) is None:
+                        curricula.register_demo_track(target.major_code, target.program_track)
+                        curricula.add(target)
+                    activate_catalog(db, target)
+                # 为每个已激活方案建立可切换的本机档案，使完整目录可供用户选择。
+                # local_options 内部对已存在档案与激活状态均为幂等，重复初始化安全。
+                list(local_options(db, provision=True))
 
 
 @app.get("/health")
@@ -273,5 +348,18 @@ if __name__ == "__main__":
     args = argparse.ArgumentParser(description="Initialize a synthetic workflow database")
     args.add_argument("--db", type=Path, required=True)
     args.add_argument("--phase2", action="store_true")
+    args.add_argument("--catalog-directory", action="store_true",
+                      help="只读打印正式培养方案目录与激活/核验/覆盖状态")
     config = args.parse_args()
-    initialize_dev(config.db, phase2=config.phase2)
+    if config.catalog_directory:
+        with connect(config.db) as db:
+            rows = catalog_directory(db)
+        print(json.dumps([
+            {"curriculum_id": r["key"].curriculum_id, "cohort": r["cohort"],
+             "enlisted": r["enlisted"], "staged": r["staged"], "activated": r["activated"],
+             "official_verified": r["official_verified"], "coverage": r["coverage"],
+             "full_coverage": r["full_coverage"]}
+            for r in rows
+        ], ensure_ascii=False, indent=2))
+    else:
+        initialize_dev(config.db, phase2=config.phase2)

@@ -55,8 +55,20 @@ async function request(path:string,init:RequestInit={},progress?:Progress) {
     return body
   } catch(e) {if(e instanceof ApiError)throw e;throw new ApiError(e instanceof Error && e.name==='AbortError'?'请求超时，请稍后重试。':'无法连接后端，请检查服务是否已启动。')} finally {clearTimeout(timer)}
 }
-export type LocalOption={workspace:string;name:string;key:CurriculumKey}
+export type LocalOption={
+  workspace:string;name:string;key:CurriculumKey
+  major_name?:string;track_name?:string|null;version?:string
+  coverage?:'VERIFIED'|'PARTIAL'|'PENDING';official_verified?:boolean
+}
 export function localOptions():Promise<LocalOption[]>{return request('/local-workspaces')}
+
+// 只读方案目录：与 /curricula（当前学生绑定）分离， browsing 不改变作用域。
+export type CatalogDirectoryEntry={
+  key:CurriculumKey;cohort:number;name:string|null;track_name:string|null;version:string
+  enlisted:boolean;staged:boolean;activated:boolean;official_verified:boolean
+  coverage:'VERIFIED'|'PARTIAL'|'PENDING';full_coverage:boolean;source_file:string|null
+}
+export function catalogDirectory():Promise<CatalogDirectoryEntry[]>{return request('/catalog/directory')}
 
 export async function getCurricula():Promise<CurriculumKey[]> {
   const rows=await request('/curricula')
