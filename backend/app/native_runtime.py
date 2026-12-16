@@ -339,7 +339,83 @@ _ALIASES = {
 }
 
 
-def decode_dependency(content, trace, *, has_prior=False, explicit_count=None):
+_EXPLICIT_SAVE = re.compile(r"记住|记一下|记下|记好|存为|存下|保存为|保存下来|帮我保存|请保存")
+_SAVE_REFUSAL = re.compile(r"记不住|记不得|没记住|记不清|不用记|不要记|别记|无需记|不要保存|别保存|不用保存|不需要保存|无需保存")
+
+
+def explicit_preference_save(message):
+    """A direct request to persist a long-term preference, not a recall or hypothetical."""
+    if not message or not _EXPLICIT_SAVE.search(message) or _SAVE_REFUSAL.search(message):
+        return False
+    from .decision_state import exploration
+    from ai.intent_schema import Scope
+    from ai.resolution import scope_from_text
+    return not exploration(message) and scope_from_text(message) is Scope.LONG_TERM
+
+
+def evidenced_scope(message):
+    """Derive counterfactual scope from the user's own wording, never default to isolation."""
+    from .decision_state import exploration
+    if exploration(message):
+        return "hypothetical"
+    if re.search(r"临时|暂时|仅仅?(?:本次|这一?次|本轮)|只此一次|仅此一次|先按这个条件", message or ""):
+        return "temporary"
+    return "actual"
+
+
+_POLICY_OFFICIAL = re.compile(
+    r"《[^》]{2,40}》|20\d{2}\D{0,4}\d{1,3}\s*号|办法|条例|细则|规定|通知|政策|文件|"
+    r"第\s*[一二三四五六七八九十0-9]+\s*条|学位授予|学士学位|学籍|转专业|推免|保研|推荐免试|"
+    r"免修|缓考|补考|重修|毕业论文|考试管理|综合素质评价|处分|休学|复学|退学")
+_POLICY_LOOKUP = re.compile(r"政策|规定|办法|条例|细则|通知|文件|依据|适用|现行|有效|版本|发布|施行|修订|废止|新规|旧规|第\s*[一二三四五六七八九十0-9]+\s*条")
+_POLICY_TOPICS = ("学位授予", "学士学位", "学籍", "学分管理", "转专业", "辅修", "双学位", "推免", "保研",
+                  "推荐免试", "免修", "缓考", "补考", "重修", "毕业论文", "考试管理", "综合素质评价", "综测",
+                  "休学", "复学", "退学", "体测", "学位外语", "人工智能素养", "学生纪律", "处分")
+
+
+def policy_question(message, history=()):
+    """A school-policy information request or a follow-up to a policy document."""
+    text = message or ""
+    if re.search(r"《[^》]{2,40}》|20\d{2}\D{0,4}\d{1,3}\s*号|办法|条例|细则|政策|文件|"
+                 r"第\s*[一二三四五六七八九十0-9]+\s*条|哪一年|文号|施行|修订|废止|现行有效|适用于谁", text):
+        return True
+    policy_rule = re.search(r"规定|要求|条件|标准|资格|期限|流程|材料|多少|怎么|如何|哪|吗|？|\?|能否|是否|可以.{0,8}吗", text)
+    personal = re.search(r"我想|我要|打算|准备|希望|计划|考虑|目标|方向", text)
+    if any(topic in text for topic in _POLICY_TOPICS) and policy_rule and not personal:
+        return True
+    prior = " ".join(t.get("text", "") for t in history[-6:])
+    return bool(re.search(r"《[^》]{2,40}(?:办法|规定|通知|细则|条例|意见)》|实施办法|管理办法", prior)
+                and re.search(r"这|那|该|上述|前面|刚才|它|文件|规定|政策|条款|条目", text)
+                and re.search(r"哪|几|适用|有效|依据|发布|施行|执行|现行|废止|版本|年|吗|呢", text))
+
+
+def policy_queries(message, history=()):
+    """Bounded retrieval terms: document numbers and titles already in this conversation, then topics."""
+    found = []
+    def add(value):
+        value = re.sub(r"\s+", " ", value).strip(" ，。？！《》")
+        if 1 < len(value) <= 60 and value not in found:
+            found.append(value)
+    corpus = [message, *(t.get("text", "") for t in history[-6:])]
+    joined = "\n".join(corpus)
+    for match in re.finditer(r"20\d{2}\D{0,4}\d{1,3}\s*号", joined):
+        add(match[0])
+    for title in re.findall(r"《([^》]{2,40})》", "\n".join([message, *(t.get("text", "") for t in history[-6:])]))[:3]:
+        add(title)
+    for topic in _POLICY_TOPICS:
+        if topic in message and topic not in found:
+            add(topic)
+    if not found:
+        prior = " ".join(t.get("text", "") for t in history[-4:])
+        for topic in _POLICY_TOPICS:
+            if topic in prior:
+                add(topic)
+    if not found:
+        add(message[:52])
+    return found[:6]
+
+
+def decode_dependency(content, trace, *, has_prior=False, explicit_count=None, message=""):
     raw = json.loads(re.sub(r"^\x60{3}(?:json)?\s*|\s*\x60{3}$", "", content.strip(), flags=re.I))
     if not isinstance(raw, dict):
         raise ValueError("unexpected_root")
@@ -383,8 +459,15 @@ def decode_dependency(content, trace, *, has_prior=False, explicit_count=None):
         for field in invalid:
             data.pop(field,None)
             if field == "target_scope":
-                data[field] = "temporary"
+                # An invalid enum carries no evidence of a counterfactual; derive scope
+                # from the message itself (actual unless the user explicitly hypothesizes).
+                data[field] = evidenced_scope(message)
         dependency = Dependency.model_validate(data)
+    if dependency.target_scope == "temporary" and evidenced_scope(message) != "temporary":
+        # A temporary scope isolates the snapshot. Require the user's own wording as
+        # evidence before withholding persistence from an ordinary request.
+        dependency = dependency.model_copy(update={"target_scope": "actual"})
+        notes.append("target_scope=temporary 缺少原文证据→actual")
     for field in sorted(invalid | {k for k in _ALIASES if k in raw and k in data and data[k] != raw.get(k)}):
         value = raw.get(field,raw.get("operation") if field == "recommendation" else None)
         # Never log free text, nested objects or excerpts from student statements.
@@ -471,7 +554,18 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
             {"role":"user","content":wire(question)}
         ], request_id=request_id, timeout=min(16, deadline-monotonic()-4), max_tokens=800)
         dependency, raw = decode_dependency(reply.content, trace, has_prior=bool(prior),
-                                            explicit_count=requested_count(message))
+                                            explicit_count=requested_count(message), message=message)
+        # School-policy questions and their follow-ups always start from an official
+        # policy lookup receipt; prose memory must never supply the policy itself.
+        if (dependency.recommendation == "none" and not dependency.needs_semester_plan
+                and dependency.deliverable in {None, "catalog", "advice", "other"}
+                and policy_question(message, history)):
+            queries = policy_queries(message, history)
+            if trace is not None:
+                trace["deliverable"] = "catalog"
+                trace["decisionBasis"] = "政策问题先检索官方政策"
+            return EvidenceNeed(requires_workspace=True, deliverable="catalog",
+                                first_tool="search_policies", queries=queries), reply
         # A semester limit is local to the plan. Only a counterfactual solve is isolated.
         from .decision_state import exploration
         if dependency.deliverable in {"semester","simulation"}:
@@ -519,6 +613,12 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
         if dependency.goal_quote and trace is not None:
             previous = [] if dependency.context_changed else [t["text"] for t in history if t["role"]=="user"]
             trace["_quote"] = stated_goal(dependency.goal_quote,message,previous)
+        if dependency.deliverable == "confirmed_preferences" and explicit_preference_save(message):
+            # Saving a preference is a write candidate, never the read-only recall path.
+            if trace is not None:
+                trace["deliverable"] = "advice"
+                trace["decisionBasis"] = "明确请求保存长期偏好"
+            return EvidenceNeed(requires_workspace=False, deliverable="advice"), reply
         if dependency.deliverable in {"confirmed_preferences","semester","audit","risk","other","simulation","pathway","records","draft"}:
             tool = {"confirmed_preferences":"confirmed_preferences","records":"student_records","semester":"plan_semester","simulation":"simulate_plan","audit":"credit_audit","risk":"academic_risk"}.get(dependency.deliverable)
             return EvidenceNeed(requires_workspace=True, deliverable=dependency.deliverable,
@@ -736,25 +836,39 @@ def scoped_evidence(data, request_id, issued, refs):
 def policy_explanation(text, matches):
     """A policy excerpt proves wording at publication, not present-day validity."""
     evidence = wire(matches)
+    compact = re.sub(r"\s+", "", evidence)
     uncertain = any("待核验" in row.get("status", "") or "未核验" in row.get("status", "")
                     for row in matches)
     kept = []
     for sentence in re.split(r"(?<=[。！？\n])", text):
-        if re.search(r"\d[\d -]{6,}\d", sentence) or any(y not in evidence for y in re.findall(r"20\d{2}届", sentence)):
+        body = re.sub(r"^\s*(?:\d+[.、)]|[（(]\d+[)）])\s*", "", sentence)
+        limitation = re.search(r"尚未|尚无法|待核|待确认|无法|不能确认|不能保证|未能|未查到|未找到|没有查到|未收录|未核到", body)
+        if re.search(r"\d[\d -]{6,}\d", body) or any(y not in evidence for y in re.findall(r"20\d{2}届", body)):
             continue
-        if re.search("没有(?:单独)?发布|从未发布|未曾发布|没有出台", sentence):
+        if re.search("没有(?:单独)?发布|从未发布|未曾发布|没有出台", body):
             continue  # An incomplete collection cannot establish non-publication.
-        locators = re.findall(r"第\s*[一二三四五六七八九十百0-9]+\s*[页条款]",sentence)
-        if any(re.sub(r"\s+", "", loc) not in re.sub(r"\s+", "", evidence) for loc in locators):
+        locators = re.findall(r"第\s*[一二三四五六七八九十百0-9]+\s*[页条款]", body)
+        if any(re.sub(r"\s+", "", loc) not in compact for loc in locators):
             continue
-        if uncertain and re.search(r"必须|一律|前提|就能|只要|只有|不可能|一定|不能获得|才[能发]|全部满足", sentence):
-            if not re.search("尚未|待核|无法|不能确认", sentence):
+        if uncertain and re.search(r"必须|一律|前提|就能|只要|只有|不可能|一定|不能获得|才[能发]|全部满足", body):
+            if not re.search("尚未|待核|无法|不能确认", body):
                 continue
-        if uncertain and re.search(r"现行的|仍然?有效|目前有效|现行有效|对你有效|对你适用|适用于你|你符合|正在执行", sentence):
-            continue
+        if uncertain and re.search(r"现行的|仍然?有效|目前有效|现行有效|至今有效|对你有效|对你适用|适用于你|适用于.{0,10}(?:级|学生)|覆盖.{0,10}(?:级|学生)|你符合|正在执行|可作为.{0,10}依据", body):
+            if not limitation:
+                continue
+        if not limitation:
+            # Specific numbers in a policy answer must appear in the retrieved excerpt.
+            if any(token not in compact for token in re.findall(r"\d+(?:\.\d+)?", body)):
+                continue
+            # Requirement sentences need a shared span with the excerpt; an unsupported
+            # "学位论文答辩/思想品德" style rule must not be invented.
+            if re.search(r"必须|需|须|要求|条件(?:包括|为)|方可|不得|不予|才能|硬性|门槛|不低于|不低于|不少于|达到|合格", body):
+                plain = re.sub(r"[^\u4e00-\u9fff]", "", CITATION.sub("", body))
+                grams = {plain[i:i+4] for i in range(max(0, len(plain)-3))}
+                if not any(gram in compact for gram in grams):
+                    continue
         kept.append(sentence)
     return "".join(kept)
-
 
 def prior_course_references(history, catalog, draft):
     """Recover scoped lookup candidates only; conversation text never verifies a course."""
@@ -1192,8 +1306,10 @@ class NativeAcademicAgent(AcademicAgent):
         # Sending the proposal through the executor keeps the existing object and consent checks.
         if (memory is None and not hypothetical and not plain_list and need and
                 need.deliverable in {"advice","other"} and not need.first_tool
-                and "propose_action" in executor.available and re.search(r"记住|保存|记下",message)
-                and credit_preference_intent(message, context, intent()) is not None):
+                and "propose_action" in executor.available
+                and (explicit_preference_save(message)
+                     or (re.search(r"记住|保存|记下",message)
+                         and credit_preference_intent(message, context, intent()) is not None))):
             consultation = False
             trace.update(task="propose_action", decisionBasis="明确提出保存长期软偏好")
             initial = AgentModelResponse(None, (ToolCall("memory-request","propose_action",{"kind":"MEMORY_CANDIDATE"}),),
@@ -1361,7 +1477,8 @@ class NativeAcademicAgent(AcademicAgent):
                 if lookup and lookup.tool == "request_memory":
                     lookup = None
                     if (memory is None and not existing_names and "propose_action" in executor.available
-                            and credit_preference_intent(message, context, intent()) is not None):
+                            and (explicit_preference_save(message)
+                                 or credit_preference_intent(message, context, intent()) is not None)):
                         reply = replace(reply, content=None, tool_calls=(
                             ToolCall("preference-review","propose_action",{"kind":"MEMORY_CANDIDATE"}),))
                 if lookup and lookup.tool == "recall_pathway":
@@ -1455,7 +1572,9 @@ class NativeAcademicAgent(AcademicAgent):
                         continue
                     final = "还没生成表单，档案没有变化。请把要录入的课名和修读情况一起发给我。"
                     break
-                if (not consultation and memory is None and index == 0 and credit_preference_intent(message, context, intent()) is not None
+                if (not consultation and memory is None and index == 0
+                        and (explicit_preference_save(message)
+                             or credit_preference_intent(message, context, intent()) is not None)
                         and "propose_action" in executor.available):
                     recheck_memory = True
                     messages[0]["content"] += (
@@ -1664,6 +1783,9 @@ class NativeAcademicAgent(AcademicAgent):
                             if not re.search(r"(?:确定能选|保证能选|保证开课|大概率开出|不卡.{0,3}数学)",sentence)
                             and not (scope.plan and not scope.personal_records and
                                      re.search(r"处于.{0,6}(?:起始|入门|起步)阶段|零修读|从未修读",sentence)))
+        if _POLICY_OFFICIAL.search(message or "") and not policies and not any(
+                r["tool"] == "search_policies" and r["status"] == "ok" for r in results):
+            final = "这涉及学校政策文件。本轮没有取得官方原文检索回执，不能凭记忆给出规定内容或适用性。请补充政策名称、文号或关键词，我会先检索官方文件再回答。"
         if policies:
             final = policy_explanation(final, [row for result in policies for row in result["data"]["matches"]])
         if context_results and context_results[0]["data"]["records"] and sheet_edit.get() is None:

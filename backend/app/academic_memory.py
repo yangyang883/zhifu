@@ -97,12 +97,17 @@ def asserted(kind, quote, message):
     clause = clauses[0]
     if re.search(r"[?？]|暂时|本学期|下学期|探索|了解|能否|是否|怎么|多少|哪些|如何|帮我|请|推荐|生成|查询|自查|核对|计算|告诉我|删除|忘掉|不再",clause):
         return False
+    if re.search(r"不变|没变|未变|照旧|照常|原样|维持|继续保持|仍然?是", clause):
+        return False
     if kind!="credits" and re.search(r"\d+(?:\.\d+)?\s*学分",clause):
         return False
     if kind=="credits":
         from ai.intent_schema import Scope
         from ai.resolution import HARD_CREDIT_MARKERS, scope_from_text
-        return (scope_from_text(clause) == Scope.LONG_TERM
+        # A no-change remark ("长期偏好不变") carries no new credit value and must
+        # never be consumed as a fresh preference or cancel a requested re-solve.
+        return (bool(re.search(r"\d{1,2}(?:\.\d+)?\s*学分", clause))
+                and scope_from_text(clause) == Scope.LONG_TERM
                 and not any(word in clause for word in HARD_CREDIT_MARKERS))
     return True
 
