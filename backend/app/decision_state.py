@@ -1,18 +1,47 @@
 """Session-only credit limits. No changes to official records or confirmed preferences."""
 import re
 
-from ai.resolution import credit_interval
+from ai.resolution import credit_interval, normalize_credits
 
 
 def exploration(text):
-    return bool(re.search(r"假设|模拟|假如|倘若|如果(?:我|改|换|将|把|去)|what.if", text, re.I))
+    return bool(re.search(r"假设|模拟|假如|倘若|如果|假使|要是|what.if", text, re.I))
+
+
+def continues_scenario(text):
+    if re.search(r"回到|恢复|原来|原目标|真实|实际|正式|取消|我的目标|改成|记住|保存|删除|不再假设", text):
+        return False
+    return bool(re.search(r"^(?:那|接着|继续|再|如果照此)|这(?:些|几门|个方向|个假设)|刚才|上一轮|第.{1,3}门|先学哪|为什么|怎么排",text))
+
+
+def memory_operation(text):
+    if re.search(r"(?:不(?:希望|想|需要|允许|用|必|要|应|准)?|别|禁止|拒绝|勿|无需)[^，,。；;]{0,6}(?:记住|记下|保存|存储|记录|记忆|更新|删除|删掉|忘掉|忘记)", text):
+        return "refuse"
+    if exploration(text) or re.search("仅本次|临时|暂时|只限这次", text):
+        return "temporary"
+    if re.search(r"(?:偏好|记忆|习惯).{0,6}(?:不变|照旧|原样|没变)", text):
+        return "unchanged"
+    if re.search(r"还记得|记住了.{0,8}(?:什么|哪些|吗|没)|(?:之前|曾经|上次).{0,10}(?:记住|保存|记录)|(?:查看|读取|查询|回忆).{0,10}(?:偏好|记忆)|(?:记住|保存)的.{0,8}(?:吗|什么|哪些)", text):
+        return "read"
+    if re.search(r"删除|忘掉|清除|移除|忘记|删掉", text):
+        return "delete"
+    if re.search(r"更新|修改|改为|改成", text) and re.search("偏好|记忆|习惯|目标",text):
+        return "update"
+    return "set"
 
 
 def session_limits(text, previous):
     bounds = dict(previous)
-    if exploration(text) or re.search(r"本学期|这学期|别人|同学|例如", text):
+    if exploration(text) or re.search(r"别人|同学|例如|假定|打个比方", text):
         return bounds
-    for clause in re.split(r"[，,。；;]", text):
+    active = True
+    for clause in re.split(r"[，,。；;]|(?=下个?学期|这学期|本学期|上学期|未来学期|这次|本次|每个?学期|大[一二三四])", normalize_credits(text).replace("下下学期","未来学期")):
+        if re.match(r"下个?学期|这次|本次", clause):
+            active = True
+        elif re.match(r"这学期|本学期|未来学期|大[一二三四]|上学期|每个?学期", clause):
+            active = False
+        if not active or re.search(r"平常|平时|通常|长期|吗|么|能不能|可不可以|多少|是不是|怎么样|行不行|合适不|不想修|并非|不是|不要取消", clause):
+            continue
         if re.search(r"每学期|每个学期|[?？]|能否|要不要|是否", clause):
             continue
         if re.search(r"撤销|取消|解除|去掉|不再限制|删除", clause):
@@ -31,12 +60,16 @@ def session_limits(text, previous):
             continue
         if re.search("尽量|最好|争取|左右|大约", clause):
             continue
+        fixed = re.search(r"(?:必须(?:修读|选修|选|修)?|固定(?:为|在|修)?|恰好修|正好修|只修|严格修)\s*(\d+(?:\.\d+)?)\s*学分(?!以内|以上)", clause)
+        if fixed and float(fixed[1]) <= 40:
+            bounds.update(min_credits=float(fixed[1]), max_credits=float(fixed[1]))
+            continue
         number = r"(\d{1,2}(?:\.\d+)?)\s*学分"
         for key, prefix, suffix in (
-            ("max_credits", r"最多|至多|只能|不(?:能|得|要|可)?超过|上限|封顶|不能高于", "以内|封顶|为上限"),
+            ("max_credits", r"最多|至多|只能|别超过|不高于|不得高于|不(?:能|得|要|可)?超过|上限|封顶|不能高于", "以内|封顶|为上限"),
             ("min_credits", r"至少|最少|不(?:能|得)?低于|下限", "以上|为下限"),
         ):
-            match = re.search(rf"(?:{prefix})(?:只能|选修|修读|选|修|是|为|改成|改为|定在|到|\s)*{number}", clause)
+            match = re.search(rf"(?:{prefix})(?:只能|选修|修读|可以|能|可|选|修|是|为|改成|改为|定在|到|\s)*{number}", clause)
             match = match or re.search(rf"(?<![\d.]){number}(?:{suffix})", clause)
             if match and float(match[1]) <= 40:
                 bounds[key] = float(match[1])
@@ -46,10 +79,10 @@ def session_limits(text, previous):
 def limit_statement(text, limits):
     """Only consume a standalone numeric field, never swallow a mixed request."""
     return bool(limits and re.fullmatch(
-        r"\s*(?:(?:我|下学期|下个学期|总共|总计|一共|总学分|学分)\s*){0,4}"
-        r"(?:最多|至多|只能|不(?:能|得|要|可)?超过|上限|至少|最少|下限)"
-        r"(?:只能|选修|修读|选|修|是|为|改成|改为|定在|到|\s)*"
-        r"\d{1,2}(?:\.\d+)?\s*学分[。！.\s]*", text))
+        r"\s*(?:(?:我|下学期|下个学期|这次|本次|总共|总计|一共|总学分|学分)\s*){0,4}"
+        r"(?:最多|至多|只能|别超过|不高于|不得高于|不(?:能|得|要|可)?超过|上限|至少|最少|下限)"
+        r"(?:只能|选修|修读|可以|能|可|选|修|是|为|改成|改为|定在|到|\s)*"
+        r"\d{1,2}(?:\.\d+)?\s*学分[。！.\s]*", normalize_credits(text)))
 
 
 def explain_limits(limits, target):

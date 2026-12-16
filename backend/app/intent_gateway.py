@@ -9,6 +9,8 @@ from ai.memory_keys import memory_proposal_for
 from ai.resolution import HARD_CREDIT_MARKERS, credit_interval, scope_from_text
 from .memory.preferences import preference
 from .credit_limits import credit_limit_intent
+from .decision_state import memory_operation
+from ai.resolution import normalize_credits
 
 from .contracts.v3 import BusinessAction, IntentClarification, IntentResult, StateDelta
 from .db.repository import MemoryRepository, StagedCurriculumRepository
@@ -23,6 +25,9 @@ NATIVE_KEYS = {
 
 def credit_preference_intent(message, context, provenance):
     """Validate the user's durable soft-credit preference independently of the model."""
+    if memory_operation(message) not in {"set","update"}:
+        return None
+    message = normalize_credits(message)
     if scope_from_text(message) is not Scope.LONG_TERM or credit_interval(message):
         return None
     if any(marker in message for marker in (*HARD_CREDIT_MARKERS, "如果", "假设", "不要记", "别保存")):

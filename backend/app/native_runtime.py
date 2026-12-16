@@ -1,6 +1,7 @@
 """Native tools for the scoped academic runtime. No model-controlled writes."""
 from dataclasses import dataclass, field, replace
 import json
+import hashlib
 import logging
 import re
 import os
@@ -11,7 +12,8 @@ from typing import Any, Literal
 from ai import errors
 from ai.agent_protocol import AgentModelResponse, ToolCall
 from ai.profile import read as profile_read
-from ai.resolution import credit_interval, scope_from_text
+from ai.resolution import credit_interval, scope_from_text, normalize_credits
+from .decision_state import memory_operation, session_limits
 from ai.intent_schema import Scope
 
 from .academic_advice import ADVICE_TOOLS, advice_panels
@@ -266,7 +268,7 @@ class Dependency(Args):
 
 class EvidenceNeed(Dependency):
     reuse: bool = False
-    first_tool: Literal["confirmed_preferences","student_records","simulate_plan","recommend_courses", "credit_audit", "plan_semester", "course_details", "search_policies", "plan_versions", "academic_risk"] | None = None
+    first_tool: Literal["search_courses","confirmed_preferences","student_records","simulate_plan","recommend_courses", "credit_audit", "plan_semester", "course_details", "search_policies", "plan_versions", "academic_risk"] | None = None
     queries: list[Query] = Field(default_factory=list, max_length=6)
     limit: int | None = Field(default=None, ge=1, le=8)
 
@@ -309,7 +311,7 @@ class EvidenceNeed(Dependency):
             if not self.queries or not all(code in prior for code in self.queries):
                 return None
             args = {"codes":self.queries}
-        elif self.first_tool == "search_policies":
+        elif self.first_tool in {"search_courses","search_policies"}:
             args = {"queries":self.queries or [message[:100]]}
         return ToolCall("initial-read", self.first_tool, args)
 
@@ -345,7 +347,7 @@ _SAVE_REFUSAL = re.compile(r"记不住|记不得|没记住|记不清|不用记|�
 
 def explicit_preference_save(message):
     """A direct request to persist a long-term preference, not a recall or hypothetical."""
-    if not message or not _EXPLICIT_SAVE.search(message) or _SAVE_REFUSAL.search(message):
+    if not message or memory_operation(message) not in {"set","update"} or not _EXPLICIT_SAVE.search(message) or _SAVE_REFUSAL.search(message):
         return False
     from .decision_state import exploration
     from ai.intent_schema import Scope
@@ -364,9 +366,8 @@ def evidenced_scope(message):
 
 
 _POLICY_OFFICIAL = re.compile(
-    r"《[^》]{2,40}》|20\d{2}\D{0,4}\d{1,3}\s*号|办法|条例|细则|规定|通知|政策|文件|"
-    r"第\s*[一二三四五六七八九十0-9]+\s*条|学位授予|学士学位|学籍|转专业|推免|保研|推荐免试|"
-    r"免修|缓考|补考|重修|毕业论文|考试管理|综合素质评价|处分|休学|复学|退学")
+    r"20\d{2}\D{0,4}\d{1,3}\s*号|(?:大学|教务处?|学校|学院|本科生|校级|管理|实施|授予|选拔|招生|考试|考核|毕业|学分|学生).{0,10}(?:办法|条例|规定|细则|通知|政策|文件|制度)|"
+    r"(?:这份|该|上述)(?:文件|办法|规定).{0,20}(?:发布|适用|现行|施行|废止)")
 _POLICY_LOOKUP = re.compile(r"政策|规定|办法|条例|细则|通知|文件|依据|适用|现行|有效|版本|发布|施行|修订|废止|新规|旧规|第\s*[一二三四五六七八九十0-9]+\s*条")
 _POLICY_TOPICS = ("学位授予", "学士学位", "学籍", "学分管理", "转专业", "辅修", "双学位", "推免", "保研",
                   "推荐免试", "免修", "缓考", "补考", "重修", "毕业论文", "考试管理", "综合素质评价", "综测",
@@ -376,14 +377,15 @@ _POLICY_TOPICS = ("学位授予", "学士学位", "学籍", "学分管理", "转
 def policy_question(message, history=()):
     """A school-policy information request or a follow-up to a policy document."""
     text = message or ""
-    if re.search(r"《[^》]{2,40}》|20\d{2}\D{0,4}\d{1,3}\s*号|办法|条例|细则|政策|文件|"
-                 r"第\s*[一二三四五六七八九十0-9]+\s*条|哪一年|文号|施行|修订|废止|现行有效|适用于谁", text):
+    if _POLICY_OFFICIAL.search(text):
+        return True
+    if any(topic in text for topic in _POLICY_TOPICS) and _POLICY_LOOKUP.search(text) and not re.search("学习方法|好办法",text):
         return True
     policy_rule = re.search(r"规定|要求|条件|标准|资格|期限|流程|材料|多少|怎么|如何|哪|吗|？|\?|能否|是否|可以.{0,8}吗", text)
     personal = re.search(r"我想|我要|打算|准备|希望|计划|考虑|目标|方向", text)
     if any(topic in text for topic in _POLICY_TOPICS) and policy_rule and not personal:
         return True
-    prior = " ".join(t.get("text", "") for t in history[-6:])
+    prior = " ".join(t.get("text", "") for t in history[-2:])
     return bool(re.search(r"《[^》]{2,40}(?:办法|规定|通知|细则|条例|意见)》|实施办法|管理办法", prior)
                 and re.search(r"这|那|该|上述|前面|刚才|它|文件|规定|政策|条款|条目", text)
                 and re.search(r"哪|几|适用|有效|依据|发布|施行|执行|现行|废止|版本|年|吗|呢", text))
@@ -416,6 +418,8 @@ def policy_queries(message, history=()):
 
 
 def decode_dependency(content, trace, *, has_prior=False, explicit_count=None, message=""):
+    if not isinstance(content, str):
+        raise ValueError("missing_task")
     raw = json.loads(re.sub(r"^\x60{3}(?:json)?\s*|\s*\x60{3}$", "", content.strip(), flags=re.I))
     if not isinstance(raw, dict):
         raise ValueError("unexpected_root")
@@ -516,19 +520,57 @@ def stated_goal(value, message, history):
     return None
 
 
+def semantic_need(message, history, prior=None):
+    """High confidence, non-authorizing routes when the classifier is unavailable."""
+    op = memory_operation(message)
+    if op == "read":
+        return EvidenceNeed(requires_workspace=True, deliverable="confirmed_preferences", first_tool="confirmed_preferences")
+    if op == "refuse" and not re.search("规划|选课方案|推荐课程",message):
+        return EvidenceNeed(deliverable="advice")
+    if explicit_preference_save(message):
+        return EvidenceNeed(deliverable="advice")
+    if policy_question(message, history):
+        return EvidenceNeed(requires_workspace=True, deliverable="catalog", first_tool="search_policies",
+                            queries=policy_queries(message,history))
+    course = re.search(r"《([^》]+)》|\b[A-Za-z]{2,5}\d{3,4}\b",message)
+    if course and not re.search("推荐|规划|替换|对比",message) and re.search("多少学分|几学分|学分是|先修|课号|课程代码",message):
+        return EvidenceNeed(requires_workspace=True, deliverable="catalog",first_tool="search_courses",
+                            queries=[(course[1] or course[0])[:60]])
+    if re.search(r"(?:我|本人).{0,10}(?:已修|还差|还缺|已获|修了).{0,8}学分|学分自查", message):
+        return EvidenceNeed(requires_workspace=True,deliverable="audit",first_tool="credit_audit")
+    if re.search("模拟|假设|如果",message) and re.search("改为|改成|调整到|模拟|只修",message):
+        amounts = re.findall(r"(?<![\d.])(\d{1,2}(?:\.\d+)?)\s*学分",normalize_credits(message))
+        if len(amounts)==1 and float(amounts[0])<=40 and not credit_interval(message):
+            return EvidenceNeed(requires_workspace=True,deliverable="simulation",first_tool="simulate_plan",
+                                scenario_target=float(amounts[0]))
+    if re.search(r"重新规划|(?:生成|给我|安排|重算|再算).{0,10}(?:学期方案|选课方案|课程组合|规划方案)", message) and not re.search("不要|别|不用|如何|怎么",message):
+        simulated = evidenced_scope(message) != "actual"
+        return EvidenceNeed(requires_workspace=True,deliverable="simulation" if simulated else "semester",
+                            first_tool="simulate_plan" if simulated else "plan_semester",plan=Plan())
+    if prior and re.search("这几门|刚才推荐|这些课",message) and re.search("顺序|先学|排序",message):
+        return EvidenceNeed(requires_workspace=True,first_tool="recommend_courses",reuse=True,
+                            recommendation="sequence",limit=len(prior["items"]))
+    if re.search(r"(?:推荐|挑选).{0,10}(?:门课|课程|选修课)",message) and not re.search("不要|别|不用|之前|刚才",message):
+        return EvidenceNeed(requires_workspace=True,first_tool="recommend_courses",recommendation="new",
+                            limit=min(requested_count(message) or 4,MAX_RECOMMENDATIONS))
+    if re.search(r"(?:怎么|如何|怎样).{0,6}(?:读写|读取|打开|写入|解析)文件|学.{1,16}(?:好办法|学习方法)",message):
+        return EvidenceNeed(deliverable="advice")
+
+
 def evidence_decision(provider, message, history, request_id, deadline, profile=None, prior=None, trace=None):
     """Ask about evidence dependency before exposing the catalog or tool schemas."""
     if deadline - monotonic() < 12:
         if trace is not None:
             trace["decision"] = "budget"
         return None, None
+    fallback = semantic_need(message,history,prior)
     stage = "dependency"
     try:
         question = {"history":[{"role":t["role"],"text":t["text"][:300]} for t in history
                                if t["role"]=="user"][-4:], "question":message}
-        if prior:
+        if prior and not (fallback and fallback.first_tool in {"search_courses","search_policies","confirmed_preferences"}):
             question["previous_recommendations"] = [[r["code"],r["name"],r.get("skill"),r.get("foundation")] for r in prior["items"]]
-        if profile:
+        if profile and not (fallback and fallback.first_tool in {"search_courses","search_policies"}):
             question["available_self_report"] = {k: v for k, v in profile.items()
                 if v and k in {"goal", "interest", "strengths", "difficulties", "method", "study_note", "credits", "session_limits", "confirmed_preference_types"}}
         reply = provider.chat_json([
@@ -553,13 +595,18 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
                 'objectives是对象数组，每项形如{"skill":"能力名","terms":["具体技能"],"capabilities":["通用能力"],"domains":["学科名"],"weight":"core"}。')},
             {"role":"user","content":wire(question)}
         ], request_id=request_id, timeout=min(16, deadline-monotonic()-4), max_tokens=800)
-        dependency, raw = decode_dependency(reply.content, trace, has_prior=bool(prior),
+        dependency, raw = decode_dependency(getattr(reply,"content",None), trace, has_prior=bool(prior),
                                             explicit_count=requested_count(message), message=message)
+        if fallback and not explicit_preference_save(message) and (fallback.first_tool in {"confirmed_preferences","search_courses"} or
+                         (fallback.deliverable == "advice" and dependency.recommendation=="none") or
+                         (not dependency.deliverable and dependency.recommendation=="none" and not dependency.needs_semester_plan)):
+            if trace is not None:
+                trace.update(deliverable=fallback.deliverable, targetScope=evidenced_scope(message))
+            return fallback, reply
         # School-policy questions and their follow-ups always start from an official
         # policy lookup receipt; prose memory must never supply the policy itself.
-        if (dependency.recommendation == "none" and not dependency.needs_semester_plan
-                and dependency.deliverable in {None, "catalog", "advice", "other"}
-                and policy_question(message, history)):
+        if (fallback and fallback.first_tool == "search_policies" and
+                not re.search("推荐.{0,6}(?:课程|门课)|重新规划|生成.{0,5}方案|我还差",message)):
             queries = policy_queries(message, history)
             if trace is not None:
                 trace["deliverable"] = "catalog"
@@ -667,7 +714,7 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
             # The lookup adapter cannot rewrite the primary decision.
             return EvidenceNeed(requires_workspace=True), reply
         return (need, reply) if need.requires_workspace else (None, None)
-    except (ValueError, errors.AIError) as exc:
+    except (ValueError, errors.AIError, TimeoutError, ConnectionError) as exc:
         if trace is not None:
             fields = ",".join(str(e["loc"][0]) + "." + e["type"] for e in exc.errors()[:3]
                               if e["loc"] and e["loc"][0] in EvidenceNeed.model_fields) if hasattr(exc,"errors") else ""
@@ -677,6 +724,10 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
             log.info("decision_unavailable request=%s stage=%s code=%s",request_id,stage,exc.code)
             if exc.code in {errors.NO_CREDENTIAL,errors.ACCOUNT_UNAVAILABLE}:
                 raise
+        if fallback:
+            if trace is not None:
+                trace.update(decision="recovered",targetScope=evidenced_scope(message),deliverable=fallback.deliverable)
+            return fallback, AgentModelResponse(None, (), request_id, getattr(provider,"model","unknown"), None, None, 0)
         if stage == "dependency":
             if type(exc) is ValueError and str(exc) == "ambiguous_operation":
                 if trace is not None:
@@ -835,38 +886,43 @@ def scoped_evidence(data, request_id, issued, refs):
 
 def policy_explanation(text, matches):
     """A policy excerpt proves wording at publication, not present-day validity."""
-    evidence = wire(matches)
-    compact = re.sub(r"\s+", "", evidence)
-    uncertain = any("待核验" in row.get("status", "") or "未核验" in row.get("status", "")
-                    for row in matches)
+    # Bind a full claim (including subject, operator, quantity and population)
+    # to one contiguous clause. Never combine title numbers with another excerpt.
+    def compact(value):
+        return re.sub(r"\s+", "", value).strip("。！？；")
+    clauses = [(row, compact(part)) for row in matches
+               for field in ("excerpt","passage") for part in re.split("[。！？；\n]", row.get(field) or "") if compact(part) and "…" not in part]
+    critical = re.compile(r"必须|可以|允许|禁止|不得|不予|不能|应当|须|需|要求|条件|资格|标准|门槛|达标|满足|符合|合格|通过|授予|毕业|学位|有效|适用|覆盖|现行|执行|废止|生效|实施|施行|发布|高于|低于|至少|至多|超过|达到|[0-9%]|第[一二三四五六七八九十百]+条")
+    def rule_fields(value):
+        # Keep the full population and rule subject. Never compare unsigned thresholds.
+        return tuple(re.split(r"(不低于|不高于|不得|必须|可以|禁止|允许|未满足|满足|适用于|[0-9]+(?:\.[0-9]+)?%?)", value))
+
+    def supported(body):
+        claim = compact(CITATION.sub("",body))
+        locator = re.match(r"第[一二三四五六七八九十百0-9]+条",claim)
+        if locator:
+            claim = claim[len(locator[0]):].removeprefix("要求")
+        references = set(CITATION.findall(body))
+        for row, clause in clauses:
+            if references and references != {row.get("reference")}:
+                continue
+            if locator and not clause.startswith(locator[0]):
+                continue
+            if re.search("有效|现行|适用|执行|生效",claim) and re.search("历史|待核|未核|索引",row.get("status","")):
+                continue
+            fact = re.sub(r"^第[一二三四五六七八九十百0-9]+条","",clause)
+            if claim and rule_fields(claim) == rule_fields(fact):
+                return True
+        return False
     kept = []
     for sentence in re.split(r"(?<=[。！？\n])", text):
         body = re.sub(r"^\s*(?:\d+[.、)]|[（(]\d+[)）])\s*", "", sentence)
-        limitation = re.search(r"尚未|尚无法|待核|待确认|无法|不能确认|不能保证|未能|未查到|未找到|没有查到|未收录|未核到", body)
-        if re.search(r"\d[\d -]{6,}\d", body) or any(y not in evidence for y in re.findall(r"20\d{2}届", body)):
+        if re.search(r"没有(?:单独)?发布|从未发布|未曾发布|没有出台", body):
             continue
-        if re.search("没有(?:单独)?发布|从未发布|未曾发布|没有出台", body):
-            continue  # An incomplete collection cannot establish non-publication.
-        locators = re.findall(r"第\s*[一二三四五六七八九十百0-9]+\s*[页条款]", body)
-        if any(re.sub(r"\s+", "", loc) not in compact for loc in locators):
+        if (critical.search(body) or re.search(
+                "许可|可申请|准予|准许|可获|严禁|仅限|面向|适合|对象|在读|本科生|研究生|年级|入学|及格|必需|有权|达成|免除",body)
+                ) and not supported(body):
             continue
-        if uncertain and re.search(r"必须|一律|前提|就能|只要|只有|不可能|一定|不能获得|才[能发]|全部满足", body):
-            if not re.search("尚未|待核|无法|不能确认", body):
-                continue
-        if uncertain and re.search(r"现行的|仍然?有效|目前有效|现行有效|至今有效|对你有效|对你适用|适用于你|适用于.{0,10}(?:级|学生)|覆盖.{0,10}(?:级|学生)|你符合|正在执行|可作为.{0,10}依据", body):
-            if not limitation:
-                continue
-        if not limitation:
-            # Specific numbers in a policy answer must appear in the retrieved excerpt.
-            if any(token not in compact for token in re.findall(r"\d+(?:\.\d+)?", body)):
-                continue
-            # Requirement sentences need a shared span with the excerpt; an unsupported
-            # "学位论文答辩/思想品德" style rule must not be invented.
-            if re.search(r"必须|需|须|要求|条件(?:包括|为)|方可|不得|不予|才能|硬性|门槛|不低于|不低于|不少于|达到|合格", body):
-                plain = re.sub(r"[^\u4e00-\u9fff]", "", CITATION.sub("", body))
-                grams = {plain[i:i+4] for i in range(max(0, len(plain)-3))}
-                if not any(gram in compact for gram in grams):
-                    continue
         kept.append(sentence)
     return "".join(kept)
 
@@ -890,6 +946,7 @@ def prior_course_references(history, catalog, draft):
 def grounded_plan_parameters(arguments, message, catalog):
     """Do not turn a recommended course or an invented number into a student constraint."""
     args = dict(arguments)
+    message = normalize_credits(message)
     amounts = {float(n) for n in re.findall(r"(?<![a-zA-Z0-9.])([0-9]{1,2}(?:[.][0-9]+)?)(?![0-9.])", message)}
     for key in ("target_credits", "min_credits", "max_credits"):
         value = args.get(key)
@@ -920,35 +977,22 @@ class ToolExecutor:
         if call.name == "propose_action" and call.arguments.get("kind") != "CONFIRM_PLAN":
             # Only plan confirmation has this field; other targets are independently resolved.
             return {key: value for key, value in call.arguments.items() if key != "candidate_id"}
-        interval = credit_interval(self.message) if call.name == "plan_semester" else None
-        if interval is None:
-            args = {key: value for key, value in call.arguments.items() if key != "covers"}
-            if call.name == "plan_semester":
-                prior = getattr(self.tools, "state", {}).get("advice.session_bounds")
-                if prior is not None:
-                    # A model echo of an earlier limit cannot resurrect a revoked bound.
-                    if re.search("取消|撤销|解除|去掉|不再限制", self.message):
-                        for name in ("max_credits", "min_credits", "target_credits"):
-                            args.pop(name, None)
-                    args.update(prior)
-                    if args.get("target_credits") in prior.values():
-                        args.pop("target_credits")
-                for clause in re.split("[，,；。]", self.message):
-                    if re.search("取消|撤销|不要限制|如果|假设|尽量",clause):
-                        continue
-                    match = re.fullmatch(r"(?:下学期|本学期)?(?:最多|至多|不得超过|不超过)(?:只能|可以)?(?:修|选)?\s*(\d+(?:\.\d+)?)\s*学分",clause.strip())
-                    if match:
-                        args["max_credits"] = float(match[1])
-                        if args.get("target_credits")==args["max_credits"]:
-                            args.pop("target_credits")
+        args = {key:value for key,value in call.arguments.items() if key != "covers"}
+        if call.name != "plan_semester":
             return args
-        low, high, hard = interval
-        if not 0 <= low <= high <= 40:
+        previous = getattr(self.tools,"state",{}).get("advice.session_bounds",{})
+        bounds = session_limits(self.message, previous)
+        for key in ("min_credits","max_credits"):
+            args.pop(key,None)
+        interval = credit_interval(self.message)
+        if interval and not 0 <= interval[0] <= interval[1] <= 40:
             raise ValueError("Invalid user credit interval")
-        if hard:
-            return {key: value for key, value in call.arguments.items() if key != "covers"} | {"min_credits": low, "max_credits": high}
-        return {key: value for key, value in call.arguments.items() if key != "covers"} | {"min_credits": None, "max_credits": None,
-                                 "target_credits": (low + high) / 2}
+        if interval and not interval[2] and not re.search("本学期|这学期|上学期",self.message):
+            args.update(min_credits=None,max_credits=None,target_credits=sum(interval[:2])/2)
+        if (args.get("target_credits") in bounds.values()
+                or re.search("取消|撤销|解除|去掉|不再限制|本学期|这学期|上学期",self.message)):
+            args.pop("target_credits",None)
+        return args | bounds
 
     def run(self, call: ToolCall):
         scope = self.tools.key
@@ -967,6 +1011,10 @@ class ToolExecutor:
         if call.name == "draft_records":
             return ToolResult(call.call_id, "ok", scope, data=args.model_dump())
         if definition.confirmation_required:
+            if args.kind in {"MEMORY_CANDIDATE","DELETE_MEMORY","CONFIRM_MEMORY"} and (
+                    memory_operation(self.message) in {"refuse","read","temporary","unchanged"}
+                    or (args.kind == "MEMORY_CANDIDATE" and memory_operation(self.message) == "delete")):
+                return ToolResult(call.call_id, "invalid", scope, limitation="没有新增长期偏好的请求。")
             if args.kind == "MEMORY_CANDIDATE" and scope_from_text(self.message) != Scope.LONG_TERM:
                 return ToolResult(call.call_id, "invalid", scope,
                                   limitation="当前表达仅能用于本次咨询或规划，未授权提出长期记忆。")
@@ -1022,25 +1070,38 @@ class NativeAcademicAgent(AcademicAgent):
                      candidates=0, returned=0, publication="not_requested", reason="")
         # 个人目标/兴趣/基础/负担：只读用户自己的原话，只用于排序与建议措辞。
         # 个人陈述不作为官方证据。
-        from .decision_state import exploration, session_limits, limit_statement, explain_limits
-        hypothetical = exploration(message)
+        from .decision_state import exploration, limit_statement, explain_limits, continues_scenario
         state = dict(state)
+        scenario = state.pop("advice.scenario", None)
+        revision = (memory or {}).get("revision", 0)
+        binding = dict(student=context.student_id, session=context.session_id, version=context.state_version,
+                       memory=revision, key=context.curriculum.model_dump(mode="json") if context.curriculum else None)
+        following = bool(scenario and scenario.get("binding") == binding and continues_scenario(message)
+                         and not exploration(message))
+        hypothetical = evidenced_scope(message) != "actual" or following
+        if hypothetical:
+            changes = {}
         saved_skills = state.pop("advice.skills", None)
         prior_advice = state.pop("advice.last_recommendation", None)
-        memory_revision = (memory or {}).get("revision", 0)
-        if prior_advice and ((not hypothetical and any(not v for v, _ in changes.values()))
+        memory_revision = revision
+        if hypothetical:
+            prior_advice = scenario.get("snapshot") if following else None
+            saved_skills = None
+        if prior_advice and (prior_advice.get("student",context.student_id) != context.student_id
+                or prior_advice.get("session",context.session_id) != context.session_id
+                or (not hypothetical and any(not v for v, _ in changes.values()))
                 or prior_advice["version"] != context.state_version or prior_advice["memory"] != memory_revision
                 or not context.curriculum or prior_advice["key"] != context.curriculum.model_dump(mode="json")):
             prior_advice = None
         previous = state.get("advice.session_bounds", {})
-        limits = session_limits(message, previous)
+        limits = previous if hypothetical else session_limits(message, previous)
         state = {**state, "advice.session_bounds": limits}
         history = []
         exploratory = False
         for turn in context.recent_turns:
             if turn.role == "user":
-                exploratory = exploration(turn.text)
-            if not exploratory or hypothetical:
+                exploratory = evidenced_scope(turn.text) != "actual" or (exploratory and continues_scenario(turn.text))
+            if (not hypothetical and not exploratory) or (following and exploratory):
                 history.append({"role": turn.role, "text": turn.text[:1400]})
         history = history[-8:]
         signals = profile_read(message, "\n".join(t["text"] for t in history if t["role"] == "user"))
@@ -1051,14 +1112,21 @@ class NativeAcademicAgent(AcademicAgent):
         if memory is not None:
             profile = {**profile, **selected}
             if memory.get("erased"):
+                profile = {k:v for k,v in profile.items() if k not in memory["erased"]}
                 history = []
                 scope.profile = signals = profile_read(message,"")
+        if hypothetical:
+            profile = {k:v for k,v in profile.items() if k in {"strengths","difficulties","credits"}}
+            if following:
+                profile["goal"] = scenario.get("goal")
         comparison_rows = [{"code":i["code"],"name":i["name"]} for i in (prior_advice or {}).get("items", [])]
         scope.goal_source = ("memory" if selected.get("goal") else "profile" if profile.get("goal") else "absent")
         scope.goal_input = profile.get("goal")
         skill_key = dict(student=context.student_id, session=context.session_id,
                          key=scope.key.model_dump(mode="json") if scope.key else None,
                          version=context.state_version, memory=memory_revision)
+        profile_digest = hashlib.sha256(json.dumps(profile,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+        skill_key.update(profile=profile_digest, scope="actual")
         scope.skill_rows = []
         scope.skills_changed = bool(set(changes) & {"goal","strengths","difficulties"})
         if (saved_skills and context.student_id and context.session_id and scope.key and not hypothetical
@@ -1079,7 +1147,7 @@ class NativeAcademicAgent(AcademicAgent):
         scope.prepare_codes, scope.condition = set(), None
         scope.background_stated = False
         scope.isolated = hypothetical
-        scope.auto_target = int(selected["credits"][:-2]) if selected.get("credits") else None
+        scope.auto_target = float(selected["credits"][:-2]) if selected.get("credits") else None
         # Earlier draft scores may have been corrected in the editable card.
         # Preserve the course names and the rest of the conversation.
         model_history = [dict(t) for t in history]
@@ -1109,7 +1177,7 @@ class NativeAcademicAgent(AcademicAgent):
                 "effective_confirmed_preferences": [item.model_dump(mode="json") for item in context.effective_state
                                                     if item.scope == "long_term"],
                 "saved_personal_pathway": saved_pathway(self.db, context.student_id, context.curriculum)
-                if context.curriculum and "goal" not in (memory or {}).get("erased",set())
+                if not hypothetical and context.curriculum and "goal" not in (memory or {}).get("erased",set())
                     and "goal" not in changes else None,
                 "saved_personal_profile": profile,
                 # 绑定方案是服务端事实：不给模型，它会因为"不知道学生专业"先追问，
@@ -1134,7 +1202,7 @@ class NativeAcademicAgent(AcademicAgent):
             seconds = max(10, min(90, int(os.environ.get("PATHPILOT_AGENT_SECONDS", TURN_SECONDS))))
         except ValueError:
             seconds = TURN_SECONDS
-        if memory is not None:
+        if (memory or {}).get("enabled"):
             messages[0]["content"] += "\n普通学习偏好由独立设置管理，不要调用 MEMORY_CANDIDATE，不声称保存成功。优先当前问题与最新自述，旧路线仅用于回顾。"
         deadline = started + seconds
         results = []
@@ -1226,12 +1294,15 @@ class NativeAcademicAgent(AcademicAgent):
                     if trace.get("targetScope")!="temporary" or topic:
                         # exploration() already established isolation, regardless of whether
                         # the provider repeated the scope on a new recommendation.
-                        scope.goal_input = topic or message[:160]
+                        scope.goal_input = topic or (scenario.get("goal") if following else None) or message[:160]
                         scope.saved_profile = {k:v for k,v in profile.items() if k in {"strengths","difficulties"}}
                         scope.discussion = []
                 if need and need.first_tool == "recommend_courses":
                     scope.goal_source = "temporary" if trace.get("targetScope")=="temporary" else "hypothetical"
                     messages[0]["content"] += "\n仅按本次条件或假设方向解释推荐，不套用冲突的旧目标，也不能声称已更新个人档案。"
+            if hypothetical and not following and need and need.first_tool == "recommend_courses" and need.reuse and exploration(message):
+                need = need.model_copy(update={"reuse":False, "recommendation":"new"})
+                scope.goal_input = topic or message[:160]
             if prior_advice and need and need.reuse:
                 scope.condition = condition
                 if condition:
@@ -1304,7 +1375,7 @@ class NativeAcademicAgent(AcademicAgent):
 
         # Manual, explicit opt-in remains available without automatic study hints.
         # Sending the proposal through the executor keeps the existing object and consent checks.
-        if (memory is None and not hypothetical and not plain_list and need and
+        if ((not (memory or {}).get("enabled") or explicit_preference_save(message)) and memory_operation(message) in {"set","update"} and not hypothetical and not plain_list and need and
                 need.deliverable in {"advice","other"} and not need.first_tool
                 and "propose_action" in executor.available
                 and (explicit_preference_save(message)
@@ -1609,7 +1680,10 @@ class NativeAcademicAgent(AcademicAgent):
                 # Resolve dependencies once, in data-flow order, using the same validated executor.
                 prefix = [] if scope.audited else [ToolCall("plan-audit","credit_audit",{})]
                 match = bool(scope.goal_input or scope.skill_rows or scope.saved_profile.get("interest"))
-                if match and not trace["attempted"] and "recommend_courses" not in names:
+                reuse_rank = (prior_advice and not changes and not scope.skills_changed and not scope.background_stated
+                              and prior_advice.get("goal") == scope.goal_input and prior_advice.get("profile") == profile_digest
+                              and prior_advice.get("scope") == "actual" and not re.search("重新推荐|换方向|换一批|重新筛选",message))
+                if match and not reuse_rank and not trace["attempted"] and "recommend_courses" not in names:
                     prefix.append(ToolCall("plan-match","recommend_courses",{"goal":scope.goal_input or "个人兴趣",
                         "queries":["目标能力"],"limit":MAX_RECOMMENDATIONS}))
                     trace.update(required=True,decisionBasis="学期方案依据个人目标排序")
@@ -1635,6 +1709,10 @@ class NativeAcademicAgent(AcademicAgent):
                 if monotonic() >= deadline:
                     limited = True
                     break
+                if (call.name == "propose_action" and "MEMORY" in str(call.arguments.get("kind"))
+                        and memory_operation(message) in {"read","refuse","unchanged","temporary"}):
+                    messages.append({"role":"tool","tool_call_id":call.call_id,"content":"本轮未授权生成写入提案。"})
+                    continue
                 if (hypothetical or native_only) and call.name in {"plan_semester","draft_records","propose_action"}:
                     messages.append({"role":"tool","tool_call_id":call.call_id,
                                      "content":"假设场景只允许只读计算，使用 simulate_plan，不创建真实记录或方案。"})
@@ -1668,12 +1746,12 @@ class NativeAcademicAgent(AcademicAgent):
                     earlier = next((r["data"]["recommendations"] for r in reversed(results)
                                     if r["tool"] == "recommend_courses" and r["status"] == "ok"), [])
                     recent = [r["code"] for r in (prior_advice or {}).get("items", [])
-                              if scope.courses.get(r["code"], {}).get("name") == r["name"]]
+                              if scope.lookup_courses.get(r["code"], {}).get("name") == r["name"]]
                     scope.goal_courses = list(dict.fromkeys([r["course"]["code"] for r in earlier] or
                                                              ([] if trace["attempted"] else recent)))[:8]
-                    from .academic_advice import records_for
-                    scope.already_studying = {r.course_code for r in records_for(scope)
-                                              if r.completion_status in {"PASSED","IN_PROGRESS"}}
+                    from .academic_advice import occupied_codes, records_for
+                    scope.already_studying = occupied_codes(records_for(scope))
+                    scope.shared_skipped = [c for c in scope.goal_courses if c not in scope.courses]
                     scope.goal_courses = [code for code in scope.goal_courses if code in scope.courses and code not in scope.already_studying]
                     log.info("plan_context request=%s goal_codes=%s",context.request_id,scope.goal_courses)
                 if call.name == "simulate_plan":
@@ -1744,7 +1822,8 @@ class NativeAcademicAgent(AcademicAgent):
                     and all(not value for value,_ in changes.values())):
                 final = "本次只处理自动学业记忆，手动档案和已保存路线保持原样。"
                 break
-            if proposal and memory is not None and proposal["proposal"] == "MEMORY_CANDIDATE":
+            if (proposal and memory is not None and proposal["proposal"] == "MEMORY_CANDIDATE"
+                    and not explicit_preference_save(message)):
                 final = "这项偏好只用于个人建议，不会改变正式修读记录。" if memory["enabled"] else "自动记忆已关闭。"
                 break
             if proposal and trace["required"]:
@@ -1783,11 +1862,12 @@ class NativeAcademicAgent(AcademicAgent):
                             if not re.search(r"(?:确定能选|保证能选|保证开课|大概率开出|不卡.{0,3}数学)",sentence)
                             and not (scope.plan and not scope.personal_records and
                                      re.search(r"处于.{0,6}(?:起始|入门|起步)阶段|零修读|从未修读",sentence)))
-        if _POLICY_OFFICIAL.search(message or "") and not policies and not any(
-                r["tool"] == "search_policies" and r["status"] == "ok" for r in results):
+        if policy_question(message, history) and not policies:
             final = "这涉及学校政策文件。本轮没有取得官方原文检索回执，不能凭记忆给出规定内容或适用性。请补充政策名称、文号或关键词，我会先检索官方文件再回答。"
         if policies:
             final = policy_explanation(final, [row for result in policies for row in result["data"]["matches"]])
+            if not final.strip():
+                final = "检索到的材料不足以核实本轮政策结论，适用条件待核验。"
         if context_results and context_results[0]["data"]["records"] and sheet_edit.get() is None:
             # No record in the persisted snapshot can still be pending confirmation.
             final = "".join(sentence for sentence in re.split(r"(?<=[。！？\n])", final)
@@ -1867,6 +1947,11 @@ class NativeAcademicAgent(AcademicAgent):
                 if not results:
                     raise
                 limited, final = True, ""
+        if policy_only:
+            # Review may remove a qualifier. Rebind the surviving claims before publication.
+            final = policy_explanation(final, [row for p in policies for row in p["data"]["matches"]])
+            if not final.strip():
+                final = "现有材料不足以核实该结论，具体条件及适用范围待核验。"
         if policies and scope.key:
             indexed = [r for r in scope.policies
                        if not r.get("excerpt") and any(t in message for t in r["search_topics"].split())]
@@ -1896,6 +1981,8 @@ class NativeAcademicAgent(AcademicAgent):
                 final = "暂时无法核对你的偏好，这轮没有修改记忆。"
             elif targets and isinstance(targets[-1],(int,float)) and "学分" in message:
                 final = f"已确认的长期目标是每学期尽量修 {targets[-1]:g} 学分，具体学期仍以你的硬性限制为准。"
+            if pref is not None and selected and memory_operation(message) == "read":
+                final += "\n自动学业记忆中还记录了" + "、".join(v for v in selected.values() if v) + "。"
         if hypothetical and not scope.scenario and any(r["tool"]=="simulate_plan" for r in results):
             final = "模拟没有完成，暂时不能判断方案是否可行。"
         if need and need.deliverable=="simulation" and not scope.scenario:
@@ -1914,11 +2001,11 @@ class NativeAcademicAgent(AcademicAgent):
             r"(?:我|系统|已为你|已帮你|已经|已)(?:已|经|为你|帮你|成功|将|把)*"
             r"(?:记住|保存|写入|更新|删除|清空|确认了|录入)(?:了|到|你的|这|该|长期|偏好|记忆|档案|路线|方案)", s))
         expected = "recommend_courses" if trace["required"] else need.first_tool if need else None
-        if not hypothetical and expected in {"credit_audit", "recommend_courses", "plan_semester",
+        if not hypothetical and expected in {"search_courses", "credit_audit", "recommend_courses", "plan_semester",
                                                "search_policies", "academic_risk", "plan_versions"} and not any(
                 r["tool"] == expected and r["status"] == "ok" for r in results):
             if not (scope.plan or scope.scenario):
-                final = {"credit_audit":"本轮未取得有效的个人学分审核，不能给出实际进度。",
+                final = {"search_courses":"本轮未取得课程目录证据，无法核实课程信息。", "credit_audit":"本轮未取得有效的个人学分审核，不能给出实际进度。",
                          "recommend_courses":"本轮未取得可核实的推荐清单，不能据此确定选课优先级。",
                          "plan_semester":"本轮未取得有效的求解结果，无法确认课程组合。",
                          "academic_risk":"本轮未取得风险审核，不能确定毕业条件是否满足。",
@@ -2010,6 +2097,8 @@ class NativeAcademicAgent(AcademicAgent):
             cap = getattr(scope, "plan_basis", {}).get("bounds", {}).get("max_credits")
             if cap is not None:
                 final += f" 当前硬上限为 {cap:g} 学分。"
+            if getattr(scope,"shared_skipped",None):
+                final += " 公共课" + "、".join(scope.shared_skipped) + "缺少本专业可计入学分的求解依据，未纳入组合。"
             if scope.auto_target:
                 final += f" 长期每学期 {scope.auto_target:g} 学分是软目标，不能突破硬约束。"
             if scope.goal_input and getattr(scope, "goal_courses", None):
@@ -2228,23 +2317,27 @@ class NativeAcademicAgent(AcademicAgent):
                 "CREDIT_AUDIT" if scope.audited else "COURSE_QUERY")
         snapshot = None
         persist = not (hypothetical or scope.scenario or native_only)
+        published = None
+        if (scope.key and recommendation and recommendation.get("recommendations")
+                and trace["publication"] in {"published","partial"}):
+            items = [dict(code=r["course"]["code"], name=r["course"]["name"],
+                          skill=r.get("skill"), practice=r.get("practice"), gap=r.get("gap"),
+                          foundation=r.get("foundation"), basis=r.get("match_basis"), scores=r.get("contributions",{}))
+                     for r in recommendation["recommendations"]]
+            published = dict(binding, items=items, before=comparison_rows, request=context.request_id,
+                             goal=scope.goal_input, profile=profile_digest,
+                             scope="hypothetical" if hypothetical else "actual",
+                             memory=memory_revision + bool(changes))
         if persist:
             if "goal" in changes or (signals and signals.goal_changed) or any(not v for v, _ in changes.values()):
                 snapshot = {}
             elif prior_advice and changes:
-                # A new self-report can change the interpretation without changing
-                # the identity or order of the courses the student is asking about.
                 snapshot = {**prior_advice, "memory": memory_revision + 1}
-            if recommendation is not None and scope.operation in {"new","refresh","exclude","demote","filter","sequence","replace"}:
-                items = [{"code":r["course"]["code"], "name":r["course"]["name"],
-                          "skill":r.get("skill"), "practice":r.get("practice"),
-                          "gap":r.get("gap"), "foundation":r.get("foundation"),
-                          "basis":r.get("match_basis"),"scores":r.get("contributions",{})}
-                         for r in recommendation["recommendations"]]
-                if items:
-                    before = comparison_rows
-                    snapshot = dict(items=items,before=before,request=context.request_id,version=context.state_version,
-                                    key=scope.key.model_dump(mode="json"),memory=memory_revision + bool(changes))
+            if published and scope.operation in {"new","refresh","exclude","demote","filter","sequence","replace"}:
+                snapshot = published
+        scenario_snapshot = {} if scenario else None
+        if hypothetical and scope.key and not native_only and (published or prior_advice):
+            scenario_snapshot = dict(binding=binding,goal=scope.goal_input,snapshot=published or prior_advice)
         skill_snapshot = None
         if persist and scope.key and context.student_id and context.session_id:
             if scope.skills_changed or saved_skills:
@@ -2260,6 +2353,6 @@ class NativeAcademicAgent(AcademicAgent):
         log.info("native_complete request=%s elapsed_ms=%d tool_count=%d limited=%s",
                  context.request_id, int((monotonic()-started)*1000), used, limited)
         return AcademicTurn(intent(kind), "\n\n".join(notes), scope.audit, payload,
-                            advice_snapshot=snapshot, skill_snapshot=skill_snapshot,
+                            advice_snapshot=snapshot, skill_snapshot=skill_snapshot, scenario_snapshot=scenario_snapshot,
                             session_bounds=limits if limits != previous and persist else None,
                             memory_update=memory if changes and persist else None)

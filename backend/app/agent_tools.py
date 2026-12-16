@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from .academic_advice import AdviceText, pathway, recommendations, risk
+from .academic_advice import AdviceText, occupied_codes, pathway, recommendations, risk
 from .catalog_activation import approved_catalog, catalog_binding_status
 from .db.importer import _canonical
 from .curriculum_resolver import key_from_row
@@ -593,15 +593,17 @@ class AcademicTools:
         if codes - self.courses.keys():
             return {"available": False, "unknown_courses": sorted(codes - self.courses.keys())}
         state = dict(self.state)
-        state["advice.omit"] = {r.course_code for r in self.personal_records
-                                if r.completion_status in {"PASSED","IN_PROGRESS"}}
+        state["advice.omit"] = occupied_codes(self.personal_records)
+        required = set(args.required_courses) | set(state.get("constraints.course_selection",{}).get("required_courses",[]))
+        if required & state["advice.omit"]:
+            return {"available": False, "reason": "指定课程已通过或在修，不能重复安排。"}
         self.advice_gaps = [i.rule_id for i in getattr(self.personal_audit, "rule_issues", ())
                             if i.status == "FAIL" and self.record_coverage != "MISSING"]
         categories = {c.get("category") for c in self.courses.values() if c.get("category")}
         state["advice.gap_groups"] = sorted(g for g in categories if any(
             rule.startswith("cat-" + g + "-") for rule in self.advice_gaps))
         if getattr(self,"goal_courses",None):
-            state["advice.goal_courses"] = self.goal_courses
+            state["advice.goal_courses"] = [c for c in self.goal_courses if c in self.courses and c not in state["advice.omit"]]
         overrides = {
             "goal.target_credits": args.target_credits,
             "preferences.avoid_early_morning": args.avoid_early_morning,

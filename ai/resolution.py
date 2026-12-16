@@ -76,8 +76,26 @@ _EXPLICIT_CREDIT_RANGE = re.compile(
     r"(?<![\d.])(\d{1,2}(?:\.\d{1,2})?)\s*(?:到|至|-|~|～|—|–|/)\s*"
     r"(\d{1,2}(?:\.\d{1,2})?)\s*(?:个)?\s*学分")
 
+def normalize_credits(text: str) -> str:
+    """Convert quantities only next to a credit unit or a credit range."""
+    digits = "零一二三四五六七八九"
+    def convert(match):
+        token = match[0].replace("两", "二").replace("〇", "零")
+        whole, _, fraction = token.partition("点")
+        if "十" in whole:
+            left, right = whole.split("十")
+            value = str((digits.index(left) if left else 1)*10 + (digits.index(right) if right else 0))
+        else:
+            value = "".join(str(digits.index(c)) for c in whole)
+        return value + ("." + "".join(str(digits.index(c)) for c in fraction) if fraction else "")
+    digit = "[零〇一二两三四五六七八九]"
+    quantity = rf"(?:{digit}?十{digit}?|{digit}{{1,2}})(?:点{digit}{{1,2}})?"
+    text = re.sub(rf"(?<![百千万十零一二三四五六七八九]){quantity}(?=\s*(?:个?\s*学分|[到至~～—–-]\s*(?:{quantity}|\d+(?:\.\d+)?)\s*个?学分))", convert, text)
+    return re.sub(r"(?<=\d)\s*个\s*学分", "学分", text)
+
+
 def credit_interval(text: str) -> tuple[float, float, bool] | None:
-    match = _EXPLICIT_CREDIT_RANGE.search(text)
+    match = _EXPLICIT_CREDIT_RANGE.search(normalize_credits(text))
     if not match:
         return None
     clause = re.split(r"[，,；;。！？]", text[:match.start()])[-1]

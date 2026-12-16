@@ -48,7 +48,9 @@ def planning_workflow(db, context, intent, state, *, synthetic_catalog=None, aud
     friday = preferences.get("prefer_free_friday", preferences.get("avoid_friday"))
     categories = state.get("preferences.preferred_course_groups", preferences.get("preferred_course_groups"))
     catalog_groups = {course.course_group for course in catalog.courses}
-    omit = set(state.get("advice.omit", ())) - set(state.get("constraints.course_selection",{}).get("required_courses",[]))
+    omit = set(state.get("advice.omit", ()))
+    if omit.intersection(state.get("constraints.course_selection",{}).get("required_courses",[])):
+        raise ScopeError("Required course already passed or in progress")
     request = PlanRequest(
         request_id=context.request_id, student_id=context.student_id, curriculum=key,
         candidate_courses=[course.course_code for course in catalog.courses if course.course_code not in omit],

@@ -421,6 +421,12 @@ class AgentOrchestrator:
                 apply(self.db,trusted_student_id,key_id,m["revision"],m["changes"],context.request_id)
                 if turn_cards.get() is not None:
                     turn_cards.get()["memoryChanges"] = list(m["changes"])
+            if academic and getattr(academic, "scenario_snapshot", None) is not None and response.status == "ok" and not academic.action:
+                updated = dict(updated)
+                if academic.scenario_snapshot:
+                    updated["advice.scenario"] = academic.scenario_snapshot
+                else:
+                    updated.pop("advice.scenario", None)
             if academic and getattr(academic, "skill_snapshot", None) is not None and response.status == "ok" and not academic.action:
                 updated = dict(updated)
                 if academic.skill_snapshot:

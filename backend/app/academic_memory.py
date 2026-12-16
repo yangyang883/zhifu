@@ -6,6 +6,8 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 from ai import errors
+from .decision_state import memory_operation
+from ai.resolution import normalize_credits
 from .db.migration_runner import apply_migration
 from .db.repository import CurriculumRepository, StagedCurriculumRepository
 
@@ -80,8 +82,9 @@ def safe_value(kind, text):
     if re.search(r"[@<>\n]|\d{6}|身份证|电话|住址|密码|病史|诊断|残疾|抑郁|宗教|政治|收入|家庭|成绩|绩点|挂科|通过了|假设|如果|本学期|下学期|暂时|可能|考虑中",text):
         return ""
     if kind == "credits":
-        m = re.fullmatch(r"(?:每学期)?(?:尽量|修|选|大约|希望|倾向|约|想修|控制在|是|为|目标)*\s*(\d{1,2})\s*学分(?:左右)?",text)
-        return m[1]+"学分" if m and 0<int(m[1])<=40 else ""
+        text = normalize_credits(text)
+        m = re.fullmatch(r"(?:每学期|平常|平时)?(?:尽量|修|选|大约|希望|倾向|约|想修|控制在|是|为|目标)*\s*(\d{1,2}(?:\.\d+)?)\s*学分(?:左右)?",text)
+        return m[1]+"学分" if m and 0<float(m[1])<=40 else ""
     return text.strip()
 
 
@@ -94,7 +97,9 @@ def asserted(kind, quote, message):
     clauses = [part.strip() for part in re.split(r"[。！；;，,、\n]",message) if quote in part]
     if len(clauses)!=1:
         return False
-    clause = clauses[0]
+    if memory_operation(message) in {"read","refuse","temporary"}:
+        return False
+    clause = normalize_credits(clauses[0])
     if re.search(r"[?？]|暂时|本学期|下学期|探索|了解|能否|是否|怎么|多少|哪些|如何|帮我|请|推荐|生成|查询|自查|核对|计算|告诉我|删除|忘掉|不再",clause):
         return False
     if re.search(r"不变|没变|未变|照旧|照常|原样|维持|继续保持|仍然?是", clause):
@@ -107,7 +112,7 @@ def asserted(kind, quote, message):
         # A no-change remark ("长期偏好不变") carries no new credit value and must
         # never be consumed as a fresh preference or cancel a requested re-solve.
         return (bool(re.search(r"\d{1,2}(?:\.\d+)?\s*学分", clause))
-                and scope_from_text(clause) == Scope.LONG_TERM
+                and (scope_from_text(clause) == Scope.LONG_TERM or re.search("平常|平时|通常",clause) is not None)
                 and not any(word in clause for word in HARD_CREDIT_MARKERS))
     return True
 
@@ -125,7 +130,8 @@ def prepare(db, provider, context, message):
         return dict(enabled=False, revision=view["revision"], erased=erased)
     values = {i["kind"]:i["value"] for i in view["items"]}
     from .decision_state import exploration
-    if exploration(message):
+    if (exploration(message) or memory_operation(message) in {"read","refuse","temporary","unchanged"}
+            or re.search(r"(?:记住|保存|记下).{0,8}(?:正式|长期)偏好", message)):
         return dict(enabled=True, revision=view["revision"], selected=values,
                     changes={}, erased=erased.difference(values))
     changes = {}
@@ -185,7 +191,11 @@ def prepare(db, provider, context, message):
         selected = {k:v for k,v in values.items() if k=="credits"}
     # A short follow-up may not repeat the topics that motivated it.
     selected.update({k:v for k,v in values.items() if k in {"strengths","interest","goal","difficulties","method"}})
-    selected.update({k:v for k,(v,_) in changes.items()})
+    for kind, (value, _) in changes.items():
+        if value:
+            selected[kind] = value
+        else:
+            selected.pop(kind, None)
     erased.difference_update(values)
     erased.update(k for k,(v,_) in changes.items() if not v)
     return dict(enabled=True, revision=view["revision"],selected=selected,changes=changes,erased=erased)

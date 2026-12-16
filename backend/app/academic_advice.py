@@ -42,6 +42,11 @@ def records_for(tools):
     return CourseRecordRepository(tools.db).review_records(tools.context.student_id, tools.key, personal=True)
 
 
+def occupied_codes(records):
+    return {r.course_code for r in records if r.completion_status in {"PASSED","IN_PROGRESS"}
+            and (r.source_type == "USER_DECLARED" or (r.source_type == "VERIFIED" and r.confirmed))}
+
+
 def scoped_courses(tools):
     return {code: row for code, row in tools.courses.items()
             if row.get("evidence", {}).get("verification") == "verified" and row["evidence"].get("page")}
@@ -101,7 +106,8 @@ def recommendations(tools, args, rank):
                    if item.scope == "long_term" and item.key == "preferred_course_groups"), [])
     declared = {row.course_code for row in records if row.source_type == "USER_DECLARED"
                 and row.completion_status in {"PASSED", "IN_PROGRESS"}}
-    available = [row for row in catalog.values() if row["code"] not in covered | declared]
+    occupied = occupied_codes(records)
+    available = [row for row in catalog.values() if row["code"] not in occupied]
     # Keep the user's current subject as the candidate boundary. Profile matches only
     # reorder relevant courses and never change official prerequisite eligibility.
     saved = getattr(tools, "saved_profile", {})
@@ -294,6 +300,9 @@ def recommendations(tools, args, rank):
         shortage += "在现有资料中尚未建立关联的能力：" + "、".join(unmatched) + "。不代表学校没有开设相关课程。"
     if getattr(tools,"study_suggestions",None):
         shortage += "独立课外练习建议（不属于校内教学内容）：" + "；".join(tools.study_suggestions) + "。"
+    shared = [r["course"]["code"] for r in results if r["course"]["code"] not in tools.courses]
+    if shared:
+        shortage += "公共课" + "、".join(shared) + "仅供参考，尚无个人适用及计入学分的完整依据，未纳入规划求解。"
     if op == "lower":
         shortage += "仅比较职业关联，不代表可免修。"
     if op == "sequence":

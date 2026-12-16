@@ -130,6 +130,7 @@ class AcademicTurn:
     session_bounds: dict | None = None
     advice_snapshot: dict | None = None
     skill_snapshot: dict | None = None
+    scenario_snapshot: dict | None = None
 
 
 def wire(obj):
