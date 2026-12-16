@@ -119,7 +119,7 @@ def asserted(kind, quote, message):
     return True
 
 
-def prepare(db, provider, context, message):
+def prepare(db, provider, context, message, extract=True):
     if not context.curriculum or not db.execute("SELECT 1 FROM sqlite_master WHERE name='hint_settings'").fetchone():
         return None
     fk = CurriculumRepository(db)._require(context.curriculum)
@@ -132,9 +132,9 @@ def prepare(db, provider, context, message):
         return dict(enabled=False, revision=view["revision"], erased=erased)
     values = {i["kind"]:i["value"] for i in view["items"]}
     from .decision_state import exploration
-    if (exploration(message) or memory_operation(message) in {"read","refuse","temporary","unchanged"}
+    if (not extract or exploration(message) or memory_operation(message) in {"read","refuse","temporary","unchanged"}
             or re.search(r"(?:记住|保存|记下).{0,8}(?:正式|长期)偏好", message)):
-        return dict(enabled=True, revision=view["revision"], selected=values,
+        return dict(enabled=True, revision=view["revision"], selected=values, stored=values,
                     changes={}, erased=erased.difference(values))
     changes = {}
     try:
@@ -200,4 +200,4 @@ def prepare(db, provider, context, message):
             selected.pop(kind, None)
     erased.difference_update(values)
     erased.update(k for k,(v,_) in changes.items() if not v)
-    return dict(enabled=True, revision=view["revision"],selected=selected,changes=changes,erased=erased)
+    return dict(enabled=True, revision=view["revision"],selected=selected,stored=values,changes=changes,erased=erased)

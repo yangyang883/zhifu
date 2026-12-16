@@ -5,7 +5,9 @@ from ai.resolution import credit_interval, normalize_credits
 
 
 def exploration(text):
-    return bool(re.search(r"假设|模拟|假如|倘若|如果|假使|要是|what.if", text, re.I))
+    # "主要要是" contains "要是" across a word boundary; only treat it as a
+    # conditional marker when it actually opens a clause.
+    return bool(re.search(r"假设|模拟|假如|倘若|如果|假使|(?<![主重只不])要是|(?<![a-z])what\s+if", text, re.I))
 
 
 def continues_scenario(text):

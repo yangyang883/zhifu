@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 import json
 import unicodedata
+from collections import Counter
 from typing import Literal, get_args
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -321,6 +322,13 @@ def semantic_terms(obj):
                 root = re.sub(r"(?:开发能力|应用能力|设计能力|开发实践|设计实践|编程实践|基础知识|基本原理|操作|管理能力|基础|实践|能力|应用|设计|开发)$", "", term)
                 if root != term and len(root) >= 3 and root not in BROAD:
                     strongest.setdefault(root, "domain" if level == "domain" else "capability")
+                # Mixed terms such as "Java 8+", "JVM原理" or "Web后端架构" carry
+                # their searchable technology token separately from the version or
+                # Chinese suffix. Match that token in course names without guessing.
+                for raw in re.findall(r"[a-z][a-z0-9+#.]*", term):
+                    core = re.sub(r"v?\d+(?:\.\d+)?\+?$", "", raw).strip("+.")
+                    if 2 <= len(core) <= 24 and not core.isdecimal() and core not in BROAD:
+                        strongest.setdefault(core, level)
     return [(level, term) for term, level in strongest.items()]
 
 
@@ -402,7 +410,8 @@ def match_skills(scope, catalog, records, objectives, *, retrieval=None):
                         "supporting" if level == "capability" else "indirect")
             if obj.gap == "explore" or obj.weight == "advanced":
                 relation = "explore" if relation != "direct" else "direct"
-            relevance = round((WEIGHT_BASE.get(obj.weight, 16) - min(order, 6)) * FACTORS[level], 1)
+            factor = FACTORS[level] * (0.5 if key == "discipline" else 1)
+            relevance = round((WEIGHT_BASE.get(obj.weight, 16) - min(order, 6)) * factor, 1)
             parts = {"semantic_rank": relevance, "gap":{"build":25,"extend":18,"explore":8}[obj.gap],
                      "requirement":20 if any(r.startswith("cat-"+category+"-") for r in mandatory) else 0,
                      "foundation":-15 if records.get(code)=="FAILED" else {"ready":15,"prepare":-5,"unknown":0}[obj.foundation],
@@ -411,7 +420,7 @@ def match_skills(scope, catalog, records, objectives, *, retrieval=None):
                 continue
             scope.contributions[code] = parts
             scope.match_basis[code] = {"source":FIELDS[key], "term":term, "weight":obj.weight,
-                "level":level, "field":key, "inference":"advisory", "factor":FACTORS[level],
+                "level":level, "field":key, "inference":"advisory", "factor":factor,
                 "relation":relation, "relation_label":RELATION_LABEL[relation],
                 "applicability":"cohort_pending" if code not in scope.courses else "program"}
             scored[code] = SkillMatch(code=code, skill=obj.skill, practice=obj.practice,
@@ -431,8 +440,24 @@ def match_skills(scope, catalog, records, objectives, *, retrieval=None):
     if not scored:
         scope.empty_reason = ("insufficient_semantics" if not usable else
                               "record_filter" if recalled else "no_relevant_course")
-    return sorted(scored.values(),key=lambda x:(-sum(scope.contributions[x.code].values()),
-                                                 -scope.contributions[x.code]["semantic_rank"],x.code))[:MAX_RECOMMENDATIONS]
+    ordered = sorted(scored.values(),key=lambda x:(-sum(scope.contributions[x.code].values()),
+                                                    -scope.contributions[x.code]["semantic_rank"],x.code))
+    # Spread the bounded shortlist across distinct abilities before filling
+    # duplicates from one ability, otherwise one keyword can occupy every slot.
+    picked, overflow, per_skill = [], [], Counter()
+    for match in ordered:
+        skill = match.skill or ""
+        if per_skill[skill] < 2:
+            picked.append(match)
+            per_skill[skill] += 1
+        else:
+            overflow.append(match)
+    # Only use overflow to maintain a minimally useful shortlist; do not let a
+    # single over-matched ability crowd out distinct abilities in the top slots.
+    if len(picked) < 4:
+        picked.extend(overflow[:4 - len(picked)])
+    return sorted(picked, key=lambda x:(-sum(scope.contributions[x.code].values()),
+                                        -scope.contributions[x.code]["semantic_rank"], x.code))[:MAX_RECOMMENDATIONS]
 
 
 def validate_publication(scope, data, args):
@@ -483,6 +508,14 @@ def select_prior(scope, catalog, records):
     if op == "replace":
         scope.replace_codes = set(selected).intersection(codes)
         return codes if scope.replace_codes else []
+    if op == "filter" and not selected and getattr(scope, "filter_limit", None):
+        limit = scope.filter_limit
+        if type(limit) is int and 0 < limit < len(codes):
+            ranked = sorted(codes, key=lambda c: (-sum((scope.previous_rows[c].get("scores") or {}).values()),
+                                                  codes.index(c)))
+            keep = set(ranked[:limit])
+            return [c for c in codes if c in keep]
+        return codes
     if op == "exclude":
         return [c for c in codes if c not in selected]
     if op == "demote":
@@ -495,8 +528,31 @@ def select_prior(scope, catalog, records):
         def term(code):
             value = catalog[code].get("suggested_term")
             return value if type(value) is int and value>0 else 99
-        return sorted(codes,key=lambda c:(c in getattr(scope,"prepare_codes",()),
-            {"ready":0,"unknown":1,"prepare":2}.get(scope.previous_rows[c].get("foundation"),1), term(c)))
+        condition = getattr(scope, "condition", None) or ""
+        math_weak = bool(re.search(r"数学", condition))
+        def theory(code):
+            if not math_weak:
+                return (0, 0)
+            row = catalog.get(code, {}) or {}
+            cap = row.get("capability") if isinstance(row.get("capability"), dict) else {}
+            text = " ".join([row.get("name") or "", row.get("skill_tags") or "",
+                             row.get("discipline") or "", " ".join(cap.get("knowledge_topics") or [])])
+            quantitative = 1 if re.search(r"数学基础|数学|算法设计|抽象建模|逻辑推理|统计", text) else 0
+            practice = cap.get("theory_practice") or ""
+            style = 0 if practice == "偏实践" else 1 if "并重" in practice or "实践" in practice else 2 if practice else 1
+            return quantitative, style
+        relation = {"direct": 3, "supporting": 2, "indirect": 1, "explore": 0}
+        def order_key(code):
+            foundation = {"ready":0,"unknown":1,"prepare":2}.get(scope.previous_rows[code].get("foundation"),1)
+            prepare = code in getattr(scope, "prepare_codes", ())
+            if not math_weak:
+                return (prepare, foundation, term(code))
+            quant, style = theory(code)
+            basis = scope.previous_rows[code].get("basis") or {}
+            strength = relation.get(basis.get("relation"), 0)
+            score = (scope.previous_rows[code].get("scores") or {}).get("semantic_rank") or 0
+            return (prepare, quant, style, -strength, -score, foundation, term(code))
+        return sorted(codes, key=order_key)
     if selected:
         codes = [c for c in codes if c in selected]
     if op == "lower":
