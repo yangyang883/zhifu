@@ -371,6 +371,14 @@ class AcademicTools:
                 "unknown_codes": [code for code in args.codes if code not in self.lookup_courses],
                 "known_relations": [self.evidence(row) for row in relations[:24]]}
 
+    @staticmethod
+    def requested_rule(row, wording):
+        topic = row.get("rule_topic", "")
+        label = topic.removesuffix("课程")
+        total = row.get("rule_id", "").startswith("grad-") and "毕业" in wording and "学分" in wording
+        return bool(total or (label and (topic in wording or (len(label)==2 and label in wording and label!="专业")
+                                         or (label=="专业" and "专业课" in wording))))
+
     def search_rules(self, args):
         readable = pdf_backend() is not None
         program = []
@@ -399,11 +407,7 @@ class AcademicTools:
         wording = " ".join([*args.queries, getattr(self, "rule_request", "")])
         requested = []
         for row in program:
-            topic = row.get("rule_topic", "")
-            label = topic.removesuffix("课程")
-            total = row.get("rule_id", "").startswith("grad-") and "毕业" in wording and "学分" in wording
-            if total or (label and (topic in wording or (len(label)==2 and label in wording and label!="专业")
-                                    or (label=="专业" and "专业课" in wording))):
+            if self.requested_rule(row,wording):
                 requested.append({**row, "requested_rule": True})
         primary = [row for query in args.queries for row in rank(program, [query], describe, 1)]
         matches = requested[:6]

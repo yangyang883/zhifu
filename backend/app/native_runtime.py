@@ -119,7 +119,6 @@ def enrich_recommendation(scope, provider, call, message, deadline):
         scope.replay_codes = select_prior(scope, available, completed)
         additions = []
         if scope.operation == "replace" and scope.replay_codes:
-            retained = [c for c in scope.replay_codes if c not in scope.replace_codes]
             if scope.replace_codes and scope.skill_rows:
                 pool = {c:r for c,r in available.items() if c not in scope.previous_rows}
                 saved_scores, saved_basis = scope.contributions, scope.match_basis
@@ -128,7 +127,9 @@ def enrich_recommendation(scope, provider, call, message, deadline):
                 scope.contributions.update(saved_scores)
                 scope.match_basis.update(saved_basis)
                 scope.extraction.update(mode="reuse",call="cached")
-            scope.replay_codes = retained + [m["code"] for m in additions]
+            # A failed replacement leaves the original slot intact. Never shrink other slots.
+            replacements = iter(m["code"] for m in additions)
+            scope.replay_codes = [next(replacements, c) if c in scope.replace_codes else c for c in scope.replay_codes]
             scope.replaced = len(additions)
             scope.not_replaced = len(scope.replace_codes)-len(additions)
         scope.matched_count = len(scope.replay_codes)
@@ -342,6 +343,12 @@ def decode_dependency(content, trace, *, has_prior=False, explicit_count=None):
         notes.append("operation→recommendation")
     if not any(k in data for k in ("deliverable","recommendation","requires_workspace","needs_semester_plan")):
         raise ValueError("missing_task")
+    # Structured JSON sometimes carries a credit quantity as a string. The
+    # schema still checks bounds and first_read requires the number in the turn.
+    target = data.get("scenario_target")
+    if isinstance(target, str) and (amount := re.fullmatch(r"\s*(\d{1,2}(?:\.\d+)?)\s*(?:学分)?\s*", target)):
+        data["scenario_target"] = float(amount[1])
+        notes.append("scenario_target字符串→数字")
     if isinstance(data.get("count"),str) and re.fullmatch("[1-8]",data["count"]):
         data["count"] = int(data["count"])
         notes.append("count字符串→整数")
@@ -408,7 +415,7 @@ def stated_goal(value, message, history):
     """Use only verbatim user statements, never the assistant's description of a goal."""
     from .decision_state import exploration
     from .academic_memory import safe_value
-    if not value or not safe_value("goal",value):
+    if not value or not safe_value("goal",value) or re.search(r"[。！？?!；;，,]|不确定|不知道|是否|还没决定|不再|不想",value):
         return None
     for text, source in [(message,"current")] + [(s,"session") for s in reversed(history)]:
         if value in text and not exploration(text):
@@ -491,7 +498,8 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
             trace["_background"] = bool(dependency.background_quote and dependency.background_quote.strip()
                                         and dependency.background_quote in message)
             trace["_changed"] = dependency.context_changed
-            if dependency.topic_quote and dependency.topic_quote in message:
+            if (dependency.topic_quote and dependency.topic_quote in message
+                    and not re.search(r"[。！？?!；;，,]", dependency.topic_quote)):
                 trace["_topic"] = dependency.topic_quote
             if dependency.deliverable == "advice" and dependency.recommendation == "none" and isinstance(raw.get("objectives"),list):
                 trace["_analysis"] = raw["objectives"][:8]
@@ -513,6 +521,9 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
             size = len(prior["items"]) if reuse else 4
             if dependency.recommendation == "lower":
                 size = min(2, size)
+            elif reuse and dependency.recommendation in {"replace","exclude","demote","sequence"}:
+                # The number of edits is not a requested size for the resulting list.
+                dependency = dependency.model_copy(update={"count":None})
             return EvidenceNeed(requires_workspace=True, first_tool="recommend_courses", reuse=reuse,
                                 recommendation=dependency.recommendation, positions=dependency.positions,
                                 limit=dependency.count or size), reply
@@ -1440,6 +1451,13 @@ class NativeAcademicAgent(AcademicAgent):
                 final = reply.content or ""
                 break
             names = {c.name for c in reply.tool_calls}
+            if (scope.key and need and need.deliverable=="audit" and "credit_audit" in names
+                    and "search_rules" not in names and used + len(reply.tool_calls) < MAX_TOOLS
+                    and not any(r["tool"]=="search_rules" for r in results)
+                    and any(scope.requested_rule(row,message) for row in scope.staged.get("rules",[]))):
+                reply = replace(reply,tool_calls=(*reply.tool_calls,ToolCall(
+                    "audit-rule-basis","search_rules",{"queries":[message[:100]]})))
+                names.add("search_rules")
             if (scope.key and course_draft.get() is not None and "search_rules" in names and "search_policies" not in names
                     and "search_policies" in executor.available and used + len(reply.tool_calls)<MAX_TOOLS
                     and not any(r["tool"]=="search_policies" for r in results)):
@@ -1498,7 +1516,8 @@ class NativeAcademicAgent(AcademicAgent):
                         call = replace(call, arguments={**defaults, **{k:v for k,v in call.arguments.items()
                             if k not in defaults or v}})
                     # Only resolve count after a recommendation has been selected.
-                    explicit = None if call.call_id=="plan-match" else requested_count(message)
+                    explicit = (requested_count(message) if call.call_id!="plan-match"
+                                and scope.operation in {"new","refresh","filter","lower"} else None)
                     if explicit is not None:
                         call = replace(call, arguments={**call.arguments, "limit":min(explicit, MAX_RECOMMENDATIONS)})
                     scope.requested_count = explicit
@@ -1795,7 +1814,7 @@ class NativeAcademicAgent(AcademicAgent):
                 elif op == "replace":
                     final = f"替换了 {getattr(scope,'replaced',0)} 门，其他课程保留。当前清单："+"、".join(names)+"。"
                     if getattr(scope,"not_replaced",0):
-                        final += "没有足够的相关替代课，未凑数。"
+                        final += "没有足够的相关替代课，未能替换的位置保留原课。"
                 elif op == "lower":
                     values = {p.get("semantic_rank") for p in scope.contributions.values()}
                     if len(values) < 2 or None in values:
@@ -1966,6 +1985,18 @@ class NativeAcademicAgent(AcademicAgent):
                              if not (any(t in s for t in topics) and
                                      re.search(r"学分|无法|未查到|没有明确|未给出|未找到|不确定|[:：][* ]*\s*$",s)))
                      for note in notes]
+            # Fact review can leave empty headings, table borders and source-only lines.
+            cleaned = []
+            for note in notes:
+                lines = [line.strip() for line in note.splitlines() if re.search(r"[\w\u4e00-\u9fff]", line)
+                         and not re.fullmatch(r"[→>*#\s-]*(?:来源|出处)[：:].*",line)]
+                if lines:
+                    cleaned.append("\n".join(lines))
+            notes = cleaned
+            if scope.key and scope.staged.get("major_name"):
+                label = f"{scope.key.cohort}级 · {scope.staged['major_name']}"
+                if not any(scope.staged["major_name"] in note and str(scope.key.cohort) in note for note in notes):
+                    notes.insert(0,label)
             public_text = "\n".join(notes)
         extra, extra_refs = supplement_answer(coverage_results, public_text, used_refs) if not policy_only and not scope.plan else ([], set())
         notes.extend(extra)

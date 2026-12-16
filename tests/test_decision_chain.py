@@ -39,6 +39,22 @@ def test_single_operation_contract(op, delivery, tool):
     assert trace["targetScope"]==raw["target_scope"] and not trace.get("decisionError")
 
 
+def test_replacing_one_slot_does_not_request_a_one_item_result():
+    data = dict(operation="replace", positions=[2], count=1)
+    model = SimpleNamespace(chat_json=lambda *a,**kw: SimpleNamespace(content=json.dumps(data)))
+    prior = {"items":[{"code":f"A{i}", "name":f"甲{i}"} for i in range(3)]}
+    need, _ = evidence_decision(model,"换一门",[],"r",monotonic()+30,prior=prior)
+    assert need.limit==3 and need.positions==[2] and need.reuse
+
+
+def test_credit_string_only_applies_when_grounded():
+    model = SimpleNamespace(chat_json=lambda *a,**kw: SimpleNamespace(
+        content=json.dumps(dict(operation="simulate_plan",scenario_target="13.5 学分"))))
+    need, _ = evidence_decision(model,"模拟13.5学分",[],"r",monotonic()+30)
+    assert need.first_read("模拟13.5学分",[]).arguments=={"target_credits":13.5}
+    assert need.first_read("模拟15学分",[]) is None
+
+
 def test_misplaced_tools_do_not_count_as_knowledge_domains():
     rows = parse_objectives(json.dumps({"objectives":[dict(skill="服务开发",weight="core",
         domains=["API","工具","Spring Boot"],terms=["HTTP"])]}), {"valid":0,"compat":False})
