@@ -192,17 +192,45 @@ def general_by_cohort():
     return {row["cohort"]: row for row in data["cohorts"]}
 
 
+def _cap_name(value):
+    """Normalize a course name for same-code/different-name verification."""
+    return "".join(re.sub(r"[+＊*\s]", "", str(value or "")).casefold().split())
+
+
 @lru_cache(maxsize=1)
 def capability_by_code():
     """Analytical course-capability labels (ANALYTICAL_INFERENCE, not official facts).
 
+    Indexed by code, each entry also carries the source course name so a label is
+    attached only when the bound curriculum's name matches (no same-code leakage).
     Missing file degrades to no labels; it never fabricates teaching content.
     """
     path = DATA / "course_capability.json"
     if not path.is_file():
         return {}
     data = json.loads(path.read_bytes())
-    return {row["code"]: row["capability"] for row in data.get("courses", [])}
+    return {row["code"]: {"name": row.get("name", ""), "capability": row["capability"]}
+            for row in data.get("courses", [])}
+
+
+def capability_for_row(row):
+    """Return the capability label only when code AND normalized name agree.
+
+    The knowledge base is keyed by course code, but a code can carry slightly
+    different names across curricula/versions. Verify the name before attaching
+    so analytical labels never propagate to a different course sharing the code.
+    """
+    entry = capability_by_code().get(row.get("code"))
+    if not entry:
+        return None
+    official = _cap_name(row.get("name"))
+    expected = _cap_name(entry["name"])
+    # Accept exact matches and benign prefix/suffix marker differences; reject a
+    # genuinely different subject sharing the code.
+    if official and expected and official != expected and not (
+            official in expected or expected in official):
+        return None
+    return entry["capability"]
 
 
 def with_capability(row):
@@ -212,8 +240,9 @@ def with_capability(row):
     The labels feed the existing recommendation recall() through FIELDS-compatible
     keys `discipline` and `skill_tags`; the structured `capability` object keeps
     basis/evidence_nature/study_stage so analysis stays distinct from official facts.
+    Name verification prevents same-code/different-meaning label propagation.
     """
-    cap = capability_by_code().get(row.get("code"))
+    cap = capability_for_row(row)
     if not cap:
         return row
     merged = dict(row)
@@ -385,18 +414,47 @@ class AcademicTools:
         def normalized(text):
             return "".join(text.casefold().split())
 
+        def catalog_text(row):
+            return " ".join([row["code"], row["name"], row["category"] or "",
+                             row.get("group") or "", row.get("course_note") or ""])
+
+        def capability_text(row):
+            # Analytical labels only (discipline/skill_tags added by with_capability).
+            # Kept separate from catalog_text so an analytical hit is marked, never
+            # presented as an official course name/code fact.
+            return " ".join([row.get("discipline") or "", row.get("skill_tags") or ""])
+
+        def catalog_text_contains(row):
+            haystack = normalized(catalog_text(row))
+            return any(normalized(q) in haystack for q in args.queries)
+
         matches = []
         for query in args.queries:
             exact = [row for row in self.lookup_courses.values()
                      if normalized(query) in {normalized(row["code"]), normalized(row["name"])}]
             contained = [r for r in self.lookup_courses.values() if normalized(query) in normalized(r["name"])]
-            ranked = exact or contained or rank(self.lookup_courses.values(), [query], lambda row: " ".join(
-                [row["code"], row["name"], row["category"] or "", row.get("group") or "", row.get("course_note") or ""]), 6)
+            ranked = exact or contained
+            if not ranked:
+                # Official catalog fields first; fall back to analytical capability
+                # semantics so "数据可视化"/"机器学习方向" style queries can find
+                # courses whose names do not literally contain the query.
+                ranked = rank(self.lookup_courses.values(), [query], catalog_text, 6)
+            if not ranked:
+                ranked = rank(self.lookup_courses.values(), [query], capability_text, 6)
             matches.extend(row for row in ranked if row not in matches)
         matches = matches[:12]
-        return {"matches": [self.course(row) for row in matches],
+        rows = []
+        for row in matches:
+            out = self.course(row)
+            if "capability" in row and not catalog_text_contains(row):
+                # Mark analytical-only hits so the answer layer cannot treat a
+                # capability match as an official name/code/credit claim.
+                out = out | {"match_kind": "ANALYTICAL_CAPABILITY"}
+            rows.append(out)
+        return {"matches": rows,
                 "groups": sorted({row["category"] for row in self.lookup_courses.values() if row["category"]}),
-                "coverage": self.staged.get("coverage", "PENDING")}
+                "coverage": self.staged.get("coverage", "PENDING"),
+                "limitation": "学科领域/能力关联标签为分析性推断（ANALYTICAL_INFERENCE），仅用于缩小检索范围，不是官方教学内容、正式先修或毕业要求；课程事实以课号、课名及官方证据为准。"}
 
     def course_details(self, args):
         all_rules = self.repo.prerequisites(self.key)
