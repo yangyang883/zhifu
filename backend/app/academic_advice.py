@@ -204,6 +204,9 @@ def recommendations(tools, args, rank):
                 reason += ("它主要对应辅助能力，对当前核心目标的支持较间接。" if relation=="辅助" else
                            "它仍关联核心能力，仅在本组目标优先次序中靠后。")
             elif op == "sequence":
+                term = tools.courses.get(code,{}).get("suggested_term")
+                if type(term) is int and term>0:
+                    reason += f"目录建议第 {term} 学期修读，不代表当期开课。"
                 if results and results[-1].get("skill"):
                     reason += f"建议先练习「{results[-1]['skill']}」，再尝试「{match.skill}」。"
                 if code in getattr(tools, "prepare_codes", ()) and getattr(tools, "condition", None):

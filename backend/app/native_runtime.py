@@ -204,24 +204,34 @@ def enrich_recommendation(scope, provider, call, message, deadline):
                                      if info["stage"] in {"empty","goal_missing"} else
                                      "能力分析结果未能解析为有效技能，尚未完成课程匹配。")
                 return call
-        # One bounded enrichment for incomplete core skills, never one request per course.
-        missing = [o.skill for o in objectives if not o.domains and (o.weight=="core" or not o.capabilities)]
+        # One enrichment budget for missing domains OR a vocabulary gap. No model selection of courses.
+        from .recommendation_task import recall, add_catalog_domains
+        retrieval = recall(available,objectives)
+        hits, _ = retrieval
+        missing = [o.skill for o in objectives if not hits or (not o.domains and (o.weight=="core" or not o.capabilities))]
+        titles = sorted({available[code]["name"] for code in scope.courses if code in available})[:96] if not hits else []
         if missing and not scope.supplemented and deadline-monotonic()>12:
             scope.supplemented = True
             try:
                 extra = provider.chat_json([
-                    {"role":"system","content":SKILL_FORMAT+"仅补充上位关联。返回JSON对象objectives数组，每项仅含原skill、capabilities、domains，不选课。"},
+                    {"role":"system","content":SKILL_FORMAT+"仅补充上位关联。返回JSON对象objectives数组，每项仅含原skill、capabilities、domains，不选课。"
+                     "如果存在topic_vocabulary，只从其中摘录与原能力直接相关的学科短语作为domains。不能推断具体课堂内容，无充分依据就省略。"},
                     {"role":"user","content":wire({"goal":goal,"skills":missing,
-                        "disciplines":disciplines})}
+                        "disciplines":disciplines, "topic_vocabulary":titles})}
                 ],request_id=scope.context.request_id, timeout=min(12,deadline-monotonic()-5), max_tokens=550)
                 supplement = parse_objectives(extra.content, {"valid":0,"compat":False})
-                restore_layers(objectives,supplement)
-                info["mode"] += "+supplement" if any(o.domains or o.capabilities for o in objectives) else "+direct_only"
+                retrieval = None  # terms may now change
+                if titles:
+                    count = add_catalog_domains(objectives,supplement,titles)
+                    info["mode"] += "+catalog" if count else "+no_link"
+                else:
+                    restore_layers(objectives,supplement)
+                    info["mode"] += "+supplement" if supplement else "+direct_only"
             except (ValueError,errors.AIError):
                 info["mode"] += "+direct_only"
         info["layered"] = sum(bool(o.capabilities or o.domains or o.synonyms) for o in objectives)
         scope.skill_rows = objectives
-        matches = match_skills(scope, available, completed, objectives)
+        matches = match_skills(scope, available, completed, objectives, retrieval=retrieval)
         return replace(call,arguments=call.arguments | {"skill_matches":[m.model_dump() for m in matches]})
 
 
@@ -243,7 +253,7 @@ class Dependency(Args):
     prepare_positions: list[int] = Field(default_factory=list,max_length=8)
     context_changed: bool = False
     topic_quote: str | None = Field(default=None, max_length=120)
-    deliverable: Literal["advice","catalog","selection","semester","simulation","audit","risk","pathway","records","draft","other"] | None = None
+    deliverable: Literal["advice","catalog","selection","semester","simulation","audit","risk","pathway","records","draft","confirmed_preferences","other"] | None = None
     goal_quote: str | None = Field(default=None, max_length=120)
     recommendation: Literal["new","explain","compare","sequence","filter","demote","exclude","replace",
                             "lower","refresh","difference","none"] = "none"
@@ -256,7 +266,7 @@ class Dependency(Args):
 
 class EvidenceNeed(Dependency):
     reuse: bool = False
-    first_tool: Literal["student_records","simulate_plan","recommend_courses", "credit_audit", "plan_semester", "course_details", "search_policies", "plan_versions", "academic_risk"] | None = None
+    first_tool: Literal["confirmed_preferences","student_records","simulate_plan","recommend_courses", "credit_audit", "plan_semester", "course_details", "search_policies", "plan_versions", "academic_risk"] | None = None
     queries: list[Query] = Field(default_factory=list, max_length=6)
     limit: int | None = Field(default=None, ge=1, le=8)
 
@@ -389,7 +399,7 @@ def decode_dependency(content, trace, *, has_prior=False, explicit_count=None):
         trace["decisionError"] = "；".join(notes + ["保留 " + ",".join(sorted(data.keys()-invalid))])
     # The requested deliverable owns dispatch. An optional modifier cannot
     # convert a general advice question into an operation on a nonexistent list.
-    if dependency.deliverable in {"advice","catalog","audit","risk","semester","simulation","pathway","records","draft"}:
+    if dependency.deliverable in {"confirmed_preferences","advice","catalog","audit","risk","semester","simulation","pathway","records","draft"}:
         dependency = dependency.model_copy(update={"recommendation":"none",
             "needs_semester_plan":dependency.deliverable=="semester",
             "requires_workspace":dependency.deliverable!="advice"})
@@ -437,11 +447,11 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
             question["previous_recommendations"] = [[r["code"],r["name"],r.get("skill"),r.get("foundation")] for r in prior["items"]]
         if profile:
             question["available_self_report"] = {k: v for k, v in profile.items()
-                if v and k in {"goal", "interest", "strengths", "difficulties", "method", "study_note", "credits", "session_limits"}}
+                if v and k in {"goal", "interest", "strengths", "difficulties", "method", "study_note", "credits", "session_limits", "confirmed_preference_types"}}
         reply = provider.chat_json([
             {"role": "system", "content": (
                 _DECISION_FORMAT +
-                '以最后一句请求的结果为准，不按背景词选任务。只陈述意愿或负担、咨询方法、回忆已知偏好、分析能力用advice。'
+                '以最后一句请求的结果为准，不按背景词选任务。只陈述意愿或负担、咨询方法、分析能力用advice。查询已确认偏好用confirmed_preferences，与个人已获得学分的审核不同。'
                 '替学生筛选合适或值得学的课程用recommend_courses，包括结合专业培养方案查询后推荐；有数量填count。'
                 'public_facts仅查公开事实、指定课程或学校规则（含专业毕业学分要求），不挑课。'
                 'personal_credit_audit计算个人已修或缺口，student_records查记录代码成绩，draft代填档案，risk评估学业风险。'
@@ -479,8 +489,11 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
             if dependency.deliverable=="semester" and quoted and quoted in message and (profile or {}).get("credits"):
                 # A quoted general load preference is not a request to run the solver.
                 from .academic_memory import asserted
-                if asserted("credits", quoted, message):
+                claims = [s.strip() for s in re.split(r"[，,。；;！\n]",message) if s.strip()]
+                if any(asserted("credits",s,message) and (quoted in s or s in quoted) for s in claims):
                     dependency = Dependency(deliverable="advice")
+                    if trace is not None:
+                        trace["decisionBasis"] = "长期负担自述，未定位独立求解操作"
             if dependency.deliverable=="semester" and (not quoted or quoted not in message):
                 # An ungrounded action cannot pre-execute a solve. Let the native tool select it.
                 dependency = dependency.model_copy(update={"deliverable":"other","needs_semester_plan":False,"plan":None})
@@ -506,8 +519,8 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
         if dependency.goal_quote and trace is not None:
             previous = [] if dependency.context_changed else [t["text"] for t in history if t["role"]=="user"]
             trace["_quote"] = stated_goal(dependency.goal_quote,message,previous)
-        if dependency.deliverable in {"semester","audit","risk","other","simulation","pathway","records","draft"}:
-            tool = {"records":"student_records","semester":"plan_semester","simulation":"simulate_plan","audit":"credit_audit","risk":"academic_risk"}.get(dependency.deliverable)
+        if dependency.deliverable in {"confirmed_preferences","semester","audit","risk","other","simulation","pathway","records","draft"}:
+            tool = {"confirmed_preferences":"confirmed_preferences","records":"student_records","semester":"plan_semester","simulation":"simulate_plan","audit":"credit_audit","risk":"academic_risk"}.get(dependency.deliverable)
             return EvidenceNeed(requires_workspace=True, deliverable=dependency.deliverable,
                                 first_tool=tool, plan=dependency.plan or Plan(),
                                 recall_pathway=dependency.recall_pathway, scenario_target=dependency.scenario_target,
@@ -1065,7 +1078,9 @@ class NativeAcademicAgent(AcademicAgent):
         consultation = False
         initial = None
         if not plain_list and not context.pending_clarification:
-            decision_profile = {**profile, "session_limits":limits}
+            decision_profile = {**profile, "session_limits":limits,
+                                "confirmed_preference_types":[item.key for item in context.effective_state
+                                                              if item.scope=="long_term"]}
             if scope.goal_input and scope.goal_source != "discussion_only":
                 decision_profile["goal"] = scope.goal_input
             need, decision = evidence_decision(self.provider, message, model_history, context.request_id, deadline,
@@ -1094,11 +1109,12 @@ class NativeAcademicAgent(AcademicAgent):
                 scope.skill_rows, scope.supplemented = [], False
                 if need and need.first_tool == "recommend_courses" and not need.reuse:
                     # Never pass the real goal as the assumed destination of a counterfactual.
-                    if trace.get("targetScope") == "hypothetical" or topic or (
-                            need.recommendation=="refresh" and trace.get("targetScope")!="temporary"):
+                    if trace.get("targetScope")!="temporary" or topic:
+                        # exploration() already established isolation, regardless of whether
+                        # the provider repeated the scope on a new recommendation.
                         scope.goal_input = topic or message[:160]
-                        scope.saved_profile = {k:v for k,v in profile.items() if k!="goal"}
-                        scope.discussion = [s for s in scope.discussion if not exploration(s)]
+                        scope.saved_profile = {k:v for k,v in profile.items() if k in {"strengths","difficulties"}}
+                        scope.discussion = []
                 if need and need.first_tool == "recommend_courses":
                     scope.goal_source = "temporary" if trace.get("targetScope")=="temporary" else "hypothetical"
                     messages[0]["content"] += "\n仅按本次条件或假设方向解释推荐，不套用冲突的旧目标，也不能声称已更新个人档案。"
@@ -1230,6 +1246,8 @@ class NativeAcademicAgent(AcademicAgent):
             if need and need.deliverable=="pathway":
                 available = [item for item in available if item["function"]["name"] in
                              {"academic_pathway","course_details","search_courses","search_rules","request_clarification"}]
+            if need and need.deliverable=="confirmed_preferences":
+                available = []
             if need and need.deliverable in {"records","draft"}:
                 allowed = ({"student_records","course_details","request_clarification"} if need.deliverable=="records"
                            else {"draft_records","request_clarification"})
@@ -1749,6 +1767,13 @@ class NativeAcademicAgent(AcademicAgent):
                          + ("\n\n"+final if final else ""))
             else:
                 final = "当前专业下还没有可读取的个人路线，暂时无法核对进度。"
+        if need and need.first_tool=="confirmed_preferences":
+            pref = next((r["data"] for r in results if r["tool"]=="confirmed_preferences" and r["status"]=="ok"), None)
+            targets = [item["params"].get("value") for item in pref or [] if item["key"]=="target_credits"]
+            if pref is None:
+                final = "暂时无法核对你的偏好，这轮没有修改记忆。"
+            elif targets and isinstance(targets[-1],(int,float)) and "学分" in message:
+                final = f"已确认的长期目标是每学期尽量修 {targets[-1]:g} 学分，具体学期仍以你的硬性限制为准。"
         if hypothetical and not scope.scenario and any(r["tool"]=="simulate_plan" for r in results):
             final = "模拟没有完成，暂时不能判断方案是否可行。"
         if need and need.deliverable=="simulation" and not scope.scenario:

@@ -22,6 +22,7 @@ def test_primary_delivery_cannot_be_promoted_by_contradictory_modifier(delivery)
 
 @pytest.mark.parametrize("op,delivery,tool", [
     ("advice","advice",None), ("records","records","student_records"),
+    ("confirmed_preferences","confirmed_preferences","confirmed_preferences"),
     ("public_facts","catalog",None), ("personal_credit_audit","audit","credit_audit"),
     ("student_records","records","student_records"), ("recommend_courses","selection","recommend_courses"),
     ("draft","draft",None), ("new","selection","recommend_courses"),
@@ -53,6 +54,27 @@ def test_credit_string_only_applies_when_grounded():
     need, _ = evidence_decision(model,"模拟13.5学分",[],"r",monotonic()+30)
     assert need.first_read("模拟13.5学分",[]).arguments=={"target_credits":13.5}
     assert need.first_read("模拟15学分",[]) is None
+
+
+def test_catalog_expansion_is_indirect_and_keeps_skill_and_background():
+    from backend.app.recommendation_task import add_catalog_domains, recall
+    raw = [{"skill":"资料组织","domains":["图书馆学"],"terms":["元数据"],"weight":"core"}]
+    rows = parse_objectives(json.dumps(raw),{"valid":0,"compat":False})
+    candidate = rows[0].model_copy(update={"domains":["信息检索","编造领域","工具"]})
+    catalog = {"A":{"name":"信息检索与利用"}}
+    assert not recall(catalog,rows)[0]
+    assert add_catalog_domains(rows,[candidate],["信息检索与利用"])==1
+    assert rows[0].domains==["图书馆学","信息检索"] and rows[0].weight=="core"
+    assert recall(catalog,rows)[0][0]["A"]==("domain","信息检索","name")
+
+
+def test_sequence_uses_published_terms_when_prior_order_was_echoed():
+    from backend.app.recommendation_task import select_prior
+    catalog={"C":{"name":"乙","suggested_term":4},"B":{"name":"甲","suggested_term":1}}
+    items=[{"code":code,"name":row["name"]} for code,row in catalog.items()]
+    scope=SimpleNamespace(operation="sequence",positions=[1,2],previous_advice={"items":items},previous_rows=catalog)
+    assert select_prior(scope,catalog,{})==["B","C"]
+    assert select_prior(scope,catalog,{"B":"IN_PROGRESS"})==["C"]
 
 
 def test_misplaced_tools_do_not_count_as_knowledge_domains():

@@ -280,6 +280,25 @@ FIELDS = {"name":"课名", "course_note":"目录备注", "description":"课程�
           "discipline":"课程学科"}
 
 
+def add_catalog_domains(rows, proposed, titles):
+    """Keep the skill identity, weight and reported background; add only traceable indirect terms."""
+    candidates = {norm(r.skill):r.domains for r in proposed}
+    vocabulary = [norm(t) for t in titles]
+    added = 0
+    for row in rows:
+        existing = {norm(d) for d in row.domains}
+        for term in candidates.get(norm(row.skill), []):
+            token = norm(term)
+            if (len(row.domains)>=3 or token in existing or token in BROAD
+                    or not re.fullmatch(r"[\u4e00-\u9fff]{3,14}",token)
+                    or not any(token in title for title in vocabulary)):
+                continue
+            row.domains.append(term)
+            existing.add(token)
+            added += 1
+    return added
+
+
 def semantic_terms(obj):
     strongest = {}
     for level, values in (("direct",obj.terms), ("synonym",obj.synonyms),
@@ -339,7 +358,7 @@ def recall(catalog, objectives):
     return hits, usable
 
 
-def match_skills(scope, catalog, records, objectives):
+def match_skills(scope, catalog, records, objectives, *, retrieval=None):
     """A category, group or mandatory rule alone never creates a career match."""
     from .agent_tools import SkillMatch
 
@@ -349,7 +368,7 @@ def match_skills(scope, catalog, records, objectives):
     mandatory = [r.rule_id for r in scope.personal_audit.rule_issues if r.status == "FAIL"] if (
         scope.personal_audit and getattr(scope,"record_coverage",None)!="MISSING") else []
     scope.contributions, scope.match_basis = {}, {}
-    hits, usable = recall(catalog, objectives)
+    hits, usable = retrieval if retrieval is not None else recall(catalog, objectives)
     if hasattr(scope, "extraction"):
         scope.extraction["entered"] = len(usable)
         if not usable:
@@ -459,10 +478,15 @@ def select_prior(scope, catalog, records):
     if op == "demote":
         return sorted(codes,key=lambda c:c in selected)
     if op == "sequence":
-        if selected:
+        if selected and selected != codes:
             return [c for c in selected if c in codes]+[c for c in codes if c not in selected]
+        # A ranking copied verbatim is not a pedagogical sequence. Use published
+        # suggested terms as a tie-breaker before checking verified prerequisites.
+        def term(code):
+            value = catalog[code].get("suggested_term")
+            return value if type(value) is int and value>0 else 99
         return sorted(codes,key=lambda c:(c in getattr(scope,"prepare_codes",()),
-            {"ready":0,"unknown":1,"prepare":2}.get(scope.previous_rows[c].get("foundation"),1)))
+            {"ready":0,"unknown":1,"prepare":2}.get(scope.previous_rows[c].get("foundation"),1), term(c)))
     if selected:
         codes = [c for c in codes if c in selected]
     if op == "lower":
