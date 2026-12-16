@@ -22,6 +22,8 @@ def test_primary_delivery_cannot_be_promoted_by_contradictory_modifier(delivery)
 
 @pytest.mark.parametrize("op,delivery,tool", [
     ("advice","advice",None), ("records","records","student_records"),
+    ("public_facts","catalog",None), ("personal_credit_audit","audit","credit_audit"),
+    ("student_records","records","student_records"), ("recommend_courses","selection","recommend_courses"),
     ("draft","draft",None), ("new","selection","recommend_courses"),
     ("replace","selection","recommend_courses"), ("sequence","selection","recommend_courses"),
     ("pathway","pathway",None), ("refresh","selection","recommend_courses"),
@@ -56,6 +58,14 @@ def test_term_bound_and_counterfactual_are_different_scopes():
         assert need.first_read(text,[]).name == expected
         if expected=="plan_semester":
             assert trace["targetScope"]=="actual"
+
+
+def test_general_load_statement_cannot_become_a_semester_plan_by_quoting_it():
+    data = dict(operation="plan_semester", action_quote="修18学分")
+    model = SimpleNamespace(chat_json=lambda *a,**kw: SimpleNamespace(content=json.dumps(data)))
+    need, _ = evidence_decision(model,"我每学期希望尽量修18学分",[],"r",monotonic()+30,
+                                profile={"credits":"18学分"})
+    assert not need.first_tool and need.deliverable=="advice"
 
 
 def test_unquoted_solver_operation_is_not_preexecuted():

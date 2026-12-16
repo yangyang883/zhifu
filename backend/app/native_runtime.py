@@ -310,8 +310,13 @@ _ENUMS = {name: spec.get("enum") or next((v["enum"] for v in spec.get("anyOf", [
 # One wire operation. Older clients can still supply deliverable + recommendation.
 _OPERATIONS = {name: ("selection", name) for name in _ENUMS["recommendation"] if name != "none"}
 _OPERATIONS.update({name: (name, "none") for name in _ENUMS["deliverable"] if name != "selection"})
-_DECISION_FORMAT = ("只输出一个JSON对象，先填唯一的operation字段，从" + "/".join(_OPERATIONS)
-                    + "中选择一个值。按下列要求将参数写在同一对象内，字符串必须是原文连续片段。")
+# Use descriptive names on the wire. Old names still decode to the same operations.
+_WIRE_NAMES = {"new":"recommend_courses", "audit":"personal_credit_audit", "catalog":"public_facts",
+               "semester":"plan_semester", "simulation":"simulate_plan", "records":"student_records"}
+_OPERATIONS.update({name:_OPERATIONS[op] for op,name in _WIRE_NAMES.items()})
+_DECISION_FORMAT = ("只输出一个JSON对象，先填唯一的operation字段，从" +
+                    "/".join(op for op in _OPERATIONS if op not in _WIRE_NAMES)
+                    + "中选择一个值。其余参数同级，quote逐字摘录用户原文。")
 _ALIASES = {
     "recommendation": {"recommend_courses":"new", "recommend":"new", "selection":"new",
                        "new_recommendation":"new", "re_recommend":"refresh", "reorder":"sequence",
@@ -429,24 +434,19 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
         reply = provider.chat_json([
             {"role": "system", "content": (
                 _DECISION_FORMAT +
-                '判断当前交付物，区分用户陈述的背景、条件与真正要做的事。目标或假设都不能替代操作。'
-                '按个人情况挑选校内课程用new，按新方向重新挑用refresh。查找后筛选推荐是选课，不能用catalog代替，附count数量。'
-                '本句同时陈述目标和请求选课时，将目标短语逐字摘入goal_quote，勿包含选课指令。'
-                'previous_recommendations是当前可操作的有序课程清单。针对这组课程，先后次序选sequence，解释选explain，'
-                '比较用compare，取部分用filter，换课replace，排除exclude，降低优先级demote，反向分析lower，新旧差异difference。'
-                'positions列涉及的原序号（从1开始），sequence按学习衔接列全重排序号，prepare_positions列要补基础的原序号。'
-                '仅比较相关性较低项用lower，不改变原序。demote只在要求改变排名时用。指代某门时必须填positions。'
-                'pathway仅用于有阶段、技能和实践的长期路线。已有几门课的学习先后始终用sequence。回顾保存路线附recall_pathway=true。'
-                'records查本人修过的课程代码、状态和成绩；draft请求代填档案；audit计算本人学分；risk综合学业风险。'
-                'catalog查学校课程、培养要求或政策，不管是否涉及学分。'
-                '生成、修改、重算下学期修读方案用semester，包括调整限制、同时问进度或风险。'
-                'semester格式{"operation":"semester","action_quote":"本轮请求求解的连续原文","plan":{}}。'
-                'plan只填本轮明说的target_credits、min_credits、max_credits、required_courses或excluded_courses。'
-                '只有要求假设推演并与原计划对比才用simulation，附condition_quote原话和变化后的scenario_target学分。'
-                '单学期的实际约束不是模拟，也不改变职业目标作用域。'
-                'advice一般职业、能力、方法、学习困惑或仅陈述背景及负担要求；不能将明确选课任务判为advice。其他业务用other。'
-                '默认真实目标，不填target_scope。仅临时条件用temporary，假设改方向用hypothetical，必须附原文condition_quote。'
-                '表达未来愿望是实际目标。goal_quote摘录本人最近明确职业目标原话，不用助手说法、否定或假设；仅探讨的方向用topic_quote。'
+                '以最后一句请求的结果为准，不按背景词选任务。只陈述意愿或负担、咨询方法、回忆已知偏好、分析能力用advice。'
+                '替学生筛选合适或值得学的课程用recommend_courses，包括结合专业培养方案查询后推荐；有数量填count。'
+                'public_facts仅查公开事实、指定课程或学校规则（含专业毕业学分要求），不挑课。'
+                'personal_credit_audit计算个人已修或缺口，student_records查记录代码成绩，draft代填档案，risk评估学业风险。'
+                '生成、修改或重算具体学期组合含同时问风险，用{"operation":"plan_semester","action_quote":"要求组方案的动词原文","plan":{}}，'
+                'plan仅填明确target_credits、min_credits、max_credits、required_courses或excluded_courses。'
+                '仅明确要求假设测算对比用simulate_plan，附condition_quote及变化后的scenario_target。'
+                'pathway生成分阶段长期发展路线，回顾已保存路线附recall_pathway=true。其余业务用other。'
+                '引用previous_recommendations时：调整学习先后sequence，解释explain，比较compare，取部分filter，换课replace，'
+                '排除exclude，降权demote，分析关联较低项lower，按新方向重选refresh，新旧差异difference。'
+                'positions填引用的原序号（1开始），sequence给出全部重排序号，prepare_positions列要补基础的原序号。'
+                '默认真实目标不填target_scope。临时分析条件用temporary，假设改方向用hypothetical，附原文condition_quote。'
+                '当前句表达发展意愿（即使同时要求选课）必须附goal_quote，仅摘取方向本身。新目标优先于历史，不复述旧目标；探讨方向用topic_quote。'
                 '仅本轮改变目标或能力才填context_changed=true。本人新增基础或困难给background_quote。'
                 '仅advice的职业能力分析附objectives，核心优先，3到5项。自述技能附quote、mastery(beginner/working/proficient)、'
                 'gap(build/extend)、foundation(ready/prepare)，未知省略。' + SKILL_FORMAT +
@@ -469,6 +469,11 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
                   and not re.search(r"仅供|不要保存|不保存|不改|不更新|不变动",message)):
                 # A persistent user-specified term cap does not turn a solve into a scenario.
                 dependency = dependency.model_copy(update={"target_scope":"actual"})
+            if dependency.deliverable=="semester" and quoted and quoted in message and (profile or {}).get("credits"):
+                # A quoted general load preference is not a request to run the solver.
+                from .academic_memory import asserted
+                if asserted("credits", quoted, message):
+                    dependency = Dependency(deliverable="advice")
             if dependency.deliverable=="semester" and (not quoted or quoted not in message):
                 # An ungrounded action cannot pre-execute a solve. Let the native tool select it.
                 dependency = dependency.model_copy(update={"deliverable":"other","needs_semester_plan":False,"plan":None})
@@ -491,7 +496,8 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
             if dependency.deliverable == "advice" and dependency.recommendation == "none" and isinstance(raw.get("objectives"),list):
                 trace["_analysis"] = raw["objectives"][:8]
         if dependency.goal_quote and trace is not None:
-            trace["_quote"] = stated_goal(dependency.goal_quote,message,[t["text"] for t in history if t["role"]=="user"])
+            previous = [] if dependency.context_changed else [t["text"] for t in history if t["role"]=="user"]
+            trace["_quote"] = stated_goal(dependency.goal_quote,message,previous)
         if dependency.deliverable in {"semester","audit","risk","other","simulation","pathway","records","draft"}:
             tool = {"records":"student_records","semester":"plan_semester","simulation":"simulate_plan","audit":"credit_audit","risk":"academic_risk"}.get(dependency.deliverable)
             return EvidenceNeed(requires_workspace=True, deliverable=dependency.deliverable,
@@ -1094,6 +1100,11 @@ class NativeAcademicAgent(AcademicAgent):
             changed = trace.pop("_changed", False)
             if not hypothetical:
                 old_goal = scope.goal_input
+                if need and need.recommendation=="refresh" and changed and not quote and not scope.background_stated:
+                    # Re-extract the new direction from this turn, never anchor it on the old goal.
+                    scope.saved_profile = {k:v for k,v in profile.items() if k!="goal"}
+                    scope.goal_input, scope.goal_source = None,"absent"
+                    scope.discussion = []
                 if quote and quote[1]=="session" and "goal" in changes:
                     quote = None
                 if quote and (quote[1]=="current" or "goal" not in (memory or {}).get("erased",set())):
@@ -1131,11 +1142,10 @@ class NativeAcademicAgent(AcademicAgent):
             if need:
                 consultation = (not context_results or need.deliverable == "advice") and not need.requires_workspace and not need.first_tool
                 scope.replay_advice = bool(need.reuse and prior_advice and need.first_tool == "recommend_courses")
-                if scope.replay_advice:
-                    trace["decisionBasis"] = "recommendation + 同版本原清单"
                 if need.first_tool == "recommend_courses" and need.recommendation != "none":
                     scope.operation, scope.positions = need.recommendation, need.positions
                 if scope.replay_advice:
+                    trace["decisionBasis"] = "recommendation + 同版本原清单"
                     if need.recommendation == "none":
                         scope.operation = "explain"
                         need = need.model_copy(update={"limit":len(prior_advice["items"])})
@@ -1470,10 +1480,6 @@ class NativeAcademicAgent(AcademicAgent):
                 if monotonic() >= deadline:
                     limited = True
                     break
-                if need and need.deliverable=="catalog" and call.name not in {
-                        "search_courses","search_rules","search_policies","course_details","declare_answer_needs","request_clarification"}:
-                    messages.append({"role":"tool","tool_call_id":call.call_id,"content":"仅限公开资料查询。"})
-                    continue
                 if (hypothetical or native_only) and call.name in {"plan_semester","draft_records","propose_action"}:
                     messages.append({"role":"tool","tool_call_id":call.call_id,
                                      "content":"假设场景只允许只读计算，使用 simulate_plan，不创建真实记录或方案。"})
