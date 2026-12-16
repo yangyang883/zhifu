@@ -47,6 +47,7 @@ const log=[],file=path.join(out,flow)
    if(r?.status==='ok')await p.locator('.message.assistant').last().waitFor()
    await p.waitForTimeout(450)
    await shot(log.length)
+   assert(trace, 'missing backend trace')
    assert.equal(r?.source,'qwen')
    assert.equal(r.status,'ok')
    if(r.planning){
@@ -121,7 +122,7 @@ const log=[],file=path.join(out,flow)
      const first=current.course_options[0]
      const check=async label=>{log.push({label,state:await state()});save();await shot(label)}
      const submit=async status=>{
-       await p.getByLabel('修读状态',{exact:true}).selectOption(status)
+       await p.getByRole('dialog').getByRole('combobox',{name:'修读状态'}).selectOption(status)
        const done=p.waitForResponse(r=>r.url().includes('/personal-workspace/records')&&r.request().method()!=='GET')
        await btn('保存自报记录').click()
        assert((await done).ok())

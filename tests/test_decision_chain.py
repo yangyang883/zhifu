@@ -20,6 +20,23 @@ def test_primary_delivery_cannot_be_promoted_by_contradictory_modifier(delivery)
     assert decision.needs_semester_plan == (delivery == "semester")
 
 
+@pytest.mark.parametrize("op,delivery,tool", [
+    ("advice","advice",None), ("records","records","student_records"),
+    ("draft","draft",None), ("new","selection","recommend_courses"),
+    ("replace","selection","recommend_courses"), ("sequence","selection","recommend_courses"),
+    ("pathway","pathway",None), ("refresh","selection","recommend_courses"),
+])
+def test_single_operation_contract(op, delivery, tool):
+    raw = dict(operation=op, target_scope="hypothetical" if op=="refresh" else "actual")
+    trace = {}
+    model = SimpleNamespace(chat_json=lambda *a,**kw:SimpleNamespace(content=json.dumps(raw)))
+    need, _ = evidence_decision(model,"对比各方案",[],"r",monotonic()+30,
+                                prior={"items":[{"name":"目录项目","code":"A101"}]},trace=trace)
+    assert trace["deliverable"]==delivery and need.first_tool==tool
+    assert need.reuse == (op in {"replace","sequence"})
+    assert trace["targetScope"]==raw["target_scope"] and not trace.get("decisionError")
+
+
 def test_misplaced_tools_do_not_count_as_knowledge_domains():
     rows = parse_objectives(json.dumps({"objectives":[dict(skill="服务开发",weight="core",
         domains=["API","工具","Spring Boot"],terms=["HTTP"])]}), {"valid":0,"compat":False})

@@ -197,7 +197,7 @@ onMounted(initialize)
       <form class="course-form record-fields" @submit.prevent="saveRecord">
         <label>课程代码<input v-model="code" list="profile-courses" maxlength="60" required placeholder="按名称或代码搜索"/></label>
         <datalist id="profile-courses"><option v-for="c in data.course_options" :key="c.code" :value="c.code">{{c.name}}</option></datalist>
-        <label>修读状态<select v-model="status"><option value="PASSED">已通过</option><option value="FAILED">未通过</option><option value="IN_PROGRESS">在修</option></select></label>
+        <label>修读状态<select aria-label="修读状态" v-model="status"><option value="PASSED">已通过</option><option value="FAILED">未通过</option><option value="IN_PROGRESS">在修</option></select></label>
         <label>自报成绩（选填）<input type="number" min="0" max="100" step="any" v-model="grade" :disabled="status==='IN_PROGRESS'" placeholder="百分制"/></label>
         <button class="small-button primary" :disabled="busy">保存自报记录</button>
       </form>

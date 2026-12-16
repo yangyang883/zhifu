@@ -51,13 +51,16 @@ def supplement_answer(results, text, cited):
                 continue
             for row in records:
                 code = row["course_code"]
-                if row.get("source_type") != "USER_DECLARED" or not code or code in text:
+                grade = row.get("declared_grade")
+                if row.get("source_type") != "USER_DECLARED" or not code or (
+                        code in text and (grade is None or f"{grade:g}" in text)):
                     continue
                 status = statuses.get(row.get("completion_status"))
                 if status and (code, status) not in seen:
                     seen.add((code, status))
                     name = row.get("catalog_name") or ""
-                    notes.append(f"按你录入的记录，{name}（{code}）的状态是{status}。")
+                    suffix = f"，自报成绩 {grade:g} 分" if grade is not None else ""
+                    notes.append(f"按你录入的记录，{name}（{code}）的状态是{status}{suffix}。")
             continue
         fields = {"search_rules": ("matches", "规则原文摘录"),
                   "search_courses": ("matches", "目录核验结果"),

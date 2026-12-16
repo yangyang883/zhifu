@@ -17,7 +17,7 @@ def native_json():
                 topic = "数据库" if "数据库" in body["question"] else "算法"
                 data = {"objectives": [{"skill": topic, "weight": "core", "terms": [topic],
                                         "domains": ["数据管理", "大数据处理"] if topic == "数据库" else ["算法设计"], "practice": "独立完成一个练习"}]}
-            elif "deliverable" in messages[0]["content"] and "question" in body:
+            elif "operation" in messages[0]["content"] and "question" in body:
                 data = {"deliverable": "other", "requires_workspace": True}
             elif original:
                 return original(self, messages, request_id=request_id, **kwargs)

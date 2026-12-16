@@ -401,7 +401,7 @@ class AcademicTools:
         for row in program:
             topic = row.get("rule_topic", "")
             label = topic.removesuffix("课程")
-            total = row.get("rule_id", "").startswith("grad-min_total_credits") and "毕业" in wording
+            total = row.get("rule_id", "").startswith("grad-") and "毕业" in wording and "学分" in wording
             if total or (label and (topic in wording or (len(label)==2 and label in wording and label!="专业")
                                     or (label=="专业" and "专业课" in wording))):
                 requested.append({**row, "requested_rule": True})
