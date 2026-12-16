@@ -44,6 +44,20 @@ def test_misplaced_tools_do_not_count_as_knowledge_domains():
     assert "Spring Boot" in rows[0].terms and not reusable_skills(rows,"目标",{})
 
 
+def test_term_bound_and_counterfactual_are_different_scopes():
+    data = dict(operation="semester", target_scope="temporary", action_quote="重新安排课程",
+                plan={"target_credits":11})
+    model = SimpleNamespace(chat_json=lambda *a,**kw: SimpleNamespace(content=json.dumps(data)))
+    for prefix, expected in [("最多11学分，", "plan_semester"), ("假设目标改为11学分，", "simulate_plan")]:
+        trace = {}
+        text = prefix + data["action_quote"]
+        need,_ = evidence_decision(model,text,[],"r",monotonic()+30,
+                                   profile={"session_limits":{"max_credits":11}}, trace=trace)
+        assert need.first_read(text,[]).name == expected
+        if expected=="plan_semester":
+            assert trace["targetScope"]=="actual"
+
+
 def test_unquoted_solver_operation_is_not_preexecuted():
     model = SimpleNamespace(chat_json=lambda *a,**kw: SimpleNamespace(content='{"deliverable":"semester"}'))
     need, _ = evidence_decision(model, "每学期负担轻一点", [], "r", monotonic()+30)

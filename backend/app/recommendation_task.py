@@ -41,13 +41,14 @@ capabilities写能完成的专业任务，domains写支撑它的本科知识领�
 不要把工具名或缩写复写到高层。优先用真实目录里的学科词，但不可为命中课程强行建立关联。"""
 
 OBJECTIVE_PROMPT = SKILL_FORMAT + """只提取能力，不选课。核心优先，列3至5项，依据不足可少列。隔离分析只用本次设定目标。
-从question或user_statements最近明确的本人真实目标逐字摘取goal_quote，放在objectives同级。提问、探索、否定、假设或缺少明确陈述时省略。
+先从question中分离个人发展意愿、已知基础和请求，goal为空也要读取同句中的发展意愿。只要有方向即可分析所需能力，未知基础不妨碍分析。
+从当前或user_statements最近明确的本人目标逐字摘取goal_quote，放在objectives同级。仅探讨、否定或假设时不记为真实目标。
 明确的已有技能、学习困难分别列出，附用户原文quote及掌握程度，入门技能不能代表整个领域。未提及的能力用unknown及explore。
 当前提问优先，其次有效会话目标、记忆和档案。历史假设、比较对象、专业名不能当作目标。
 仅输出JSON，可选synonyms为近义词数组。不要用课程代码或泛词。
 gap为build补弱、extend拓展或explore未知。foundation为ready、prepare或unknown。
 可选mastery为beginner/working/proficient/unknown，severity为small/medium/large/unknown，仅依本人自述。
-practice可省略或写极短的个人练习，不断言课堂内容。不能从没有修读记录推断基础。无依据返回空数组。
+practice可省略或写极短的个人练习，不断言课堂内容。不能从没有修读记录推断基础。仅在没有任何方向、兴趣或能力依据时返回空数组。
 格式 {"objectives":[{"skill":"能力名","terms":["技能短词"],"capabilities":["通用能力"],"domains":["学科名"],"weight":"core","gap":"explore","foundation":"unknown"}]}"""
 
 

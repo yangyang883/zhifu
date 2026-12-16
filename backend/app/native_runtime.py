@@ -311,7 +311,7 @@ _ENUMS = {name: spec.get("enum") or next((v["enum"] for v in spec.get("anyOf", [
 _OPERATIONS = {name: ("selection", name) for name in _ENUMS["recommendation"] if name != "none"}
 _OPERATIONS.update({name: (name, "none") for name in _ENUMS["deliverable"] if name != "selection"})
 _DECISION_FORMAT = ("只输出一个JSON对象，先填唯一的operation字段，从" + "/".join(_OPERATIONS)
-                    + "中选择一个值，再按需要填参数。不要输出其他任务字段。")
+                    + "中选择一个值。按下列要求将参数写在同一对象内，字符串必须是原文连续片段。")
 _ALIASES = {
     "recommendation": {"recommend_courses":"new", "recommend":"new", "selection":"new",
                        "new_recommendation":"new", "re_recommend":"refresh", "reorder":"sequence",
@@ -430,7 +430,8 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
             {"role": "system", "content": (
                 _DECISION_FORMAT +
                 '判断当前交付物，区分用户陈述的背景、条件与真正要做的事。目标或假设都不能替代操作。'
-                '挑选校内课程用new，按新方向重新挑用refresh。给出理由、说明难度是附带要求，仍用new或refresh；数量count。'
+                '按个人情况挑选校内课程用new，按新方向重新挑用refresh。查找后筛选推荐是选课，不能用catalog代替，附count数量。'
+                '本句同时陈述目标和请求选课时，将目标短语逐字摘入goal_quote，勿包含选课指令。'
                 'previous_recommendations是当前可操作的有序课程清单。针对这组课程，先后次序选sequence，解释选explain，'
                 '比较用compare，取部分用filter，换课replace，排除exclude，降低优先级demote，反向分析lower，新旧差异difference。'
                 'positions列涉及的原序号（从1开始），sequence按学习衔接列全重排序号，prepare_positions列要补基础的原序号。'
@@ -438,9 +439,11 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
                 'pathway仅用于有阶段、技能和实践的长期路线。已有几门课的学习先后始终用sequence。回顾保存路线附recall_pathway=true。'
                 'records查本人修过的课程代码、状态和成绩；draft请求代填档案；audit计算本人学分；risk综合学业风险。'
                 'catalog查学校课程、培养要求或政策，不管是否涉及学分。'
-                'semester明确生成或修改学期组合（含同时问风险），action_quote逐字摘录要求求解的动词短语，'
+                '生成、修改、重算下学期修读方案用semester，包括调整限制、同时问进度或风险。'
+                'semester格式{"operation":"semester","action_quote":"本轮请求求解的连续原文","plan":{}}。'
                 'plan只填本轮明说的target_credits、min_credits、max_credits、required_courses或excluded_courses。'
-                'simulation假设变更并计算对比，明确给出变化后的目标学分时附scenario_target数字。'
+                '只有要求假设推演并与原计划对比才用simulation，附condition_quote原话和变化后的scenario_target学分。'
+                '单学期的实际约束不是模拟，也不改变职业目标作用域。'
                 'advice一般职业、能力、方法、学习困惑或仅陈述背景及负担要求；不能将明确选课任务判为advice。其他业务用other。'
                 '默认真实目标，不填target_scope。仅临时条件用temporary，假设改方向用hypothetical，必须附原文condition_quote。'
                 '表达未来愿望是实际目标。goal_quote摘录本人最近明确职业目标原话，不用助手说法、否定或假设；仅探讨的方向用topic_quote。'
@@ -452,12 +455,25 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
         ], request_id=request_id, timeout=min(16, deadline-monotonic()-4), max_tokens=800)
         dependency, raw = decode_dependency(reply.content, trace, has_prior=bool(prior),
                                             explicit_count=requested_count(message))
-        if dependency.deliverable=="semester" and not (
-                dependency.action_quote and dependency.action_quote.strip() and dependency.action_quote in message):
-            # Without a quoted request, let native tools resolve the task instead of pre-executing a solve.
-            dependency = dependency.model_copy(update={"deliverable":"other", "needs_semester_plan":False, "plan":None})
-            if trace is not None:
-                trace["decisionBasis"] = "未定位明确求解请求，交由原生工具决策"
+        # A semester limit is local to the plan. Only a counterfactual solve is isolated.
+        from .decision_state import exploration
+        if dependency.deliverable in {"semester","simulation"}:
+            conditional = exploration(message) or dependency.target_scope == "hypothetical"
+            quoted = (dependency.action_quote or "").strip()
+            if conditional and dependency.deliverable=="semester":
+                dependency = dependency.model_copy(update={"deliverable":"simulation",
+                    "scenario_target":dependency.plan.target_credits if dependency.plan else None})
+            elif (not conditional and dependency.target_scope=="temporary"
+                  and dependency.deliverable=="semester" and quoted and quoted in message
+                  and (profile or {}).get("session_limits")
+                  and not re.search(r"仅供|不要保存|不保存|不改|不更新|不变动",message)):
+                # A persistent user-specified term cap does not turn a solve into a scenario.
+                dependency = dependency.model_copy(update={"target_scope":"actual"})
+            if dependency.deliverable=="semester" and (not quoted or quoted not in message):
+                # An ungrounded action cannot pre-execute a solve. Let the native tool select it.
+                dependency = dependency.model_copy(update={"deliverable":"other","needs_semester_plan":False,"plan":None})
+                if trace is not None:
+                    trace["decisionBasis"] = "未定位明确求解请求，交由原生工具决策"
         if trace is not None:
             trace["targetScope"] = dependency.target_scope
             trace["decision"] = dependency.recommendation
@@ -1082,6 +1098,9 @@ class NativeAcademicAgent(AcademicAgent):
                     quote = None
                 if quote and (quote[1]=="current" or "goal" not in (memory or {}).get("erased",set())):
                     scope.goal_input, scope.goal_source = quote
+                elif topic and need and need.first_tool=="recommend_courses" and not old_goal:
+                    # The user may ask about a direction without adopting it as their personal goal.
+                    scope.goal_input, scope.goal_source = topic, "discussion_only"
                 elif topic and need and need.deliverable=="advice":
                     # Discussing a different career must not replace a real session goal.
                     if old_goal and scope.goal_source!="discussion_only":
@@ -1125,6 +1144,8 @@ class NativeAcademicAgent(AcademicAgent):
                 trace.update(task=need.first_tool or ("consultation" if consultation else "workspace"),
                              required=need.first_tool == "recommend_courses")
                 call = need.first_read(message, model_history)
+                if need.deliverable == "catalog":
+                    messages[0]["content"] += "\n仅核对目录事实可直接查；要求针对本人挑课时须调用recommend_courses，不得从普通查询中自行挑选。"
                 if call and (not hypothetical or call.name in {"recommend_courses","simulate_plan"}) and call.name in executor.available:
                     initial = AgentModelResponse(None, (call,), context.request_id, decision.model, None,
                                                  decision.usage, decision.latency_ms, decision.source)
@@ -1180,7 +1201,7 @@ class NativeAcademicAgent(AcademicAgent):
                 limited = True
                 break
             final_only = consultation or recall_only or index == MAX_DECISIONS - 1 or used >= MAX_TOOLS or (results and remaining < 12)
-            catalog_only = not (trace["required"] or native_only or (need and need.deliverable=="other"))
+            catalog_only = not (trace["required"] or native_only or (need and need.deliverable in {"other","catalog"}))
             available = [] if final_only else [item.wire() for item in executor.available.values()
                                                if item.name != "recommend_courses" or (not catalog_only and not trace["attempted"])]
             if native_only:
@@ -1200,7 +1221,7 @@ class NativeAcademicAgent(AcademicAgent):
                 available = [item for item in available if item["function"]["name"] != "plan_semester"]
             if need and need.deliverable=="catalog":
                 available = [item for item in available if item["function"]["name"] in
-                             {"search_courses","search_rules","search_policies","course_details","declare_answer_needs","request_clarification"}]
+                             {"search_courses","search_rules","search_policies","course_details","declare_answer_needs","request_clarification","recommend_courses"}]
             if hypothetical:
                 available = [item for item in available if item["function"]["name"] not in
                              {"plan_semester","draft_records","propose_action"}]
@@ -1369,7 +1390,7 @@ class NativeAcademicAgent(AcademicAgent):
                         ToolCall("catalog-verification", "course_details", {"codes": hinted_codes}),))
             # A structured decision or a native tool call is required. Lookups cannot promote a ranking.
             catalog_reads = {"search_courses", "course_details", "search_rules"}
-            if (not trace["required"] and need and need.deliverable=="other"
+            if (not trace["required"] and need and need.deliverable in {"other","catalog"}
                     and any(c.name=="recommend_courses" for c in reply.tool_calls)):
                 trace.update(required=True,decisionBasis="native tool call",task="recommend_courses")
             if not trace["required"] and any(c.name=="recommend_courses" for c in reply.tool_calls):

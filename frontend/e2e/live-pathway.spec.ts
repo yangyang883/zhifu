@@ -18,6 +18,7 @@ test('adopt a real advisor suggestion and recover personal progress', async ({pa
   await page.getByText('更多操作',{exact:true}).last().click()
   await adopt.click()
   const dialog=page.getByRole('dialog')
+  await dialog.getByText('从本轮回答选取阶段或实践建议',{exact:true}).click()
   const choice=dialog.locator('details button').filter({hasText:/.{12}/}).first()
   await choice.click()
   const stages=dialog.getByLabel('阶段目标或实践任务，每行一项')
