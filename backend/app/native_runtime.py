@@ -554,6 +554,28 @@ def stated_goal(value, message, history):
     return None
 
 
+def extract_stated_goal(provider, message, request_id, deadline):
+    """Fallback when the decision turn omitted goal_quote.
+
+    Only a verbatim, current-turn self-statement of the user's intended direction
+    counts; questions, self-ratings, hypotheticals and third-party discussion
+    return None. Never infers a goal from the assistant's own prose.
+    """
+    try:
+        reply = provider.chat_json([
+            {"role": "system", "content":
+                '只从用户这句话里找出他本人明确表达想从事或想学的方向（职业、行业或学业方向）。'
+                '只有出现明确的个人意愿陈述才返回 {"goal_quote":"原文中的方向短语"}，短语必须逐字摘自本句；'
+                '自我评价、提问求助、假设情景或只是在讨论某个方向时返回 {"goal_quote":null}。只返回该JSON对象。'},
+            {"role": "user", "content": message},
+        ], request_id=request_id, timeout=min(8, max(2, deadline - monotonic() - 2)), max_tokens=120)
+        raw = json.loads(re.sub(r"^\x60{3}(?:json)?\s*|\s*\x60{3}$", "", reply.content.strip(), flags=re.I))
+        value = raw.get("goal_quote") if isinstance(raw, dict) else None
+        return stated_goal(value, message, []) if isinstance(value, str) else None
+    except (ValueError, errors.AIError, AttributeError):
+        return None
+
+
 _CN_NUM = {c: i for i, c in enumerate("零一二三四五六七八九十")}
 
 def followup_on_prior(message, prior_advice):
@@ -851,6 +873,7 @@ class DraftRows(Args):
 SYSTEM = """你是智辅 PathPilot 学业助手。用用户的语言回答当前所有合理需求。
 普通咨询先直接回应问题：能力要求给出具体领域、知识内容、重要程度与合理学习阶段；方向问题给出实际方向、适配依据、能力要求与差异；学习顺序给出明确顺序与理由。仅在缺少必要前提时提一个最小澄清问题，不要用反问或心理引导代替答案。
 对话历史中assistant此前写出的推测、举例、练习建议和假设情景都不是用户事实，后续不得承接为用户的经历、习惯、项目或能力；只有用户本人明确说过并确认的信息才算自述。禁止把模型推断写成用户已确认事实或写入用户画像/记忆。
+不要给出无可靠出处的百分比、比例、人数等统计数字，也不要替用户虚构课程、项目、竞赛或工作经历来支撑建议。
 一般概念、学习方法、一般职业建议无需业务工具。学校课程、学分、先修、毕业规则、
 学生学业事实须用本轮工具验证。课程名不能证明大纲、工作量、技术栈、难度、先修、排课。
 专题政策超出检索范围时，明确说明该政策未核实，再提供标记为一般建议的帮助。仅将检索命中当作与其原文直接对应的证据。
@@ -1212,6 +1235,7 @@ class NativeAcademicAgent(AcademicAgent):
         comparison_rows = [{"code":i["code"],"name":i["name"]} for i in (prior_advice or {}).get("items", [])]
         scope.goal_source = ("memory" if selected.get("goal") else "profile" if profile.get("goal") else "absent")
         scope.goal_input = profile.get("goal")
+        scope.goal_certainty = None
         skill_key = dict(student=context.student_id, session=context.session_id,
                          key=scope.key.model_dump(mode="json") if scope.key else None,
                          version=context.state_version, memory=memory_revision)
@@ -1231,6 +1255,8 @@ class NativeAcademicAgent(AcademicAgent):
                 scope.goal_input = restored
                 source = saved_skills.get("source", "session")
                 scope.goal_source = "session" if source == "current" else source
+                if saved_skills.get("goal_certainty") in {"provisional", "confirmed", "established"}:
+                    scope.goal_certainty = saved_skills["goal_certainty"]
         scope.supplemented = bool(scope.skill_rows and saved_skills.get("supplemented"))
         scope.saved_profile = profile
         scope.previous_advice = prior_advice
@@ -1378,6 +1404,11 @@ class NativeAcademicAgent(AcademicAgent):
             hypothetical = (hypothetical or bool(need and need.deliverable=="simulation")
                             or trace.get("targetScope") in {"temporary","hypothetical"})
             scope.isolated = hypothetical
+            if (not quote and not hypothetical and need and need.deliverable == "advice"
+                    and need.recommendation == "none" and deadline - monotonic() > 8):
+                quote = extract_stated_goal(self.provider, message, context.request_id, deadline)
+                if quote and trace is not None:
+                    trace["goalSource"] = quote[1]
             if hypothetical:
                 changes = {}
                 scope.skill_rows, scope.supplemented = [], False
@@ -2455,11 +2486,15 @@ class NativeAcademicAgent(AcademicAgent):
             if scope.skills_changed or saved_skills:
                 skill_snapshot = {}
             if scope.goal_input or scope.skill_rows:
+                certainty = ("provisional" if scope.goal_source in {"discussion_only","temporary","hypothetical"}
+                             or (scope.goal_source=="current" and re.search(r"倾向|比较想|更想|考虑|感兴趣|可能", message))
+                             else "confirmed" if scope.goal_source=="current" else "established")
+                if scope.goal_source != "current" and getattr(scope, "goal_certainty", None):
+                    # A restored goal keeps the certainty recorded when the user stated it.
+                    certainty = scope.goal_certainty
                 skill_snapshot = dict(binding={**skill_key,"memory":memory_revision+bool(changes)},
                     goal=scope.goal_input, source=scope.goal_source,
-                    goal_certainty=("provisional" if scope.goal_source in {"discussion_only","temporary","hypothetical"}
-                                    or (scope.goal_source=="current" and re.search(r"倾向|比较想|更想|考虑|感兴趣|可能", message))
-                                    else "confirmed" if scope.goal_source=="current" else "established"),
+                    goal_certainty=certainty,
                     rows=([obj.model_dump() for obj in scope.skill_rows]
                           if reusable_skills(scope.skill_rows,scope.goal_input,scope.saved_profile)
                           and (not scope.background_stated or any(o.reported and (o.mastery != "unknown"
