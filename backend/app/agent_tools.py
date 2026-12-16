@@ -192,6 +192,39 @@ def general_by_cohort():
     return {row["cohort"]: row for row in data["cohorts"]}
 
 
+@lru_cache(maxsize=1)
+def capability_by_code():
+    """Analytical course-capability labels (ANALYTICAL_INFERENCE, not official facts).
+
+    Missing file degrades to no labels; it never fabricates teaching content.
+    """
+    path = DATA / "course_capability.json"
+    if not path.is_file():
+        return {}
+    data = json.loads(path.read_bytes())
+    return {row["code"]: row["capability"] for row in data.get("courses", [])}
+
+
+def with_capability(row):
+    """Attach analytical capability labels to an official course row.
+
+    Official fields (code/name/credits/category/evidence) are never modified.
+    The labels feed the existing recommendation recall() through FIELDS-compatible
+    keys `discipline` and `skill_tags`; the structured `capability` object keeps
+    basis/evidence_nature/study_stage so analysis stays distinct from official facts.
+    """
+    cap = capability_by_code().get(row.get("code"))
+    if not cap:
+        return row
+    merged = dict(row)
+    merged.setdefault("discipline", cap.get("discipline") or "")
+    tags = [*(cap.get("capabilities") or []), *(cap.get("knowledge_topics") or []),
+            *(cap.get("application_domains") or [])]
+    merged.setdefault("skill_tags", "、".join(tags))
+    merged["capability"] = cap
+    return merged
+
+
 @lru_cache(maxsize=4)
 def verified_pdf(file, sha256):
     path = DATA / "curriculum-source" / file
@@ -298,7 +331,11 @@ class AcademicTools:
 
     @cached_property
     def courses(self):
-        return {row["code"]: row for row in self.staged.get("courses", [])}
+        # Attach analytical capability labels for target-college core courses.
+        # Official fields (code/name/credits/category/evidence) remain untouched;
+        # `discipline` and `skill_tags` feed the existing recommendation recall(),
+        # and the structured `capability` object preserves basis/evidence_nature.
+        return {row["code"]: with_capability(row) for row in self.staged.get("courses", [])}
 
     @cached_property
     def general(self):
