@@ -445,6 +445,14 @@ class AgentOrchestrator:
                     updated["advice.session_bounds"] = academic.session_bounds
                 else:
                     updated.pop("advice.session_bounds", None)
+            # Self-reported facts accumulate independently of business actions: a
+            # preference-proposal turn has an action but still states durable facts.
+            if academic and getattr(academic, "self_report", None) is not None and response.status == "ok":
+                updated = dict(updated)
+                if academic.self_report:
+                    updated["advice.self_report"] = academic.self_report
+                else:
+                    updated.pop("advice.self_report", None)
             self.conversations.save(trusted_student_id, session_id, key_id, revision, updated, history,
                                     prior_pending if read_only_agent else pending)
         return response

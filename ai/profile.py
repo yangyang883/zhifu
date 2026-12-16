@@ -257,18 +257,22 @@ def read(text: str, history: str = "") -> ProfileSignals:
     goal, label, ambiguous = _goal_of(text)
     previous = None
     previous_label = None
+    # Stable self-reports (strengths, weak spots, interests, load) survive across
+    # turns: they describe the student, not a one-off remark. The goal alone is
+    # order-sensitive (the last stated one wins).
+    corpus = "\n".join([text, *(line for line in (history or "").splitlines() if line.strip())])
     for line in reversed([line for line in (history or "").splitlines() if line.strip()]):
         key, line_label, line_ambiguous = _goal_of(line)
         if key and not line_ambiguous:
             previous, previous_label = key, line_label
             break
 
-    interests = _unique([key for key, _l, terms, _w in INTERESTS if _hits(text, terms)])
-    strengths = _unique([area for area, terms in STRONG_FOUNDATION if _hits(text, terms)]
-                        + [area for area, pattern in STRONG_PATTERNS if pattern.search(text)])
-    gaps = _unique([area for area, terms in WEAK_FOUNDATION if _hits(text, terms)])
-    loads = _unique(_hits(text, LOADS) + _pattern_hits(text, LOAD_PATTERNS))
-    difficulties = _unique(_hits(text, DIFFICULTIES) + _pattern_hits(text, DIFFICULTY_PATTERNS))
+    interests = _unique([key for key, _l, terms, _w in INTERESTS if _hits(corpus, terms)])
+    strengths = _unique([area for area, terms in STRONG_FOUNDATION if _hits(corpus, terms)]
+                        + [area for area, pattern in STRONG_PATTERNS if pattern.search(corpus)])
+    gaps = _unique([area for area, terms in WEAK_FOUNDATION if _hits(corpus, terms)])
+    loads = _unique(_hits(corpus, LOADS) + _pattern_hits(corpus, LOAD_PATTERNS))
+    difficulties = _unique(_hits(corpus, DIFFICULTIES) + _pattern_hits(corpus, DIFFICULTY_PATTERNS))
     # 自述"基础差"这类笼统表述同时记进 gaps 会让建议重复，这里只保留方向明确的弱项。
     return ProfileSignals(
         goal=goal, goal_label=label, previous_goal=previous, previous_goal_label=previous_label,

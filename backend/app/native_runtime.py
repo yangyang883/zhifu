@@ -11,7 +11,7 @@ from typing import Any, Literal
 
 from ai import errors
 from ai.agent_protocol import AgentModelResponse, ToolCall
-from ai.profile import read as profile_read
+from ai.profile import read as profile_read, interest_label
 from ai.resolution import credit_interval, scope_from_text, normalize_credits
 from .decision_state import memory_operation, session_limits
 from ai.intent_schema import Scope
@@ -407,12 +407,35 @@ def explicit_preference_save(message):
 
 def evidenced_scope(message):
     """Derive counterfactual scope from the user's own wording, never default to isolation."""
-    from .decision_state import exploration
+    from .decision_state import exploration, leaves_scenario
+    if leaves_scenario(message or ""):
+        return "actual"
     if exploration(message):
         return "hypothetical"
     if re.search(r"临时|暂时|仅仅?(?:本次|这一?次|本轮)|只此一次|仅此一次|先按这个条件", message or ""):
         return "temporary"
     return "actual"
+
+
+def hypothetical_direction(message):
+    """Deterministically extract the assumed direction from a change statement.
+
+    Only fires for a real change verb ("改为/改成/转为/换成/转向/变成"), so it
+    cannot manufacture a goal out of a question or a self-rating. Used as a
+    fallback when the decision model omitted topic_quote for a hypothetical.
+    """
+    text = message or ""
+    m = re.search(r"(?:改为|改成|转为|换成|转向|变成|改做|改行|转做|转行)\s*"
+                  r"(?:去做|去搞|去当|去做|从事|学习|学|研究|走|选|当|做|搞|去|往|朝)?\s*"
+                  r"([\u4e00-\u9fa5A-Za-z0-9+#/\- ]{2,20})", text)
+    if not m:
+        return None
+    value = m.group(1).strip()
+    value = re.sub(r"^(?:做|搞|从事|学习|学|研究|走|选|当|去|往|朝|的|了|个)\s*", "", value)
+    value = re.sub(r"(?:方向|岗位|赛道|领域|这条路|相关|方面|的话)$", "", value).strip()
+    if not value or re.search(r"[？?！!。；;，,]", value) or re.search(r"(?:需要|补充|掌握|具备|应该|能够|怎么办|怎么|哪些|什么)", value):
+        return None
+    return value
 
 
 _POLICY_OFFICIAL = re.compile(
@@ -677,6 +700,17 @@ def followup_on_prior(message, prior_advice):
 def semantic_need(message, history, prior=None):
     """High confidence, non-authorizing routes when the classifier is unavailable."""
     op = memory_operation(message)
+    # Asking about the current session goal is not a confirmed-preferences read:
+    # answer from the live session goal, never from long-term memory.
+    if (re.search(r"(?:我|本人).{0,6}(?:职业|发展|学习|未来|当前|现在|目前)?目标.{0,6}(?:是什么|是什么|是啥|是哪|怎么|为何|是哪个)", message)
+            and evidenced_scope(message) == "actual"
+            and not re.search(r"保存|记住|设为|改成|改为|想|要|希望|从事|计划", message)):
+        return EvidenceNeed(deliverable="advice")
+    # A credit bound stated in passing (with background) is a constraint note, not
+    # a request to run the planner; leave plan generation to an explicit ask.
+    if (re.search(r"(?:最多|至多|只能|不超过|不高于|上限|至少|最少|不低于|下限).{0,8}\d{1,2}(?:\.\d+)?\s*学分", message)
+            and not re.search(r"(?:生成|给我|安排|规划|方案|组合|怎么选|怎么排|推荐|重算)", message)):
+        return EvidenceNeed(deliverable="advice")
     if op == "read":
         return EvidenceNeed(requires_workspace=True, deliverable="confirmed_preferences", first_tool="confirmed_preferences")
     if op == "refuse" and not re.search("规划|选课方案|推荐课程",message):
@@ -1208,6 +1242,20 @@ class ToolExecutor:
         return answer
 
 
+def self_report_delta(context, scope, report, persist):
+    """Snapshot accumulated self-reported facts for any successful return path.
+
+    A preference-proposal turn returns early with an action; dropping the delta
+    there would lose the durable facts the user stated in that same turn.
+    """
+    if persist and scope.key and context.student_id and context.session_id and any(report.values()):
+        return dict(binding=dict(student=context.student_id, session=context.session_id,
+                                 version=context.state_version,
+                                 key=scope.key.model_dump(mode="json") if scope.key else None),
+                    report=report)
+    return None
+
+
 class NativeAcademicAgent(AcademicAgent):
     def __call__(self, message, context, state):
         def intent(kind="COURSE_QUERY", **kwargs):
@@ -1228,16 +1276,18 @@ class NativeAcademicAgent(AcademicAgent):
                      candidates=0, returned=0, publication="not_requested", reason="")
         # 个人目标/兴趣/基础/负担：只读用户自己的原话，只用于排序与建议措辞。
         # 个人陈述不作为官方证据。
-        from .decision_state import exploration, limit_statement, explain_limits, continues_scenario
+        from .decision_state import exploration, limit_statement, explain_limits, continues_scenario, leaves_scenario
         state = dict(state)
         scenario = state.pop("advice.scenario", None)
         revision = (memory or {}).get("revision", 0)
         binding = dict(student=context.student_id, session=context.session_id, version=context.state_version,
                        memory=revision, key=context.curriculum.model_dump(mode="json") if context.curriculum else None)
-        following = bool(scenario and scenario.get("binding") == binding and continues_scenario(message)
-                         and not exploration(message))
+        # A referential continuation ("那按照这个假设") keeps the saved scenario
+        # even though it repeats the word 假设; only an explicit exit leaves it.
+        following = bool(scenario and scenario.get("binding") == binding and continues_scenario(message))
         saved_skills = state.pop("advice.skills", None)
         prior_advice = state.pop("advice.last_recommendation", None)
+        saved_self_report = state.pop("advice.self_report", None)
         memory_revision = revision
         # A conditional or referential question about the previous list is a
         # follow-up on that object, not a new hypothetical direction. Detect it
@@ -1263,7 +1313,7 @@ class NativeAcademicAgent(AcademicAgent):
         if prior_advice and (prior_advice.get("student",context.student_id) != context.student_id
                 or prior_advice.get("session",context.session_id) != context.session_id
                 or (not hypothetical and "goal" in changes and not changes["goal"][0])
-                or prior_advice["version"] != context.state_version or prior_advice["memory"] != memory_revision
+                or prior_advice["version"] != context.state_version
                 or not context.curriculum or prior_advice["key"] != context.curriculum.model_dump(mode="json")):
             prior_advice = None
         if not prior_advice:
@@ -1278,8 +1328,41 @@ class NativeAcademicAgent(AcademicAgent):
                 exploratory = evidenced_scope(turn.text) != "actual" or (exploratory and continues_scenario(turn.text))
             if (not hypothetical and not exploratory) or (following and exploratory):
                 history.append({"role": turn.role, "text": turn.text[:1400]})
+        # Stable self-reports (strengths/weak spots) are read from the full
+        # filtered history; only the model-facing transcript is windowed to 8.
+        user_lines = [t["text"] for t in history if t["role"] == "user"]
         history = history[-8:]
-        signals = profile_read(message, "\n".join(t["text"] for t in history if t["role"] == "user"))
+        signals = profile_read(message, "\n".join(user_lines))
+        # Accumulate the student's stable self-reports (strengths/weak spots/
+        # interests) across turns, so a later summary can recall them even after
+        # they fall out of the windowed transcript. Hypothetical turns never leak
+        # into the real profile.
+        report_binding = dict(student=context.student_id, session=context.session_id, version=context.state_version,
+                              key=context.curriculum.model_dump(mode="json") if context.curriculum else None)
+        saved_report = {}
+        if isinstance(saved_self_report, dict) and saved_self_report.get("binding") == report_binding:
+            saved_report = saved_self_report.get("report") or {}
+        self_report = {field: list(v) for field, v in saved_report.items() if isinstance(v, list)}
+        if not hypothetical:
+            for field in ("strengths", "gaps", "difficulties", "loads"):
+                for item in (getattr(signals, field) or ()):
+                    if item not in self_report.setdefault(field, []):
+                        self_report[field].append(item)
+            for key in (signals.interests or ()):
+                label = interest_label(key) or key
+                if label not in self_report.setdefault("interests", []):
+                    self_report["interests"].append(label)
+            # A stated durable per-semester soft credit target is also a fact about
+            # the student. Accumulate it like strengths/gaps so a later review can
+            # still contrast the long-term rhythm with the current-semester hard
+            # bound after the original sentence leaves the windowed transcript.
+            stated_soft = credit_preference_intent(message, context, intent())
+            if stated_soft is not None:
+                for delta in (stated_soft[0].constraints or ()):
+                    value = (delta.params or {}).get("value")
+                    if isinstance(value, (int, float)):
+                        self_report["credit_preference"] = [f"每学期尽量修 {value:g} 学分"]
+                        break
         scope = AcademicTools(self.db, context, state, self.planning, intent, profile=signals)
         scope.rule_request = message
         executor = ToolExecutor(scope, message)
@@ -1300,7 +1383,7 @@ class NativeAcademicAgent(AcademicAgent):
         scope.goal_certainty = None
         skill_key = dict(student=context.student_id, session=context.session_id,
                          key=scope.key.model_dump(mode="json") if scope.key else None,
-                         version=context.state_version, memory=memory_revision)
+                         version=context.state_version)
         profile_digest = hashlib.sha256(json.dumps(profile,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
         skill_key.update(profile=profile_digest, scope="actual")
         scope.skill_rows = []
@@ -1500,16 +1583,20 @@ class NativeAcademicAgent(AcademicAgent):
             if hypothetical:
                 changes = {}
                 scope.skill_rows, scope.supplemented = [], False
+                if not topic:
+                    topic = hypothetical_direction(message)
+                if not scope.goal_input and (topic or not following):
+                    # Establish the assumed direction so a later continuation and
+                    # the scenario snapshot can both recover it, even for a pure
+                    # advice turn ("假设改为 X，需要补充哪些能力").
+                    scope.goal_input = topic or message[:160]
+                if scope.goal_input:
+                    scope.goal_source = "temporary" if trace.get("targetScope")=="temporary" else "hypothetical"
                 if need and need.first_tool == "recommend_courses" and not need.reuse:
-                    # Never pass the real goal as the assumed destination of a counterfactual.
                     if trace.get("targetScope")!="temporary" or topic:
-                        # exploration() already established isolation, regardless of whether
-                        # the provider repeated the scope on a new recommendation.
-                        scope.goal_input = topic or (scenario.get("goal") if following else None) or message[:160]
                         scope.saved_profile = {k:v for k,v in profile.items() if k in {"strengths","difficulties"}}
                         scope.discussion = []
                 if need and need.first_tool == "recommend_courses":
-                    scope.goal_source = "temporary" if trace.get("targetScope")=="temporary" else "hypothetical"
                     messages[0]["content"] += "\n仅按本次条件或假设方向解释推荐，不套用冲突的旧目标，也不能声称已更新个人档案。"
             if hypothetical and not following and need and need.first_tool == "recommend_courses" and need.reuse and exploration(message):
                 need = need.model_copy(update={"reuse":False, "recommendation":"new"})
@@ -1626,10 +1713,9 @@ class NativeAcademicAgent(AcademicAgent):
                 need.deliverable in {"advice","other"} and not need.first_tool
                 and "propose_action" in executor.available
                 and (explicit_preference_save(message)
-                     or (re.search(r"记住|保存|记下",message)
-                         and credit_preference_intent(message, context, intent()) is not None))):
+                     or credit_preference_intent(message, context, intent()) is not None)):
             consultation = False
-            trace.update(task="propose_action", decisionBasis="明确提出保存长期软偏好")
+            trace.update(task="propose_action", decisionBasis="长期每学期软学分偏好，提议保存")
             initial = AgentModelResponse(None, (ToolCall("memory-request","propose_action",{"kind":"MEMORY_CANDIDATE"}),),
                                          context.request_id,decision.model,None,decision.usage,decision.latency_ms,decision.source)
         native_only = trace.get("decision") == "unavailable"
@@ -1643,12 +1729,16 @@ class NativeAcademicAgent(AcademicAgent):
         if consultation:
             data = json.loads(messages[1]["content"])
             background = {key:data[key] for key in ("question", "history", "active_constraints", "saved_personal_profile",
-                          "effective_confirmed_preferences")}
+                          "effective_confirmed_preferences", "major_name", "user_profile")}
             if scope.skill_rows and not hypothetical and (not topic or topic == scope.goal_input):
                 background["advisory_skills"] = [[r.skill,r.weight,r.mastery,r.gap] for r in scope.skill_rows]
+            if scope.goal_input and not hypothetical:
+                background["current_goal"] = scope.goal_input
+            if any(self_report.values()):
+                background["self_report"] = self_report
             background["history"] = [
                 {**t,"text":t["text"].split("\n\n工具调用\n")[0]} for t in background["history"]]
-            messages = [{"role":"system", "content":CONSULTATION + " 请围绕advisory_skills中的核心及辅助能力解释，掌握情况以本人原话为准，未知不能断言不会。active_constraints中的advice.session_bounds是本会话当前学期硬边界，优先于长期每学期软目标，空表示没有该临时限制。以当前状态为准，假设不改变真实目标。不要提内部字段名。只分析约束或学习节奏时不列举选课组合、学分分配，不把自学项目计入学分。"},
+            messages = [{"role":"system", "content":CONSULTATION + " 请围绕advisory_skills中的核心及辅助能力解释，掌握情况以本人原话为准，未知不能断言不会。current_goal是用户本人已明确的真实职业目标，总结或回顾时如实列出，不得说没有目标。major_name是用户绑定专业，self_report是用户此前自述并累积的强项(strengths)、弱项(gaps)、兴趣(interests)与长期每学期软学分目标(credit_preference)，总结或回顾时如实列出，不得说未提供。active_constraints中的advice.session_bounds是本会话当前学期硬边界，优先于长期每学期软目标，空表示没有该临时限制；两者同时存在时要分别说明长期倾向与当前硬上限，不要只提其中一个。以当前状态为准，假设不改变真实目标。不要提内部字段名。只分析约束或学习节奏时不列举选课组合、学分分配，不把自学项目计入学分。"},
                         {"role":"user", "content":wire(background)}]
             log.info("agent_consultation request=%s", context.request_id)
         recalled = None
@@ -2084,7 +2174,9 @@ class NativeAcademicAgent(AcademicAgent):
                 break
             if proposal:
                 return AcademicTurn(intent(), audit=scope.audit, planning=scope.scenario or scope.plan,
-                                    action=proposal["proposal"], candidate_id=proposal["candidate_id"])
+                                    action=proposal["proposal"], candidate_id=proposal["candidate_id"],
+                                    self_report=self_report_delta(context, scope, self_report,
+                                        not (hypothetical or scope.scenario or native_only)))
             if question and not (trace["required"] or scope.plan or scope.scenario or scope.audit or course_codes):
                 return AcademicTurn(intent("CLARIFY", needs_clarification=True, clarification_question=question),
                                     message=question)
@@ -2391,8 +2483,10 @@ class NativeAcademicAgent(AcademicAgent):
             if re.search(r"先修|前置|冲突|教学班|排课", message):
                 final += "\n\n课程目录不能证明没有先修限制，也不能保证实际开课或时间不冲突。未明确核验的条件请以学校当期选课信息为准。"
         if consultation and not results and (scope.auto_target or limits):
-            # A discussion of preferences cannot allocate unverified credits to study activities.
-            if limit_statement(message, limits) or ("学分" in final and re.search(
+            # A discussion of preferences cannot allocate unverified credits to study
+            # activities. Only rewrite when the user's own turn is about credits; a
+            # "总结/了解" turn must never be collapsed into a limits note.
+            if limit_statement(message, limits) or ("学分" in message and "学分" in final and re.search(
                     r"active_constraints|session_bounds|[一二三四五六两0-9]+\s*门|剩下?\s*\d+\s*学分|补足学分", final)):
                 final = explain_limits(limits, scope.auto_target)
         if not scope.plan and not scope.scenario and any(r["tool"] == "plan_semester" for r in results):
@@ -2650,8 +2744,12 @@ class NativeAcademicAgent(AcademicAgent):
             elif "goal" in changes:
                 snapshot = {}
         scenario_snapshot = {} if scenario else None
-        if hypothetical and scope.key and not native_only and (published or prior_advice):
-            scenario_snapshot = dict(binding=binding,goal=scope.goal_input,snapshot=published or prior_advice)
+        if hypothetical and scope.key and not native_only and (published or prior_advice or scope.goal_input):
+            # A pure advice turn ("假设改为 X，需要补充哪些能力") establishes the
+            # scenario goal even without a recommendation snapshot, so a later
+            # "那按照这个假设重新推荐" can resume from it.
+            scenario_snapshot = dict(binding=binding, goal=scope.goal_input,
+                                     snapshot=published or prior_advice)
         skill_snapshot = None
         if persist and scope.key and context.student_id and context.session_id:
             if scope.skills_changed:
@@ -2666,7 +2764,7 @@ class NativeAcademicAgent(AcademicAgent):
                 if scope.goal_source != "current" and getattr(scope, "goal_certainty", None):
                     # A restored goal keeps the certainty recorded when the user stated it.
                     certainty = scope.goal_certainty
-                skill_snapshot = dict(binding={**skill_key,"memory":memory_revision+bool(changes)},
+                skill_snapshot = dict(binding=dict(skill_key),
                     goal=scope.goal_input, source=scope.goal_source,
                     goal_certainty=certainty,
                     rows=([obj.model_dump() for obj in scope.skill_rows]
@@ -2674,9 +2772,11 @@ class NativeAcademicAgent(AcademicAgent):
                           and (not scope.background_stated or any(o.reported and (o.mastery != "unknown"
                               or o.gap == "build") for o in scope.skill_rows)) else []),
                     supplemented=scope.supplemented)
+        self_report_snapshot = self_report_delta(context, scope, self_report, persist)
         log.info("native_complete request=%s elapsed_ms=%d tool_count=%d limited=%s",
                  context.request_id, int((monotonic()-started)*1000), used, limited)
         return AcademicTurn(intent(kind), "\n\n".join(notes), scope.audit, payload,
                             advice_snapshot=snapshot, skill_snapshot=skill_snapshot, scenario_snapshot=scenario_snapshot,
                             session_bounds=limits if limits != previous and persist else None,
-                            memory_update=memory if changes and persist else None)
+                            memory_update=memory if changes and persist else None,
+                            self_report=self_report_snapshot)

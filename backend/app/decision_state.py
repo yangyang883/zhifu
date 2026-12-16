@@ -4,16 +4,28 @@ import re
 from ai.resolution import credit_interval, normalize_credits
 
 
+def leaves_scenario(text):
+    """用户退出/取消假设，要求回到真实目标。此类表述不是新的假设场景。"""
+    return bool(re.search(
+        r"(?:先)?(?:不|别|不再|不想|不要|算了|不打算)(?:考虑|管|要|继续|提|谈|假设|模拟|这个假设|该假设)"
+        r"|取消(?:这个|该)?假设|退出(?:这个|该)?假设|放弃(?:这个|该)?假设|结束(?:这个|该)?假设"
+        r"|回到(?:真实|实际|原来|原本|当前)|按(?:真实|实际|原来|原本|当前|我当前的)目标|不考虑.{0,4}假设",
+        text))
+
+
 def exploration(text):
     # "主要要是" contains "要是" across a word boundary; only treat it as a
-    # conditional marker when it actually opens a clause.
+    # conditional marker when it actually opens a clause. Leaving a scenario
+    # is a return to reality, not a new hypothesis.
+    if leaves_scenario(text):
+        return False
     return bool(re.search(r"假设|模拟|假如|倘若|如果|假使|(?<![主重只不])要是|(?<![a-z])what\s+if", text, re.I))
 
 
 def continues_scenario(text):
-    if re.search(r"回到|恢复|原来|原目标|真实|实际|正式|取消|我的目标|改成|记住|保存|删除|不再假设", text):
+    if leaves_scenario(text) or re.search(r"回到|恢复|原来|原目标|真实|实际|正式|取消|我的目标|改成|记住|保存|删除|不再假设", text):
         return False
-    return bool(re.search(r"^(?:那|接着|继续|再|如果照此)|这(?:些|几门|个方向|个假设)|刚才|上一轮|第.{1,3}门|先学哪|为什么|怎么排",text))
+    return bool(re.search(r"^(?:那|接着|继续|再|如果照此|按(?:这个|该|此|这样|上面的)假设|照(?:这个|此))|这(?:些|几门|个方向|个假设)|刚才|上一轮|第.{1,3}门|先学哪|为什么|怎么排",text))
 
 
 def memory_operation(text):
