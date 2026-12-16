@@ -202,17 +202,33 @@ def recommendations(tools, args, rank):
         link = basis.get(code) or {}
         parts = scores.get(code, {})
         if match and link:
-            relation = "核心" if link["weight"] == "core" else "辅助"
+            weight_label = {"core":"核心","foundation":"基础","support":"辅助","advanced":"进阶"}.get(link.get("weight"),"辅助")
+            relation_label = link.get("relation_label") or {"direct":"直接相关","supporting":"基础支持",
+                "indirect":"间接相关","explore":"探索拓展"}.get(link.get("relation"),"相关")
             level = {"direct":"直接术语","synonym":"近义术语","capability":"通用能力","domain":"学科领域"}.get(link.get("level"), "目录文字")
-            reason = (f"按{link['source']}中的「{link['term']}」推测，这门课可从{level}层面关联"
-                      f"{relation}能力「{match.skill}」。这不代表课堂教授具体工具。")
+            official = link.get("field") in {"name","course_note","description","learning_objectives","syllabus"}
+            lead = (f"按{link['source']}中的「{link['term']}」匹配" if official
+                    else f"按分析性能力标签（{link['source']}）中的「{link['term']}」推断")
+            reason = (f"{lead}，这门课与「{match.skill}」属于{relation_label}，"
+                      f"在目标中对应{weight_label}能力（{level}层面）。这是分析性关联，官方教学内容和具体工具尚未核实。")
+            value = {"build":"能针对性补你在意的薄弱基础", "extend":"可把已有基础向目标能力拓展",
+                     "explore":"适合作为低成本了解该方向的入口"}.get(match.gap, "可作为该能力的候选")
+            reason += f"对你当前的作用：{value}。"
+            cap = row.get("capability") if isinstance(row.get("capability"), dict) else {}
+            stage = (cap.get("study_stage") or "").strip()
+            term = row.get("suggested_term")
+            if type(term) is int and term > 0:
+                reason += f"目录建议第 {term} 学期修读（不代表当期开课）；"
+            if stage:
+                reason += f"能力标签建议的学习阶段为「{stage}」。"
+            elif type(term) is int and term > 0:
+                reason += "。"
+            if match.foundation == "unknown" and link.get("weight") == "core":
+                reason += "你未明确说明该方向的基础，按未知处理，建议先看大纲再决定投入。"
             if op == "lower":
-                reason += ("它主要对应辅助能力，对当前核心目标的支持较间接。" if relation=="辅助" else
+                reason += ("它主要对应辅助能力，对当前核心目标的支持较间接。" if weight_label=="辅助" else
                            "它仍关联核心能力，仅在本组目标优先次序中靠后。")
             elif op == "sequence":
-                term = tools.courses.get(code,{}).get("suggested_term")
-                if type(term) is int and term>0:
-                    reason += f"目录建议第 {term} 学期修读，不代表当期开课。"
                 if results and results[-1].get("skill"):
                     reason += f"建议先练习「{results[-1]['skill']}」，再尝试「{match.skill}」。"
                 if code in getattr(tools, "prepare_codes", ()) and getattr(tools, "condition", None):

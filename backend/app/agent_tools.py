@@ -81,6 +81,7 @@ class SkillMatch(Args):
     practice: AdviceText
     gap: Literal["build", "extend", "explore"] = "explore"
     foundation: Literal["ready", "prepare", "unknown"] = "unknown"
+    relation: Literal["direct", "supporting", "indirect", "explore"] = "direct"
 
 
 class Recommendation(Args):

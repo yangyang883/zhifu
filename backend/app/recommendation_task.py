@@ -25,7 +25,7 @@ class Objective(BaseModel):
     severity: Literal["unknown","small","medium","large"] = "unknown"
     classified: bool = False
     reported: bool = False
-    weight: Literal["core", "support"]
+    weight: Literal["core", "foundation", "support", "advanced"]
     gap: Literal["build", "extend", "explore"]
     foundation: Literal["ready", "prepare", "unknown"]
     practice: AdviceText
@@ -36,17 +36,19 @@ class Objectives(BaseModel):
     objectives: list[Objective] = Field(max_length=10)
 
 
-SKILL_FORMAT = """每项skill用通用能力短名，weight为core或support。terms放具体技能、框架、工具、协议或缩写；
-capabilities写能完成的专业任务，domains写支撑它的本科知识领域，均用中文短词，三者为数组各1至2词。
-不要把工具名或缩写复写到高层。优先用真实目录里的学科词，但不可为命中课程强行建立关联。"""
+SKILL_FORMAT = """每项skill用通用能力短名，必须分解为有区分度的多项能力，不能把整个职业压成一个宽泛词。
+weight区分四档：core核心能力、foundation基础能力、support辅助能力、advanced进阶能力；同一目标下不要全部标core。
+terms放具体技能、框架、工具、协议或缩写；capabilities写能完成的专业任务；domains写支撑它的本科知识领域，
+均用中文短词，三者为数组各1至2词。不要把工具名或缩写复写到高层。优先用真实目录里的学科词，
+但不可为命中课程强行建立关联。只写能力要求，不写课程清单。"""
 
-OBJECTIVE_PROMPT = SKILL_FORMAT + """只提取能力，不选课。核心优先，列3至5项，依据不足可少列。隔离分析只用本次设定目标。
+OBJECTIVE_PROMPT = SKILL_FORMAT + """只提取能力，不选课。将目标动态分解成3至6项有实际区分度的能力，core与foundation、support、advanced分开，依据不足可少列。隔离分析只用本次设定目标。
 先从question中分离个人发展意愿、已知基础和请求，goal为空也要读取同句中的发展意愿。只要有方向即可分析所需能力，未知基础不妨碍分析。
 从当前或user_statements最近明确的本人目标逐字摘取goal_quote，放在objectives同级。仅探讨、否定或假设时不记为真实目标。
 明确的已有技能、学习困难分别列出，附用户原文quote及掌握程度，入门技能不能代表整个领域。未提及的能力用unknown及explore。
 当前提问优先，其次有效会话目标、记忆和档案。历史假设、比较对象、专业名不能当作目标。
 仅输出JSON，可选synonyms为近义词数组。不要用课程代码或泛词。
-gap为build补弱、extend拓展或explore未知。foundation为ready、prepare或unknown。
+gap为build补弱、extend拓展或explore未知。foundation为ready、prepare或unknown；用户只明确说过的基础才可标ready或prepare，未提及一律unknown，不得把模型推测当作用户已具备。
 可选mastery为beginner/working/proficient/unknown，severity为small/medium/large/unknown，仅依本人自述。
 practice可省略或写极短的个人练习，不断言课堂内容。不能从没有修读记录推断基础。仅在没有任何方向、兴趣或能力依据时返回空数组。
 格式 {"objectives":[{"skill":"能力名","terms":["技能短词"],"capabilities":["通用能力"],"domains":["学科名"],"weight":"core","gap":"explore","foundation":"unknown"}]}"""
@@ -161,7 +163,7 @@ def parse_objectives(content, info, statements=None):
         quote = row.get("quote")
         reported = bool(isinstance(quote, str) and len(quote.strip()) >= 2
                         and any(quote in s for s in statements or () if isinstance(s,str)))
-        item = {"skill":row["skill"], "classified":row.get("weight") in ("core","support"),
+        item = {"skill":row["skill"], "classified":row.get("weight") in ("core","foundation","support","advanced"),
                 "reported":reported}
         for key, cap in (("terms",5),("capabilities",4),("domains",3),("synonyms",4)):
             values = row.get(key, [])
@@ -273,7 +275,10 @@ def coverage(scope, catalog):
 
 # One specific, bounded term is necessary. Neither group names nor the student's
 # major are course evidence. Each course contributes once to the scoring pool.
-FACTORS = {"direct": 1, "synonym": .9, "capability": .8, "domain": .6}
+FACTORS = {"direct": 1, "synonym": .9, "capability": .8, "domain": .5}
+WEIGHT_BASE = {"core": 30, "foundation": 22, "support": 16, "advanced": 12}
+WEIGHT_LABEL = {"core": "核心", "foundation": "基础", "support": "辅助", "advanced": "进阶"}
+RELATION_LABEL = {"direct": "直接相关", "supporting": "基础支持", "indirect": "间接相关", "explore": "探索拓展"}
 BROAD = set("实践 理论 项目 系统 应用 技术 设计 方法 导论 基础 创新 开发 素养 研究 工程 专业 计算机 信息 管理 数据 分析 语言 工具 能力 基本 综合 原理 技能 应用实践 项目实践 专业基础 通用 协作 科学 实验 编程基础".split())
 FIELDS = {"name":"课名", "course_note":"目录备注", "description":"课程描述",
           "learning_objectives":"教学目标", "skill_tags":"技能标签", "syllabus":"大纲",
@@ -393,7 +398,11 @@ def match_skills(scope, catalog, records, objectives, *, retrieval=None):
                 continue
             eligible = True
             category = row.get("category") or ""
-            relevance = round(((30 if obj.weight == "core" else 16) - min(order, 6)) * FACTORS[level], 1)
+            relation = ("direct" if level in {"direct", "synonym"} else
+                        "supporting" if level == "capability" else "indirect")
+            if obj.gap == "explore" or obj.weight == "advanced":
+                relation = "explore" if relation != "direct" else "direct"
+            relevance = round((WEIGHT_BASE.get(obj.weight, 16) - min(order, 6)) * FACTORS[level], 1)
             parts = {"semantic_rank": relevance, "gap":{"build":25,"extend":18,"explore":8}[obj.gap],
                      "requirement":20 if any(r.startswith("cat-"+category+"-") for r in mandatory) else 0,
                      "foundation":-15 if records.get(code)=="FAILED" else {"ready":15,"prepare":-5,"unknown":0}[obj.foundation],
@@ -403,9 +412,10 @@ def match_skills(scope, catalog, records, objectives, *, retrieval=None):
             scope.contributions[code] = parts
             scope.match_basis[code] = {"source":FIELDS[key], "term":term, "weight":obj.weight,
                 "level":level, "field":key, "inference":"advisory", "factor":FACTORS[level],
+                "relation":relation, "relation_label":RELATION_LABEL[relation],
                 "applicability":"cohort_pending" if code not in scope.courses else "program"}
             scored[code] = SkillMatch(code=code, skill=obj.skill, practice=obj.practice,
-                                      gap=obj.gap, foundation=obj.foundation)
+                                      gap=obj.gap, foundation=obj.foundation, relation=relation)
         if not found:
             unmatched.append(obj.skill)
         elif not eligible:

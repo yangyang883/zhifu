@@ -81,6 +81,8 @@ def apply(db, student, fk, revision, changes, source):
 def safe_value(kind, text):
     if re.search(r"[@<>\n]|\d{6}|身份证|电话|住址|密码|病史|诊断|残疾|抑郁|宗教|政治|收入|家庭|成绩|绩点|挂科|通过了|假设|如果|本学期|下学期|暂时|可能|考虑中",text):
         return ""
+    if kind == "goal" and re.search(r"迷茫|纠结|困惑|没想好|没方向|不清楚|不知道|随便|无所谓|看情况|试试看", text):
+        return ""
     if kind == "credits":
         text = normalize_credits(text)
         m = re.fullmatch(r"(?:每学期|平常|平时)?(?:尽量|修|选|大约|希望|倾向|约|想修|控制在|是|为|目标)*\s*(\d{1,2}(?:\.\d+)?)\s*学分(?:左右)?",text)
