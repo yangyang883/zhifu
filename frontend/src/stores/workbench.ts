@@ -6,7 +6,8 @@ import { ApiError, chatTurn, getCurricula, getSession, readSession, type Session
 
 export function createWorkbench() {
   const stage=ref(''), streamingText=ref('')
-  const mode=ref<Mode>(import.meta.env.VITE_API_MODE==='mock'?'mock':'api')
+  const queryMode=new URLSearchParams(window.location.search).get('mode')
+  const mode=ref<Mode>(queryMode==='mock'||queryMode==='api'?queryMode:(import.meta.env.VITE_API_MODE==='mock'?'mock':'api'))
   const curricula=ref<CurriculumKey[]>(mode.value==='mock'?[...demoCurricula]:[])
   const selected=ref<CurriculumKey|null>(curricula.value[0] || null)
   const messages=ref<Message[]>([]), response=ref<ChatTurnResponse|null>(selected.value?makeResponse(selected.value,'',0,true):null)

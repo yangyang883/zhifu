@@ -30,6 +30,7 @@ const log=[],file=path.join(out,flow)
  async function ask(text){
    const t=Date.now()
    const pending=p.waitForResponse(r=>r.url().endsWith('/chat/turn'),{timeout:115000})
+   if(!await p.locator('#chat-input').isVisible())await btn('规划对话').click()
    await p.locator('#chat-input').fill(text)
    await btn('发送消息').click()
    const res=await pending
@@ -84,11 +85,13 @@ const log=[],file=path.join(out,flow)
      await ask('我希望以后每学期尽量修15学分，留点时间做自己的项目。')
      await fresh()
      await ask('下学期最多只能修12学分。请按我原本的职业目标和当前学分进度安排修读组合，说明每个方案的风险。')
+     await btn('我的规划看板').click()
      if(await btn('对比').isVisible()){
        await btn('对比').click()
        await shot('compare')
        await btn('关闭弹窗').click()
      }
+     await btn('规划对话').click()
      await ask('取消刚才的学分上限，长期偏好不变，再算一版方案。')
    }else if(flow==='profile'){
      await ask('我的目标是数据分析，擅长做可视化。我已经通过程序设计基础，计算机网络正在修，帮我填进个人档案。')

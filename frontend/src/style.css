@@ -31,3 +31,19 @@
 @media (prefers-reduced-motion:no-preference) {
   .welcome-mark {animation:welcome-compass-in .45s ease-out both}
 }
+
+/* Sidebar collapse toggle and standalone board page */
+.brand-row{display:flex;align-items:center;gap:4px;margin:0 12px 30px}
+.brand-row .brand{margin:0;flex:1;min-width:0}
+.brand-row .sidebar-toggle{width:32px;height:32px;color:#6d8792}
+.brand-row .sidebar-toggle:hover{background:#e4eef1;color:#203c49}
+.app-shell.collapsed .sidebar{display:none}
+.app-shell.collapsed .main-shell{margin-left:0;width:100%}
+.topbar-title .sidebar-reveal{flex-shrink:0}
+.workspace.board{grid-template-columns:minmax(0,1fr)}
+.workspace.board .results-pane{display:block;width:100%;border-left:0;padding:24px 32px 40px}
+.workspace.board .results-pane>*{max-width:1040px;margin-left:auto;margin-right:auto}
+.suggestions button>span{flex:1;min-width:0}
+@media(max-width:1190px){.brand-row{margin-left:8px}}
+@media(max-width:960px){.app-shell.collapsed .sidebar{display:flex}.brand-row .sidebar-toggle,.topbar-title .sidebar-reveal{display:none}}
+@media(max-width:700px){.workspace.board .results-pane{padding:20px}}

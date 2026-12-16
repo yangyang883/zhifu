@@ -9,14 +9,17 @@ import AgentAnswer from '../components/AgentAnswer.vue'
 import Icon from '../components/AppIcon.vue'
 import { createWorkbench } from '../stores/workbench'
 import { courses, demoCredits, majorName } from '../mocks/chat'
-import { candidateStatus, coverageLabel, keyOf, memoryContentLabel, planLabel, splitAnswer, safeExternalUrl, sameCurriculum, type Mode } from '../domain'
+import { candidateStatus, coverageLabel, keyOf, memoryContentLabel, planLabel, splitAnswer, safeExternalUrl, sameCurriculum } from '../domain'
 import type { RuleIssue } from '../types/contracts'
 import '../style.css'
 
 const vm=reactive(createWorkbench())
 const devToken=ref('')
 async function connect(){const token=devToken.value.trim(); if(!token)return; devToken.value=''; await vm.connectWithToken(token)}
-const input=ref(''), mobileNav=ref(false), mobileTab=ref('chat')
+const input=ref(''), mobileNav=ref(false), view=ref<'chat'|'board'>('chat')
+const sidebarCollapsed=ref(false)
+try{sidebarCollapsed.value=localStorage.getItem('pathpilot-sidebar-hidden')==='1'}catch{/* storage optional */}
+function toggleSidebar(){sidebarCollapsed.value=!sidebarCollapsed.value;try{localStorage.setItem('pathpilot-sidebar-hidden',sidebarCollapsed.value?'1':'0')}catch{/* storage optional */}}
 const dialog=ref<'profile'|'diagnosis'|'pathway'|'history'|'compare'|'sources'|'help'|null>(null)
 const routeAnswer=ref('')
 const suggestedRoute=ref<import('../domain').RouteSuggestion>()
@@ -26,7 +29,7 @@ function openPathway(answer='',route?:import('../domain').RouteSuggestion){
   dialog.value='pathway'
   mobileNav.value=false
 }
-watch(()=>[keyOf(vm.selected),vm.mode],()=>{routeAnswer.value='';dialog.value=null})
+watch(()=>[keyOf(vm.selected),vm.mode],()=>{routeAnswer.value='';dialog.value=null;view.value='chat'})
 const chatScroll=ref<HTMLElement|null>(null), inputEl=ref<HTMLTextAreaElement|null>(null)
 const sourceRule=ref<RuleIssue|null>(null), filter=ref(''), coverageFilter=ref('all')
 const dialogEl=ref<HTMLElement|null>(null)
@@ -84,7 +87,7 @@ function addCourse() {
 function persistDraft(){try{localStorage.setItem('pathpilot-course-draft:'+selectedKey.value,JSON.stringify(draftCourses.value))}catch{draftError.value='本机存储不可用，草稿未保存。'}}
 function downloadDraft(){const text='course_code,credits,status\n'+draftCourses.value.map(c=>`"${c.code.replace(/"/g,'""')}",${c.credits},${c.status}`).join('\n');const url=URL.createObjectURL(new Blob(['\uFEFF'+text],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='pathpilot-course-draft.csv';a.click();URL.revokeObjectURL(url)}
 function choose(event:Event){const c=vm.curricula.find(c=>keyOf(c)===(event.target as HTMLSelectElement).value);vm.select(c || null)}
-async function send(text=input.value, preview=false){if(!text.trim() || vm.pending || vm.loading)return;input.value='';mobileTab.value='chat';await vm.send(text, preview);await nextTick();chatScroll.value?.scrollTo({top:chatScroll.value.scrollHeight,behavior:'smooth'})}
+async function send(text=input.value, preview=false, stay=false){if(!text.trim() || vm.pending || vm.loading)return;input.value='';if(!stay)view.value='chat';await vm.send(text, preview);await nextTick();chatScroll.value?.scrollTo({top:chatScroll.value.scrollHeight,behavior:'smooth'})}
 function keydown(e:KeyboardEvent){if(e.key==='Enter' && !e.shiftKey && !e.isComposing){e.preventDefault();void send()}}
 function showSources(rule?:RuleIssue){sourceRule.value=rule || null;dialog.value='sources'}
 const planCourses = computed(() => vm.messages.find(m=>m.requestId===vm.shown?.request_id)?.cards?.planCourses?.map(c=>({title:c.name+'（'+c.code+'）',details:c.credits==null?'':c.credits+' 学分'})) ?? splitAnswer(vm.shown?.message || '').planCourses)
@@ -119,42 +122,46 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
 
 <template>
   <a class="skip-link" href="#chat-input">跳到对话输入</a>
-  <div class="app-shell">
+  <div class="app-shell" :class="{collapsed:sidebarCollapsed}">
     <button v-if="mobileNav" class="nav-scrim" aria-label="关闭导航" @click="mobileNav=false"></button>
     <aside class="sidebar" :inert="changingWorkspace" :class="{open:mobileNav}" aria-label="主导航">
-      <a class="brand" href="#" @click.prevent="vm.newChat();mobileNav=false"><span class="brand-symbol"><Icon name="Compass" :size="27"/></span><span><strong>智辅</strong><small>PathPilot</small></span></a>
-      <button class="new-chat" @click="vm.newChat();mobileNav=false"><Icon name="Plus"/>新建学业规划<span class="shortcut">＋</span></button>
+      <div class="brand-row">
+        <a class="brand" href="#" @click.prevent="vm.newChat();view='chat';mobileNav=false"><span class="brand-symbol"><Icon name="Compass" :size="27"/></span><span><strong>智辅</strong><small>PathPilot</small></span></a>
+        <button class="icon-button sidebar-toggle" type="button" aria-label="隐藏侧边栏" title="隐藏侧边栏" @click="toggleSidebar"><Icon name="PanelLeftClose" :size="18"/></button>
+      </div>
+      <button class="new-chat" @click="vm.newChat();view='chat';mobileNav=false"><Icon name="Plus"/>新建学业规划<span class="shortcut">＋</span></button>
       <span class="nav-caption">我的工作空间</span>
       <nav class="nav-list">
-        <button class="active" @click="dialog=null;mobileNav=false"><Icon name="MessageSquare"/>智辅AI学业顾问</button>
+        <button :class="{active:view==='chat' && !dialog}" @click="view='chat';dialog=null;mobileNav=false"><Icon name="MessageSquare"/>规划对话</button>
+        <button :class="{active:view==='board' && !dialog}" @click="view='board';dialog=null;mobileNav=false"><Icon name="Layers"/>我的规划看板</button>
         <button @click="dialog='profile';mobileNav=false"><Icon name="BookOpen"/>学业档案<span class="nav-dot"></span></button>
         <button v-if="vm.mode==='api'" @click="dialog='diagnosis';mobileNav=false"><Icon name="ShieldCheck"/>学业诊断中心</button>
         <button v-if="vm.mode==='api'" @click="openPathway()"><Icon name="Compass"/>长期发展路线</button>
         <button @click="dialog='history';mobileNav=false"><Icon name="History"/>{{vm.mode==='api'?'我的修读规划':'历史方案'}}<span class="nav-count">{{vm.snapshots.length}}</span></button>
       </nav>
       <div class="sidebar-divider"></div><span class="nav-caption">本机方案快照</span>
-      <div class="history-list"><button v-for="s in vm.snapshots.slice(0,5)" :key="s.id" @click="vm.openSnapshot(s)"><Icon name="MessageSquare" :size="15"/><span>{{s.title}}</span></button><p v-if="!vm.snapshots.length">保存一份方案，<br>让每次思考都有迹可循。</p></div>
-      <div class="sidebar-bottom"><div class="school"><Icon name="GraduationCap" :size="30"/><span>人工智能与数据科学学院<small>学生课程项目 · 非官方系统</small></span></div><button class="help-link" @click="dialog='help'"><Icon name="CircleHelp"/>使用说明与数据边界</button><div class="user-card"><span class="avatar">同</span><span><strong>同学，你好</strong><small>一起规划下一步</small></span><Icon name="Settings2" :size="17"/></div></div>
+      <div class="history-list"><button v-for="s in vm.snapshots.slice(0,5)" :key="s.id" @click="vm.openSnapshot(s);view='board';dialog=null;mobileNav=false"><Icon name="MessageSquare" :size="15"/><span>{{s.title}}</span></button><p v-if="!vm.snapshots.length">暂无保存的方案。</p></div>
+      <div class="sidebar-bottom"><div class="school"><Icon name="GraduationCap" :size="30"/><span>人工智能与数据科学学院<small>学生课程项目 · 非官方系统</small></span></div><button class="help-link" @click="dialog='help'"><Icon name="CircleHelp"/>使用说明与数据边界</button></div>
     </aside>
 
     <div class="main-shell">
-      <header class="topbar" :inert="changingWorkspace"><div class="topbar-title"><button class="icon-button mobile-menu" aria-label="打开导航" @click="mobileNav=true"><Icon name="Menu"/></button><div class="college-brand"><img src="/college-mark.png" alt="人工智能与数据科学学院院徽"/><span><strong>人工智能与数据科学学院</strong><small>智辅 · 学业规划助手</small></span></div><span class="workspace-breadcrumb">学业规划 <span class="breadcrumb">/</span> <strong>工作台</strong></span></div><div class="topbar-actions"><span class="mode-label"><i></i>{{vm.mode==='mock'?'本地演示':'已选后端模式'}}</span><select aria-label="数据连接模式" :value="vm.mode" @change="vm.setMode(($event.target as HTMLSelectElement).value as Mode)"><option value="mock">演示模式</option><option value="api">连接后端</option></select><button class="icon-button" aria-label="查看使用说明" @click="dialog='help'"><Icon name="CircleHelp"/></button></div></header>
+      <header class="topbar" :inert="changingWorkspace"><div class="topbar-title"><button v-if="sidebarCollapsed" class="icon-button sidebar-reveal" type="button" aria-label="显示侧边栏" title="显示侧边栏" @click="toggleSidebar"><Icon name="PanelLeftOpen" :size="18"/></button><button class="icon-button mobile-menu" aria-label="打开导航" @click="mobileNav=true"><Icon name="Menu"/></button><div class="college-brand"><img src="/college-mark.png" alt="人工智能与数据科学学院院徽"/><span><strong>人工智能与数据科学学院</strong><small>智辅 · 学业规划助手</small></span></div><span class="workspace-breadcrumb">学业规划 <span class="breadcrumb">/</span> <strong>{{view==='board'?'我的规划看板':'规划对话'}}</strong></span></div></header>
       <section class="contextbar" aria-label="培养方案选择"><div class="context-symbol"><Icon name="GraduationCap" :size="21"/></div><MajorPicker v-if="vm.mode==='api' && vm.curricula.length===1 && vm.selected && vm.selected.curriculum_id.startsWith('uibe-')" :current="vm.selected" @pending="changingWorkspace=$event" :dirty="!!input.trim() || vm.messages.some(m=>!!m.draft && !m.replaced)" :catalog="personal?.workspaces" :name="personal?.major_name" :disabled="vm.pending || vm.loading || !!vm.authorization" :key="selectedKey"/><div v-else class="context-select"><span class="eyebrow">当前培养方案</span><select aria-label="培养方案" :value="selectedKey" @change="choose" :disabled="vm.loading"><option value="">{{vm.loading?'正在读取目录…':'选择年级、专业与培养项目'}}</option><option v-for="c in vm.curricula" :key="keyOf(c)" :value="keyOf(c)">{{c.cohort}}级 · {{majorName(c)}} · {{c.program_track==='standard'?'普通培养项目':c.program_track}} · {{c.curriculum_version}}</option></select></div><span class="badge amber">{{coverageLabel[coverage]}}</span><button class="text-button context-more" @click="dialog='profile'">管理档案<Icon name="ChevronRight" :size="15"/></button></section>
       <div class="demo-strip"><Icon name="CircleAlert" :size="15"/><span>{{vm.mode==='mock'?'演示模式仅支持页面中的示例操作。开放式咨询请连接真实后端。':'本机个人工作区 · 录入的成绩用于自查，修读建议需在学校教务系统另行选课。'}}</span></div>
       <div v-if="vm.notice" class="notice" role="status"><Icon name="Check" :size="16"/><span>{{vm.notice}}</span><button class="icon-button" aria-label="关闭提示" @click="vm.notice='' "><Icon name="X" :size="15"/></button></div>
-      <div class="mobile-tabs"><button :class="{selected:mobileTab==='chat'}" @click="mobileTab='chat'">对话规划</button><button :class="{selected:mobileTab==='results'}" @click="mobileTab='results'">方案与学分</button></div>
-      <main class="workspace" :inert="changingWorkspace" :style="changingWorkspace?{visibility:'hidden'}:undefined">
-        <section class="chat-pane" :class="{'mobile-hidden':mobileTab!=='chat'}" aria-label="学业规划对话">
-          <div class="chat-heading"><div><Icon name="Sparkles" :size="18"/><strong>你的学业规划助手</strong></div><span>从想法，到下一步</span></div>
+      <div class="mobile-tabs"><button :class="{selected:view==='chat'}" @click="view='chat'">规划对话</button><button :class="{selected:view==='board'}" @click="view='board'">方案与学分</button></div>
+      <main class="workspace" :class="{board:view==='board'}" :inert="changingWorkspace" :style="changingWorkspace?{visibility:'hidden'}:undefined">
+        <section v-show="view==='chat'" class="chat-pane" aria-label="学业规划对话">
+          <div class="chat-heading"><div><strong>学业规划对话</strong></div><span>结合培养方案与个人档案回答</span></div>
           <div ref="chatScroll" class="chat-scroll" aria-live="polite" aria-relevant="additions">
             <div v-if="!vm.messages.length" class="welcome">
               <CourseIntake v-if="vm.mode==='api' && vm.selected && !vm.needsDevToken" :key="selectedKey" :curriculum="vm.selected" @saved="personalChanged"/>
-              <div class="welcome-mark"><Icon name="Compass" :size="36"/><span></span></div><span class="welcome-eyebrow">HELLO, EXPLORER</span><h1>每一步，<br>都朝着你的方向。</h1><p v-if="personal?.major_name" class="active-student">当前档案 · {{personal.curriculum.cohort}}级 {{personal.major_name}}<br>
+              <h1>开始你的学业规划</h1><p v-if="personal?.major_name" class="active-student">当前档案 · {{personal.curriculum.cohort}}级 {{personal.major_name}}<br>
                 <template v-if="personal.records.length">已录入 {{personal.records.length}} 门课，已通过 {{personal.diagnosis.credits.PASSED}} 学分，在修 {{personal.diagnosis.credits.IN_PROGRESS}} 学分。</template>
                 <template v-else>已载入你的专业课程和培养要求，可以直接问我。修读记录可稍后补充。</template>
-              </p><p v-else>告诉我你的目标与偏好。<br>我们一起梳理课程、学分，以及更多可能。</p>
-              <div class="suggestions"><button @click="send('帮我规划下学期16学分的课程',true)"><span class="suggestion-icon teal"><Icon name="Layers"/></span><span><strong>规划下学期课程</strong><small>从目标学分开始，找到适合的组合</small></span><Icon name="Plus" :size="16"/></button><button @click="send('我还差多少学分？请梳理课程要求')"><span class="suggestion-icon violet"><Icon name="BarChart3"/></span><span><strong>梳理我的学分进度</strong><small>看清已完成与待完成的部分</small></span><Icon name="Plus" :size="16"/></button><button @click="send('以后希望每学期学习负担均衡，请记住这个偏好',true)"><span class="suggestion-icon peach"><Icon name="Brain"/></span><span><strong>告诉你我的选课偏好</strong><small>先确认，再记住，让规划更懂你</small></span><Icon name="Plus" :size="16"/></button></div>
-              <div class="welcome-note"><Icon name="ShieldCheck" :size="15"/>每条建议，都应有据可查</div>
+              </p><p v-else>说明你的目标与当前情况，系统会结合培养方案给出课程建议与修读安排。</p>
+              <div class="suggestions"><button @click="send('帮我规划下学期16学分的课程',true)"><span><strong>规划下学期课程</strong><small>按目标学分生成修读组合</small></span></button><button @click="send('我还差多少学分？请梳理课程要求')"><span><strong>梳理我的学分进度</strong><small>查看已通过与在修学分</small></span></button><button @click="send('以后希望每学期学习负担均衡，请记住这个偏好',true)"><span><strong>设置选课偏好</strong><small>确认后保存为长期偏好</small></span></button></div>
+              <div class="welcome-note">建议仅供参考，正式修读要求以学校培养方案为准。</div>
             </div>
             <article v-for="m in vm.messages" :key="m.id" class="message" :class="m.role"><div class="message-avatar"><Icon v-if="m.role==='assistant'" name="Compass" :size="18"/><Icon v-else name="UserRound" :size="17"/></div><div class="message-body"><div class="message-meta">{{m.role==='assistant'?'智辅 PathPilot':'我'}}<span v-if="m.source" class="source-chip">{{m.source==='mock'?'模拟回复':m.source==='qwen'?'Qwen 回复':'系统回复'}}</span></div><span v-if="m.status==='clarify' || m.status==='error'" class="badge amber">{{m.status==='clarify'?'需要补充信息':'请求未完成'}}</span><AgentAnswer v-if="m.role==='assistant'" :text="m.text" :cards="m.cards" :planning="m.planning"/><p v-else>{{m.text}}</p><small v-if="m.replaced">已在下方更新清单。</small><ChatCourses v-else-if="m.draft && vm.selected && vm.mode==='api'" :draft="m.draft" :sheet-status="m.sheetStatus" @open="m.openSheet=$event" :curriculum="vm.selected" :busy="vm.pending" @saved="personalChanged"/><button v-else-if="vm.mode==='api' && m.role==='assistant' && m.source==='qwen' && m.status==='ok' && m.cards?.academic_pathway && !m.planning?.is_simulated && !vm.authorization" class="text-button" @click="openPathway(m.text,m.cards?.academic_pathway)">核对并保存完整路线</button>
               <details v-else-if="vm.mode==='api' && m.role==='assistant' && m.source==='qwen' && m.status==='ok' && !m.planning && !vm.authorization" class="request-info">
@@ -227,7 +234,7 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
           <div class="composer-area"><div v-if="vm.error" class="error-message" role="alert"><Icon name="CircleAlert"/><span>{{vm.error}}</span><button v-if="vm.mode==='api' && !vm.curricula.length" class="text-button" @click="vm.setMode('api')">重试连接</button></div><form v-if="vm.needsDevToken" class="composer" @submit.prevent="connect"><label for="dev-token">开发访问令牌</label><input id="dev-token" v-model="devToken" type="password" autocomplete="off" required/><button class="small-button primary" type="submit">连接业务后端</button></form><form class="composer" @submit.prevent="send()"><label class="sr-only" for="chat-input">输入学业规划问题</label><textarea id="chat-input" ref="inputEl" v-model="input" placeholder="问我选课建议，或直接说“帮我录课，高数过了，线代还在学”…" rows="2" maxlength="4000" @keydown="keydown"></textarea><div class="composer-bottom"><button type="button" class="composer-context" @click="dialog='profile'"><Icon name="BookOpen" :size="16"/>学业档案</button><span class="enter-hint">Enter 发送 · Shift+Enter 换行</span><button class="send-button" type="submit" :disabled="vm.pending || vm.loading || !input.trim() || !vm.selected" aria-label="发送消息"><Icon :name="vm.pending?'LoaderCircle':'Send'" :class="{spin:vm.pending}" :size="19"/></button></div></form><p class="composer-caption">智辅提供辅助建议，最终修读要求请以学校正式培养方案为准。</p></div>
         </section>
 
-        <aside class="results-pane" :class="{'mobile-hidden':mobileTab!=='results'}" aria-label="规划结果">
+        <aside v-show="view==='board'" class="results-pane" aria-label="规划结果">
           <div class="results-heading"><h2>我的规划看板</h2><span>{{vm.scenario?'只读情景':vm.viewedSnapshot?'历史快照':vm.mode==='mock'?'演示工作区':'随对话更新'}}</span></div>
           <p v-if="vm.board && !vm.scenario" class="field-note">
             {{vm.historical?'历史结果':'本轮结果'}} · 第 {{vm.board.turn}} 轮
@@ -238,7 +245,7 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
           <div v-if="vm.scenario" class="scenario-note"><strong>情景推演 · 只读</strong><p>{{coverageLabel[vm.scenario.coverage]}}</p><p>{{vm.scenario.planning?.scenario_diff?.summary}}</p><button class="text-button" @click="vm.scenario=null">结束预览，回到原方案</button></div>
           <section class="result-card plan-card"><div class="card-title"><span class="card-icon teal"><Icon name="Layers"/></span><h3>{{vm.mode==='mock'?'推荐方案':'学期课程修读建议'}}</h3><span v-if="vm.shown?.planning" class="badge neutral">{{vm.mode==='mock'?'演示':planLabel[vm.shown.planning.planning_status]}}</span></div>
             <template v-if="vm.candidate"><div class="plan-tabs"><button v-for="(p,i) in vm.candidates" :key="p.candidate_id" :class="{selected:vm.activeCandidate===i}" @click="vm.activeCandidate=i">{{p.label}}</button><button class="compare-button" :disabled="vm.candidates.length<2" @click="dialog='compare'"><Icon name="GitCompareArrows" :size="15"/>对比</button></div><div class="plan-overview"><strong>{{vm.candidate.total_credits}}<span>学分</span></strong><span>{{vm.candidate.course_codes.length}} 门课程 · {{candidateStatus(vm.candidate)}}</span></div><ul class="course-list"><li v-for="code in vm.candidate.course_codes" :key="code"><span><i></i>{{courseName(code)}}</span><small v-if="courseCredits(code) !== null">{{courseCredits(code)}} 学分</small></li></ul><div class="plan-alert"><Icon name="CircleAlert" :size="14"/>{{vm.candidate.has_unknown?'上课时间或其他规则仍待核实':'请查看方案规则及数据来源'}}</div><p v-if="vm.mode==='api'" class="field-note">确认后保存为个人修读建议。学校正式选课通过教务系统办理。</p><div class="card-footer"><button v-if="vm.canConfirm" class="small-button" :disabled="vm.pending" @click="send('申请确认规划 '+vm.candidate.candidate_id)">申请确认规划</button><small v-else-if="vm.mode==='api'">当前候选不可申请确认</small><button class="text-button" @click="showSources()">查看依据<Icon name="ChevronRight" :size="14"/></button><button v-if="vm.mode==='mock'" class="small-button" :disabled="!!vm.scenario || !!vm.viewedSnapshot" @click="vm.saveSnapshot()"><Icon name="Bookmark" :size="14"/>保存本机快照</button></div></template>
-            <div v-else class="empty-state"><Icon name="Layers" :size="25"/><p>{{vm.shown?.planning?.infeasibility?.summary || '说说目标，开始你的第一份规划。'}}</p><span v-if="vm.shown?.planning">{{planLabel[vm.shown.planning.planning_status]}}</span><button class="text-button" :disabled="!vm.selected" @click="send('帮我规划下学期16学分的课程',true)">开始规划</button></div>
+            <div v-else class="empty-state"><Icon name="Layers" :size="25"/><p>{{vm.shown?.planning?.infeasibility?.summary || '暂无修读建议。'}}</p><span v-if="vm.shown?.planning">{{planLabel[vm.shown.planning.planning_status]}}</span><button class="text-button" :disabled="!vm.selected" @click="send('帮我规划下学期16学分的课程',true)">开始规划</button></div>
             <p v-if="vm.shown?.planning?.truncated" class="field-note">仍可能有其他可行组合。</p>
             <details v-if="vm.shown?.planning?.relaxations?.length"><summary>查看条件调整建议</summary><p v-for="r in vm.shown.planning.relaxations" :key="r.suggestion_id">{{r.description}}</p></details>
           </section>
@@ -251,7 +258,7 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
           </div><div v-else class="empty-state compact"><p>{{vm.audit?.unknown_reason || '当前接口尚未返回可核验的学分数值。'}}</p><small v-if="vm.auditBoard">{{vm.auditBoard.turn===vm.revision && !vm.pending?'本轮审核':'历史审核'}} · 第 {{vm.auditBoard.turn}} 轮 · 状态版本 {{vm.auditBoard.state_version}} · {{vm.audit && coverageLabel[vm.audit.coverage]}}</small>
           <details v-if="vm.audit?.evidence_refs?.length"><summary>查看审核依据</summary><ul><li v-for="source in vm.audit.evidence_refs" :key="source">{{source}}</li></ul></details></div><button class="text-button credit-link" @click="dialog='profile'">查看学业档案<Icon name="ChevronRight" :size="14"/></button></section>
           <details class="result-card"><summary>查看规则检查（{{vm.rules.length}} 项）</summary><div v-if="!vm.rules.length" class="empty-state compact"><p>暂无规则检查结果，不能视为已通过。</p></div><button v-for="r in vm.rules" :key="r.rule_id" class="rule-row" @click="showSources(r)"><Icon :name="r.status==='PASS'?'Check':r.status==='FAIL'?'X':'CircleAlert'" :class="r.status.toLowerCase()" :size="17"/><span>{{r.code==='TIME_CONFLICT'?'课程时间检查':r.rule_id==='DEMO-SCHEDULE'?'教学班时间':r.message}}</span><small :class="r.status.toLowerCase()">{{r.status==='PASS'?'通过':r.status==='FAIL'?'冲突':'待核实'}}</small><Icon name="ChevronRight" :size="14"/></button><p class="field-note">未知条件会单独标出，避免把“未知”当“通过”。</p></details>
-          <section class="result-card"><div class="card-title"><span class="card-icon peach"><Icon name="Brain"/></span><h3>我的记忆</h3><span class="badge neutral">{{vm.mode==='mock'?'仅本机演示':'后端返回'}}</span></div><template v-if="vm.mode==='mock'"><div v-for="p in vm.preferences" :key="p.id" class="memory-item"><div><span class="memory-scope">{{memoryLabels[p.scope]}}</span><button class="icon-button" :aria-label="`删除偏好 ${p.content}`" @click="vm.removePreference(p.id)"><Icon name="Trash2" :size="14"/></button></div><p>{{p.content}}</p><div v-if="p.status==='pending'" class="memory-actions"><span>等待你的确认</span><button class="small-button primary" @click="vm.confirmPreference(p.id)">保存到本机</button><button class="text-button" @click="vm.removePreference(p.id)">取消</button></div><small v-else class="pass">已保存在本机演示区</small></div><div v-if="!vm.preferences.length" class="empty-state compact"><p>你的习惯，值得被记住。</p><button class="small-button" :disabled="vm.pending" @click="send('以后希望每学期学习负担均衡，请记住这个偏好',true)">试存演示偏好</button></div></template><template v-else>
+          <section class="result-card"><div class="card-title"><span class="card-icon peach"><Icon name="Brain"/></span><h3>我的记忆</h3><span class="badge neutral">{{vm.mode==='mock'?'仅本机演示':'后端返回'}}</span></div><template v-if="vm.mode==='mock'"><div v-for="p in vm.preferences" :key="p.id" class="memory-item"><div><span class="memory-scope">{{memoryLabels[p.scope]}}</span><button class="icon-button" :aria-label="`删除偏好 ${p.content}`" @click="vm.removePreference(p.id)"><Icon name="Trash2" :size="14"/></button></div><p>{{p.content}}</p><div v-if="p.status==='pending'" class="memory-actions"><span>等待你的确认</span><button class="small-button primary" @click="vm.confirmPreference(p.id)">保存到本机</button><button class="text-button" @click="vm.removePreference(p.id)">取消</button></div><small v-else class="pass">已保存在本机演示区</small></div><div v-if="!vm.preferences.length" class="empty-state compact"><p>暂无长期偏好。</p><button class="small-button" :disabled="vm.pending" @click="send('以后希望每学期学习负担均衡，请记住这个偏好',true,true)">试存演示偏好</button></div></template><template v-else>
             <div v-for="p in vm.memories" :key="p.memory_id" class="memory-item" :data-memory-id="p.memory_id">
               <span class="memory-scope">{{memoryLabels[p.category]}} · {{p.status==='confirmed'?'已确认':'待确认'}}</span>
               <p>{{memoryContentLabel(p.content)}}</p>
@@ -264,7 +271,6 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
             </template>
             <p v-else-if="!vm.memories.length" class="field-note">当前会话范围内暂无待确认或已确认的长期记忆。</p>
           </template></section>
-          <div class="results-caption"><Icon name="ShieldCheck" :size="14"/>规则有来源，偏好可管理，过程可追踪。</div>
         </aside>
       </main>
     </div>
@@ -283,6 +289,6 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
     <template v-else-if="dialog==='history'"><p class="dialog-intro">快照只保存在本机，查看历史不会确认或回滚后端方案。</p><div v-if="!vm.snapshots.length" class="empty-state"><Icon name="History" :size="32"/><p>还没有保存的方案。</p></div><button v-for="s in vm.snapshots" :key="s.id" class="history-option" @click="vm.openSnapshot(s);dialog=null"><span><strong>{{s.title}}</strong><small>{{new Date(s.createdAt).toLocaleString('zh-CN')}} · {{s.mode==='mock'?'演示快照':'后端响应快照'}}</small></span><span class="badge neutral">只读</span></button></template>
     <template v-else-if="dialog==='compare'"><p class="dialog-intro">{{vm.mode==='mock'?'课程名称与学分均为演示。':'课程与学分取自后端响应。'}}时间未知的方案不能标为无冲突。</p><p v-if="sharedCourses.length">共同课程：{{sharedCourses.map(courseName).join("、")}}</p><div class="comparison-grid"><article v-for="c in compared" :key="c.candidate_id"><span class="badge teal-badge">{{c.label}}</span><h3>{{c.total_credits}} <small>学分</small></h3><p>{{candidateStatus(c)}}</p><ul><li v-for="code in c.course_codes.filter(code => !sharedCourses.includes(code))" :key="code">{{courseName(code)}}</li></ul><small v-for="item in c.unmet_preferences" :key="item">待满足：{{item}}</small></article></div><button class="small-button" :disabled="vm.mode!=='mock'" @click="dialog=null;send('如果下学期延后机器学习基础，会有什么影响？',true)"><Icon name="GitCompareArrows" :size="16"/>体验只读情景推演</button><p v-if="vm.mode!=='mock'" class="field-note">可在对话中提出具体情景，后端求解后会显示只读结果。</p></template>
     <template v-else-if="dialog==='sources'"><p class="dialog-intro">{{sourceRule?.message || '以下证据随当前培养方案展示。证据引用本身不代表条件已核实。'}}</p><div v-for="r in sourceRule?[sourceRule]:vm.rules" :key="r.rule_id" class="evidence-item"><div><strong>{{r.rule_id}}</strong><span class="badge amber" v-if="r.status==='UNKNOWN'">待核实</span><span v-else class="badge neutral">{{r.status}}</span></div><p>{{r.message}}</p><dl><dt>证据类型</dt><dd>{{r.evidence_level || '未提供'}}</dd><dt>来源</dt><dd><a v-if="safeExternalUrl(r.source_ref)" :href="safeExternalUrl(r.source_ref)!" target="_blank" rel="noopener noreferrer">查看原始来源</a><span v-else>{{r.source_ref || '后端未提供来源'}}</span></dd><dt>待核实原因</dt><dd>{{r.unknown_reason || '未提供'}}</dd><dt>适用方案</dt><dd>{{r.curriculum?.curriculum_id || vm.selected?.curriculum_id}} · {{r.curriculum?.curriculum_version || vm.selected?.curriculum_version}}</dd><dt>核验时间</dt><dd>{{r.verified_at || '尚未核验'}}</dd></dl></div><p v-if="!vm.rules.length" class="field-note">尚无可展示的规则依据。</p></template>
-    <template v-else><div class="about-brand"><span class="brand-symbol"><Icon name="Compass" :size="28"/></span><div><h3>智辅 · PathPilot</h3><p>让学业规划，更清楚一点。</p></div></div><p>面向学生的学业规划课程项目，采用对话、可管理记忆与有依据的课程建议。不代表学校官方教务系统，也不代替正式选课。</p><ul class="help-list"><li><strong>本地演示：</strong>固定模拟数据及规则分支，不调用大模型。偏好、课程草稿和方案快照保存在此浏览器。</li><li><strong>连接后端：</strong>通过培养方案、会话及对话接口读取后端状态。消息中的来源标签区分 Mock、Qwen 和系统响应。</li><li><strong>正式操作与会话恢复</strong> 正式确认、培养方案切换及回滚由后端提案和授权。可在对话中提供目标方案或历史版本。当前服务未提供历史版本列表和完整消息记录接口。</li><li><strong>你的数据：</strong>可通过浏览器清除此站点的本地数据；不要录入教务密码。</li></ul></template>
+    <template v-else><div class="about-brand"><span class="brand-symbol"><Icon name="Compass" :size="28"/></span><div><h3>智辅 · PathPilot</h3></div></div><p>面向学生的学业规划课程项目，采用对话、可管理记忆与有依据的课程建议。不代表学校官方教务系统，也不代替正式选课。</p><ul class="help-list"><li><strong>本地演示：</strong>固定模拟数据及规则分支，不调用大模型。偏好、课程草稿和方案快照保存在此浏览器。</li><li><strong>连接后端：</strong>通过培养方案、会话及对话接口读取后端状态。消息中的来源标签区分 Mock、Qwen 和系统响应。</li><li><strong>正式操作与会话恢复</strong> 正式确认、培养方案切换及回滚由后端提案和授权。可在对话中提供目标方案或历史版本。当前服务未提供历史版本列表和完整消息记录接口。</li><li><strong>你的数据：</strong>可通过浏览器清除此站点的本地数据；不要录入教务密码。</li></ul></template>
   </section></div>
 </template>

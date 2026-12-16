@@ -6,6 +6,7 @@ test('intake and confirmed preferences survive a fresh browser session',async({p
   test.skip(!url,'Requires a fresh isolated database and real Qwen')
   test.setTimeout(360000)
   async function ask(p:Page,question:string){
+    if(!await p.locator('#chat-input').isVisible())await p.getByRole('button',{name:'规划对话',exact:true}).first().click()
     await p.locator('#chat-input').fill(question)
     const pending=p.waitForResponse(r=>r.url().endsWith('/chat/turn'),{timeout:115000})
     await p.getByRole('button',{name:'发送消息'}).click()
@@ -36,11 +37,13 @@ test('intake and confirmed preferences survive a fresh browser session',async({p
   console.log('追问回答',followup.message.slice(0,180))
   const proposal=await ask(page,'以后每学期我倾向修16学分左右，请记住这个长期偏好。')
   expect(proposal.memory_candidates?.length || proposal.intent?.business_action).toBeTruthy()
+  await page.getByRole('button',{name:'我的规划看板',exact:true}).click()
   const authorize=page.getByRole('button',{name:/授权记忆操作/}).last()
   if(!await authorize.isVisible()){
     await page.getByRole('button',{name:'申请确认',exact:true}).last().click()
   }
   await authorize.click()
+  await page.getByRole('button',{name:'我的规划看板',exact:true}).click()
   await expect(page.locator('.memory-item').filter({hasText:'已确认'}).first()).toBeVisible()
   const fresh=await browser.newContext()
   try {

@@ -27,6 +27,6 @@ test('Qwen configuration failure stays visible without demo fallback', async ({p
   await page.getByRole('button',{name:'发送消息'}).click()
   expect((await response).status()).toBeGreaterThanOrEqual(500)
   await expect(page.getByRole('alert')).toBeVisible()
-  await expect(page.getByRole('combobox',{name:'数据连接模式'})).toHaveValue('api')
+  await expect(page.getByRole('combobox',{name:'数据连接模式'})).toHaveCount(0)
   await expect(page.locator('.message.assistant, .plan-overview')).toHaveCount(0)
 })
