@@ -134,8 +134,12 @@ def asserted(kind, quote, message):
     clause = normalize_credits("，".join(parts[start:start+span]))
     # A clause that asks for advice is a consultation, not a durable assertion,
     # even when it quotes the user's own earlier wording verbatim.
-    if re.search(r"[?？]|暂时|临时|仅本次|本学期|下学期|这学期|这次|本次|探索|了解|能否|是否|怎么|多少|哪些|如何|帮我|请|推荐|生成|查询|自查|核对|计算|告诉我|删除|忘掉|不再"
-                 r"|选什么|什么课|该怎么|怎么办|该选|能不能|要不要|如何选|给点建议|给些建议",clause):
+    if re.search(r"[?？]|暂时|临时|仅本次|本学期|下学期|这学期|这次|本次|探索|了解|能否|是否|怎么|多少|哪些|如何|帮我|请|生成|查询|自查|核对|计算|告诉我|删除|忘掉|不再"
+                 r"|选什么|什么课|该怎么|怎么办|该选|能不能|要不要|如何选|给点建议|给些建议"
+                 # "推荐" is also a noun modifier in a personal statement
+                 # ("推荐系统开发"); only a request-shaped occurrence vetoes it.
+                 r"|(?:帮我|请|给我|麻烦|能不能|能否|该|一下|哪些|几门|门课|课程|建议|方案)[^，,。；;]{0,8}推荐"
+                 r"|^推荐|推荐(?:一下|几门|门|些|课程|方案|课)",clause):
         return False
     if re.search(r"不变|没变|未变|照旧|照常|原样|维持|继续保持|仍然?是", clause):
         return False
@@ -166,11 +170,24 @@ def _same_statement(left, right):
 # Only a declarative clause can introduce a durable first-person fact. Questions
 # and operation requests are already handled by the decision/tool path, so asking
 # the extraction model on every turn with no statement is pure overhead.
+# The markers below are unambiguous consultation/operation signals. Verbs such as
+# 分析/推荐/选/排 are deliberately excluded: they also form ordinary noun phrases
+# (数据分析、商业分析师、推荐系统、选课节奏) in genuine first-person statements.
 _CONSULT_OR_TOOL = re.compile(
     r"[?？]|一下|哪|啥|什么|怎么|怎样|如何|多少|能否|是否|能不能|要不要|该选|选什么|想问|请教|"
-    r"帮我|请|麻烦|推荐|查询|自查|核对|核实|计算|告诉我|列出|说明|解释|生成|"
-    r"给我|挑|选|排|看看|说说|讲讲|聊聊|介绍|分析|比较一下|做个比较|相比|探索|了解|"
+    r"帮我|请|麻烦|查询|自查|核对|核实|计算|告诉我|列出|说明|解释|生成|"
+    r"给我|挑|选|排|看看|说说|讲讲|聊聊|介绍|比较一下|做个比较|相比|探索|了解|吗|"
     r"不变|没变|未变|照旧|照常|原样|维持|继续保持")
+# A verb-led clause ("推荐几门课") is a tool request; the same verb inside a
+# first-person statement ("我想做推荐系统开发") is not.
+_BARE_REQUEST = re.compile(
+    r"^(?:请|帮我|给我|麻烦|顺便|顺带|再|另外)?\s*"
+    r"(?:推荐|分析|选|排|了解|探索|介绍|挑|查询|列出|生成|核对|计算|比较|讲|说)")
+_AMBIGUOUS_VERB = re.compile(r"推荐|分析|选|排|了解|探索|介绍|挑")
+_FIRST_PERSON = re.compile(r"我|本人|自己|咱")
+_STATEMENT_MARK = re.compile(
+    r"想|喜欢|擅长|希望|打算|以后|将来|平时|通常|往往|更|最|对|能力|目标|职业|方向|"
+    r"觉得|倾向|习惯|不错|还行|可以|感兴趣|偏好|比较|从事|做|学|是|有|会|准备|专注")
 # Explicit memory / correction intent must always reach extraction, even when
 # the same clause also contains a request word ("请记住我的目标").
 _MEMORY_INTENT = re.compile(
@@ -194,6 +211,13 @@ def may_hold_self_report(message):
             return True
         if _CONSULT_OR_TOOL.search(part):
             continue
+        if _AMBIGUOUS_VERB.search(part):
+            # Keep the extraction call for a declarative first-person statement;
+            # a verb-led imperative without such a statement is still a request.
+            if not _FIRST_PERSON.search(part) and _BARE_REQUEST.search(part):
+                continue
+            if not (_FIRST_PERSON.search(part) and _STATEMENT_MARK.search(part)):
+                continue
         return True
     return False
 
