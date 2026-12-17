@@ -39,6 +39,14 @@ def test_readme_startup_entry_is_importable():
     assert (ROOT / "frontend" / "package-lock.json").is_file()
 
 
+def test_lockfile_uses_official_registry_for_reproducible_npm_ci():
+    import json
+    lock = json.loads((ROOT / "frontend" / "package-lock.json").read_text(encoding="utf-8"))
+    resolved = [item["resolved"] for item in lock["packages"].values() if item.get("resolved")]
+    assert resolved
+    assert all(url.startswith("https://registry.npmjs.org/") for url in resolved)
+
+
 def test_declared_dependencies_cover_startup_imports():
     requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
     for package in ("fastapi", "pydantic", "uvicorn", "httpx"):
