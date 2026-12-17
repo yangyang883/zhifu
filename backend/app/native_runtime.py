@@ -730,6 +730,40 @@ def blocks_unreceipted_selection(message, need, trace, results, final, native_on
             r"推荐|优先选|最值得|最适合|建议选修|建议修读|按.*优先级", final)))
 
 
+_STRUCTURED_PLAN_TERMS = re.compile(
+    r"培养方案|课程目录|课表|选课|专业目录|本校|本专业|我们专业|学分|毕业|学籍|先修|必修|选修课"
+    r"|课程组合|学期方案|选课方案|规划方案|求解|重算|再算|生成.{0,4}方案"
+    r"|(?:推荐|挑选|选).{0,8}(?:课程|门课|选修课)|(?:哪些|几门|哪门).{0,4}课", re.I)
+_SNAPSHOT_PLAN_TERMS = re.compile(
+    r"这几门|刚才推荐|这些课|上述|上面.{0,4}(?:课|门)|原清单|该清单|原推荐|上轮|上一轮"
+    r"|个人路线|已保存路线|回顾.{0,4}路线|路线进度|第.{0,3}版.{0,4}路线|保存.{0,4}路线"
+    r"|到毕业的路径|长期发展路线|跨学期.{0,4}路径")
+_PROSE_PLAN_TERMS = re.compile(
+    r"学习计划|复习计划|备考计划|练习安排|时间安排|时间计划|学习安排|学习顺序|学习次序"
+    r"|(?:学习|复习|练习|掌握|技能|技术栈|知识点).{0,6}(?:计划|安排|顺序|先后|路线图)"
+    r"|(?:每|按)(?:天|日|周|月)|第[一二三四五六七八九十\d]+\s*(?:个?月|周|阶段)"
+    r"|(?:一|两|三|四|五|六|七|八|九|十|\d+)\s*(?:天|周|个?月|小时|个?学期)"
+    r"|分阶段|阶段性|(?:再|更|能不能|可以|能否).{0,6}(?:详细|细|具体|展开)|细化|展开讲|具体一点"
+    r"|(?:每周|每月|每天|逐周|逐月).{0,6}(?:安排|计划|任务|目标)")
+
+
+def ordinary_study_plan(message):
+    """Whether this turn is purely natural-language study/time planning.
+
+    Study plans, revision schedules, skill learning order, time arrangements
+    and refinements of an earlier prose plan are answered as advice. They must
+    never escalate into a structured deliverable (pathway/semester/selection/
+    audit) merely because the classifier sees words like plan, phase, week,
+    priority or order. Structured course picking, semester solves, credit
+    audits, saved-route operations and edits to an existing recommendation
+    snapshot keep their own tools and publication gates.
+    """
+    text = message or ""
+    if _STRUCTURED_PLAN_TERMS.search(text) or _SNAPSHOT_PLAN_TERMS.search(text):
+        return False
+    return bool(_PROSE_PLAN_TERMS.search(text))
+
+
 def semantic_need(message, history, prior=None):
     """High confidence, non-authorizing routes when the classifier is unavailable."""
     op = memory_operation(message)
@@ -775,6 +809,11 @@ def semantic_need(message, history, prior=None):
         return EvidenceNeed(requires_workspace=True,first_tool="recommend_courses",recommendation="new",
                             limit=min(requested_count(message) or 4,MAX_RECOMMENDATIONS))
     if re.search(r"(?:怎么|如何|怎样).{0,6}(?:读写|读取|打开|写入|解析)文件|学.{1,16}(?:好办法|学习方法)",message):
+        return EvidenceNeed(deliverable="advice")
+    # A prose study/time plan stays advice even if the classifier labels it
+    # pathway or semester. The fallback in evidence_decision() then wins over
+    # the model dependency unless the turn also asks for a course selection.
+    if ordinary_study_plan(message):
         return EvidenceNeed(deliverable="advice")
 
 
