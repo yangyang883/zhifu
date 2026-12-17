@@ -697,6 +697,39 @@ def followup_on_prior(message, prior_advice):
         return "explain", positions
     return None, []
 
+def blocks_unreceipted_selection(message, need, trace, results, final, native_only,
+                                has_plan=False, has_scenario=False):
+    """Whether an unreceipted turn must be blocked from passing prose off as a catalogue selection.
+
+    Only a turn that actually asks for picking/ordering courses from the bound
+    curriculum is subject to this gate. Study plans, revision schedules, skill
+    learning order and time arrangements are natural-language advice: a missing
+    recommendation receipt or the presence of ordinary technical terms, topics
+    or practice tasks must never turn them into a course-recommendation request.
+    The authoritative publication gate for ``trace["required"]`` stays untouched.
+    """
+    picks = bool(
+        (need is not None and (need.first_tool == "recommend_courses"
+                               or need.deliverable == "selection"
+                               or getattr(need, "reuse", False)))
+        or trace.get("decision") in {"new", "refresh", "explain", "sequence", "filter", "replace", "compare"}
+        or any(r["tool"] in {"search_courses", "course_details", "search_rules"} for r in results)
+        or re.search(r"(?:本校|本专业|我们专业|培养方案|课程目录|课表|选课|专业目录).{0,12}"
+                     r"(?:推荐|挑|选|排|哪门|哪些课|排序|课程)"
+                     r"|(?:推荐|挑|选).{0,6}(?:本校|专业|培养方案|课程目录|课表).{0,6}(?:课程|课|门课)", message))
+    if not picks:
+        return False
+    if (not results and re.search(
+            r"(?:第[一二三四五六七八九十\d]+门.{0,8}《|推荐.{0,10}《|(?:search_courses|course_details|recommend_courses)\b)", final)):
+        return True
+    if native_only and (requested_count(message) or re.search(r"选课排序|推荐.{0,8}课程|建议选修", final)):
+        return True
+    return bool(not has_plan and not has_scenario and any(
+        r["tool"] in {"search_courses", "course_details", "search_rules"} for r in results)
+        and (trace["reason"].startswith("task_review_") or re.search(
+            r"推荐|优先选|最值得|最适合|建议选修|建议修读|按.*优先级", final)))
+
+
 def semantic_need(message, history, prior=None):
     """High confidence, non-authorizing routes when the classifier is unavailable."""
     op = memory_operation(message)
@@ -2533,11 +2566,8 @@ class NativeAcademicAgent(AcademicAgent):
                                     if not re.search(r"(?:第|共|这|前|后|推荐|选出)?\s*[零一二三四五六七八九十两\d]+\s*(?:门|项|款)"
                                                      r"|^\s*(?:[-*#>]|[一二三四五六七八九十\d]+[.、)])|[①-⑩]", line))
                     final = f"本轮按目标能力匹配到 {trace['returned']} 门课程。" + final.strip()
-        elif ((not results and re.search(r"(?:第[一二三四五六七八九十\d]+门.{0,8}《|推荐.{0,10}《|(?:search_courses|course_details|recommend_courses)\b)",final))
-              or (native_only and (requested_count(message) or re.search(r"选课排序|推荐.{0,8}课程|建议选修",final)))
-              or (not scope.plan and not scope.scenario and any(
-                r["tool"] in {"search_courses","course_details","search_rules"} for r in results) and (trace["reason"].startswith("task_review_") or re.search(
-                    r"推荐|优先选|最值得|最适合|建议选修|建议修读|按.*优先级", final)))):
+        elif blocks_unreceipted_selection(message, need, trace, results, final, native_only,
+                                          bool(scope.plan), bool(scope.scenario)):
             trace.update(publication="blocked", reason=trace["reason"] or ("missing_receipt" if native_only else "lookup_only"))
             final = "本轮未取得有效的个性化推荐清单，不能据此给出选课排序。"
         if hypothetical and recommendation and recommendation.get("recommendations") and not scope.plan and not scope.scenario:
