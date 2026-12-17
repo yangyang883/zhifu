@@ -248,6 +248,16 @@ def test_hypothetical_and_temporary_never_persist(db):
 
 
 # ---------------------------------------------------------------- 四、第一轮决策能力无回退
+def test_explicit_correction_is_not_a_hypothetical_continuation():
+    """明确纠正真实目标不是「刚才那个假设」的延续，否则本轮记忆变更会被丢弃。"""
+    correction = "我后来决定改做博物馆数据策展方向，把刚才那个目标更新一下。"
+    assert ds.continues_scenario(correction) is False
+    assert ds.leaves_scenario(correction) is False
+    assert nr.evidenced_scope(correction) == "actual"
+    for text in ("那按照这个假设重新推荐", "刚才那个假设再说一遍", "按这个假设的方向再算一版"):
+        assert ds.continues_scenario(text) is True
+
+
 def test_first_round_decision_ability_intact():
     assert ds.reoperation("改成上限 10 学分重新排一版") is True
     assert ds.degree_expression("我这学期能投入的时间比较碎") is True

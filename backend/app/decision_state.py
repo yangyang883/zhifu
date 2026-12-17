@@ -25,6 +25,7 @@ def exploration(text):
 def continues_scenario(text):
     if leaves_scenario(text) or re.search(
             r"回到|恢复|原来|原目标|真实|实际|正式|取消|我的目标|改成|记住|保存|删除|不再假设"
+            r"|决定|改做|后来|目标更新|更新一下|把.{0,8}目标|改回|重新定"
             # A question about the student's real records or graduation status is
             # not a continuation of a hypothetical scenario, even when it starts
             # with a connective such as "那".
