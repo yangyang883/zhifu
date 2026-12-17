@@ -206,6 +206,7 @@ class QwenProvider:
         mock_fn: Callable[[list[dict[str, str]]], str] | None = None,
         timeout: float | None = None,
         max_tokens: int | None = None,
+        stage: str = "",
     ) -> ModelResponse:
         rid = request_id or new_request_id()
         if source == "mock":
@@ -227,7 +228,7 @@ class QwenProvider:
         }
         if max_tokens is not None:
             body["max_tokens"] = max_tokens
-        payload, message, latency_ms = self._completion(body, timeout=timeout)
+        payload, message, latency_ms = self._completion(body, timeout=timeout, stage=stage)
         content = message.get("content")
         if not isinstance(content, str) or not content.strip():
             raise errors.AIError(errors.EMPTY_RESPONSE, "模型响应正文为空")
@@ -251,6 +252,7 @@ class QwenProvider:
         request_id: str | None = None,
         timeout: float | None = None,
         max_tokens: int | None = None,
+        stage: str = "",
     ) -> AgentModelResponse:
         """发起一次原生工具调用请求，由 Runtime 提供完整消息及本轮证据集合。"""
         validators = tool_validators(tools)
@@ -280,7 +282,7 @@ class QwenProvider:
         calls = ()
         error_code = None
         try:
-            payload, message, latency_ms = self._completion(body, diagnostics=False, timeout=timeout)
+            payload, message, latency_ms = self._completion(body, diagnostics=False, timeout=timeout, stage=stage)
             reported_model = payload.get("model")
             if isinstance(reported_model, str) and reported_model:
                 model = reported_model
@@ -301,13 +303,13 @@ class QwenProvider:
         except errors.AIError as exc:
             error_code = exc.code
             exc.detail.update(request_id=rid, latency_ms=round((perf_counter() - started) * 1000, 2),
-                              source="qwen", model=model, usage=usage)
+                              source="qwen", model=model, usage=usage, stage=stage or model_stage.get())
             raise
         finally:
             logger.info(
-                "qwen.chat_tools request_id=%s calls=1 latency_ms=%.2f usage=%s tools=%s error=%s",
+                "qwen.chat_tools request_id=%s calls=1 latency_ms=%.2f usage=%s tools=%s stage=%s error=%s",
                 self._safe_snippet(rid), (perf_counter() - started) * 1000, usage,
-                [self._safe_snippet(call.name) for call in calls], error_code,
+                [self._safe_snippet(call.name) for call in calls], stage or model_stage.get(), error_code,
             )
 
     def _safe_snippet(self, text: str) -> str:
@@ -317,6 +319,7 @@ class QwenProvider:
 
     def _completion(
         self, body: dict[str, Any], *, diagnostics: bool = True, timeout: float | None = None,
+        stage: str = "",
     ) -> tuple[dict[str, Any], dict[str, Any], float]:
         counter = completion_counter.get()
         if counter is not None:
@@ -336,14 +339,14 @@ class QwenProvider:
             raise errors.AIError(
                 code=errors.REQUEST_TIMEOUT,
                 message=f"模型请求超时（{self.config.timeout}s）",
-                detail={"timeout": self.config.timeout},
+                detail={"timeout": self.config.timeout, "stage": stage or model_stage.get()},
                 retryable=True,
             ) from exc
         except httpx.RequestError as exc:
             raise errors.AIError(
                 code=errors.HTTP_ERROR,
                 message="模型服务不可达：" + type(exc).__name__,
-                detail={"error": type(exc).__name__},
+                detail={"error": type(exc).__name__, "stage": stage or model_stage.get()},
                 retryable=True,
             ) from exc
 
@@ -368,7 +371,7 @@ class QwenProvider:
                     "status_code": resp.status_code,
                     "body": self._safe_snippet(resp.text) if diagnostics else "",
                     "latency_ms": round(latency_ms, 2),
-                    "provider": descriptor,
+                    "provider": descriptor, "stage": stage or model_stage.get(),
                 },
                 retryable=resp.status_code in (408, 429, 500, 502, 503, 504),
             )
@@ -382,14 +385,20 @@ class QwenProvider:
             raise errors.AIError(
                 code=errors.INVALID_JSON,
                 message="模型响应不是合法的 Chat Completions JSON",
-                detail={"snippet": self._safe_snippet(resp.text)} if diagnostics else {},
+                detail={"snippet": self._safe_snippet(resp.text), "stage": stage or model_stage.get()} if diagnostics else {"stage": stage or model_stage.get()},
                 retryable=False,
             ) from exc
         if counter is not None:
             usage = payload.get("usage")
             tokens = usage.get("total_tokens") if isinstance(usage,dict) else None
+            def amount(key):
+                value = usage.get(key) if isinstance(usage,dict) else None
+                return value if type(value) is int else None
             counter[call_index] = {"tokens":tokens if type(tokens) is int else None,
-                                   "ms":round(latency_ms), "kind":"tools" if "tools" in body else "json"}
+                                   "prompt_tokens":amount("prompt_tokens"),
+                                   "completion_tokens":amount("completion_tokens"),
+                                   "ms":round(latency_ms), "kind":"tools" if "tools" in body else "json",
+                                   "stage":stage or model_stage.get() or ("tools" if "tools" in body else "json")}
         return payload, message, round(latency_ms, 2)
 
     def _mock_chat(
@@ -481,3 +490,6 @@ def extract_json_object(text: str) -> str:
 
 from contextvars import ContextVar
 completion_counter = ContextVar("completion_counter",default=None)
+# The owning business stage labels each model call for internal diagnostics only.
+# It never changes the prompt, the tools or the answer.
+model_stage = ContextVar("model_stage",default="")

@@ -155,21 +155,38 @@ class AcademicAgent:
             paragraphs = units[:99] + (["".join(units[99:])] if len(units)>99 else [])
         remaining = deadline - monotonic()
         if remaining <= 0:
-            raise errors.AIError(errors.REQUEST_TIMEOUT, "学业助手证据校验超时。", {})
+            raise errors.AIError(errors.TURN_BUDGET, "学业助手证据校验超时。", {"stage":"answer_review"})
+        # Evidence rows are often injected both as context and as a turn result.
+        # Keep one copy per (tool, status, payload): the checker needs the facts,
+        # not a second identical JSON blob. This only removes exact duplicates.
+        seen, unique_evidence = set(), []
+        for row in evidence or []:
+            if not isinstance(row, dict):
+                continue
+            try:
+                payload = wire(row.get("data"))
+            except (TypeError, ValueError):
+                payload = repr(row.get("data"))
+            key = (row.get("tool"), row.get("status"), payload)
+            if key in seen:
+                continue
+            seen.add(key)
+            unique_evidence.append(row)
         model = self.provider.chat_json([
             {"role": "system", "content": REVIEW_PROMPT},
             {"role": "user", "content": wire({
                 "question": message,
                 "self_report": self_report,
                 "prior_user_messages": ([t["text"][:1000] for t in history if t["role"] == "user"]
-                                        if history is not None else [turn.text[:1000] for turn in context.recent_turns if turn.role == "user"]),
+                                        if history is not None else [turn.text[:1000] for turn in context.recent_turns if turn.role == "user"])[-4:],
                 "effective_confirmed_preferences": [item.model_dump(mode="json") for item in context.effective_state
                                                     if item.scope == "long_term"],
                 "saved_study_note": study_note,
                 "paragraphs": list(enumerate(paragraphs)),
-                "evidence": evidence,
+                "evidence": unique_evidence,
             })},
-        ], request_id=context.request_id, timeout=min(23, remaining), max_tokens=320)
+        ], request_id=context.request_id, timeout=min(23, remaining), max_tokens=320,
+            stage="answer_review")
         try:
             keep = set(Reviewed.model_validate_json(model.content).keep)
             if keep - set(range(len(paragraphs))):
@@ -297,9 +314,10 @@ class AcademicAgent:
             if final_only:
                 messages.append({"role": "system", "content": "请现在用已有证据输出 answer 或 clarify，不能再请求工具。"})
             if remaining <= 0:
-                raise errors.AIError(errors.REQUEST_TIMEOUT, "学业助手已达到本轮时限。", {})
+                raise errors.AIError(errors.TURN_BUDGET, "学业助手已达到本轮时限。", {"stage":"academic_agent_turn"})
             model = self.provider.chat_json(messages, request_id=context.request_id,
-                                            timeout=min(23, remaining), max_tokens=1800)
+                                            timeout=min(23, remaining), max_tokens=1800,
+                                            stage="academic_agent_turn")
             try:
                 choice = Decision.validate_json(model.content)
             except ValidationError as exc:

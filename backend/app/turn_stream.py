@@ -2,6 +2,7 @@
 import asyncio
 import json
 from contextvars import ContextVar
+from time import perf_counter
 
 from fastapi import HTTPException
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -39,6 +40,7 @@ def stream_turn(run, *, open_sheet=False):
     async def events():
         queue = asyncio.Queue()
         loop = asyncio.get_running_loop()
+        started_at = perf_counter()
 
         cards = {}
         drafts = []
@@ -86,11 +88,24 @@ def stream_turn(run, *, open_sheet=False):
             if (cards and result.status == "ok" and result.source == "qwen" and not result.memory_candidates
                     and not (result.intent and result.intent.business_action) and result.request_id == cards["request"]):
                 measured = [v for v in counts if isinstance(v,dict)]
+                stages = []
+                for v in measured:
+                    stages.append({"stage":v.get("stage") or v["kind"],
+                                   "ms":v["ms"], "tokens":v.get("tokens"),
+                                   "prompt":v.get("prompt_tokens"), "completion":v.get("completion_tokens")})
                 cards["metrics"] = {"calls":len(counts), "measured":len(measured),
                                     "tokens":sum(v["tokens"] for v in measured if v["tokens"] is not None),
                                     "with_tokens":sum(v["tokens"] is not None for v in measured),
-                                    "model_ms":sum(v["ms"] for v in measured)}
+                                    "model_ms":sum(v["ms"] for v in measured),
+                                    "stream_ms":round((perf_counter() - started_at) * 1000),
+                                    "stages":stages}
                 event["cards"] = cards
+                import logging
+                logging.getLogger("backend.app.turn_stream").info(
+                    "agent_model_usage request=%s calls=%d tokens=%d model_ms=%d stages=%s",
+                    cards.get("request"), len(counts),
+                    cards["metrics"]["tokens"], cards["metrics"]["model_ms"],
+                    ",".join(f"{s['stage']}:{s['ms']}" for s in stages))
             yield encode(event)
         except HTTPException as exc:
             yield encode({"failure": {"message": exc.detail}, "status": exc.status_code})

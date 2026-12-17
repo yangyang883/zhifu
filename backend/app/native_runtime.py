@@ -10,6 +10,7 @@ from pydantic import model_validator, ValidationError
 from typing import Any, Literal
 
 from ai import errors
+from ai.provider import model_stage
 from ai.agent_protocol import AgentModelResponse, ToolCall
 from ai.profile import read as profile_read, interest_label
 from ai.resolution import credit_interval, scope_from_text, normalize_credits
@@ -76,6 +77,19 @@ MAX_TOOL_CHARS = 6500
 OFFICIAL_EVIDENCE_TOOLS = {"search_courses", "course_details", "search_rules", "credit_audit"} | ADVICE_TOOLS
 
 DRAFT_NOTICE = "我把课程整理好了。核对一下，点确认后才会存进你的档案。"
+
+# The model sometimes copies field names or program variables from its input
+# structure into the prose. Detect that by structure, not by a list of known
+# strings; only the clause that narrates internal data is removed.
+_INTERNAL_ID = re.compile(r"(?<![A-Za-z0-9_])[a-z][a-z0-9]*(?:_[a-z0-9]+){1,}(?![A-Za-z0-9_])")
+_INTERNAL_META = re.compile(r"系统中|字段|均为空|为空|缺失|未提供|内部|输入数据|数据结构|枚举")
+
+
+def strip_internal_meta(text):
+    """Drop clauses narrating internal input data; keep facts, risks and unknowns."""
+    return "".join(
+        part for part in re.split(r"(?<=[。！？\n])", text)
+        if not (_INTERNAL_ID.search(part) and _INTERNAL_META.search(part)))
 
 
 class DraftRow(Args):
@@ -230,7 +244,7 @@ def enrich_recommendation(scope, provider, call, message, deadline):
                         "user_statements":scope.discussion, "isolated":getattr(scope,"isolated",False),
                         "study_record_coverage":scope.record_coverage, "disciplines":disciplines,
                         "recorded_courses":[[available[c]["name"],status] for c,status in completed.items() if c in available]})}
-                ],request_id=scope.context.request_id, timeout=min(32,deadline-monotonic()-3),max_tokens=1500)
+                ],request_id=scope.context.request_id, timeout=min(32,deadline-monotonic()-3),max_tokens=1500,stage="objective_analysis")
             except errors.AIError as exc:
                 empty = exc.code == errors.EMPTY_RESPONSE
                 info.update(call="empty" if empty else "failed", stage="format" if empty else "provider", error=exc.code)
@@ -272,7 +286,7 @@ def enrich_recommendation(scope, provider, call, message, deadline):
                      "如果存在topic_vocabulary，只从其中摘录与原能力直接相关的学科短语作为domains。不能推断具体课堂内容，无充分依据就省略。"},
                     {"role":"user","content":wire({"goal":goal,"skills":missing,
                         "disciplines":disciplines, "topic_vocabulary":titles})}
-                ],request_id=scope.context.request_id, timeout=min(12,deadline-monotonic()-5), max_tokens=550)
+                ],request_id=scope.context.request_id, timeout=min(12,deadline-monotonic()-5), max_tokens=550,stage="skill_enrichment")
                 supplement = parse_objectives(extra.content, {"valid":0,"compat":False})
                 retrieval = None  # terms may now change
                 if titles:
@@ -648,7 +662,7 @@ def extract_stated_goal(provider, message, request_id, deadline):
                 '只有出现明确的个人意愿陈述才返回 {"goal_quote":"原文中的方向短语"}，短语必须逐字摘自本句；'
                 '自我评价、提问求助、假设情景或只是在讨论某个方向时返回 {"goal_quote":null}。只返回该JSON对象。'},
             {"role": "user", "content": message},
-        ], request_id=request_id, timeout=min(8, max(2, deadline - monotonic() - 2)), max_tokens=120)
+        ], request_id=request_id, timeout=min(8, max(2, deadline - monotonic() - 2)), max_tokens=120, stage="goal_extraction")
         raw = json.loads(re.sub(r"^\x60{3}(?:json)?\s*|\s*\x60{3}$", "", reply.content.strip(), flags=re.I))
         value = raw.get("goal_quote") if isinstance(raw, dict) else None
         return stated_goal(value, message, []) if isinstance(value, str) else None
@@ -1153,7 +1167,11 @@ def compound_request(message):
     these asks, so the synthesis pass must stay alive for the remaining ones.
     """
     text = message or ""
-    return bool(_ADDITIONAL_REQUEST.search(text)
+    hits = list(_ADDITIONAL_REQUEST.finditer(text))
+    # A connective at the very start is an opener ("顺便问一句"), not an
+    # additional request: there is no earlier ask to attach to. A real compound
+    # turn has at least one connective joining a second, independent ask.
+    return bool(any(hit.start() > 0 for hit in hits)
                 and len(_REQUEST_VERBS.findall(text)) >= 2)
 
 
@@ -1253,7 +1271,7 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
                 'gap(build/extend)、foundation(ready/prepare)，未知省略。' + SKILL_FORMAT +
                 'objectives是对象数组，每项形如{"skill":"能力名","terms":["具体技能"],"capabilities":["通用能力"],"domains":["学科名"],"weight":"core"}。')},
             {"role":"user","content":wire(question)}
-        ], request_id=request_id, timeout=min(16, deadline-monotonic()-4), max_tokens=800)
+        ], request_id=request_id, timeout=min(16, deadline-monotonic()-4), max_tokens=800, stage="task_decision")
         dependency, raw = decode_dependency(getattr(reply,"content",None), trace, has_prior=bool(prior),
                                             explicit_count=requested_count(message), message=message)
         if (fallback and fallback.first_tool == "plan_semester" and not explicit_preference_save(message)
@@ -1377,7 +1395,7 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
                 '另给 plan 对象，只填用户明说的 target_credits、min_credits、max_credits、required_courses 或 excluded_courses 代码数组，无条件填空对象。'
                 '假设、模拟、其他需求或不确定时省略 first_tool，交后续工具决策。禁止生成其他字段。')},
             {"role":"user","content":wire(question)}
-        ], request_id=request_id, timeout=min(8, deadline-monotonic()), max_tokens=260)
+        ], request_id=request_id, timeout=min(8, deadline-monotonic()), max_tokens=260, stage="tool_selection")
         need = EvidenceNeed.model_validate_json(reply.content)
         if need.first_tool=="recommend_courses" and dependency.deliverable is None:
             return need.model_copy(update={"requires_workspace":True,"recommendation":"new"}), reply
@@ -2076,7 +2094,7 @@ class NativeAcademicAgent(AcademicAgent):
                     '已通过 PASSED，未通过 FAILED，在修 IN_PROGRESS。部分课程、例外、提问、假设、仅说学过或其他需求均为 OTHER。'
                     '只返回 JSON，唯一字段 status，值为上述四个英文选项之一。')},
                 {"role":"user", "content":message},
-            ], request_id=context.request_id, timeout=min(10, seconds / 2), max_tokens=120)
+            ], request_id=context.request_id, timeout=min(10, seconds / 2), max_tokens=120, stage="form_interpretation")
             try:
                 status = SheetEdit.model_validate_json(reply.content).status
             except ValueError:
@@ -2163,7 +2181,7 @@ class NativeAcademicAgent(AcademicAgent):
                 need, decision = evidence_decision(self.provider, message, model_history, context.request_id, deadline,
                                                    decision_profile, prior_advice, trace=trace)
             if trace.get("decision") == "budget":
-                raise errors.AIError(errors.REQUEST_TIMEOUT,"剩余时间不足，未完成本轮任务判断")
+                raise errors.AIError(errors.TURN_BUDGET,"剩余时间不足，未完成本轮任务判断",{"stage":"task_decision"})
             if need is None and decision is None and "decision" not in trace:
                 trace.update(task="clarification",publication="blocked",reason="ambiguous_operation",
                              decisionBasis="清单操作不明确",executed=False)
@@ -2431,7 +2449,7 @@ class NativeAcademicAgent(AcademicAgent):
                                                 # 卡在 16s 会出现"工具都跑完了却没有正文"。放开到 32s，
                                                 # 仍受 TURN_SECONDS 约束。
                                                 timeout=min(32, remaining),
-                                                max_tokens=480 if trace["attempted"] else 1400)
+                                                max_tokens=480 if trace["attempted"] else 1400, stage="synthesis")
             except errors.AIError as exc:
                 if not results:
                     if index == 0 and exc.code == errors.SCHEMA_INVALID:
@@ -2447,7 +2465,7 @@ class NativeAcademicAgent(AcademicAgent):
                 break
             if monotonic() >= deadline:
                 if not results:
-                    raise errors.AIError(errors.REQUEST_TIMEOUT, "本轮模型运行达到时间预算")
+                    raise errors.AIError(errors.TURN_BUDGET, "本轮模型运行达到时间预算", {"stage":"synthesis"})
                 limited = True
                 break
             # Validate native selections before adding server-owned read dependencies.
@@ -2515,7 +2533,7 @@ class NativeAcademicAgent(AcademicAgent):
                             "cohort":scope.key.cohort,"history":model_history[-2:],
                             "self_report":profile,"prior_recommendation":(prior_advice or {}).get("items",[]),
                             "catalog_lookup_hints":{} if model_history or selected else catalog_hints})}
-                    ], request_id=context.request_id, timeout=min(14,deadline-monotonic()),max_tokens=1200)
+                    ], request_id=context.request_id, timeout=min(14,deadline-monotonic()),max_tokens=1200, stage="lookup_review")
                 except errors.AIError:
                     log.info("lookup_unavailable request=%s", context.request_id)
                     check = None
@@ -2563,7 +2581,7 @@ class NativeAcademicAgent(AcademicAgent):
                         {"role":"user","content":wire({"input":json.loads(messages[1]["content"]),
                          "records":record_map,"catalog":{c:r["name"] for c,r in catalog.items()
                          if record_map.get(c) not in {"PASSED","IN_PROGRESS"}}})}
-                    ],request_id=context.request_id,timeout=min(24,deadline-monotonic()),max_tokens=1050)
+                    ],request_id=context.request_id,timeout=min(24,deadline-monotonic()),max_tokens=1050, stage="pathway_generation")
                     try:
                         route = AcademicPathway.model_validate_json(plan.content)
                     except ValueError as exc:
@@ -2890,7 +2908,7 @@ class NativeAcademicAgent(AcademicAgent):
             plain = CITATION.sub("", final)
             if "[[" in plain or "]]" in plain or set(inline) - refs:
                 raise errors.AIError(errors.SCHEMA_INVALID, "回答引用未通过本轮证据校验。",
-                                     {"request_id": context.request_id})
+                                     {"request_id": context.request_id, "stage": "citation_validation"})
             facts = NativeFacts(context_results + results, context.curriculum.model_dump(mode="json") if context.curriculum else None)
             final, withheld, fact_caveat = facts.ground(
                 final, message, history, context.curriculum.curriculum_id if context.curriculum else None,
@@ -2908,7 +2926,7 @@ class NativeAcademicAgent(AcademicAgent):
                     "用建议语气谈课外练习。课程名称和编号必须来自本轮结果，简短解释，不重复学分和表格。")}]
                 try:
                     revision = self.provider.chat_tools(retry, tools=[], evidence_ids=frozenset(refs),
-                        request_id=context.request_id, timeout=min(16, deadline-monotonic()-5), max_tokens=650)
+                        request_id=context.request_id, timeout=min(16, deadline-monotonic()-5), max_tokens=650, stage="grounding_revision")
                 except errors.AIError:
                     pass
                 else:
@@ -2931,7 +2949,7 @@ class NativeAcademicAgent(AcademicAgent):
                     try:
                         rewrite = self.provider.chat_tools(retry, tools=[], evidence_ids=frozenset(),
                                                            request_id=context.request_id,
-                                                           timeout=min(16, remaining), max_tokens=850)
+                                                           timeout=min(16, remaining), max_tokens=850, stage="grounding_rewrite")
                     except errors.AIError:
                         limited = True
                     else:
@@ -3282,6 +3300,14 @@ class NativeAcademicAgent(AcademicAgent):
                 if not (heading(line) and (i + 1 == len(lines) or not lines[i + 1].strip() or heading(lines[i + 1])))]
         public_text = "\n".join(keep)
         public_text = re.sub(r"^\s*[→>]*\s*(?:因此|所以|另外|同时|综上)[，,：:]\s*", "", public_text)
+        # 模型偶尔会把输入结构里的字段名、程序变量或状态枚举照抄进正文。
+        # 按结构特征统一剔除这类「叙述系统内部数据」的分句，不为每个字段名
+        # 单独写替换；事实、风险、未知项和官方证据所在的句子不受影响。
+        public_text = strip_internal_meta(public_text)
+        # 转义残留与孤立代码围栏只是渲染噪声，不改变任何已核验内容。
+        public_text = re.sub(r"\\([*_`#\[\]()\\])", r"\1", public_text)
+        public_text = re.sub(r"(?m)^\s*系统中[：:]\s*$", "", public_text)
+        public_text = re.sub(r"(?m)^\s*`{1,3}\s*$", "", public_text)
         public_text = re.sub(r"\n{3,}", "\n\n", public_text).strip()
         notes = [public_text] if public_text else []
         # 审核明细由 cards.credit_audit 与前端「查看自查依据」承载。只有当本轮

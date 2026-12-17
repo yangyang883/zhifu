@@ -1,5 +1,6 @@
 """Opt-in, self-reported academic hints. No authority over records or actions."""
 import json
+import logging
 import re
 from typing import Literal
 from uuid import uuid4
@@ -10,6 +11,8 @@ from .decision_state import memory_operation, temporary_scope, formal_preference
 from ai.resolution import normalize_credits
 from .db.migration_runner import apply_migration
 from .db.repository import CurriculumRepository, StagedCurriculumRepository
+
+log = logging.getLogger(__name__)
 
 Kind = Literal["goal","strengths","difficulties","interest","method","category","credits"]
 
@@ -160,6 +163,41 @@ def _same_statement(left, right):
     return bool(a and b and min(len(a), len(b)) >= 8 and (a in b or b in a))
 
 
+# Only a declarative clause can introduce a durable first-person fact. Questions
+# and operation requests are already handled by the decision/tool path, so asking
+# the extraction model on every turn with no statement is pure overhead.
+_CONSULT_OR_TOOL = re.compile(
+    r"[?？]|一下|哪|啥|什么|怎么|怎样|如何|多少|能否|是否|能不能|要不要|该选|选什么|想问|请教|"
+    r"帮我|请|麻烦|推荐|查询|自查|核对|核实|计算|告诉我|列出|说明|解释|生成|"
+    r"给我|挑|选|排|看看|说说|讲讲|聊聊|介绍|分析|比较一下|做个比较|相比|探索|了解|"
+    r"不变|没变|未变|照旧|照常|原样|维持|继续保持")
+# Explicit memory / correction intent must always reach extraction, even when
+# the same clause also contains a request word ("请记住我的目标").
+_MEMORY_INTENT = re.compile(
+    r"记住|记下来|记一下|记下|删掉|删除|忘掉|不再使用|停止使用|改做|改成|改为|换成")
+_STALE_SCOPE = re.compile(
+    r"假设|假如|倘若|模拟|如果|临时|暂时|本学期|下学期|这学期|仅本次|这次|本次|仅按")
+
+
+def may_hold_self_report(message):
+    """Generous pre-gate before the per-turn extraction model call.
+
+    Keep the call whenever in doubt: a false positive costs one bounded call,
+    a false negative would lose a genuine personal statement. State changes
+    (settings, hints, revision) are always re-read from the database anyway.
+    """
+    parts = [p.strip() for p in re.split(r"[。！？?；;，,、\n]", message or "") if p.strip()]
+    for part in parts:
+        if _STALE_SCOPE.search(part) or len(part) < 3:
+            continue
+        if _MEMORY_INTENT.search(part):
+            return True
+        if _CONSULT_OR_TOOL.search(part):
+            continue
+        return True
+    return False
+
+
 def prepare(db, provider, context, message, extract=True):
     if not context.curriculum or not db.execute("SELECT 1 FROM sqlite_master WHERE name='hint_settings'").fetchone():
         return None
@@ -178,6 +216,10 @@ def prepare(db, provider, context, message, extract=True):
             or formal_preference_save(message)):
         return dict(enabled=True, revision=view["revision"], selected=values, stored=values,
                     changes={}, erased=erased.difference(values))
+    if not may_hold_self_report(message):
+        log.info("memory_extract_skipped request=%s reason=no_statement", context.request_id)
+        return dict(enabled=True, revision=view["revision"], selected=values, stored=values,
+                    changes={}, erased=erased.difference(values))
     changes = {}
     try:
         result = provider.chat_json([{"role":"system","content":(
@@ -194,7 +236,7 @@ def prepare(db, provider, context, message, extract=True):
             '迷茫、纠结、没想好不是目标；「以后想做X」是目标不是兴趣，不要把目标短语同时摘成interest；'
             '感兴趣不等于已具备能力；助手举的例子、给过的建议、历史推断和系统绑定的学业档案都不是用户亲口自述。')},
             {"role":"user","content":json.dumps({"current":message,"available_types":list(values)},ensure_ascii=False)}],
-            request_id=context.request_id,timeout=9,max_tokens=480)
+            request_id=context.request_id,timeout=9,max_tokens=480,stage="memory_extraction")
         decision = Decision.model_validate_json(result.content)
         for kind in ("goal","strengths","difficulties","interest","method","category","credits"):
             item = getattr(decision,kind)

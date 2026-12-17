@@ -47,6 +47,9 @@ HTTP_ERROR = "E-QWEN-HTTP"
 ACCOUNT_UNAVAILABLE = "E-QWEN-ACCOUNT-UNAVAILABLE"
 INVALID_JSON = "E-QWEN-INVALID-JSON"
 EMPTY_RESPONSE = "E-QWEN-EMPTY-RESPONSE"
+# Local turn budget exhausted, as opposed to a single upstream model request timing out.
+# Kept separate so internal diagnostics can tell the two 504 causes apart.
+TURN_BUDGET = "E-TURN-BUDGET"
 
 # ---- 意图解析与校验 ----
 SCHEMA_INVALID = "E-SCHEMA-INVALID"

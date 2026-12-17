@@ -282,7 +282,7 @@ def chat_turn(turn: ChatTurnRequest, request: Request):
         try:
             ProviderConfig.from_env().check_real_call()
         except AIError as exc:
-            status, error = public_failure(exc.code, uuid4().hex)
+            status, error = public_failure(exc.code, uuid4().hex, exc.detail)
             return JSONResponse(status_code=status, content=error.model_dump(mode="json"))
         return stream_turn(partial(execute_turn, turn, database, student, version, key),
                            open_sheet=request.headers.get("x-open-course-sheet") == "1")
@@ -338,7 +338,7 @@ def execute_turn(turn, database, student, version, key):
                                     coverage="PENDING", source="system", message="请求作用域或版本冲突。",
                                     error=ErrorDetail(code=code, message="请确认会话和状态版本。"))
     except AIError as exc:
-        status, response = public_failure(exc.code, exc.detail.get("request_id") or uuid4().hex)
+        status, response = public_failure(exc.code, exc.detail.get("request_id") or uuid4().hex, exc.detail)
     return JSONResponse(status_code=status, content=response.model_dump(mode="json"))
 
 
