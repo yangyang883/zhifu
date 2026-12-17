@@ -533,16 +533,33 @@ class AcademicTools:
     def search_policies(self, args):
         rows = self.policies
         matches = []
+        # Official topic words already attached to the reviewed rows. Reusing them
+        # as bounded terms keeps colloquial/compound policy names on indexed rows
+        # without introducing any new source or inventing a rule.
+        known_topics = {word for row in rows
+                        for word in (row.get("search_topics") or "").split()}
         for query in args.queries:
             topic = "".join(re.findall(r"[\w]+", query))
             parts = {part[i:i + 4] for part in terms(topic) for i in range(len(part) - 3)}
             document = re.search(r"(20\d{2})\D{0,4}(\d{1,3})\s*号", query)
             def searchable(row):
                 return " ".join(row.get(field,"") for field in ("title","version","search_topics","excerpt","fulltext"))
-            candidates = [
-                row for row in rows if (document[1] in row["version"] and document[2] + "号" in row["version"])
-            ] if document else [row for row in rows if any(part in searchable(row) for part in parts)
-                                or (len(topic) in (2, 3) and topic in searchable(row))]
+            def by_parts(parts):
+                return [row for row in rows if any(part in searchable(row) for part in parts)
+                        or (len(topic) in (2, 3) and topic in searchable(row))]
+            if document:
+                candidates = [row for row in rows if (document[1] in row["version"]
+                              and document[2] + "号" in row["version"])]
+            else:
+                candidates = by_parts(parts)
+                if not candidates:
+                    # A short topic word or a compound colloquial name is not a
+                    # contiguous 4-gram. Fall back only when the strict lookup
+                    # found nothing, so existing precise hits stay untouched.
+                    loose = {word for word in known_topics if word in topic}
+                    loose |= {part[i:i + 2] for part in terms(topic)
+                              for i in range(len(part) - 1) if ord(part[i]) > 127}
+                    candidates = by_parts(loose)
             for row in rank(candidates, [query], lambda item: searchable(item) + " " + item.get("excerpt", ""),
                             3 if document else 2):
                 if not any(m["title"] == row["title"] and m.get("locator")==row.get("locator") for m in matches):

@@ -596,6 +596,16 @@ def decode_dependency(content, trace, *, has_prior=False, explicit_count=None, m
             raise ValueError("missing_task")
     if not data.keys() & {"deliverable","recommendation","requires_workspace","needs_semester_plan"}:
         raise ValueError("missing_task")
+    # A referential list operation (compare/explain/sequence/filter/...) only
+    # has meaning against an existing recommendation object. With no such
+    # object, the same question is an official-catalog lookup, not a selection
+    # task whose receipt is doomed to be `missing_snapshot`.
+    if (not has_prior and dependency.deliverable == "selection"
+            and dependency.recommendation not in {"none", "new", "refresh"}):
+        dependency = dependency.model_copy(update={"deliverable": "catalog", "recommendation": "none",
+                                                   "positions": [], "prepare_positions": []})
+        if trace is not None:
+            trace["decisionBasis"] = "引用型操作缺少可复用对象→目录查询"
     return dependency, raw
 
 
@@ -802,12 +812,16 @@ def blocks_unreceipted_selection(message, need, trace, results, final, native_on
     or practice tasks must never turn them into a course-recommendation request.
     The authoritative publication gate for ``trace["required"]`` stays untouched.
     """
+    # Only a turn that actually asks for a selection is subject to this gate.
+    # Merely reading the official catalog (search_courses/course_details/
+    # search_rules) is evidence for a catalog answer, never a request for a
+    # personalized list; the final projection below still checks for prose that
+    # tries to pass those rows off as a recommendation.
     picks = bool(
         (need is not None and (need.first_tool == "recommend_courses"
                                or need.deliverable == "selection"
                                or getattr(need, "reuse", False)))
         or trace.get("decision") in {"new", "refresh", "explain", "sequence", "filter", "replace", "compare"}
-        or any(r["tool"] in {"search_courses", "course_details", "search_rules"} for r in results)
         or re.search(r"(?:本校|本专业|我们专业|培养方案|课程目录|课表|选课|专业目录).{0,12}"
                      r"(?:推荐|挑|选|排|哪门|哪些课|排序|课程)"
                      r"|(?:推荐|挑|选).{0,6}(?:本校|专业|培养方案|课程目录|课表).{0,6}(?:课程|课|门课)", message))
