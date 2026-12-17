@@ -1283,6 +1283,49 @@ def ordinary_study_plan(message):
     return bool(_PROSE_PLAN_TERMS.search(text))
 
 
+# Only a current-turn request to *produce* a staged academic route is a pathway
+# deliverable. The classifier may label a turn pathway because history or the
+# wording mentions 发展/方向/规划/阶段/路线; without an explicit route object
+# plus a producing action that label must not override consultation. Object and
+# action terms are generic (no course codes, careers or fixed phrases), and the
+# existing consultation/exploration semantics keep their priority.
+_PATHWAY_OBJECT = re.compile(
+    r"(?:发展|学业|成长|职业|分阶段|长期|跨学期|到毕业|学习|修读)[^，,。；;]{0,8}(?:路线|路径)"
+    r"|路线图|路径规划|发展规划")
+_PATHWAY_ACTION = re.compile(r"生成|制定|拟定|规划|设计|安排|列出|给出|给|做|写|定|建|出|排|搭")
+_PATHWAY_DECLINE = re.compile(
+    r"(?:不要|别|不用|不必|无需|先不|不谈|不想|不再)[^，,。；;]{0,12}(?:路线|路径|规划|生成|制定)")
+
+
+def natural_request(message):
+    """A real user turn has a clause boundary or enough content.
+
+    Short abstract placeholders used by contract-level decoding are not user
+    requests, so consultation semantics must not rewrite their operation.
+    """
+    text = message or ""
+    return bool(re.search(r"[，,。；;！？!?、]", text)) or len(re.findall(r"[\u4e00-\u9fff]", text)) >= 8
+
+
+def structured_pathway_request(message, recall=False):
+    """Whether this turn explicitly asks for a structured staged pathway.
+
+    Consultation, career exploration, self-summary, negation, hypotheticals and
+    prose study plans stay advice; a genuine route-generation ask or a grounded
+    recall of a saved route keeps its own tool and publication gate. Judged from
+    the current message only, so a pathway label inherited from history cannot
+    turn a consultation into a structured deliverable.
+    """
+    text = message or ""
+    if recall and _SNAPSHOT_PLAN_TERMS.search(text):
+        return True
+    if not _PATHWAY_OBJECT.search(text) or not _PATHWAY_ACTION.search(text):
+        return False
+    if consultation_intent(text) or exploration(text) or _PATHWAY_DECLINE.search(text):
+        return False
+    return True
+
+
 _ADDITIONAL_REQUEST = re.compile(
     r"(?:再|另外|同时|以及|并且|并|还有|最后|此外|接着|顺带|顺便|然后)\s*"
     r"[帮我请给想也要来顺再把替]{0,4}"
@@ -1406,6 +1449,18 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
         ], request_id=request_id, timeout=min(16, deadline-monotonic()-4), max_tokens=800, stage="task_decision")
         dependency, raw = decode_dependency(getattr(reply,"content",None), trace, has_prior=bool(prior),
                                             explicit_count=requested_count(message), message=message)
+        # Classification priority: a structured pathway deliverable needs an
+        # explicit current-turn route request. Only the last user request owns
+        # the task, so a pathway label driven by history words or by 发展/方向/
+        # 规划/阶段 in a consultation must not enter the tool/publication path.
+        pathway_explicit = (dependency.deliverable == "pathway"
+                            and (structured_pathway_request(message, recall=dependency.recall_pathway)
+                                 or not natural_request(message)))
+        if dependency.deliverable == "pathway" and not pathway_explicit:
+            dependency = dependency.model_copy(update={"deliverable":"advice",
+                "requires_workspace":False, "recommendation":"none", "needs_semester_plan":False})
+            if trace is not None:
+                trace.update(deliverable="advice", decisionBasis="咨询/总结/否定类不转成发展路线")
         if (fallback and fallback.first_tool == "plan_semester" and not explicit_preference_save(message)
                 and not exploration(message) and evidenced_scope(message) != "hypothetical"):
             # A bound plus an explicit re-solve is an ordinary (non-counterfactual)
@@ -1413,7 +1468,7 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
             if trace is not None:
                 trace.update(deliverable=fallback.deliverable, targetScope=evidenced_scope(message))
             return fallback, reply
-        if fallback and not explicit_preference_save(message) and (fallback.first_tool in {"confirmed_preferences","search_courses"} or
+        if fallback and not pathway_explicit and not explicit_preference_save(message) and (fallback.first_tool in {"confirmed_preferences","search_courses"} or
                          (fallback.deliverable == "advice" and dependency.recommendation=="none") or
                          (not dependency.deliverable and dependency.recommendation=="none" and not dependency.needs_semester_plan)):
             if trace is not None:
