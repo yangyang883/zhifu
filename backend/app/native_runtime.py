@@ -16,7 +16,8 @@ from ai.profile import read as profile_read, interest_label
 from ai.resolution import credit_interval, scope_from_text, normalize_credits
 from .decision_state import (exploration, memory_operation, session_limits, reoperation,
                              degree_expression, official_fact_request, consultation_intent,
-                             new_object_request, personal_memory_save, formal_preference_save)
+                             new_object_request, personal_memory_save, formal_preference_save,
+                             memory_contract, formal_save_request)
 from ai.intent_schema import Scope
 
 from .academic_advice import ADVICE_TOOLS, advice_panels
@@ -407,24 +408,36 @@ _ALIASES = {
 }
 
 
-_EXPLICIT_SAVE = re.compile(r"记住|记一下|记下|记好|存为|存下|保存为|保存下来|帮我保存|请保存")
-_SAVE_REFUSAL = re.compile(r"记不住|记不得|没记住|记不清|不用记|不要记|别记|无需记|不要保存|别保存|不用保存|不需要保存|无需保存")
-
-
 def explicit_preference_save(message):
-    """A direct request to persist a *formal long-term credit preference*.
+    """A direct request to persist a *formal long-term preference*.
 
     Asking to remember a personal goal, interest, ability or study habit is a
     different operation: it belongs to the opt-in automatic academic memory and
-    must never be routed into the MemoryGuard confirmation flow.
+    must never be routed into the MemoryGuard confirmation flow. The shared
+    decision_state contract is the single source of the wording boundary.
     """
-    if not message or memory_operation(message) not in {"set","update"} or not _EXPLICIT_SAVE.search(message) or _SAVE_REFUSAL.search(message):
-        return False
-    from .decision_state import exploration
-    from ai.intent_schema import Scope
-    from ai.resolution import scope_from_text
-    return (formal_preference_save(message) and not exploration(message)
-            and scope_from_text(message) is Scope.LONG_TERM)
+    return formal_save_request(message)
+
+
+def memory_status_note(message, changes, proposal):
+    """Bind success wording to real state: no receipt, no claim of a write/delete."""
+    request = memory_contract(message)
+    if request.operation not in {"add", "update", "replace", "delete", "clear"}:
+        return ""
+    has_proposal = bool(proposal and proposal.get("proposal") in {"MEMORY_CANDIDATE", "DELETE_MEMORY"})
+    has_changes = bool(changes) and any(value for value, _ in changes.values())
+    has_deletion = bool(changes) and any(not value for value, _ in changes.values())
+    if request.formal:
+        if has_proposal or has_deletion:
+            return ""
+        if request.operation in {"delete", "clear", "replace"}:
+            return "本轮没有取得删除回执或授权提案，长期偏好没有变化；请指定要操作的偏好并完成授权。"
+        return "本轮没有生成正式偏好提案或授权回执，长期偏好没有变化；如需保存，请说明具体偏好内容并授权。"
+    if request.operation in {"delete", "clear"} and not has_deletion:
+        return "本轮没有取得删除回执，记忆状态没有改变；删除指定记忆需要明确对象并单独授权。"
+    if has_changes or has_deletion:
+        return ""
+    return "本轮没有取得记忆写入回执，长期记忆没有变化；已开启的自动学业记忆只保留明确自述的结构化结果。"
 
 
 _SCOPE_META_ASK = re.compile(r"哪些|哪部分|哪个|是否|是不是|算不算|区分|分别|分清|说明|总结|回顾|梳理|列(?:出|一下)|归类|标(?:明|出)")
@@ -1409,6 +1422,22 @@ def semantic_need(message, history, prior=None):
         return EvidenceNeed(deliverable="advice")
 
 
+class _NoModelDecision:
+    """Stand-in provenance when a deterministic access gate replaces a model call."""
+    def __init__(self, provider):
+        self.model = getattr(getattr(provider, "config", None), "model", None)
+        self.usage = None
+        self.latency_ms = 0
+        self.source = "native"
+
+
+# 明确的记忆业务轮次不交给任务分类模型：它们既不是咨询，也不是推荐清单的
+# 复用/替换或只读偏好查询。统一钉在 advice 路径，由后续的授权/结构化提取
+# 门禁按真实回执决定写入，避免模型语义把「改目标」判成换课、「删除」判成咨询。
+_MEMORY_GATED = {"add", "update", "replace", "delete", "clear"}
+_MEMORY_DETERMINISTIC = _MEMORY_GATED
+
+
 def evidence_decision(provider, message, history, request_id, deadline, profile=None, prior=None, trace=None):
     """Ask about evidence dependency before exposing the catalog or tool schemas."""
     if deadline - monotonic() < 12:
@@ -1416,6 +1445,22 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
             trace["decision"] = "budget"
         return None, None
     fallback = semantic_need(message,history,prior)
+    request = memory_contract(message)
+    if request.operation in _MEMORY_DETERMINISTIC:
+        if trace is not None:
+            trace.update(deliverable="advice", decision="none", task="memory_operation",
+                         decisionBasis=("明确请求保存长期偏好" if request.formal and request.operation == "add"
+                                        else "记忆操作独立门禁"),
+                         memoryOperation=request.operation, memorySubject=request.subject)
+        return EvidenceNeed(requires_workspace=False, deliverable="advice"), _NoModelDecision(provider)
+    if (request.operation == "unchanged" and not reoperation(message) and not new_object_request(message)
+            and not re.search(r"规划|方案|推荐|选课|求解|再算|生成|查询|核对|分析", message)):
+        # 「长期偏好保持不变」只是一次状态确认；没有别的业务动作时不得凭空生成推荐或提案。
+        if trace is not None:
+            trace.update(deliverable="advice", decision="none", task="memory_operation",
+                         decisionBasis="保持长期偏好不变，不生成新增操作",
+                         memoryOperation=request.operation, memorySubject=request.subject)
+        return EvidenceNeed(requires_workspace=False, deliverable="advice"), _NoModelDecision(provider)
     stage = "dependency"
     try:
         question = {"history":[{"role":t["role"],"text":t["text"][:300]} for t in history
@@ -2234,8 +2279,15 @@ class NativeAcademicAgent(AcademicAgent):
             seconds = max(10, min(90, int(os.environ.get("PATHPILOT_AGENT_SECONDS", TURN_SECONDS))))
         except ValueError:
             seconds = TURN_SECONDS
-        if (memory or {}).get("enabled"):
+        request = memory_contract(message)
+        if (memory or {}).get("enabled") and not (request.formal and request.operation in {"add", "replace"}):
             messages[0]["content"] += "\n普通学习偏好由独立设置管理，不要调用 MEMORY_CANDIDATE，不声称保存成功。优先当前问题与最新自述，旧路线仅用于回顾。"
+        if request.formal and request.operation in {"add", "replace"}:
+            messages[0]["content"] += (
+                "\n本轮明确要求正式保存长期偏好。只有取得待确认提案回执才说明已生成提案、尚待授权；"
+                "没有提案或授权回执不得说已保存、已记住，也不得把偏好说成已经生效的正式设置。")
+        if request.formal and request.operation in {"delete", "clear"}:
+            messages[0]["content"] += "\n本轮明确要求删除长期偏好；删除由授权门禁定位执行，未取得授权回执前不得说已删除。"
         if personal_memory_save(message):
             if (memory or {}).get("enabled"):
                 messages[0]["content"] += (
@@ -2271,6 +2323,7 @@ class NativeAcademicAgent(AcademicAgent):
         final = ""
         limited = False
         recheck_memory = False
+        memory_proposal = None
         plain_list = bare_list(message, mentions)
         if sheet_edit.get() is not None and scope.key and context_results:
             # A presentation hint from the browser permits editing only the open
@@ -2307,10 +2360,13 @@ class NativeAcademicAgent(AcademicAgent):
         # A short elliptical question on the live course object must be answered
         # from that object. Without this guard the classifier invents a list
         # operation and rebuilds/reorders an otherwise valid snapshot.
+        # 明确记忆操作不得继承上轮课程清单对象或走上下文追问路径。
+        memory_gated = request.operation in _MEMORY_GATED | {"unchanged", "revoke_temporary"}
         contextual_answer = bool(prior_advice and elliptical_followup(message) and not fresh_direction
+                                 and not memory_gated
                                  and ((isinstance(focus, dict) and focus.get("kind") == "selection")
                                       or returns_to_selection(message)))
-        follow_route = follow_route and not contextual_answer
+        follow_route = follow_route and not contextual_answer and not memory_gated
         current_discussion = None
         if contextual_answer:
             current_discussion = dict(kind="课程清单（之前给过的选课建议，不是官方事实，也不是你的经历）",
@@ -2319,7 +2375,7 @@ class NativeAcademicAgent(AcademicAgent):
                 last_operation=(focus or {}).get("operation") if isinstance(focus, dict) else None)
         ambiguous_object = bool(prior_advice and elliptical_followup(message)
                                 and ambiguous_reference(message, prior_advice, focus)
-                                and not contextual_answer)
+                                and not contextual_answer and not memory_gated)
         follow_detail_codes = []
         quote = topic = condition = None
         analyzed, prepare_indices = [], []
@@ -2331,6 +2387,28 @@ class NativeAcademicAgent(AcademicAgent):
                                         answer=text, sources=[], tools=[])
             log.info("recommendation_trace request=%s trace=%s", context.request_id, wire(trace))
             return AcademicTurn(intent(), message=text)
+        if request.operation in _MEMORY_GATED and not hypothetical:
+            if request.ambiguous and not request.formal:
+                text = "请说明要操作的具体记忆对象（比如哪一条自述或哪一类记忆）。"
+                trace.update(task="clarification", decisionBasis="记忆操作对象不明确，最小澄清", executed=False)
+                if turn_cards.get() is not None:
+                    turn_cards.get().update(request=context.request_id, recommendationTrace=trace,
+                                            answer=text, sources=[], tools=[])
+                log.info("recommendation_trace request=%s trace=%s", context.request_id, wire(trace))
+                return AcademicTurn(intent("CLARIFY", needs_clarification=True, clarification_question=text),
+                                    message=text)
+            if request.formal and request.operation in {"delete", "clear", "replace"}:
+                # 长期偏好的删除/替换交给既有 MemoryGuard 授权链路定位目标与执行，
+                # 这里只提交明确的业务动作；没有授权回执不得宣称已删除或已保存。
+                note = "本轮请求处理指定的长期偏好，操作需要单独授权；尚未执行写入或删除。"
+                trace.update(task="propose_action", decision="none",
+                             decisionBasis="长期偏好删除/替换交由授权门禁定位目标", executed=False)
+                if turn_cards.get() is not None:
+                    turn_cards.get().update(request=context.request_id, recommendationTrace=trace,
+                                            answer=note, sources=[], tools=[])
+                log.info("recommendation_trace request=%s trace=%s", context.request_id, wire(trace))
+                return AcademicTurn(intent(), action="DELETE_MEMORY" if request.operation != "replace"
+                                    else "MEMORY_CANDIDATE", message=note)
         if not plain_list and not context.pending_clarification:
             decision_profile = {**profile, "session_limits":limits,
                                 "confirmed_preference_types":[item.key for item in context.effective_state
@@ -2387,7 +2465,7 @@ class NativeAcademicAgent(AcademicAgent):
             hypothetical = (hypothetical or bool(need and need.deliverable=="simulation")
                             or trace.get("targetScope") == "hypothetical")
             scope.isolated = hypothetical
-            if (not contextual_answer and not quote and not hypothetical and need
+            if (not memory_gated and not contextual_answer and not quote and not hypothetical and need
                     and need.deliverable == "advice"
                     and need.recommendation == "none" and deadline - monotonic() > 8):
                 quote = extract_stated_goal(self.provider, message, context.request_id, deadline)
@@ -2414,7 +2492,8 @@ class NativeAcademicAgent(AcademicAgent):
             if hypothetical and not following and need and need.first_tool == "recommend_courses" and need.reuse and exploration(message):
                 need = need.model_copy(update={"reuse":False, "recommendation":"new"})
                 scope.goal_input = topic or message[:160]
-            if (prior_advice and not hypothetical and not contextual_answer and not new_object_request(message)
+            if (prior_advice and not hypothetical and not contextual_answer and not memory_gated
+                    and not new_object_request(message)
                     and (need is None or (need.deliverable in {"advice","other"}
                      and not need.first_tool and not need.requires_workspace))):
                 follow_op, follow_positions = followup_on_prior(message, prior_advice, focus)
@@ -2965,6 +3044,7 @@ class NativeAcademicAgent(AcademicAgent):
                     course_codes.update(scope.seen_courses.keys() - previously_seen)
                     if call.name == "propose_action":
                         proposal = result.data
+                        memory_proposal = result.data
                     elif call.name == "request_clarification":
                         question = result.data["question"]
                 log.info("agent_tool request=%s call=%d name=%s status=%s evidence=%s",
@@ -3771,6 +3851,11 @@ class NativeAcademicAgent(AcademicAgent):
         if (personal_memory_save(message) and not (memory or {}).get("enabled")
                 and notes and "自动学业记忆" not in "".join(notes)):
             notes.append("这类自述目前不会长期保留；如需记住，可在「学业档案 / 自动学业记忆」中开启，开启后由系统按设置记录。")
+        # 记忆业务的表述必须绑定真实状态：没有提案/写入/删除回执时，明确说明
+        # 当前状态与后续操作，不能只靠模型自觉不说「已保存」「已删除」。
+        status_note = memory_status_note(message, (memory or {}).get("changes", {}), memory_proposal)
+        if status_note and status_note not in "".join(notes):
+            notes.append(status_note)
         log.info("native_complete request=%s elapsed_ms=%d tool_count=%d limited=%s",
                  context.request_id, int((monotonic()-started)*1000), used, limited)
         return AcademicTurn(intent(kind), "\n\n".join(notes), scope.audit, payload,

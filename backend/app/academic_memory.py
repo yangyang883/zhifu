@@ -132,6 +132,10 @@ def asserted(kind, quote, message):
     if memory_operation(message) in {"read","refuse","temporary"}:
         return False
     clause = normalize_credits("，".join(parts[start:start+span]))
+    # A guess or an inference handed back by the model is not a stable
+    # first-person self-report, even when the quote is verbatim in the turn.
+    if re.search(r"大概|也许|似乎|推测|推断|看起来|估计|说不准|说不定|按.{0,6}(?:分析|推断|判断)", clause):
+        return False
     # A clause that asks for advice is a consultation, not a durable assertion,
     # even when it quotes the user's own earlier wording verbatim.
     if re.search(r"[?？]|暂时|临时|仅本次|本学期|下学期|这学期|这次|本次|探索|了解|能否|是否|怎么|多少|哪些|如何|帮我|请|生成|查询|自查|核对|计算|告诉我|删除|忘掉|不再"
@@ -194,7 +198,7 @@ _STATEMENT_MARK = re.compile(
 # Explicit memory / correction intent must always reach extraction, even when
 # the same clause also contains a request word ("请记住我的目标").
 _MEMORY_INTENT = re.compile(
-    r"记住|记下来|记一下|记下|删掉|删除|忘掉|不再使用|停止使用|改做|改成|改为|换成")
+    r"记住|记下来|记一下|记下|删掉|删除|忘掉|清空|清掉|清除|不再使用|停止使用|改做|改成|改为|换成")
 _STALE_SCOPE = re.compile(
     r"假设|假如|倘若|模拟|如果|临时|暂时|本学期|下学期|这学期|仅本次|这次|本次|仅按")
 
@@ -259,6 +263,7 @@ def prepare(db, provider, context, message, extract=True):
             '把享受过程、偏好或成就感归为兴趣，不能同时据此认定能力。暂时情绪不入库。探索是否适合某方向或比较选项不能设为目标。'
             '类别仅限 goal职业升学发展目标、strengths能力、difficulties学习困难、interest兴趣、method学习方式、category课程类别偏好、credits长期每学期软目标。'
             'quote必须逐字摘录最短有意义片段，学分只摘数字和学分。每学期负担是长期软目标，即使同一消息的另一句要求生成具体某学期方案也保留它。明确改变目标才覆盖，语义相同不重复。明确删除用delete且摘录删除指令。'
+            '明确删除用delete且摘录删除指令；要求清空某一类记忆时只对该类返回delete并摘录清空指令，其他类保持null。'
             '明确变更目标时只引用新目标，排除被否定的旧方向。禁止保存敏感信息、课程记录、推测、引语、探索、假设、模拟、单学期、硬约束和问题中的示例。没有变化时七项全部为null。relevant只列回答需要的类别。'
             '句末的「请记住」「记下来」「这一点也记下」是对前面本人自述的记忆要求，不是要排除该自述：仍须提取其中第一人称的稳定陈述。'
             'goal承载职业发展目标与升学方向；interest承载个人兴趣；strengths只记已经具备的能力；difficulties只记明确说做不到或吃力的薄弱能力；'
@@ -276,7 +281,7 @@ def prepare(db, provider, context, message, extract=True):
             if item.confidence < .9 or item.quote not in message:
                 continue
             if item.operation=="delete":
-                if re.search("不要删除|别删|如果|假设|模拟|如何|怎么|能否|不要忘|别忘",message) or kind not in values or not re.search("删除|删掉|忘掉|忘记|停止使用|不要再用|不再使用",item.quote):
+                if re.search("不要删除|别删|如果|假设|模拟|如何|怎么|能否|不要忘|别忘",message) or kind not in values or not re.search("删除|删掉|忘掉|忘记|清空|清掉|清除|停止使用|不要再用|不再使用",item.quote):
                     continue
                 value = ""
             else:
