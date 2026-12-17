@@ -177,4 +177,4 @@
 - 未重复 FINAL-05 全量离线回归（仅复现 4 个既有失败用例用于分类）；未重复 24 轮综合评测；未大范围扫描仓库。
 - 未使用真实学生数据、未静默回退 Mock（24 轮 `source=qwen`）、未读取聊天历史或日志中的 GitHub 凭据、未修改推荐算法/Planner/MemoryGuard/知识库/前端、未修改历史报告与原有失败记录。
 - 提交内容：本脱敏报告、`tests/acceptance/final06/` 下的冻结方案/运行/判分/浏览器脚本与脱敏结果 JSON、`docs/acceptance/FINAL-06-验收截图/` 的 8 张脱敏截图。**不含 SQLite、原始会话、密钥、个人数据、产品业务代码**。
-- 候选 SHA：`213ef6fa5a8e29280da949744bb4a67c304ee90d`；历史验收报告提交 `95fed5d4b1b4bc369742ffede4ef7c190d86c72e`；上一轮独立综合验收基线 `abc0b074a78c453da549bbbaaa58a4418a4f12f5`；本轮报告提交的完整 Git SHA 见提交记录。
+- 完整 Git SHA：被验收候选 `213ef6fa5a8e29280da949744bb4a67c304ee90d`；历史验收报告提交 `95fed5d4b1b4bc369742ffede4ef7c190d86c72e`；上一轮独立综合验收基线 `abc0b074a78c453da549bbbaaa58a4418a4f12f5`；本轮验收文档/脚本/截图提交 `4df4c0e45095452c9316e89ccf42f72740557270`（其后仅追加本行 SHA 说明）。
