@@ -492,6 +492,22 @@ def hypothetical_direction(message):
     return value
 
 
+def opens_scenario(message):
+    """本轮明确开启一个新的假设方向/任务，而不是续问或退出假设。
+
+    这类轮次必须优先于「沿用上轮推荐对象」：否则「假设方向换成 X，重新推荐」
+    会被判成对正式清单的 replace/compare，复用旧目标能力分析、覆盖正式推荐
+    快照与个人画像，后续「回到原目标」也就无从恢复。
+    """
+    from .decision_state import continues_scenario
+    if (not exploration(message) or evidenced_scope(message) != "hypothetical"
+            or continues_scenario(message) or scope_meta_inquiry(message)):
+        return False
+    return bool(hypothetical_direction(message) or re.search(
+        r"重新推荐|重新选|重新挑|重新规划|重新分析|推荐.{0,6}(?:课程|门课)|对比|比较"
+        r"|需要补充.{0,6}能力|哪些能力|换成.{0,10}方向", message))
+
+
 _POLICY_OFFICIAL = re.compile(
     r"20\d{2}\D{0,4}\d{1,3}\s*号|(?:大学|教务处?|学校|学院|本科生|校级|管理|实施|授予|选拔|招生|考试|考核|毕业|学分|学生).{0,10}(?:办法|条例|规定|细则|通知|政策|文件|制度)|"
     r"(?:这份|该|上述)(?:文件|办法|规定).{0,20}(?:发布|适用|现行|施行|废止)")
@@ -2113,6 +2129,12 @@ class NativeAcademicAgent(AcademicAgent):
             if focus.get("binding") != focus_binding:
                 stale_object = True
                 focus = None
+        # 活跃假设场景的续问作用于场景内的推荐快照，不得沿用正式推荐对象
+        # 或正式「最近讨论对象」，否则一次假设追问就会把假设结果写进正式状态。
+        if following:
+            prior_advice = scenario.get("snapshot")
+            saved_skills = None
+            focus = None
         memory_revision = revision
         # A conditional or referential question about the previous list is a
         # follow-up on that object, not a new hypothetical direction. Detect it
@@ -2120,15 +2142,21 @@ class NativeAcademicAgent(AcademicAgent):
         follow_op_pre, follow_positions_pre = (None, [])
         if prior_advice:
             follow_op_pre, follow_positions_pre = followup_on_prior(message, prior_advice, focus)
-        fresh_direction = bool(reoperation(message) or re.search(
+        # 本轮新提出的假设方向建立独立作用域，优先于「沿用上轮正式推荐对象」；
+        # 否则对象复用会把假设轮降级为对正式清单的替换/比较。
+        scenario_opening = opens_scenario(message)
+        fresh_direction = bool(scenario_opening or reoperation(message) or re.search(
             r"重新推荐|重新选|重新挑|换一批|换个方向|重新规划|换专业|转专业|想转|想学|想从事|打算|目标是|改为|改成", message))
         # 已有推荐快照只提供上下文；明确要求新建对象的轮次不得强制复用它。
         conditional_follow = bool(follow_op_pre) and not fresh_direction and not new_object_request(message)
+        if scenario_opening:
+            conditional_follow = False
         # A "this time only" condition is a real condition of the current turn,
         # not a counterfactual: it must still be allowed to re-solve the planner.
         # Only a hypothetical direction or an explicit scenario continuation is
         # isolated from the student's real state.
-        hypothetical = (evidenced_scope(message) == "hypothetical" or following) and not conditional_follow
+        hypothetical = (following or scenario_opening
+                        or (evidenced_scope(message) == "hypothetical" and not conditional_follow))
         if hypothetical or conditional_follow:
             changes = {}
             if memory:
@@ -2438,14 +2466,17 @@ class NativeAcademicAgent(AcademicAgent):
                 decision_profile["goal"] = scope.goal_input
             if contextual_answer:
                 need = EvidenceNeed(deliverable="advice")
-                trace.update(decision="none", deliverable="advice", targetScope="actual",
-                             decisionBasis="沿用当前讨论对象的上下文追问")
+                trace.update(decision="none", deliverable="advice",
+                             targetScope="hypothetical" if hypothetical else "actual",
+                             decisionBasis=("沿用当前假设场景内讨论对象的上下文追问" if hypothetical
+                                            else "沿用当前讨论对象的上下文追问"))
             elif follow_route:
                 follow_op, follow_positions = follow_op_pre, follow_positions_pre
                 items = prior_advice.get("items", [])
                 trace.update(decision=follow_op, deliverable="selection",
-                             decisionBasis="沿用上轮推荐对象的上下文追问",
-                             targetScope="actual")
+                             decisionBasis=("沿用假设场景内推荐对象的上下文追问" if hypothetical
+                                            else "沿用上轮推荐对象的上下文追问"),
+                             targetScope="hypothetical" if hypothetical else "actual")
                 if follow_op == "detail":
                     codes = [items[i-1]["code"] for i in follow_positions if 1 <= i <= len(items)]
                     follow_detail_codes = list(dict.fromkeys(codes))
@@ -2486,6 +2517,10 @@ class NativeAcademicAgent(AcademicAgent):
             hypothetical = (hypothetical or bool(need and need.deliverable=="simulation")
                             or trace.get("targetScope") == "hypothetical")
             scope.isolated = hypothetical
+            # 场景续问与显式假设轮共用一个作用域：诊断、复用与补调门禁都按
+            # 同一标记判定，不能出现「状态已隔离但 trace 仍写 actual」。
+            if hypothetical and trace.get("targetScope") != "temporary":
+                trace["targetScope"] = "hypothetical"
             if (not memory_gated and not contextual_answer and not quote and not hypothetical and need
                     and need.deliverable == "advice"
                     and need.recommendation == "none" and deadline - monotonic() > 8):
@@ -2510,9 +2545,14 @@ class NativeAcademicAgent(AcademicAgent):
                         scope.discussion = []
                 if need and need.first_tool == "recommend_courses":
                     messages[0]["content"] += "\n仅按本次条件或假设方向解释推荐，不套用冲突的旧目标，也不能声称已更新个人档案。"
-            if hypothetical and not following and need and need.first_tool == "recommend_courses" and need.reuse and exploration(message):
-                need = need.model_copy(update={"reuse":False, "recommendation":"new"})
-                scope.goal_input = topic or message[:160]
+            if (scenario_opening and need and need.first_tool == "recommend_courses"
+                    and (need.reuse or need.recommendation in
+                         {"compare", "explain", "sequence", "difference", "replace", "filter"})):
+                # 新假设方向必须重新抽取目标能力并真实召回，不能只换职业名称
+                # 却复用旧目标的解释，也不能把假设结果投影到正式清单上。
+                need = need.model_copy(update={"reuse": False, "recommendation": "new"})
+                scope.goal_input = topic or scope.goal_input or message[:160]
+                scope.previous_advice = prior_advice = None
             if (prior_advice and not hypothetical and not contextual_answer and not memory_gated
                     and not new_object_request(message)
                     and (need is None or (need.deliverable in {"advice","other"}
