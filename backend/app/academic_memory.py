@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 from ai import errors
-from .decision_state import memory_operation
+from .decision_state import memory_operation, temporary_scope, formal_preference_save
 from ai.resolution import normalize_credits
 from .db.migration_runner import apply_migration
 from .db.repository import CurriculumRepository, StagedCurriculumRepository
@@ -91,7 +91,8 @@ def apply(db, student, fk, revision, changes, source):
 
 
 def safe_value(kind, text):
-    if re.search(r"[@<>\n]|\d{6}|身份证|电话|住址|密码|病史|诊断|残疾|抑郁|宗教|政治|收入|家庭|成绩|绩点|挂科|通过了|假设|如果|本学期|下学期|暂时|可能|考虑中",text):
+    if re.search(r"[@<>\n]|\d{6}|身份证|电话|住址|密码|病史|诊断|残疾|抑郁|宗教|政治|收入|家庭|成绩|绩点|挂科|通过了"
+                 r"|假设|如果|本学期|下学期|这学期|这次|本次|仅本次|临时|暂时|可能|考虑中",text):
         return ""
     if kind == "goal" and re.search(r"迷茫|纠结|困惑|没想好|没方向|不清楚|不知道|随便|无所谓|看情况|试试看", text):
         return ""
@@ -108,15 +109,29 @@ def asserted(kind, quote, message):
         return False
     if re.search(r"假设|假如|倘若|模拟|如果|不保存|别记|不要记|不要保存|请勿|测试用|举例|替我|帮别人",message):
         return False
-    clauses = [part.strip() for part in re.split(r"[。！；;，,、\n]",message) if quote in part]
-    if len(clauses)!=1:
+    # A stable self-report often spans several comma-separated clauses
+    # ("以后想做X，把A和B接起来"). Require the verbatim quote to occupy one
+    # contiguous run of clauses, then vet that whole run for consultation or
+    # operation wording. Rejecting multi-clause quotes lost genuine statements.
+    parts = [part.strip() for part in re.split(r"[。！；;，,、\n]", message) if part.strip()]
+    fragments = [part.strip() for part in re.split(r"[。！；;，,、\n]", quote) if part.strip()]
+    if not fragments:
         return False
+    hits = [i for i, part in enumerate(parts) if fragments[0] in part]
+    if len(hits) != 1:
+        return False
+    start, span = hits[0], 1
+    for fragment in fragments[1:]:
+        if start + span < len(parts) and fragment in parts[start + span]:
+            span += 1
+        else:
+            return False
     if memory_operation(message) in {"read","refuse","temporary"}:
         return False
-    clause = normalize_credits(clauses[0])
+    clause = normalize_credits("，".join(parts[start:start+span]))
     # A clause that asks for advice is a consultation, not a durable assertion,
     # even when it quotes the user's own earlier wording verbatim.
-    if re.search(r"[?？]|暂时|本学期|下学期|探索|了解|能否|是否|怎么|多少|哪些|如何|帮我|请|推荐|生成|查询|自查|核对|计算|告诉我|删除|忘掉|不再"
+    if re.search(r"[?？]|暂时|临时|仅本次|本学期|下学期|这学期|这次|本次|探索|了解|能否|是否|怎么|多少|哪些|如何|帮我|请|推荐|生成|查询|自查|核对|计算|告诉我|删除|忘掉|不再"
                  r"|选什么|什么课|该怎么|怎么办|该选|能不能|要不要|如何选|给点建议|给些建议",clause):
         return False
     if re.search(r"不变|没变|未变|照旧|照常|原样|维持|继续保持|仍然?是", clause):
@@ -158,8 +173,9 @@ def prepare(db, provider, context, message, extract=True):
         return dict(enabled=False, revision=view["revision"], erased=erased)
     values = {i["kind"]:i["value"] for i in view["items"]}
     from .decision_state import exploration
-    if (not extract or exploration(message) or memory_operation(message) in {"read","refuse","temporary","unchanged"}
-            or re.search(r"(?:记住|保存|记下).{0,8}(?:正式|长期)偏好", message)):
+    if (not extract or exploration(message) or temporary_scope(message)
+            or memory_operation(message) in {"read","refuse","temporary","unchanged"}
+            or formal_preference_save(message)):
         return dict(enabled=True, revision=view["revision"], selected=values, stored=values,
                     changes={}, erased=erased.difference(values))
     changes = {}
@@ -170,7 +186,13 @@ def prepare(db, provider, context, message, extract=True):
             '把享受过程、偏好或成就感归为兴趣，不能同时据此认定能力。暂时情绪不入库。探索是否适合某方向或比较选项不能设为目标。'
             '类别仅限 goal职业升学发展目标、strengths能力、difficulties学习困难、interest兴趣、method学习方式、category课程类别偏好、credits长期每学期软目标。'
             'quote必须逐字摘录最短有意义片段，学分只摘数字和学分。每学期负担是长期软目标，即使同一消息的另一句要求生成具体某学期方案也保留它。明确改变目标才覆盖，语义相同不重复。明确删除用delete且摘录删除指令。'
-            '明确变更目标时只引用新目标，排除被否定的旧方向。禁止保存敏感信息、课程记录、推测、引语、探索、假设、模拟、单学期、硬约束和问题中的示例。没有变化时七项全部为null。relevant只列回答需要的类别。')},
+            '明确变更目标时只引用新目标，排除被否定的旧方向。禁止保存敏感信息、课程记录、推测、引语、探索、假设、模拟、单学期、硬约束和问题中的示例。没有变化时七项全部为null。relevant只列回答需要的类别。'
+            '句末的「请记住」「记下来」「这一点也记下」是对前面本人自述的记忆要求，不是要排除该自述：仍须提取其中第一人称的稳定陈述。'
+            'goal承载职业发展目标与升学方向；interest承载个人兴趣；strengths只记已经具备的能力；difficulties只记明确说做不到或吃力的薄弱能力；'
+            'method承载学习方式、长期可用学习时间、周末或节奏类学习习惯；credits只承载长期每学期学分软目标，不承载时间习惯。'
+            '七类已覆盖这些需求，不要为表达学习时间而新造字段，也不要把不相干的信息塞进credits或category。'
+            '迷茫、纠结、没想好不是目标；「以后想做X」是目标不是兴趣，不要把目标短语同时摘成interest；'
+            '感兴趣不等于已具备能力；助手举的例子、给过的建议、历史推断和系统绑定的学业档案都不是用户亲口自述。')},
             {"role":"user","content":json.dumps({"current":message,"available_types":list(values)},ensure_ascii=False)}],
             request_id=context.request_id,timeout=9,max_tokens=480)
         decision = Decision.model_validate_json(result.content)

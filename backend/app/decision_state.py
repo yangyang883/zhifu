@@ -49,6 +49,57 @@ def memory_operation(text):
     return "set"
 
 
+# 明确要求把本人学业自述纳入「自动学业记忆」的措辞，与正式长期学分偏好的
+# 授权式保存是两类不同操作：前者由 opt-in 设置下的结构化提取承载，后者必须
+# 继续走 MemoryGuard 候选/确认流程。两套词表都不针对具体问句或职业方向。
+_SAVE_WORDS = re.compile(r"记住|记一下|记下|记好|存为|存下|保存(?:下来)?|保存为|记录下来")
+_SAVE_PREFERENCE_HINT = re.compile(
+    r"(?:正式|长期).{0,4}偏好|偏好.{0,6}(?:保存|记住|记下)|学分.{0,6}(?:软目标|偏好|长期目标)"
+    r"|(?:每学期|每个?学期|平常|平时).{0,12}\d{1,2}(?:\.\d+)?\s*学分")
+_SAVE_READBACK = re.compile(r"记不住|记不得|没记住|记不清|不用记|不要记|别记|无需记|不要保存|别保存|不用保存|不需要保存|无需保存")
+
+
+def _save_clauses(text):
+    """保存动作与保存对象必须在同一分句，避免复合消息里跨句误判。"""
+    return [part.strip() for part in re.split(r"[。！？!；;，,、\n]", text or "") if part.strip()]
+
+
+def personal_memory_save(text):
+    """明确要求记住本人稳定学业自述（目标/兴趣/能力/习惯/时间），非正式学分偏好。"""
+    if not text or memory_operation(text) not in {"set", "update"} or exploration(text):
+        return False
+    if _SAVE_READBACK.search(text):
+        return False
+    clauses = _save_clauses(text)
+    if not any(_SAVE_WORDS.search(c) for c in clauses):
+        return False
+    # 只有「同一分句内既要求保存又点明正式长期学分偏好」才属于授权式保存。
+    for clause in clauses:
+        if _SAVE_WORDS.search(clause) and (_SAVE_PREFERENCE_HINT.search(clause)
+                                           or re.search(r"\d{1,2}(?:\.\d+)?\s*学分", clause)):
+            return False
+    return True
+
+
+def formal_preference_save(text):
+    """明确要求保存正式长期学分偏好，必须保留授权与确认流程。"""
+    if not text or memory_operation(text) not in {"set", "update"} or exploration(text):
+        return False
+    if _SAVE_READBACK.search(text):
+        return False
+    return any(_SAVE_WORDS.search(c) and _SAVE_PREFERENCE_HINT.search(c)
+               for c in _save_clauses(text))
+
+
+def temporary_scope(text):
+    """仅本轮/本学期的条件，不是可长期保留的稳定自述。"""
+    if not text or exploration(text):
+        return False
+    return bool(re.search(
+        r"仅本次|仅此一次|只此一次|只限这次|临时|暂时|这次|本次|这学期|本学期|下学期|先按这个条件",
+        text))
+
+
 # 本轮「要求执行的操作」的通用语义词表。用于把明确的重新求解动作与
 # 只是顺带陈述的学分边界、程度/负担描述、真正的对象比较区分开，
 # 不针对任何具体问句或职业方向。

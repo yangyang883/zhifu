@@ -15,7 +15,7 @@ from ai.profile import read as profile_read, interest_label
 from ai.resolution import credit_interval, scope_from_text, normalize_credits
 from .decision_state import (exploration, memory_operation, session_limits, reoperation,
                              degree_expression, official_fact_request, consultation_intent,
-                             new_object_request)
+                             new_object_request, personal_memory_save, formal_preference_save)
 from ai.intent_schema import Scope
 
 from .academic_advice import ADVICE_TOOLS, advice_panels
@@ -398,13 +398,19 @@ _SAVE_REFUSAL = re.compile(r"记不住|记不得|没记住|记不清|不用记|�
 
 
 def explicit_preference_save(message):
-    """A direct request to persist a long-term preference, not a recall or hypothetical."""
+    """A direct request to persist a *formal long-term credit preference*.
+
+    Asking to remember a personal goal, interest, ability or study habit is a
+    different operation: it belongs to the opt-in automatic academic memory and
+    must never be routed into the MemoryGuard confirmation flow.
+    """
     if not message or memory_operation(message) not in {"set","update"} or not _EXPLICIT_SAVE.search(message) or _SAVE_REFUSAL.search(message):
         return False
     from .decision_state import exploration
     from ai.intent_schema import Scope
     from ai.resolution import scope_from_text
-    return not exploration(message) and scope_from_text(message) is Scope.LONG_TERM
+    return (formal_preference_save(message) and not exploration(message)
+            and scope_from_text(message) is Scope.LONG_TERM)
 
 
 _SCOPE_META_ASK = re.compile(r"哪些|哪部分|哪个|是否|是不是|算不算|区分|分别|分清|说明|总结|回顾|梳理|列(?:出|一下)|归类|标(?:明|出)")
@@ -1181,11 +1187,14 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
         if dependency.goal_quote and trace is not None:
             previous = [] if dependency.context_changed else [t["text"] for t in history if t["role"]=="user"]
             trace["_quote"] = stated_goal(dependency.goal_quote,message,previous)
-        if dependency.deliverable == "confirmed_preferences" and explicit_preference_save(message):
-            # Saving a preference is a write candidate, never the read-only recall path.
+        if dependency.deliverable == "confirmed_preferences" and (
+                explicit_preference_save(message) or personal_memory_save(message)):
+            # Saving a preference or asking to remember personal facts is a write
+            # turn, never the read-only confirmed-preferences recall path.
             if trace is not None:
                 trace["deliverable"] = "advice"
-                trace["decisionBasis"] = "明确请求保存长期偏好"
+                trace["decisionBasis"] = ("明确请求保存长期偏好" if explicit_preference_save(message)
+                                          else "明确请求记住本人自述")
             return EvidenceNeed(requires_workspace=False, deliverable="advice"), reply
         if dependency.deliverable in {"confirmed_preferences","semester","audit","risk","other","simulation","pathway","records","draft"}:
             tool = {"confirmed_preferences":"confirmed_preferences","records":"student_records","semester":"plan_semester","simulation":"simulate_plan","audit":"credit_audit","risk":"academic_risk"}.get(dependency.deliverable)
@@ -1841,6 +1850,17 @@ class NativeAcademicAgent(AcademicAgent):
             seconds = TURN_SECONDS
         if (memory or {}).get("enabled"):
             messages[0]["content"] += "\n普通学习偏好由独立设置管理，不要调用 MEMORY_CANDIDATE，不声称保存成功。优先当前问题与最新自述，旧路线仅用于回顾。"
+        if personal_memory_save(message):
+            if (memory or {}).get("enabled"):
+                messages[0]["content"] += (
+                    "\n本轮用户明确要求记住本人学业自述。自动学业记忆已开启，稳定的自述由系统按设置结构化保留，"
+                    "正常回应内容即可；不要调用任何确认或提案工具，不要要求用户再确认一次，也不要自行声称已保存成功"
+                    "（没有真实记忆变更回执时不得宣称写入）。")
+            else:
+                messages[0]["content"] += (
+                    "\n本轮用户明确要求记住本人学业自述，但自动学业记忆当前未开启。不得静默保存个人信息，"
+                    "也不得发起正式长期偏好确认或索要候选。先正常回应内容，再用一句话说明："
+                    "如需长期保留这类自述，可在「学业档案 / 自动学业记忆」中开启，开启后由系统按设置记录。")
         deadline = started + seconds
         results = []
         context_results = []
@@ -2119,6 +2139,7 @@ class NativeAcademicAgent(AcademicAgent):
         # Sending the proposal through the executor keeps the existing object and consent checks.
         if ((not (memory or {}).get("enabled") or explicit_preference_save(message)) and memory_operation(message) in {"set","update"} and not hypothetical and not plain_list and need and
                 need.deliverable in {"advice","other"} and not need.first_tool
+                and not personal_memory_save(message)
                 and "propose_action" in executor.available
                 and (explicit_preference_save(message)
                      or credit_preference_intent(message, context, intent()) is not None)):
@@ -3316,6 +3337,12 @@ class NativeAcademicAgent(AcademicAgent):
                                   kind="selection" if selection_turn else "advice",
                                   object=subject,
                                   operation=scope.operation if selection_turn and not contextual_answer else None)
+        # An explicit "remember this about me" while automatic memory is off must
+        # neither persist silently nor be answered as if nothing happened. State
+        # the setting deterministically instead of relying on prose compliance.
+        if (personal_memory_save(message) and not (memory or {}).get("enabled")
+                and notes and "自动学业记忆" not in "".join(notes)):
+            notes.append("这类自述目前不会长期保留；如需记住，可在「学业档案 / 自动学业记忆」中开启，开启后由系统按设置记录。")
         log.info("native_complete request=%s elapsed_ms=%d tool_count=%d limited=%s",
                  context.request_id, int((monotonic()-started)*1000), used, limited)
         return AcademicTurn(intent(kind), "\n\n".join(notes), scope.audit, payload,
