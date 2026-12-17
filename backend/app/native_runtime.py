@@ -1548,7 +1548,11 @@ class NativeAcademicAgent(AcademicAgent):
         if not prior_advice:
             follow_op_pre, follow_positions_pre, conditional_follow = None, [], False
         previous = state.get("advice.session_bounds", {})
-        limits = previous if hypothetical else session_limits(message, previous)
+        # A temporary ("this time only") condition is still a real condition of
+        # the current turn: it must reach active_constraints and the answer, but
+        # never be promoted to a long-term hint or a confirmed preference.
+        temporary_condition = evidenced_scope(message) == "temporary" and not exploration(message)
+        limits = previous if hypothetical and not temporary_condition else session_limits(message, previous)
         state = {**state, "advice.session_bounds": limits}
         history = []
         exploratory = False

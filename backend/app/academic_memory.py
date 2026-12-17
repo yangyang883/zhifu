@@ -65,6 +65,18 @@ def apply(db, student, fk, revision, changes, source):
     for kind,(value,confidence) in changes.items():
         args = (student,fk,kind)
         if not value:
+            # Deleting a hint also retires equivalent verbatim statements saved
+            # under another kind, so the same preference cannot keep acting as an
+            # older alias. Values are kept in the version row for auditability.
+            removed = db.execute("""SELECT value FROM academic_hints WHERE student=? AND curriculum=?
+                       AND kind=? AND status='active'""",args).fetchone()
+            if removed and removed[0]:
+                for row in db.execute("""SELECT kind,value FROM academic_hints WHERE student=? AND curriculum=?
+                        AND status='active' AND kind<>?""",args).fetchall():
+                    if _same_statement(removed[0],row["value"]):
+                        db.execute("""UPDATE academic_hints SET status='deleted',value='',updated=CURRENT_TIMESTAMP
+                                   WHERE student=? AND curriculum=? AND kind=? AND status='active'""",
+                                   (student,fk,row["kind"]))
             db.execute("""UPDATE academic_hints SET status='deleted',value='',updated=CURRENT_TIMESTAMP
                        WHERE student=? AND curriculum=? AND kind=?""",args)
             continue
@@ -102,7 +114,10 @@ def asserted(kind, quote, message):
     if memory_operation(message) in {"read","refuse","temporary"}:
         return False
     clause = normalize_credits(clauses[0])
-    if re.search(r"[?？]|暂时|本学期|下学期|探索|了解|能否|是否|怎么|多少|哪些|如何|帮我|请|推荐|生成|查询|自查|核对|计算|告诉我|删除|忘掉|不再",clause):
+    # A clause that asks for advice is a consultation, not a durable assertion,
+    # even when it quotes the user's own earlier wording verbatim.
+    if re.search(r"[?？]|暂时|本学期|下学期|探索|了解|能否|是否|怎么|多少|哪些|如何|帮我|请|推荐|生成|查询|自查|核对|计算|告诉我|删除|忘掉|不再"
+                 r"|选什么|什么课|该怎么|怎么办|该选|能不能|要不要|如何选|给点建议|给些建议",clause):
         return False
     if re.search(r"不变|没变|未变|照旧|照常|原样|维持|继续保持|仍然?是", clause):
         return False
@@ -117,6 +132,17 @@ def asserted(kind, quote, message):
                 and (scope_from_text(clause) == Scope.LONG_TERM or re.search("平常|平时|通常",clause) is not None)
                 and not any(word in clause for word in HARD_CREDIT_MARKERS))
     return True
+
+
+def _same_statement(left, right):
+    """Verbatim containment between two saved study hints, never a semantic guess.
+
+    Only a substantial shared span counts: short technical tokens may legitimately
+    appear in several unrelated statements.
+    """
+    a = re.sub(r"\s+", "", left or "").casefold()
+    b = re.sub(r"\s+", "", right or "").casefold()
+    return bool(a and b and min(len(a), len(b)) >= 8 and (a in b or b in a))
 
 
 def prepare(db, provider, context, message, extract=True):
@@ -183,7 +209,33 @@ def prepare(db, provider, context, message, extract=True):
                 continue
             if value and kind in {"category","interest"} and value in values.get("goal",""):
                 continue
+            # The same verbatim statement must not be persisted under two kinds.
+            # A shorter, more specific span supersedes its longer paraphrase;
+            # otherwise the already accepted change or stored hint wins.
+            if value:
+                overlaps = [other for other,(v,_) in changes.items()
+                            if other != kind and v and _same_statement(value, v)]
+                if overlaps:
+                    span = len(re.sub(r"\s+", "", value))
+                    broader = [other for other in overlaps
+                               if span < len(re.sub(r"\s+", "", changes[other][0]))]
+                    if broader:
+                        for other in broader:
+                            changes.pop(other, None)
+                    else:
+                        continue
+                if any(other != kind and _same_statement(value, v) for other,v in values.items()):
+                    continue
             changes[kind]=(value,item.confidence)
+        # A deleted hint must not keep acting through an equivalent statement
+        # saved under another kind (or through the older verbatim summary).
+        for kind in [k for k,(v,_) in changes.items() if not v]:
+            removed = values.get(kind)
+            if not removed:
+                continue
+            for other, value in values.items():
+                if other != kind and other not in changes and _same_statement(removed, value):
+                    changes[other] = ("", 0.99)
         interest = changes.get("interest", ("",))[0]
         strength = changes.get("strengths", ("",))[0]
         if interest and strength and (strength in interest or interest in strength):
