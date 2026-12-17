@@ -935,7 +935,11 @@ def receipt_satisfies(expected, results):
     it must not be reported as a missing course lookup, nor trigger a redundant
     course-lookup recheck that adds unrelated catalog notes to the answer.
     """
-    if any(r["tool"] == expected and r["status"] == "ok" for r in results):
+    # The publication boundary and the six-stage execution check must agree:
+    # status=ok alone also covers available=False, empty recommendations and an
+    # empty solver result, none of which is a usable business receipt. A normal
+    # no-match / no-solution / infeasibility result is still effective_receipt().
+    if any(r["tool"] == expected and effective_receipt(r) for r in results):
         return True
     return expected == "search_courses" and any(
         r["tool"] in {"search_rules", "search_policies"} and effective_receipt(r) for r in results)
@@ -1008,6 +1012,11 @@ def deterministic_receipt_call(need, message, scope, results, trace, executor, d
                                     or trace.get("targetScope") == "hypothetical"):
         return None
     if receipt_satisfies(tool, results) or deadline - monotonic() < 8:
+        return None
+    # A tool that already ran this turn must never be re-invoked to repair its
+    # own unusable/failed result: the retry could repeat a write side effect or
+    # a solver run. Such a turn is reported as "no effective receipt" instead.
+    if any(r["tool"] == tool for r in results):
         return None
     args = _receipt_arguments(need, message, scope, tool)
     return ToolCall("receipt-recheck", tool, args) if args is not None else None
