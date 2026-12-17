@@ -858,6 +858,25 @@ def ordinary_study_plan(message):
     return bool(_PROSE_PLAN_TERMS.search(text))
 
 
+_ADDITIONAL_REQUEST = re.compile(
+    r"(?:再|另外|同时|以及|并且|并|还有|最后|此外|接着)\s*"
+    r"(?:给|说清|说|列出|列|排|补|解释|说明|指出|比较|分析|讲|推荐|查|选|挑|提供|附|做)")
+_REQUEST_VERBS = re.compile(
+    r"说清|说明|解释|列出|指出|比较|分析|推荐|挑选|挑|提供|补|给|列|排|查|选|讲|做|分别|各自|先|再|最后|另外")
+
+
+def compound_request(message):
+    """Whether one turn carries several independent user requests.
+
+    Generic connective + request-verb signals only: no fixed phrasing, ordinals
+    or problem combinations. A single dependency decision covers at most one of
+    these asks, so the synthesis pass must stay alive for the remaining ones.
+    """
+    text = message or ""
+    return bool(_ADDITIONAL_REQUEST.search(text)
+                and len(_REQUEST_VERBS.findall(text)) >= 2)
+
+
 def semantic_need(message, history, prior=None):
     """High confidence, non-authorizing routes when the classifier is unavailable."""
     op = memory_operation(message)
@@ -1891,6 +1910,7 @@ class NativeAcademicAgent(AcademicAgent):
                     need = need.model_copy(update={"reuse":False,"recommendation":"refresh"})
             if limit_statement(message, limits) and not (need and need.first_tool == "recommend_courses"):
                 need = EvidenceNeed(requires_workspace=False, deliverable="advice")
+            compound = compound_request(message)
             if need:
                 consultation = (not context_results or need.deliverable == "advice") and not need.requires_workspace and not need.first_tool
                 scope.replay_advice = bool(need.reuse and prior_advice and need.first_tool == "recommend_courses")
@@ -1948,6 +1968,11 @@ class NativeAcademicAgent(AcademicAgent):
             messages[0]["content"] = CONSULTATION + (
                 "\n只读模式。明确要求本校挑课须调用recommend_courses，只解释实际回执。无回执不列课程或选课排序。"
                 "不支持的专业任务直接说明本轮无法核实。")
+        if compound and not consultation and not native_only:
+            messages[0]["content"] += (
+                "\n用户本轮同时提出多个独立要求，逐项作答，不要只回应其中一项；"
+                "某一项缺少证据时单独说明该项无法核实，其余可回答的部分照常完成。"
+                "不要把普通解释、练习建议或学习顺序套成业务模板。")
         workspace_messages = messages
         if consultation:
             data = json.loads(messages[1]["content"])
@@ -1972,6 +1997,13 @@ class NativeAcademicAgent(AcademicAgent):
                           if current_discussion else "")
             messages = [{"role":"system", "content":CONSULTATION + " " + SOURCE_SEMANTICS +" 本轮背景不提供学校课程、政策、学籍或专业档案，用户没说的专业、年级、经历与能力不得推断或补写。user_profile与self_report是系统归纳的标签、不是用户逐字原话，只有用户原话中出现过的表述才能列进「你亲口说的」。请围绕advisory_skills中的核心及辅助能力解释，掌握情况以本人原话为准，未知不能断言不会。current_goal是系统依据对话整理的当前目标（可能含分析推断），与用户原话冲突时以原话为准，总结或回顾时如实列出但不得说成用户亲口确认，不得说没有目标。self_report是系统从用户原话累积的强项、弱项、兴趣与长期每学期软学分目标，总结或回顾时按内容如实列出，不得说未提供，不得写成「你在某字段中写入/等同于亲口确认」。active_constraints中的advice.session_bounds是本会话当前学期硬边界，优先于长期每学期软目标，空表示没有该临时限制；两者同时存在时要分别说明长期倾向与当前硬上限，不要只提其中一个。以当前状态为准，假设不改变真实目标。不要提内部字段名，也不要叙述输入数据本身。只分析约束或学习节奏时不列举选课组合、学分分配，不把自学项目计入学分。" + focus_hint},
                         {"role":"user", "content":wire(background)}]
+            if compound and _STRUCTURED_PLAN_TERMS.search(message):
+                # A compound turn can also ask for one bound-curriculum fact.
+                # This route has no receipt for it: say that ask is unverified
+                # separately instead of dropping it or inventing school facts.
+                messages[0]["content"] += (
+                    " 本轮若还要求本校课程、学分或培养方案等官方事实，单独说明这一项本轮没有取得核验结果、不能凭一般知识回答；"
+                    "其余可回答的要求照常逐项完成，不要因其中一项缺证据而放弃整个问题。")
             log.info("agent_consultation request=%s", context.request_id)
         recalled = None
         recall_only = bool(need and need.deliverable=="pathway" and need.recall_pathway)
@@ -2039,6 +2071,8 @@ class NativeAcademicAgent(AcademicAgent):
                         messages[0]["content"] += (
                             "\n上一次输出未通过校验。请重新按工具定义生成调用，"
                             "只用已声明参数及其类型。没有证据时不要添加引文。"
+                            "不要把工具名或参数写进正文：需要工具就用结构化调用，"
+                            "否则直接用自然语言逐项回答。"
                         )
                         continue
                     raise
@@ -2053,8 +2087,13 @@ class NativeAcademicAgent(AcademicAgent):
             if reply is not initial and reply.tool_calls:
                 offered = {tool["function"]["name"] for tool in available}
                 if any(c.name not in offered for c in reply.tool_calls):
-                    limited = True
-                    break
+                    if final_only or not offered:
+                        # No tool is on offer in a synthesis round. A hallucinated
+                        # call must not discard the prose answering the other asks.
+                        reply = replace(reply, tool_calls=())
+                    else:
+                        limited = True
+                        break
             if native_only and not trace["required"]:
                 if not reply.tool_calls:
                     trace["task"] = "consultation"
@@ -2588,6 +2627,7 @@ class NativeAcademicAgent(AcademicAgent):
                          "academic_risk":"本轮未取得风险审核，不能确定毕业条件是否满足。",
                          "plan_versions":"本轮未能读取过往方案，不能确认候选及其差异。",
                          "search_policies":"本轮未取得政策原文，不能确认具体规则。"}[expected]
+        reviewed_prose = ""
         if recommendation is not None and not scope.plan and not scope.scenario:
             from ai.grounding import course_codes as extract_codes, course_titles
             rows = recommendation["recommendations"]
@@ -2604,6 +2644,10 @@ class NativeAcademicAgent(AcademicAgent):
                     return False
                 return all(1 <= int(i) <= len(rows) for i in re.findall(r"第\s*(\d{1,4})\s*(?:门|项|个)", sentence))
             final = "".join(s for s in re.split(r"(?<=[。！？\n])", final) if interpretation(s))
+            # Keep the already grounded prose that answers the other asks of a
+            # compound turn; the task view below owns only course identities.
+            if compound:
+                reviewed_prose = final
             op = recommendation["operation"]
             # A task view describes exactly the returned rows; the card owns all course identities.
             if not rows:
@@ -2769,6 +2813,8 @@ class NativeAcademicAgent(AcademicAgent):
                                           bool(scope.plan), bool(scope.scenario)):
             trace.update(publication="blocked", reason=trace["reason"] or ("missing_receipt" if native_only else "lookup_only"))
             final = "本轮未取得有效的个性化推荐清单，不能据此给出选课排序。"
+        if reviewed_prose and reviewed_prose not in final and trace["publication"] != "blocked":
+            final += "\n\n" + reviewed_prose
         if hypothetical and recommendation and recommendation.get("recommendations") and not scope.plan and not scope.scenario:
             final = "以下仅按本次条件分析，未更改真实目标和原推荐。"+final
         if trace.get("userCount", 0) and trace["userCount"] > MAX_RECOMMENDATIONS and trace["publication"] == "published":
@@ -2801,7 +2847,10 @@ class NativeAcademicAgent(AcademicAgent):
                 mixed = any(x["status"] == "ok" and x["tool"] in ADVICE_TOOLS | {
                     "search_courses", "course_details", "search_rules", "search_policies", "student_records"} for x in results)
                 remainder = [public_text] if scope.plan or scope.scenario else []
-                if mixed and not remainder:
+                if (mixed or compound) and not remainder:
+                    # A failed/empty audit must not discard the other asks of a
+                    # compound turn. Keep the grounded prose that states no
+                    # unverified credit facts before notes are rebuilt below.
                     explanation = "".join(s for s in re.split(r"(?<=[。！？\n])", public_text)
                                           if not re.search(r"学分|已获|已修|缺口|尚差|已通过|毕业资格", s))
                     if explanation.strip():
