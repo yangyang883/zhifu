@@ -677,10 +677,16 @@ _ELLIPTICAL_ASK = re.compile(
 _LIST_OPERATION = re.compile(
     r"只保留|只选|只留|去掉|删掉|去除|筛掉|排除|换成|替换|换掉|重排|重新排序|调整顺序"
     r"|降级|降权|先学|顺序|排序|比较|对比|区别|差别|哪个更|换个方向|重新推荐|推荐几门|挑几门")
+# One shared vocabulary for "which courses are weakly related" questions. Using
+# it in both the object gate and the operation decoder keeps colloquial phrasings
+# ("关联比较弱"/"相关性不高"/"不太相关") on the reverse-analysis path instead of
+# letting the `比较` in `_COMPARE_TERMS` turn them into a comparison template.
+_LOWER_TERMS = (r"关联(?:较|更|比较|最)?(?:低|弱|小)|相关性(?:较|最)?低|相关性不高"
+                r"|关联度(?:较|最)?低|没那么相关|不太相关|关系(?:不大|较弱|最弱)"
+                r"|优先级低|降级|降权|最不相关")
 _OPERATION_SIGNAL = re.compile(
-    r"换成|换一门|替换|换掉|改换成|换一个|关联较低|关联更低|没那么相关|优先级低|降级|降权"
-    r"|关系最弱|关联最弱|最不相关|相关性最低|只保留|只选|去除|去掉|删掉|筛掉|排除"
-    r"|比较|对比|差别|区别|哪个更|哪个好")
+    r"换成|换一门|替换|换掉|改换成|换一个|只保留|只选|去除|去掉|删掉|筛掉|排除"
+    r"|比较|对比|差别|区别|哪个更|哪个好|" + _LOWER_TERMS)
 _NEW_TOPIC = re.compile(r"顺便|换个|另外|不相关|插一句|问一句|先不说|暂不谈|先不谈")
 _OBJECT_WORDS = re.compile(r"课程|课|清单|方向|计划|安排|建议|顺序|理由|刚才|前面|上面|那门|这门")
 _RETURN_TO_OBJECT = re.compile(
@@ -782,7 +788,7 @@ def followup_on_prior(message, prior_advice, focus=None):
     compare = _COMPARE_TERMS.search(text)
     replace = re.search(r"换成|换一门|替换|换掉|改换成|换一个", text)
     filter_ = re.search(r"只保留|只选|去除|去掉|删掉|筛掉|排除", text)
-    lower = re.search(r"关联较低|没那么相关|优先级低|降级|降权|关系最弱|关联最弱|最不相关|相关性最低", text)
+    lower = re.search(_LOWER_TERMS, text)
     if replace:
         if not positions:
             positions = [_weakest_prior_index(items)]

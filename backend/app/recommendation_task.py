@@ -183,7 +183,11 @@ def parse_objectives(content, info, statements=None):
                 if key in row or key in {"weight","gap","foundation"}:
                     info["compat"] = True
                 value = default
-            if statements is not None and not reported and key in {"mastery","severity","gap","foundation"}:
+            # Only user-status claims need a verbatim quote. `gap` is a property
+            # of the decomposed objective (build/extend/explore), not a claim that
+            # the student already has a skill; gating it here flattened every
+            # objective to `explore` and erased both score and reason differences.
+            if statements is not None and not reported and key in {"mastery","severity","foundation"}:
                 value = default
             item[key] = value
         try:
@@ -284,6 +288,10 @@ BROAD = set("实践 理论 项目 系统 应用 技术 设计 方法 导论 基�
 FIELDS = {"name":"课名", "course_note":"目录备注", "description":"课程描述",
           "learning_objectives":"教学目标", "skill_tags":"技能标签", "syllabus":"大纲",
           "discipline":"课程学科"}
+# Both fields come from the analytical capability labels (with_capability), not
+# from the official catalog. A hit in either one is an inference, so it must not
+# rank or be described like a direct hit on an official course name/note.
+ANALYTICAL_FIELDS = {"discipline", "skill_tags"}
 
 
 def add_catalog_domains(rows, proposed, titles):
@@ -363,7 +371,7 @@ def recall(catalog, objectives):
                             continue
                     elif term not in norm(value):
                         continue
-                    kind = "domain" if key == "discipline" else level
+                    kind = "domain" if key in ANALYTICAL_FIELDS else level
                     if best is None or FACTORS[kind] > FACTORS[best[0]]:
                         best = kind, term, key
             if best:
@@ -410,7 +418,7 @@ def match_skills(scope, catalog, records, objectives, *, retrieval=None):
                         "supporting" if level == "capability" else "indirect")
             if obj.gap == "explore" or obj.weight == "advanced":
                 relation = "explore" if relation != "direct" else "direct"
-            factor = FACTORS[level] * (0.5 if key == "discipline" else 1)
+            factor = FACTORS[level] * (0.5 if key in ANALYTICAL_FIELDS else 1)
             relevance = round((WEIGHT_BASE.get(obj.weight, 16) - min(order, 6)) * factor, 1)
             parts = {"semantic_rank": relevance, "gap":{"build":25,"extend":18,"explore":8}[obj.gap],
                      "requirement":20 if any(r.startswith("cat-"+category+"-") for r in mandatory) else 0,
