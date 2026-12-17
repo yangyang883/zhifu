@@ -13,7 +13,7 @@ from ai import errors
 from ai.agent_protocol import AgentModelResponse, ToolCall
 from ai.profile import read as profile_read, interest_label
 from ai.resolution import credit_interval, scope_from_text, normalize_credits
-from .decision_state import memory_operation, session_limits
+from .decision_state import exploration, memory_operation, session_limits
 from ai.intent_schema import Scope
 
 from .academic_advice import ADVICE_TOOLS, advice_panels
@@ -854,11 +854,21 @@ _SNAPSHOT_PLAN_TERMS = re.compile(
     r"|到毕业的路径|长期发展路线|跨学期.{0,4}路径")
 _PROSE_PLAN_TERMS = re.compile(
     r"学习计划|复习计划|备考计划|练习安排|时间安排|时间计划|学习安排|学习顺序|学习次序"
+    r"|(?:制定|拟定|做|写|排|安排)(?:一个|一份|个|份)?[^，,。；;]{0,16}(?:计划|安排|时间表|路线图)"
     r"|(?:学习|复习|练习|掌握|技能|技术栈|知识点).{0,6}(?:计划|安排|顺序|先后|路线图)"
     r"|(?:每|按)(?:天|日|周|月)|第[一二三四五六七八九十\d]+\s*(?:个?月|周|阶段)"
     r"|(?:一|两|三|四|五|六|七|八|九|十|\d+)\s*(?:天|周|个?月|小时|个?学期)"
     r"|分阶段|阶段性|(?:再|更|能不能|可以|能否).{0,6}(?:详细|细|具体|展开)|细化|展开讲|具体一点"
     r"|(?:每周|每月|每天|逐周|逐月).{0,6}(?:安排|计划|任务|目标)")
+
+
+# Structured deliverables must be backed by their own tool receipt. When the
+# model answers in prose without calling the tool, the decision cannot be
+# silently replaced by general knowledge.
+_DELIVERABLE_RECEIPT = {"audit": "credit_audit", "risk": "academic_risk", "semester": "plan_semester",
+                        "simulation": "simulate_plan", "pathway": "academic_pathway",
+                        "records": "student_records", "catalog": "search_courses",
+                        "confirmed_preferences": "confirmed_preferences"}
 
 
 def ordinary_study_plan(message):
@@ -909,8 +919,15 @@ def semantic_need(message, history, prior=None):
     # A credit bound stated in passing (with background) is a constraint note, not
     # a request to run the planner; leave plan generation to an explicit ask.
     if (re.search(r"(?:最多|至多|只能|不超过|不高于|上限|至少|最少|不低于|下限).{0,8}\d{1,2}(?:\.\d+)?\s*学分", message)
-            and not re.search(r"(?:生成|给我|安排|规划|方案|组合|怎么选|怎么排|推荐|重算)", message)):
+            and not re.search(r"(?:生成|给我|安排|规划|方案|组合|怎么选|怎么排|推荐|重算|重新算|再算|重新规划|重新求解|重新生成|重新安排|求解|算一次)", message)):
         return EvidenceNeed(deliverable="advice")
+    # A stated bound together with an explicit re-solve request is a real solver
+    # turn, not a constraint note. Keep it out of the advice fallback so the
+    # dependency decision can select plan_semester with the bound as a parameter.
+    if (re.search(r"(?:最多|至多|只能|不超过|不高于|上限|至少|最少|不低于|下限).{0,8}\d{1,2}(?:\.\d+)?\s*学分", message)
+            and re.search(r"重新算|重算|再算|重新规划|重新求解|重新生成|重新安排|按这个条件.{0,6}(?:算|排|规划|求解)", message)):
+        return EvidenceNeed(requires_workspace=True, deliverable="semester",
+                            first_tool="plan_semester", plan=Plan())
     if op == "read":
         return EvidenceNeed(requires_workspace=True, deliverable="confirmed_preferences", first_tool="confirmed_preferences")
     if op == "refuse" and not re.search("规划|选课方案|推荐课程",message):
@@ -990,6 +1007,13 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
         ], request_id=request_id, timeout=min(16, deadline-monotonic()-4), max_tokens=800)
         dependency, raw = decode_dependency(getattr(reply,"content",None), trace, has_prior=bool(prior),
                                             explicit_count=requested_count(message), message=message)
+        if (fallback and fallback.first_tool == "plan_semester" and not explicit_preference_save(message)
+                and not exploration(message) and evidenced_scope(message) != "hypothetical"):
+            # A bound plus an explicit re-solve is an ordinary (non-counterfactual)
+            # solver turn. The model decision must not downgrade it back to advice.
+            if trace is not None:
+                trace.update(deliverable=fallback.deliverable, targetScope=evidenced_scope(message))
+            return fallback, reply
         if fallback and not explicit_preference_save(message) and (fallback.first_tool in {"confirmed_preferences","search_courses"} or
                          (fallback.deliverable == "advice" and dependency.recommendation=="none") or
                          (not dependency.deliverable and dependency.recommendation=="none" and not dependency.needs_semester_plan)):
@@ -1007,7 +1031,6 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
             return EvidenceNeed(requires_workspace=True, deliverable="catalog",
                                 first_tool="search_policies", queries=queries), reply
         # A semester limit is local to the plan. Only a counterfactual solve is isolated.
-        from .decision_state import exploration
         if dependency.deliverable in {"semester","simulation"}:
             conditional = exploration(message) or dependency.target_scope == "hypothetical"
             quoted = (dependency.action_quote or "").strip()
@@ -1526,7 +1549,11 @@ class NativeAcademicAgent(AcademicAgent):
         fresh_direction = bool(re.search(
             r"重新推荐|重新选|重新挑|换一批|换个方向|重新规划|换专业|转专业|想转|想学|想从事|打算|目标是|改为|改成", message))
         conditional_follow = bool(follow_op_pre) and not fresh_direction
-        hypothetical = (evidenced_scope(message) != "actual" or following) and not conditional_follow
+        # A "this time only" condition is a real condition of the current turn,
+        # not a counterfactual: it must still be allowed to re-solve the planner.
+        # Only a hypothetical direction or an explicit scenario continuation is
+        # isolated from the student's real state.
+        hypothetical = (evidenced_scope(message) == "hypothetical" or following) and not conditional_follow
         if hypothetical or conditional_follow:
             changes = {}
             if memory:
@@ -1838,7 +1865,7 @@ class NativeAcademicAgent(AcademicAgent):
                 scope.background_stated = trace.pop("_background", False)
                 prepare_indices = trace.pop("_prepare", [])
             hypothetical = (hypothetical or bool(need and need.deliverable=="simulation")
-                            or trace.get("targetScope") in {"temporary","hypothetical"})
+                            or trace.get("targetScope") == "hypothetical")
             scope.isolated = hypothetical
             if (not contextual_answer and not quote and not hypothetical and need
                     and need.deliverable == "advice"
@@ -2135,6 +2162,17 @@ class NativeAcademicAgent(AcademicAgent):
                     consultation = final_only = False
                     initial = reply = replace(reply, content=None, tool_calls=(
                         ToolCall("followup-read", "course_details", {"codes": codes}),))
+            if (not native_only and not final_only and index == 0 and scope.key and not reply.tool_calls
+                    and need and need.deliverable in _DELIVERABLE_RECEIPT
+                    and not consultation and not recall_only and deadline - monotonic() > 14):
+                # The decision already identified a structured deliverable. Give
+                # the model one bounded retry to produce the required scoped call;
+                # never substitute prose for that receipt on the first attempt.
+                messages[0]["content"] += (
+                    "\n本轮已判定需要该业务的结构化核查回执，请立即调用对应工具；"
+                    "不要用一般知识或自然语言代替工具结果。")
+                log.info("deliverable_retry request=%s deliverable=%s", context.request_id, need.deliverable)
+                continue
             if plain_list and not any(c.name == "draft_records" for c in reply.tool_calls):
                 # A list alone is enough for a read-only preview. No model guess can
                 # turn a missing grade or status into a fact or a write.
@@ -2641,8 +2679,16 @@ class NativeAcademicAgent(AcademicAgent):
             r"(?:我|系统|已为你|已帮你|已经|已)(?:已|经|为你|帮你|成功|将|把)*"
             r"(?:记住|保存|写入|更新|删除|清空|确认了|录入)(?:了|到|你的|这|该|长期|偏好|记忆|档案|路线|方案)", s))
         expected = "recommend_courses" if trace["required"] else need.first_tool if need else None
-        if not hypothetical and expected in {"search_courses", "credit_audit", "recommend_courses", "plan_semester",
-                                               "search_policies", "academic_risk", "plan_versions"} and not any(
+        if expected is None and need is not None:
+            expected = _DELIVERABLE_RECEIPT.get(need.deliverable)
+        # Read-only checks (risk/audit/records/catalog) must keep their receipt
+        # boundary even when the turn is isolated as a hypothetical scenario.
+        read_only_receipts = {"search_courses", "credit_audit", "academic_risk", "plan_versions",
+                             "search_policies", "student_records", "course_details", "confirmed_preferences"}
+        if (not hypothetical or expected in read_only_receipts) and expected in {
+                "search_courses", "credit_audit", "recommend_courses", "plan_semester",
+                "search_policies", "academic_risk", "plan_versions", "student_records",
+                "simulate_plan", "academic_pathway"} and not any(
                 r["tool"] == expected and r["status"] == "ok" for r in results):
             if not (scope.plan or scope.scenario):
                 final = {"search_courses":"本轮未取得课程目录证据，无法核实课程信息。", "credit_audit":"本轮未取得有效的个人学分审核，不能给出实际进度。",
@@ -2650,7 +2696,10 @@ class NativeAcademicAgent(AcademicAgent):
                          "plan_semester":"本轮未取得有效的求解结果，无法确认课程组合。",
                          "academic_risk":"本轮未取得风险审核，不能确定毕业条件是否满足。",
                          "plan_versions":"本轮未能读取过往方案，不能确认候选及其差异。",
-                         "search_policies":"本轮未取得政策原文，不能确认具体规则。"}[expected]
+                         "search_policies":"本轮未取得政策原文，不能确认具体规则。",
+                         "student_records":"本轮未读取到修读记录，不能确认已修课程状态。",
+                         "simulate_plan":"本轮未取得情景模拟结果，不能比较方案差异。",
+                         "academic_pathway":"本轮未取得可核实的分阶段路线，不能据此确定发展路径。"}[expected]
         reviewed_prose = ""
         if recommendation is not None and not scope.plan and not scope.scenario:
             from ai.grounding import course_codes as extract_codes, course_titles
@@ -3025,7 +3074,9 @@ class NativeAcademicAgent(AcademicAgent):
         kind = ("SCENARIO_SIMULATION" if scope.scenario else "PLAN_CREATE" if scope.plan else
                 "CREDIT_AUDIT" if scope.audited else "COURSE_QUERY")
         snapshot = None
-        persist = not (hypothetical or scope.scenario or native_only)
+        # A temporary bound is consumed on this turn only: it must never be
+        # promoted to a long-term hint, confirmed preference or session bound.
+        persist = not (hypothetical or temporary_condition or scope.scenario or native_only)
         published = None
         if (scope.key and recommendation and recommendation.get("recommendations")
                 and trace["publication"] in {"published","partial"}):
