@@ -6,6 +6,12 @@ import re
 LOOKUPS = {"search_courses", "course_details", "search_rules", "student_records", "planning_constraints",
            "confirmed_preferences", "curriculum_options", "plan_versions", "search_policies"}
 
+# A user asking for course names containing a word wants an exact name filter,
+# not a semantic/capability neighbour. Keep the condition generic.
+_NAME_CONDITION = re.compile(
+    r"(?:名称|课名|名字|课程)?\s*(?:带|含|包含|带有|含有|中含)\s*[《「『“]?([^》」』”\s，,。、]{1,12})[》」』”]?\s*字样"
+    r"|[《「『“]([^》」』”]{1,12})[》」』”]\s*字样")
+
 
 def describe_coverage(schema, tool):
     if tool in LOOKUPS:
@@ -25,9 +31,11 @@ def course_reported(row, text):
     return any(code.search(line) and amount.search(line) for line in text.splitlines())
 
 
-def supplement_answer(results, text, cited):
+def supplement_answer(results, text, cited, message=""):
     notes, refs, seen, represented = [], set(), set(), set()
     gaps, resolved = {}, set()
+    condition = _NAME_CONDITION.search(message or "")
+    name_word = (condition.group(1) or condition.group(2)) if condition else ""
     declared = next((row["data"]["needs"] for row in results
                      if row["tool"] == "declare_answer_needs" and row["status"] == "ok"), [])
     for result in results:
@@ -70,6 +78,17 @@ def supplement_answer(results, text, cited):
             continue
         key, title = fields[tool]
         rows = [row for row in data[key] if row.get("reference") in result["evidence_ids"]]
+        if tool in {"search_courses", "course_details"} and rows:
+            official = [row for row in rows if row.get("match_kind") != "ANALYTICAL_CAPABILITY"]
+            if official:
+                rows = official
+            elif any(row.get("match_kind") == "ANALYTICAL_CAPABILITY" for row in rows):
+                # Analytical capability hits are not official name/code/credit facts.
+                continue
+        if tool == "search_courses" and name_word:
+            rows = [row for row in rows if name_word in (row.get("name") or "")]
+            if not rows:
+                continue
         if tool in {"search_courses", "course_details"} and not label and (
                 text or any(r["tool"] in {"recommend_courses", "academic_pathway", "plan_semester"}
                             and r["status"] == "ok" for r in results)):

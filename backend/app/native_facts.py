@@ -10,7 +10,20 @@ _LIMITATION = re.compile(r"无法|未核验|待核验|未核实|未查到|证据
 _GRADUATION = re.compile(r"毕业.{0,12}(学分|要求)|培养方案.{0,10}(总学分|总要求)|毕业最低")
 _RULE_TOPIC = re.compile(
     r"专业(?:方向|基础)?(?:必修|选修|任选|限选)(?:课(?:程)?)?|专业课程|通识(?:课程)?|通修(?:课程)?")
-_TOTAL = re.compile(r"总学分|合计|总计|共计")
+_TOTAL = re.compile(r"总学分|合计|总计|共计|一共|总共")
+# A summary over a result set (all / every / only / max / min) is an official
+# claim about the actual returned rows, not a general remark. Keep these words
+# generic so any catalog/rule/plan aggregation is checked against the receipts.
+_UNIVERSAL = re.compile(r"所有|均为|都是|全部|每门|各门|统一(?:为|是)|(?:这|该|以上|本轮)[^。！？\n]{0,12}门课.{0,8}(?:都|均|全)")
+_EXTREME = re.compile(r"最高|最低|仅有|只有")
+# "毕业最低要求 142 学分" is an official rule value, not an extremum claim
+# over the returned course set; supports_requirement() owns that check.
+_RULE_EXTREME = re.compile(r"最低(?:总)?学分|最低(?:学分)?要求|毕业最低|最高(?:总)?学分|学分(?:的)?(?:上限|下限)")
+# A course currently being taken is neither earned credit nor a retake requirement.
+_IN_PROGRESS_MISREAD = re.compile(
+    r"(?:在修|正在修|进行中|还在上|未修完)[^。！？\n]{0,30}(?:需重修|要重修|需替换|或替换|当作挂科)"
+    r"|(?:这门课|该课|它)[^。！？\n]{0,12}不计入已获学分[^。！？\n]{0,6}(?:需|要|须)")
+_ESTIMATE = re.compile(r"约|大约|估计|大概|累计|折算下来|算下来")
 _PLAN_RESULT = re.compile(r"(?:这|该|以上)(?:个|组|些)?(?:组合|方案|候选).{0,16}(?:满足|符合|可行|达到)|(?:已|共)生成.{0,8}(?:候选|组合)")
 _PLAN_ASSURANCE = re.compile(r"(?:合规|可行|满足全部条件)(?:的)?(?:候选|方案|组合)")
 _RECORDS = {"PASSED": ("已通过", "已修完", "已经修完", "已完成", "已经完成", "修过", "已修", "已获得", "自述通过", "自报通过", "本人通过"),
@@ -51,12 +64,16 @@ class NativeFacts:
         self.audits = []
         self.candidates = []
         self.result_codes = set()
+        self.incomplete_catalog = False
         for row in results:
             if row["status"] != "ok" or row["curriculum"] != curriculum or curriculum is None:
                 continue
             kind, data = row["tool"], row["data"]
             if kind == "search_courses":
                 self.courses.extend(data["matches"])
+                if any(r.get("match_kind") == "ANALYTICAL_CAPABILITY" for r in data["matches"]) or (
+                        data.get("coverage") not in (None, "COMPLETE", "VERIFIED")):
+                    self.incomplete_catalog = True
             elif kind == "course_details":
                 self.courses.extend(data["courses"])
                 self.relations.extend(data["known_relations"])
@@ -178,6 +195,9 @@ class NativeFacts:
             if len({_code(row["code"]) for row in scoped}) == 1:
                 resolved = scoped
         values = _numbers(text)
+        verdict = self.consistency(text, values, identity)
+        if verdict is False:
+            return False
         limitation = _LIMITATION.search(text)
         if limitation and not values and not any(marker in text[:limitation.start()] for marker in
                                                 ("已完成", "已修", "已通过", "正式确认", "已排定", "是必修", "必须先修")):
@@ -265,6 +285,44 @@ class NativeFacts:
         if identity and any(marker in text for marker in ("本校", "我校", "培养方案", "官方")):
             return identity <= {_code(row["code"]) for row in matches}
         return True
+
+    def _result_credits(self):
+        return {float(row["credits"]) for row in self.courses
+                if isinstance(row.get("credits"), (int, float))} | {
+            float(candidate["total_credits"]) for candidate, _ in self.candidates
+            if isinstance(candidate.get("total_credits"), (int, float))}
+
+    def consistency(self, text, values, identity):
+        """Reject prose that contradicts the checked result set or audit totals.
+
+        Returns False for a definite contradiction, None when no check applies.
+        Numbers and status distinctions belong to the receipts, not the model.
+        """
+        if _IN_PROGRESS_MISREAD.search(text) and (
+                any(r.get("completion_status") == "IN_PROGRESS" for r in self.records) or self.audits):
+            return False
+        if not values:
+            return None
+        pool = self._result_credits()
+        if _UNIVERSAL.search(text):
+            # "所有课程均为 2 学分" needs the whole result set, and a complete catalog.
+            if self.incomplete_catalog or len(values) != 1:
+                return False
+            if pool and any(value != next(iter(values)) for value in pool):
+                return False
+        if _EXTREME.search(text) and pool and not identity and not _RULE_EXTREME.search(text):
+            if "最高" in text and max(pool) not in values:
+                return False
+            if "最低" in text and min(pool) not in values:
+                return False
+        # An estimate that mixes in-progress credits into earned credits has no
+        # authoritative source; CreditAudit owns every published credit number.
+        if self.audits and _ESTIMATE.search(text) and not re.search(r"^仅按已录入记录估算", text):
+            allowed = self._result_credits() | {float(v) for rule, _ in self.audits
+                                                for v in _CREDITS.findall(rule)}
+            if not values <= allowed:
+                return False
+        return None
 
     def record_statuses(self, identity, text):
         results = set()

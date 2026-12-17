@@ -914,6 +914,19 @@ def effective_receipt(row):
     return bool(data)
 
 
+def receipt_satisfies(expected, results):
+    """Whether this turn already has the official evidence a deliverable needs.
+
+    A rule or policy read is the official evidence for a catalog-class deliverable;
+    it must not be reported as a missing course lookup, nor trigger a redundant
+    course-lookup recheck that adds unrelated catalog notes to the answer.
+    """
+    if any(r["tool"] == expected and r["status"] == "ok" for r in results):
+        return True
+    return expected == "search_courses" and any(
+        r["tool"] in {"search_rules", "search_policies"} and effective_receipt(r) for r in results)
+
+
 def business_execution(need, trace, results, scope=None, final=""):
     """六个阶段的一致性检查，回执只认有效工具结果，不认 trace.task 或模型计划。"""
     tool = ("recommend_courses" if trace.get("required") else
@@ -922,6 +935,9 @@ def business_execution(need, trace, results, scope=None, final=""):
     rows = [r for r in results if r.get("tool") == tool] if tool else []
     succeeded = [r for r in rows if r.get("status") == "ok"]
     effective = [r for r in succeeded if effective_receipt(r)]
+    if not effective and tool == "search_courses":
+        effective = [r for r in results if r["tool"] in {"search_rules", "search_policies"}
+                     and effective_receipt(r)]
     return {"tool": tool,
             "identified": bool(tool),
             "prepared": bool(trace.get("attempted") or (need and need.first_tool)),
@@ -977,10 +993,131 @@ def deterministic_receipt_call(need, message, scope, results, trace, executor, d
     if tool == "plan_semester" and (getattr(scope, "isolated", False)
                                     or trace.get("targetScope") == "hypothetical"):
         return None
-    if business_execution(need, trace, results)["effective"] or deadline - monotonic() < 8:
+    if receipt_satisfies(tool, results) or deadline - monotonic() < 8:
         return None
     args = _receipt_arguments(need, message, scope, tool)
     return ToolCall("receipt-recheck", tool, args) if args is not None else None
+
+
+def quoted_topics(message):
+    """Course/subject names the user explicitly quoted in this turn."""
+    return [q.strip() for q in re.findall(r"[《「『“]([^》」』”]{2,40})[》」』”]", message or "")
+            if q.strip()][:3]
+
+
+def compound_receipt_calls(message, scope, results, executor, deadline):
+    """Fill only clearly missing, deterministically constructible lookup receipts.
+
+    A compound turn can lose one of its asks to a single dependency decision.
+    This is a bounded tool lookup, never an extra model call, and never guesses
+    a course code that is not in the currently bound catalog.
+    """
+    if not compound_request(message) or not scope.key or deadline - monotonic() < 12:
+        return []
+    topics = quoted_topics(message)
+    if not topics or not re.search(r"先修|前置|先修课|课程代码|多少学分", message):
+        return []
+    if any(r["tool"] in {"course_details", "search_courses"} and r["status"] == "ok" for r in results):
+        return []
+    catalog = getattr(scope, "lookup_courses", {}) or {}
+    codes = [code for code, row in catalog.items()
+             if any(q == (row.get("name") or "").strip() for q in topics)]
+    if codes and "course_details" in executor.available:
+        return [ToolCall("compound-prereq", "course_details", {"codes": codes[:6]})]
+    if "search_courses" in executor.available:
+        return [ToolCall("compound-catalog", "search_courses", {"queries": topics[:3]})]
+    return []
+
+
+def compound_subtask_answer(message, results):
+    """Answer the quoted course-prerequisite ask from real receipts only.
+
+    A missing prerequisite record means unverified, never "no prerequisites".
+    Analytical capability matches are not official course-name records.
+    """
+    if not compound_request(message) or not re.search(r"先修|前置|先修课", message):
+        return ""
+    topics = quoted_topics(message)
+    if not topics:
+        return ""
+    detail = next((r["data"] for r in results if r["tool"] == "course_details" and r["status"] == "ok"), None) or {}
+    exact = [row for row in detail.get("courses") or []
+             if any(q == (row.get("name") or "").strip() for q in topics)]
+    if exact:
+        row = exact[0]
+        relations = [r for r in detail.get("known_relations") or []
+                      if r.get("course_code") == row["code"] and r.get("evidence_state") == "VERIFIED"]
+        name = f"《{row['name']}》（{row['code']}）"
+        required = [c for r in relations for c in (r.get("required_courses") or [])]
+        if required:
+            return (f"{name}在官方资料中列出的先修课程：" + "、".join(dict.fromkeys(required))
+                    + "。其余开课条件仍须向学校核实。")
+        return (f"{name}在当前绑定的官方资料里没有列出可核实的先修关系。"
+                "缺少先修资料只能表示未核实，不能据此断定没有先修要求。")
+    lookup = next((r["data"] for r in results if r["tool"] == "search_courses" and r["status"] == "ok"), None) or {}
+    matched = [row for row in lookup.get("matches") or []
+               if any(q == (row.get("name") or "").strip() for q in topics)
+               and row.get("match_kind") != "ANALYTICAL_CAPABILITY"]
+    if matched:
+        row = matched[0]
+        return (f"《{row['name']}》（{row['code']}）在当前方案目录中可核实，但本轮没有取得官方先修关系回执，"
+                "不能确认是否列出先修课；缺少先修资料只表示未核实。")
+    return ("、".join(f"《{q}》" for q in topics)
+            + "在当前绑定方案的课程目录中没有可核实的精确名称记录，本轮不能确认是否列出先修课。"
+            "缺少先修资料只能表示未核实，不能解释为没有先修要求。")
+
+
+def plan_goal_explanation(message, scope, plans):
+    """Explain a soft-target gap from real planner inputs and solver state only.
+
+    Never guess a cause: only bounds, truncation, catalog coverage and the
+    checked candidate totals are allowed to speak.
+    """
+    basis = getattr(scope, "plan_basis", {}) or {}
+    target = basis.get("target")
+    if not isinstance(target, (int, float)):
+        stated = _SOFT_TARGET.search(normalize_credits(message))
+        if stated:
+            target = float(stated.group(1) or stated.group(2))
+    if not isinstance(target, (int, float)) or not plans:
+        return ""
+    best = min(plans, key=lambda p: abs(p.total_credits - target))
+    achieved = best.total_credits
+    gap = abs(target - achieved)
+    parts = [f"本轮学分软目标约 {target:g} 学分，实际取得最接近的候选为 {achieved:g} 学分，"
+             + ("已达到该目标数值，软目标不是硬性要求。" if gap == 0
+                else f"差距 {gap:g} 学分，尚未完全达到目标。")]
+    bounds = basis.get("bounds") or {}
+    cap = bounds.get("max_credits")
+    if isinstance(cap, (int, float)) and cap < target:
+        parts.append(f"当前硬上限 {cap:g} 学分低于该目标，硬约束不能突破。")
+    payload = getattr(scope, "plan", None)
+    warnings = [str(w) for w in (getattr(payload, "warnings", None) or [])]
+    if getattr(payload, "truncated", False):
+        parts.append("本轮组合枚举已截断，只能说明已枚举到的组合，不能据此断定不存在更接近目标的组合。")
+    if any("目录不完整" in w for w in warnings):
+        parts.append("当前课程目录不完整，可用候选范围受限。")
+    if any("缺少已核实的教学班" in w for w in warnings):
+        parts.append("部分课程缺少已核实的教学班或上课时间，时间冲突项标为未知。")
+    parts.append("可继续调整学分区间、补齐课程目录或明确必选与排除课程后再求解；"
+                 "软目标允许差距，未达成时不得宣称为完全满足。")
+    return " ".join(parts)
+
+
+def formal_plan_status_answer(message, results, scope):
+    """Answer whether a simulation touched the saved plan, using real receipts."""
+    if not re.search(r"推演|模拟|情景|动过|影响.{0,6}正式|正式保存|保存的方案", message):
+        return ""
+    simulated_receipt = any(r["tool"] == "simulate_plan" and r["status"] == "ok" for r in results)
+    saved_receipt = any(r["tool"] == "propose_action" and r["status"] == "ok"
+                        and (r.get("data") or {}).get("proposal") == "CONFIRM_PLAN" for r in results)
+    if simulated_receipt or scope.scenario is not None:
+        return ("本轮运行的是情景模拟，只按当前条件重算候选做比较；"
+                "模拟不会修改原方案，也不会写入正式保存的方案版本。")
+    if saved_receipt:
+        return "本轮取得正式方案写入回执，具体版本见方案卡片。"
+    return ("本轮取得的是一次规划草案的求解回执，没有情景模拟回执，也没有写入正式方案版本的保存回执；"
+            "草案本身不会改动已保存的方案，因此不存在推演修改正式保存方案的情况。")
 
 
 def ordinary_study_plan(message):
@@ -1001,10 +1138,11 @@ def ordinary_study_plan(message):
 
 
 _ADDITIONAL_REQUEST = re.compile(
-    r"(?:再|另外|同时|以及|并且|并|还有|最后|此外|接着)\s*"
-    r"(?:给|说清|说|列出|列|排|补|解释|说明|指出|比较|分析|讲|推荐|查|选|挑|提供|附|做)")
+    r"(?:再|另外|同时|以及|并且|并|还有|最后|此外|接着|顺带|顺便|然后)\s*"
+    r"[帮我请给想也要来顺再把替]{0,4}"
+    r"(?:给|说清|说|列出|列|排|补|解释|说明|指出|比较|分析|讲|推荐|查|选|挑|提供|附|做|核|算|看|问)")
 _REQUEST_VERBS = re.compile(
-    r"说清|说明|解释|列出|指出|比较|分析|推荐|挑选|挑|提供|补|给|列|排|查|选|讲|做|分别|各自|先|再|最后|另外")
+    r"说清|说明|解释|列出|指出|比较|分析|推荐|挑选|挑|提供|补|给|列|排|查|选|讲|做|核|算|分别|各自|先|再|最后|另外|顺带|顺便|有没有")
 
 
 def compound_request(message):
@@ -1437,6 +1575,31 @@ def scoped_evidence(data, request_id, issued, refs):
     return data
 
 
+def verified_rule_answer(message, rules):
+    """Answer a rule/credit question directly from the verified official rows.
+
+    The excerpt, its number and its reference all come from this turn's receipt;
+    the policy files themselves are listed separately with their own status.
+    """
+    if not rules or not re.search(r"要求|怎么卡|依据|哪份|多少学分|学分", message):
+        return ""
+    numeric = [r for r in rules if re.search(r"\d+(?:\.\d+)?\s*学分", r.get("description") or "")
+               and r.get("reference")]
+    if not numeric:
+        return ""
+    def related(row):
+        label = re.split(r"[:：]", row.get("description") or "", 1)[0]
+        topic = (row.get("rule_topic") or "").removesuffix("课程")
+        return bool((topic and topic in message) or any(
+            chunk in message for chunk in re.findall(r"[\u4e00-\u9fff]{2,4}", label)))
+    focused = [r for r in numeric if related(r)] or numeric
+    lines = [f"- {r['description'].strip()} [{r['reference'].rsplit(':', 1)[-1]}]"
+             for r in focused[:4]]
+    return ("本轮按当前绑定培养方案的官方规则原文核实：\n" + "\n".join(lines)
+            + "\n对应文件名、页码与适用版本见下方「官方来源」和「政策资料与适用性」；"
+              "政策文件只说明历史原件或网页发布版本，现行性仍以学校最新公布为准。")
+
+
 def policy_explanation(text, matches):
     """A policy excerpt proves wording at publication, not present-day validity."""
     # Bind a full claim (including subject, operator, quantity and population)
@@ -1513,6 +1676,16 @@ def grounded_plan_parameters(arguments, message, catalog):
     return args
 
 
+# A soft credit goal stated in the user's own words is a planner soft target,
+# not a hard bound. Keep the numeric wording generic; the solver still owns the
+# result, this only stops the target from being lost at the argument boundary.
+_SOFT_TARGET = re.compile(
+    r"(?:目标|打算|计划|想修|尽量|争取|希望|按|照着|围绕|靠近|接近)?\s*"
+    r"(\d{1,2}(?:\.\d+)?)\s*学分\s*(?:上下|左右|前后|附近|浮动)"
+    r"|(?:目标|打算|计划|想修|尽量|争取|希望|按|照着)\s*(?:修|选|读|安排|排|定在|控制在|是|为|在)?\s*"
+    r"(\d{1,2}(?:\.\d+)?)\s*学分")
+
+
 @dataclass
 class ToolExecutor:
     tools: AcademicTools
@@ -1542,6 +1715,14 @@ class ToolExecutor:
             raise ValueError("Invalid user credit interval")
         if interval and not interval[2] and not re.search("本学期|这学期|上学期",self.message):
             args.update(min_credits=None,max_credits=None,target_credits=sum(interval[:2])/2)
+        if args.get("target_credits") is None and not interval and re.search(
+                r"排|规划|组合|方案|选课|求解|安排", self.message) and not re.search(
+                "取消|撤销|解除|去掉|不再限制|本学期|这学期|上学期|平时|通常|长期|平常|每学期|习惯", self.message):
+            stated = _SOFT_TARGET.search(normalize_credits(self.message))
+            if stated:
+                amount = float(stated.group(1) or stated.group(2))
+                if 0 < amount <= 40:
+                    args["target_credits"] = amount
         if (args.get("target_credits") in bounds.values()
                 or re.search("取消|撤销|解除|去掉|不再限制|本学期|这学期|上学期",self.message)):
             args.pop("target_credits",None)
@@ -2677,6 +2858,15 @@ class NativeAcademicAgent(AcademicAgent):
                                      re.search(r"处于.{0,6}(?:起始|入门|起步)阶段|零修读|从未修读",sentence)))
         if policy_question(message, history) and not policies:
             final = "这涉及学校政策文件。本轮没有取得官方原文检索回执，不能凭记忆给出规定内容或适用性。请补充政策名称、文号或关键词，我会先检索官方文件再回答。"
+        # Without any official receipt, a remembered credit number or another
+        # school's example must not be published as this program's rule.
+        official_tools = {"search_rules", "search_policies", "search_courses", "course_details",
+                          "credit_audit", "academic_risk", "student_records"}
+        if (not policies and not any(r["tool"] in official_tools and r["status"] == "ok" for r in results)
+                and re.search(r"依据|出处|哪份|哪个文件|规定|怎么卡|怎么要求|毕业审核|培养方案", message)
+                and re.search(r"\d+(?:\.\d+)?\s*学分", final)):
+            final = ("本轮没有取得官方培养方案或政策文件的检索回执，不能凭记忆给出规定内容、学分数值或适用条件。"
+                     "请补充文件名称、文号或关键词，我会先检索官方材料再回答。")
         if policies:
             final = policy_explanation(final, [row for result in policies for row in result["data"]["matches"]])
             if not final.strip():
@@ -2805,6 +2995,12 @@ class NativeAcademicAgent(AcademicAgent):
             refs.update(receipt.evidence_ids)
             log.info("receipt_recheck request=%s tool=%s status=%s", context.request_id,
                      receipt_call.name, receipt.status)
+        for call in compound_receipt_calls(message, scope, results, executor, deadline):
+            receipt = executor.run(call)
+            results.append({"tool": call.name, "covers": "", **receipt.wire()})
+            refs.update(receipt.evidence_ids)
+            log.info("compound_receipt request=%s tool=%s status=%s", context.request_id,
+                     call.name, receipt.status)
         if hypothetical and not scope.scenario and any(r["tool"]=="simulate_plan" for r in results):
             final = "模拟没有完成，暂时不能判断方案是否可行。"
         if need and need.deliverable=="simulation" and not scope.scenario:
@@ -2832,8 +3028,7 @@ class NativeAcademicAgent(AcademicAgent):
         if (not hypothetical or expected in read_only_receipts) and expected in {
                 "search_courses", "credit_audit", "recommend_courses", "plan_semester",
                 "search_policies", "academic_risk", "plan_versions", "student_records",
-                "simulate_plan", "academic_pathway"} and not any(
-                r["tool"] == expected and r["status"] == "ok" for r in results):
+                "simulate_plan", "academic_pathway"} and not receipt_satisfies(expected, results):
             if not (scope.plan or scope.scenario):
                 final = {"search_courses":"本轮未取得课程目录证据，无法核实课程信息。", "credit_audit":"本轮未取得有效的个人学分审核，不能给出实际进度。",
                          "recommend_courses":"本轮未取得可核实的推荐清单，不能据此确定选课优先级。",
@@ -3001,6 +3196,12 @@ class NativeAcademicAgent(AcademicAgent):
             if scope.goal_input and getattr(scope, "goal_courses", None):
                 final += f" 排序参考了方向「{scope.goal_input}」。"
             final += " 先修、实际开课、教学班和时间冲突仍须向学校核实，不能据此确认选课资格。"
+            goal_note = plan_goal_explanation(message, scope, plans)
+            if goal_note:
+                final += "\n\n" + goal_note
+            status_note = formal_plan_status_answer(message, results, scope)
+            if status_note:
+                final += "\n\n" + status_note
             fact_caveat = False
         # Last gate after review and fallback text, shared by JSON and streaming clients.
         trace["executed"] = bool(getattr(scope, "recommendation_executed", False))
@@ -3032,6 +3233,9 @@ class NativeAcademicAgent(AcademicAgent):
             final = "本轮未取得有效的个性化推荐清单，不能据此给出选课排序。"
         if reviewed_prose and reviewed_prose not in final and trace["publication"] != "blocked":
             final += "\n\n" + reviewed_prose
+        subtask = compound_subtask_answer(message, results)
+        if subtask and subtask not in final:
+            final += "\n\n" + subtask
         if hypothetical and recommendation and recommendation.get("recommendations") and not scope.plan and not scope.scenario:
             final = "以下仅按本次条件分析，未更改真实目标和原推荐。"+final
         if trace.get("userCount", 0) and trace["userCount"] > MAX_RECOMMENDATIONS and trace["publication"] == "published":
@@ -3178,7 +3382,18 @@ class NativeAcademicAgent(AcademicAgent):
                 if not any(scope.staged["major_name"] in note and str(scope.key.cohort) in note for note in notes):
                     notes.insert(0,label)
             public_text = "\n".join(notes)
-        extra, extra_refs = supplement_answer(coverage_results, public_text, used_refs) if not policy_only and not scope.plan else ([], set())
+            direct = verified_rule_answer(message, requested_rules)
+            if direct:
+                # The verified rows answer the ask; do not leave the generic
+                # "cannot verify this turn's policy conclusion" fallback above it.
+                notes = [n for n in (re.sub(
+                    r"检索到的材料不足以核实本轮政策结论，适用条件待核验。|"
+                    r"现有材料不足以核实该结论，具体条件及适用范围待核验。", "", note).strip()
+                    for note in notes) if n]
+                lead = 1 if notes and re.match(r"^\d{4}级\s*·", notes[0]) else 0
+                notes.insert(lead, direct)
+                public_text = "\n".join(notes)
+        extra, extra_refs = supplement_answer(coverage_results, public_text, used_refs, message) if not policy_only and not scope.plan else ([], set())
         notes.extend(extra)
         used_refs.update(extra_refs)
         if extra:
