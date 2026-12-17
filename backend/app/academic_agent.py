@@ -132,6 +132,7 @@ class AcademicTurn:
     skill_snapshot: dict | None = None
     scenario_snapshot: dict | None = None
     self_report: dict | None = None
+    focus_snapshot: dict | None = None
 
 
 def wire(obj):

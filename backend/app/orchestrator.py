@@ -439,6 +439,11 @@ class AgentOrchestrator:
                     updated["advice.last_recommendation"] = academic.advice_snapshot
                 else:
                     updated.pop("advice.last_recommendation", None)
+            # The bounded "most recently discussed object" is bound to the same
+            # student/session/version/curriculum as the recommendation snapshot.
+            if academic and getattr(academic, "focus_snapshot", None) is not None and response.status == "ok" and not academic.action:
+                updated = dict(updated)
+                updated["advice.focus"] = academic.focus_snapshot
             if academic and academic.session_bounds is not None and response.status == "ok" and not academic.action:
                 updated = dict(updated)
                 if academic.session_bounds:

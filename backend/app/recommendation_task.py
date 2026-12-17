@@ -508,13 +508,47 @@ def select_prior(scope, catalog, records):
     if op == "replace":
         scope.replace_codes = set(selected).intersection(codes)
         return codes if scope.replace_codes else []
+    # One shared pedagogical order, used by an explicit sequence request and by
+    # a combined "order + keep N" request so the order intent is not dropped.
+    def term(code):
+        value = catalog[code].get("suggested_term")
+        return value if type(value) is int and value > 0 else 99
+    condition = getattr(scope, "condition", None) or ""
+    math_weak = bool(re.search(r"数学", condition))
+    def theory(code):
+        if not math_weak:
+            return (0, 0)
+        row = catalog.get(code, {}) or {}
+        cap = row.get("capability") if isinstance(row.get("capability"), dict) else {}
+        text = " ".join([row.get("name") or "", row.get("skill_tags") or "",
+                         row.get("discipline") or "", " ".join(cap.get("knowledge_topics") or [])])
+        quantitative = 1 if re.search(r"数学基础|数学|算法设计|抽象建模|逻辑推理|统计", text) else 0
+        practice = cap.get("theory_practice") or ""
+        style = 0 if practice == "偏实践" else 1 if "并重" in practice or "实践" in practice else 2 if practice else 1
+        return quantitative, style
+    relation = {"direct": 3, "supporting": 2, "indirect": 1, "explore": 0}
+    def order_key(code):
+        foundation = {"ready":0,"unknown":1,"prepare":2}.get(scope.previous_rows[code].get("foundation"),1)
+        prepare = code in getattr(scope, "prepare_codes", ())
+        if not math_weak:
+            return (prepare, foundation, term(code))
+        quant, style = theory(code)
+        basis = scope.previous_rows[code].get("basis") or {}
+        strength = relation.get(basis.get("relation"), 0)
+        score = (scope.previous_rows[code].get("scores") or {}).get("semantic_rank") or 0
+        return (prepare, quant, style, -strength, -score, foundation, term(code))
     if op == "filter" and not selected and getattr(scope, "filter_limit", None):
         limit = scope.filter_limit
         if type(limit) is int and 0 < limit < len(codes):
             ranked = sorted(codes, key=lambda c: (-sum((scope.previous_rows[c].get("scores") or {}).values()),
                                                   codes.index(c)))
             keep = set(ranked[:limit])
-            return [c for c in codes if c in keep]
+            kept = [c for c in codes if c in keep]
+            if getattr(scope, "sequence_within_filter", False):
+                return sorted(kept, key=order_key)
+            return kept
+        if getattr(scope, "sequence_within_filter", False):
+            return sorted(codes, key=order_key)
         return codes
     if op == "exclude":
         return [c for c in codes if c not in selected]
@@ -523,35 +557,8 @@ def select_prior(scope, catalog, records):
     if op == "sequence":
         if selected and selected != codes:
             return [c for c in selected if c in codes]+[c for c in codes if c not in selected]
-        # A ranking copied verbatim is not a pedagogical sequence. Use published
-        # suggested terms as a tie-breaker before checking verified prerequisites.
-        def term(code):
-            value = catalog[code].get("suggested_term")
-            return value if type(value) is int and value>0 else 99
-        condition = getattr(scope, "condition", None) or ""
-        math_weak = bool(re.search(r"数学", condition))
-        def theory(code):
-            if not math_weak:
-                return (0, 0)
-            row = catalog.get(code, {}) or {}
-            cap = row.get("capability") if isinstance(row.get("capability"), dict) else {}
-            text = " ".join([row.get("name") or "", row.get("skill_tags") or "",
-                             row.get("discipline") or "", " ".join(cap.get("knowledge_topics") or [])])
-            quantitative = 1 if re.search(r"数学基础|数学|算法设计|抽象建模|逻辑推理|统计", text) else 0
-            practice = cap.get("theory_practice") or ""
-            style = 0 if practice == "偏实践" else 1 if "并重" in practice or "实践" in practice else 2 if practice else 1
-            return quantitative, style
-        relation = {"direct": 3, "supporting": 2, "indirect": 1, "explore": 0}
-        def order_key(code):
-            foundation = {"ready":0,"unknown":1,"prepare":2}.get(scope.previous_rows[code].get("foundation"),1)
-            prepare = code in getattr(scope, "prepare_codes", ())
-            if not math_weak:
-                return (prepare, foundation, term(code))
-            quant, style = theory(code)
-            basis = scope.previous_rows[code].get("basis") or {}
-            strength = relation.get(basis.get("relation"), 0)
-            score = (scope.previous_rows[code].get("scores") or {}).get("semantic_rank") or 0
-            return (prepare, quant, style, -strength, -score, foundation, term(code))
+        # A ranking copied verbatim is not a pedagogical sequence; order_key uses
+        # published suggested terms and verified prerequisites as tie-breakers.
         return sorted(codes, key=order_key)
     if selected:
         codes = [c for c in codes if c in selected]

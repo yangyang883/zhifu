@@ -649,12 +649,73 @@ def _weakest_prior_index(items):
     return min(enumerate(items, 1), key=key)[0]
 
 
-def followup_on_prior(message, prior_advice):
+_FOCUS_DEICTIC = re.compile(
+    r"这门课|那门课|这门|那门|刚才|上面|上一轮|上轮|前面|之前|其中|它|再回到|回到"
+    r"|那(?:几|两|三|些)|这么排|这样排|该清单|原清单|该建议")
+_SINGULAR_REFERENCE = re.compile(r"它|这门课|那门课|这门|那门|刚才(?:那|这)|上面(?:那|这)")
+_ORDER_TERMS = re.compile(r"先学|先后|顺序|哪门先|先补|从哪学|怎么安排.*(?:学|修)|学习顺序")
+_ORDER_PREREQ = re.compile(r"先修(?!要求|条件|课程|什么课|哪些课)")
+_EXPLAIN_TERMS = re.compile(
+    r"为什么推荐|推荐理由|推荐原因|入选理由|入选依据|依据是什么|分别.{0,8}(?:学分|多少)"
+    r"|各(?:自|门).{0,8}(?:学分|多少)|怎么选出来|怎么推荐的"
+    r"|为什么这么排|为什么这样排|为什么这个顺序|为什么这么选|为什么这个安排"
+    r"|排序理由|顺序理由|理由是什么|怎么排出来|怎么定下来|凭什么.{0,6}(?:排|选|定)")
+_COMPARE_TERMS = re.compile(r"比较|对比|差别|区别|哪个更|哪个好|和.{0,12}(?:比|相比)")
+_ELLIPTICAL_ASK = re.compile(
+    r"能(?:再|不能)?(?:详细|具体|展开)|再(?:详细|展开|具体|说|讲)|详细一点|具体一点"
+    r"|展开(?:讲|说)|为什么|为何|理由|依据|怎么(?:排|选|定|来的)|\?|？|吗|呢")
+_LIST_OPERATION = re.compile(
+    r"只保留|只选|只留|去掉|删掉|去除|筛掉|排除|换成|替换|换掉|重排|重新排序|调整顺序"
+    r"|降级|降权|先学|顺序|排序|比较|对比|区别|差别|哪个更|换个方向|重新推荐|推荐几门|挑几门")
+_OPERATION_SIGNAL = re.compile(
+    r"换成|换一门|替换|换掉|改换成|换一个|关联较低|关联更低|没那么相关|优先级低|降级|降权"
+    r"|关系最弱|关联最弱|最不相关|相关性最低|只保留|只选|去除|去掉|删掉|筛掉|排除"
+    r"|比较|对比|差别|区别|哪个更|哪个好")
+_NEW_TOPIC = re.compile(r"顺便|换个|另外|不相关|插一句|问一句|先不说|暂不谈|先不谈")
+_OBJECT_WORDS = re.compile(r"课程|课|清单|方向|计划|安排|建议|顺序|理由|刚才|前面|上面|那门|这门")
+_RETURN_TO_OBJECT = re.compile(
+    r"回到|再回到|接着(?:刚才|前面|上面)|(?:刚才|前面|上面|之前|上一轮|上轮).{0,8}(?:门|课|清单|建议|顺序|方向)")
+
+
+def order_intent(text):
+    """A request about learning order, independent of other operation verbs."""
+    return bool(_ORDER_TERMS.search(text or "") or _ORDER_PREREQ.search(text or ""))
+
+
+def elliptical_followup(message):
+    """A short elliptical refinement/reason question with no explicit list operation.
+
+    Such a turn has to be answered against the current discussion object. Letting
+    a classifier invent a list operation here rebuilds or reorders a valid snapshot.
+    """
+    text = (message or "").strip()
+    if not text or len(text) > 48 or _LIST_OPERATION.search(text) or _NEW_TOPIC.search(text):
+        return False
+    if re.search(r"第\s*[一二三四五六七八九十\d]+\s*(?:门|项|个)|《[^》]+》|\b[A-Za-z]{2,5}\d{3,4}\b", text):
+        return False
+    return bool(_ELLIPTICAL_ASK.search(text))
+
+
+def returns_to_selection(message):
+    """An explicit return to the earlier course/advice object after a topic switch."""
+    return bool(_RETURN_TO_OBJECT.search(message or ""))
+
+
+def ambiguous_reference(message, prior_advice, focus):
+    """A bare pronoun with two live objects needs one minimal clarification."""
+    text = message or ""
+    return bool(prior_advice and isinstance(focus, dict) and focus.get("kind") != "selection"
+                and elliptical_followup(text)
+                and re.search(r"它|那个|这样|这么|刚才|前面|上面", text)
+                and not _OBJECT_WORDS.search(text))
+
+
+def followup_on_prior(message, prior_advice, focus=None):
     """Detect a context-bound follow-up on the saved recommendation object.
 
     Generic referential resolution only: ordinal, course code/name, deictic
-    pronouns, and operation words describing what to do with that object.
-    Never hardcodes a test sentence or a specific major/career.
+    pronouns, the most recently discussed item, and operation words describing
+    what to do with that object. Never hardcodes a test sentence or a career.
     """
     items = (prior_advice or {}).get("items") or []
     if not items:
@@ -662,6 +723,18 @@ def followup_on_prior(message, prior_advice):
     text = message or ""
     folded = text.casefold()
     positions = []
+    # A bare singular reference resolves to the object discussed in the last turn.
+    # A focus bound to another curriculum/version must never resolve anything.
+    focus_item = (focus or {}).get("object") if isinstance(focus, dict) else None
+    if (isinstance(focus, dict) and isinstance(focus.get("binding"), dict)
+            and prior_advice.get("key") is not None
+            and any(focus["binding"].get(k) != prior_advice.get(k)
+                    for k in ("student", "session", "version", "key"))):
+        focus_item = None
+    if (isinstance(focus_item, dict) and _SINGULAR_REFERENCE.search(text)):
+        p = focus_item.get("position")
+        if type(p) is int and 1 <= p <= len(items) and p not in positions:
+            positions.append(p)
     for i, item in enumerate(items, 1):
         code = str(item.get("code") or "").casefold()
         name = str(item.get("name") or "")
@@ -672,11 +745,10 @@ def followup_on_prior(message, prior_advice):
         n = int(token) if token.isdigit() else _CN_NUM.get(token)
         if n and 1 <= n <= len(items) and n not in positions:
             positions.append(n)
-    deictic = bool(re.search(r"这门课|那门课|这门|那门|刚才|上面|上一轮|其中|它", text))
-    detail = bool(re.search(r"做什么|干什么|讲什么|学什么|教什么|什么内容|主要内容|介绍|详情|先修|前置|什么时候|开课|考核|考试", text))
-    explain = bool(re.search(r"为什么推荐|推荐理由|推荐原因|入选理由|入选依据|依据是什么|分别.{0,8}(?:学分|多少)|各(?:自|门).{0,8}(?:学分|多少)|怎么选出来|怎么推荐的", text))
-    order = (re.search(r"先学|先后|顺序|哪门先|先补|从哪学|怎么安排.*(?:学|修)|学习顺序", text)
-             or re.search(r"先修(?!要求|条件|课程|什么课|哪些课)", text))
+    deictic = bool(_FOCUS_DEICTIC.search(text))
+    detail = bool(re.search(r"做什么|干什么|讲什么|学什么|教什么|什么内容|主要内容|介绍|详情|先修|前置|什么时候|开课|考核|考试|是什么课|什么课|是干嘛|做什么用", text))
+    explain = bool(_EXPLAIN_TERMS.search(text))
+    order = order_intent(text)
     try:
         count = requested_count(text)
     except Exception:
@@ -684,7 +756,9 @@ def followup_on_prior(message, prior_advice):
     filter_ = re.search(r"只保留|只选|只(?:能|要|留|挑|取)|最多(?:选|留|要)|去除|去掉|删掉|筛掉|排除", text)
     if filter_ and count and count < len(items):
         return "filter", []
-    if not positions and not deictic:
+    # An explicit operation on the list already identifies the object, even when
+    # the turn has no ordinal or deictic word ("换成关联更低的").
+    if not positions and not deictic and not _OPERATION_SIGNAL.search(text):
         # A short ordering/foundation question right after a recommendation stays on
         # that object, unless it opens a new direction or a fresh request.
         if (order and len(text) <= 48
@@ -695,7 +769,7 @@ def followup_on_prior(message, prior_advice):
         return None, []
     if detail and positions and not explain:
         return "detail", positions
-    compare = re.search(r"比较|对比|差别|区别|哪个更|哪个好", text)
+    compare = _COMPARE_TERMS.search(text)
     replace = re.search(r"换成|换一门|替换|换掉|改换成|换一个", text)
     filter_ = re.search(r"只保留|只选|去除|去掉|删掉|筛掉|排除", text)
     lower = re.search(r"关联较低|没那么相关|优先级低|降级|降权|关系最弱|关联最弱|最不相关|相关性最低", text)
@@ -707,10 +781,12 @@ def followup_on_prior(message, prior_advice):
         return "lower", positions
     if filter_:
         return "filter", positions
-    if order:
-        return "sequence", positions
+    # Asking which of two items is better/earlier is a comparison on the named
+    # items, not a licence to reorder the whole list.
     if compare:
         return "compare", positions
+    if order:
+        return "sequence", positions
     if positions or deictic:
         return "explain", positions
     return None, []
@@ -1390,13 +1466,24 @@ class NativeAcademicAgent(AcademicAgent):
         saved_skills = state.pop("advice.skills", None)
         prior_advice = state.pop("advice.last_recommendation", None)
         saved_self_report = state.pop("advice.self_report", None)
+        # One bounded "most recently discussed object" record: which kind of
+        # answer the last turn was, the single item it concerned, and the last
+        # operation on the list. Binding matches the recommendation snapshot, so
+        # a curriculum/state switch cannot silently reuse another plan's object.
+        focus = state.pop("advice.focus", None)
+        focus_binding = {key: binding[key] for key in ("student", "session", "version", "key")}
+        stale_object = False
+        if isinstance(focus, dict):
+            if focus.get("binding") != focus_binding:
+                stale_object = True
+                focus = None
         memory_revision = revision
         # A conditional or referential question about the previous list is a
         # follow-up on that object, not a new hypothetical direction. Detect it
         # before isolation discards the snapshot.
         follow_op_pre, follow_positions_pre = (None, [])
         if prior_advice:
-            follow_op_pre, follow_positions_pre = followup_on_prior(message, prior_advice)
+            follow_op_pre, follow_positions_pre = followup_on_prior(message, prior_advice, focus)
         fresh_direction = bool(re.search(
             r"重新推荐|重新选|重新挑|换一批|换个方向|重新规划|换专业|转专业|想转|想学|想从事|打算|目标是|改为|改成", message))
         conditional_follow = bool(follow_op_pre) and not fresh_direction
@@ -1417,6 +1504,7 @@ class NativeAcademicAgent(AcademicAgent):
                 or (not hypothetical and "goal" in changes and not changes["goal"][0])
                 or prior_advice["version"] != context.state_version
                 or not context.curriculum or prior_advice["key"] != context.curriculum.model_dump(mode="json")):
+            stale_object = True
             prior_advice = None
         if not prior_advice:
             follow_op_pre, follow_positions_pre, conditional_follow = None, [], False
@@ -1626,16 +1714,44 @@ class NativeAcademicAgent(AcademicAgent):
         initial = None
         decision = None
         follow_route = conditional_follow and bool(prior_advice)
+        # A short elliptical question on the live course object must be answered
+        # from that object. Without this guard the classifier invents a list
+        # operation and rebuilds/reorders an otherwise valid snapshot.
+        contextual_answer = bool(prior_advice and elliptical_followup(message) and not fresh_direction
+                                 and ((isinstance(focus, dict) and focus.get("kind") == "selection")
+                                      or returns_to_selection(message)))
+        follow_route = follow_route and not contextual_answer
+        current_discussion = None
+        if contextual_answer:
+            current_discussion = dict(kind="课程清单（之前给过的选课建议，不是官方事实，也不是你的经历）",
+                items=[[i, item.get("name"), item.get("skill")] for i, item in
+                       enumerate((prior_advice or {}).get("items", [])[:8], 1)],
+                last_operation=(focus or {}).get("operation") if isinstance(focus, dict) else None)
+        ambiguous_object = bool(prior_advice and elliptical_followup(message)
+                                and ambiguous_reference(message, prior_advice, focus)
+                                and not contextual_answer)
         follow_detail_codes = []
         quote = topic = condition = None
         analyzed, prepare_indices = [], []
+        if ambiguous_object:
+            text = "你想接着细化刚才那部分解释，还是问之前的课程清单？"
+            trace.update(task="clarification", decisionBasis="指代对象不唯一，最小澄清", executed=False)
+            if turn_cards.get() is not None:
+                turn_cards.get().update(request=context.request_id, recommendationTrace=trace,
+                                        answer=text, sources=[], tools=[])
+            log.info("recommendation_trace request=%s trace=%s", context.request_id, wire(trace))
+            return AcademicTurn(intent(), message=text)
         if not plain_list and not context.pending_clarification:
             decision_profile = {**profile, "session_limits":limits,
                                 "confirmed_preference_types":[item.key for item in context.effective_state
                                                               if item.scope=="long_term"]}
             if scope.goal_input and scope.goal_source != "discussion_only":
                 decision_profile["goal"] = scope.goal_input
-            if follow_route:
+            if contextual_answer:
+                need = EvidenceNeed(deliverable="advice")
+                trace.update(decision="none", deliverable="advice", targetScope="actual",
+                             decisionBasis="沿用当前讨论对象的上下文追问")
+            elif follow_route:
                 follow_op, follow_positions = follow_op_pre, follow_positions_pre
                 items = prior_advice.get("items", [])
                 trace.update(decision=follow_op, deliverable="selection",
@@ -1652,6 +1768,10 @@ class NativeAcademicAgent(AcademicAgent):
                     need = EvidenceNeed(requires_workspace=True, deliverable="selection",
                                         first_tool="recommend_courses", recommendation=follow_op,
                                         positions=follow_positions, reuse=True, limit=limit)
+                    # A combined "order + keep N" request keeps both intents: the
+                    # order dependency is passed to the filter projection.
+                    if follow_op == "filter" and order_intent(message):
+                        scope.sequence_within_filter = True
                     if follow_op == "sequence" and re.search(r"数学|理论|基础弱|零基础|基础不好", message):
                         condition = "数学基础较弱" if "数学" in message else message[:40]
             else:
@@ -1677,7 +1797,8 @@ class NativeAcademicAgent(AcademicAgent):
             hypothetical = (hypothetical or bool(need and need.deliverable=="simulation")
                             or trace.get("targetScope") in {"temporary","hypothetical"})
             scope.isolated = hypothetical
-            if (not quote and not hypothetical and need and need.deliverable == "advice"
+            if (not contextual_answer and not quote and not hypothetical and need
+                    and need.deliverable == "advice"
                     and need.recommendation == "none" and deadline - monotonic() > 8):
                 quote = extract_stated_goal(self.provider, message, context.request_id, deadline)
                 if quote and trace is not None:
@@ -1703,10 +1824,10 @@ class NativeAcademicAgent(AcademicAgent):
             if hypothetical and not following and need and need.first_tool == "recommend_courses" and need.reuse and exploration(message):
                 need = need.model_copy(update={"reuse":False, "recommendation":"new"})
                 scope.goal_input = topic or message[:160]
-            if (prior_advice and not hypothetical
+            if (prior_advice and not hypothetical and not contextual_answer
                     and (need is None or (need.deliverable in {"advice","other"}
                      and not need.first_tool and not need.requires_workspace))):
-                follow_op, follow_positions = followup_on_prior(message, prior_advice)
+                follow_op, follow_positions = followup_on_prior(message, prior_advice, focus)
                 if follow_op:
                     need = EvidenceNeed(requires_workspace=True, deliverable="selection",
                                         first_tool="recommend_courses", recommendation=follow_op,
@@ -1841,9 +1962,15 @@ class NativeAcademicAgent(AcademicAgent):
                 background["current_goal"] = scope.goal_input
             if any(self_report.values()):
                 background["self_report"] = self_report
+            if current_discussion:
+                background["current_discussion"] = current_discussion
             background["history"] = [
                 {**t,"text":t["text"].split("\n\n工具调用\n")[0]} for t in background["history"]]
-            messages = [{"role":"system", "content":CONSULTATION + " " + SOURCE_SEMANTICS + " 本轮背景不提供学校课程、政策、学籍或专业档案，用户没说的专业、年级、经历与能力不得推断或补写。user_profile与self_report是系统归纳的标签、不是用户逐字原话，只有用户原话中出现过的表述才能列进「你亲口说的」。请围绕advisory_skills中的核心及辅助能力解释，掌握情况以本人原话为准，未知不能断言不会。current_goal是系统依据对话整理的当前目标（可能含分析推断），与用户原话冲突时以原话为准，总结或回顾时如实列出但不得说成用户亲口确认，不得说没有目标。self_report是系统从用户原话累积的强项、弱项、兴趣与长期每学期软学分目标，总结或回顾时按内容如实列出，不得说未提供，不得写成「你在某字段中写入/等同于亲口确认」。active_constraints中的advice.session_bounds是本会话当前学期硬边界，优先于长期每学期软目标，空表示没有该临时限制；两者同时存在时要分别说明长期倾向与当前硬上限，不要只提其中一个。以当前状态为准，假设不改变真实目标。不要提内部字段名，也不要叙述输入数据本身。只分析约束或学习节奏时不列举选课组合、学分分配，不把自学项目计入学分。"},
+            focus_hint = (" current_discussion是最近一轮讨论的助手建议对象及原序号，只用于理解指代和承接追问："
+                          "它不是官方课程事实、不是用户自述，也不是用户经历；不要据此新增、替换或改换课程，不要编造课程代码、学分或教学内容。"
+                          "用户要细化或问原因时，围绕该对象解释取舍、能力关联与顺序理由；不确定指代哪个对象时只问一个最小澄清问题。"
+                          if current_discussion else "")
+            messages = [{"role":"system", "content":CONSULTATION + " " + SOURCE_SEMANTICS +" 本轮背景不提供学校课程、政策、学籍或专业档案，用户没说的专业、年级、经历与能力不得推断或补写。user_profile与self_report是系统归纳的标签、不是用户逐字原话，只有用户原话中出现过的表述才能列进「你亲口说的」。请围绕advisory_skills中的核心及辅助能力解释，掌握情况以本人原话为准，未知不能断言不会。current_goal是系统依据对话整理的当前目标（可能含分析推断），与用户原话冲突时以原话为准，总结或回顾时如实列出但不得说成用户亲口确认，不得说没有目标。self_report是系统从用户原话累积的强项、弱项、兴趣与长期每学期软学分目标，总结或回顾时按内容如实列出，不得说未提供，不得写成「你在某字段中写入/等同于亲口确认」。active_constraints中的advice.session_bounds是本会话当前学期硬边界，优先于长期每学期软目标，空表示没有该临时限制；两者同时存在时要分别说明长期倾向与当前硬上限，不要只提其中一个。以当前状态为准，假设不改变真实目标。不要提内部字段名，也不要叙述输入数据本身。只分析约束或学习节奏时不列举选课组合、学分分配，不把自学项目计入学分。" + focus_hint},
                         {"role":"user", "content":wire(background)}]
             log.info("agent_consultation request=%s", context.request_id)
         recalled = None
@@ -2651,6 +2778,9 @@ class NativeAcademicAgent(AcademicAgent):
         if hasattr(scope,"extraction"):
             trace["extraction"] = scope.extraction
             trace["goalSource"] = "hypothetical" if hypothetical else scope.goal_source
+        if (stale_object and returns_to_selection(message) and not recommendation
+                and trace["publication"] not in {"published", "partial"}):
+            final += "\n\n之前讨论的课程清单已因培养方案或会话状态变化失效，需要按当前绑定方案重新推荐。"
         log.info("recommendation_trace request=%s trace=%s", context.request_id, wire(trace))
         used_refs = (set(CITATION.findall(final)) | panel_refs) & refs
         public_text = CITATION.sub(lambda match: f"[{match[1].rsplit(':', 1)[1]}]", final)[:4000]
@@ -2875,10 +3005,28 @@ class NativeAcademicAgent(AcademicAgent):
                               or o.gap == "build") for o in scope.skill_rows)) else []),
                     supplemented=scope.supplemented)
         self_report_snapshot = self_report_delta(context, scope, self_report, persist)
+        # Record only the current object, never an unbounded history. The binding
+        # is shared with the snapshot so a curriculum/state switch invalidates both.
+        focus_snapshot = None
+        if persist and scope.key and context.student_id and context.session_id:
+            subject = None
+            if follow_detail_codes:
+                for index, item in enumerate((prior_advice or {}).get("items", []), 1):
+                    if item.get("code") in follow_detail_codes:
+                        subject = dict(position=index, name=item.get("name"))
+                        break
+            # An answer about the live list is still discussing that object, even
+            # when it needs no tool and publishes nothing.
+            selection_turn = bool(published or follow_detail_codes or contextual_answer
+                                  or (need and need.reuse and prior_advice))
+            focus_snapshot = dict(binding=focus_binding,
+                                  kind="selection" if selection_turn else "advice",
+                                  object=subject,
+                                  operation=scope.operation if selection_turn and not contextual_answer else None)
         log.info("native_complete request=%s elapsed_ms=%d tool_count=%d limited=%s",
                  context.request_id, int((monotonic()-started)*1000), used, limited)
         return AcademicTurn(intent(kind), "\n\n".join(notes), scope.audit, payload,
                             advice_snapshot=snapshot, skill_snapshot=skill_snapshot, scenario_snapshot=scenario_snapshot,
                             session_bounds=limits if limits != previous and persist else None,
                             memory_update=memory if changes and persist else None,
-                            self_report=self_report_snapshot)
+                            self_report=self_report_snapshot, focus_snapshot=focus_snapshot)
