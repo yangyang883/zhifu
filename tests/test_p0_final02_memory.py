@@ -1,10 +1,9 @@
 """P0-FINAL-02：自动长期学业记忆与学生画像可靠性的针对性离线回归。
 
-不请求模型、不改产品数据库：每个用例在 tmp_path 中复制干净底座并清空个人表，
+不请求模型、不改产品数据库：每个用例在 tmp_path 用正式初始化机制构造干净底座并清空个人表，
 只调用确定性产品函数与授权入口对应的存储函数，覆盖八类失效环节与完整生命周期。
 """
 import json
-import shutil
 import sqlite3
 from pathlib import Path
 from types import SimpleNamespace
@@ -34,8 +33,10 @@ PERSONAL_TABLES = ("chat_sessions", "chat_turn_state", "course_records", "studen
 
 @pytest.fixture
 def db(tmp_path):
+    """在临时目录用正式初始化机制构造底座，不依赖开发者本机数据库。"""
+    from backend.app.business_http import initialize_dev
     path = tmp_path / "mem.sqlite"
-    shutil.copyfile(ROOT / "db" / "demo-test.sqlite", path)
+    initialize_dev(path, phase2=True)
     con = sqlite3.connect(path)
     con.row_factory = sqlite3.Row
     for table in PERSONAL_TABLES:
