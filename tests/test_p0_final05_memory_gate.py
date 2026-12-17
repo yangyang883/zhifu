@@ -85,6 +85,8 @@ def test_consultation_verb_inside_self_report_is_not_filtered(message, kind, quo
     "还记得我说过什么吗？",
     "假设我想做数据分析",
     "这学期暂时看视频自学",
+    "把方案A里学分最高的那门课去掉",
+    "重新生成一版选课方案",
 ])
 def test_consultation_and_hypothetical_still_skip_extraction_gate(message):
     assert hints.may_hold_self_report(message) is False

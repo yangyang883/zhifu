@@ -183,6 +183,9 @@ _CONSULT_OR_TOOL = re.compile(
 _BARE_REQUEST = re.compile(
     r"^(?:请|帮我|给我|麻烦|顺便|顺带|再|另外)?\s*"
     r"(?:推荐|分析|选|排|了解|探索|介绍|挑|查询|列出|生成|核对|计算|比较|讲|说)")
+_IMPERATIVE = re.compile(
+    r"^(?:把|将|给|替|帮|请|按|用|以|去掉|移除|换成|换掉|替换|拿掉|删除|忘掉|清空|"
+    r"重新|再|生成|求解|重算|推荐|分析|查询|核对|计算|列出|安排|比较|说明|解释|看看|说说|讲讲)")
 _AMBIGUOUS_VERB = re.compile(r"推荐|分析|选|排|了解|探索|介绍|挑")
 _FIRST_PERSON = re.compile(r"我|本人|自己|咱")
 _STATEMENT_MARK = re.compile(
@@ -210,6 +213,10 @@ def may_hold_self_report(message):
         if _MEMORY_INTENT.search(part):
             return True
         if _CONSULT_OR_TOOL.search(part):
+            continue
+        # An imperative without any first-person subject is an operation ask,
+        # not a stable self-report ("把方案A里那门课去掉").
+        if not _FIRST_PERSON.search(part) and _IMPERATIVE.search(part):
             continue
         if _AMBIGUOUS_VERB.search(part):
             # Keep the extraction call for a declarative first-person statement;
