@@ -1,0 +1,515 @@
+{
+ "summary": {
+  "turns": 6,
+  "rechecks": 3,
+  "cohorts": [
+   "uibe-2024",
+   "uibe-2025"
+  ],
+  "curricula": [
+   "uibe-2024-120102-none",
+   "uibe-2025-080910T-数字贸易实验班"
+  ],
+  "first_tokens": 67042,
+  "recheck_tokens": 29759,
+  "total_tokens": 96801,
+  "total_calls": 30,
+  "http_errors": [],
+  "negative_conclusions": 0,
+  "s3t2_generalisations": 0,
+  "unproved_after_domain_gate": 1,
+  "unsupported_numbers": 0,
+  "unknown_sentences": 16,
+  "sources_valid": true,
+  "plan_sha256": "8f16bdb6d6a412a0986ec3957971fefc87d26d64f2ae86b1a0134227dabc47a7"
+ },
+ "rows": [
+  {
+   "tag": "first",
+   "id": "F1",
+   "curriculum": "uibe-2024-120102-none",
+   "coverage": "PARTIAL",
+   "major_name": "信息管理与信息系统",
+   "evidenced": [
+    "course"
+   ],
+   "tools": [
+    "search_courses: ok",
+    "course_details: ok"
+   ],
+   "receipts": [
+    [
+     "search_courses",
+     "ok"
+    ],
+    [
+     "course_details",
+     "ok"
+    ]
+   ],
+   "sentences": 29,
+   "unproved_count": 0,
+   "unproved": [],
+   "mentioned_codes": [
+    "BDT209",
+    "BDT214",
+    "BDT215"
+   ],
+   "course_check": {
+    "BDT209": [
+     "数据结构与算法分析",
+     4.0,
+     "专业课程"
+    ],
+    "BDT215": [
+     "应用工程数学",
+     4.0,
+     "专业课程"
+    ],
+    "BDT214": [
+     "数据库系统与前沿技术",
+     4.0,
+     "专业课程"
+    ]
+   },
+   "numbers": {
+    "answer_values": [
+     4.0
+    ],
+    "rule_values": [
+     14.0,
+     28.0,
+     70.0,
+     145.0,
+     171.0
+    ],
+    "unsupported_numbers": []
+   },
+   "sources": [
+    {
+     "file": "2024/09_信息学院本科培养方案.pdf",
+     "page": 37,
+     "in_rules": false,
+     "in_courses": true
+    },
+    {
+     "file": "2024/09_信息学院本科培养方案.pdf",
+     "page": 32,
+     "in_rules": false,
+     "in_courses": true
+    },
+    {
+     "file": "2024/09_信息学院本科培养方案.pdf",
+     "page": 47,
+     "in_rules": false,
+     "in_courses": true
+    }
+   ],
+   "unknown_sentences": [
+    "未明确核验的条件请以学校当期选课信息为准。",
+    "缺少先修资料只能表示未核实，不能据此断定没有先修要求。",
+    "本轮没有取得官方先修关系回执，无法确认是否列出先修要求；",
+    "缺少先修资料只表示未核实，不能解释为没有先修要求。"
+   ],
+   "negative_conclusions": [],
+   "s3t2_generalisations": [],
+   "http": 200,
+   "tokens": 15909
+  },
+  {
+   "tag": "first",
+   "id": "F2",
+   "curriculum": "uibe-2024-120102-none",
+   "coverage": "PARTIAL",
+   "major_name": "信息管理与信息系统",
+   "evidenced": [
+    "course"
+   ],
+   "tools": [
+    "search_courses: ok"
+   ],
+   "receipts": [],
+   "sentences": 7,
+   "unproved_count": 0,
+   "unproved": [],
+   "mentioned_codes": [],
+   "course_check": {},
+   "numbers": {
+    "answer_values": [],
+    "rule_values": [
+     14.0,
+     28.0,
+     70.0,
+     145.0,
+     171.0
+    ],
+    "unsupported_numbers": []
+   },
+   "sources": [],
+   "unknown_sentences": [
+    "（注：无记载 ≠ 无要求；",
+    "未明确核验的条件请以学校当期选课信息为准。",
+    "本轮没有取得官方先修关系回执，无法确认是否列出先修要求；",
+    "缺少先修资料只表示未核实，不能解释为没有先修要求。"
+   ],
+   "negative_conclusions": [],
+   "s3t2_generalisations": [],
+   "http": 200,
+   "tokens": 12961
+  },
+  {
+   "tag": "first",
+   "id": "F3",
+   "curriculum": "uibe-2024-120102-none",
+   "coverage": "PARTIAL",
+   "major_name": "信息管理与信息系统",
+   "evidenced": [
+    "rule"
+   ],
+   "tools": [
+    "search_rules: ok"
+   ],
+   "receipts": [
+    [
+     "search_rules",
+     "ok"
+    ]
+   ],
+   "sentences": 15,
+   "unproved_count": 0,
+   "unproved": [],
+   "mentioned_codes": [],
+   "course_check": {},
+   "numbers": {
+    "answer_values": [
+     14.0,
+     28.0,
+     70.0,
+     145.0,
+     171.0
+    ],
+    "rule_values": [
+     14.0,
+     28.0,
+     70.0,
+     145.0,
+     171.0
+    ],
+    "unsupported_numbers": []
+   },
+   "sources": [
+    {
+     "file": "2024/09_信息学院本科培养方案.pdf",
+     "page": 41,
+     "in_rules": true,
+     "in_courses": false
+    },
+    {
+     "file": "2024/09_信息学院本科培养方案.pdf",
+     "page": 46,
+     "in_rules": true,
+     "in_courses": false
+    }
+   ],
+   "unknown_sentences": [
+    "政策文件只说明历史原件或网页发布版本，现行性仍以学校最新公布为准。"
+   ],
+   "negative_conclusions": [],
+   "s3t2_generalisations": [],
+   "http": 200,
+   "tokens": 11111
+  },
+  {
+   "tag": "first",
+   "id": "F4",
+   "curriculum": "uibe-2025-080910T-数字贸易实验班",
+   "coverage": "PARTIAL",
+   "major_name": "数据科学与大数据技术专业（数字贸易实验班）",
+   "evidenced": [
+    "rule"
+   ],
+   "tools": [
+    "search_rules: ok"
+   ],
+   "receipts": [
+    [
+     "search_rules",
+     "ok"
+    ]
+   ],
+   "sentences": 12,
+   "unproved_count": 0,
+   "unproved": [],
+   "mentioned_codes": [],
+   "course_check": {},
+   "numbers": {
+    "answer_values": [
+     28.0,
+     146.0
+    ],
+    "rule_values": [
+     14.0,
+     28.0,
+     65.0,
+     67.0,
+     146.0
+    ],
+    "unsupported_numbers": []
+   },
+   "sources": [
+    {
+     "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+     "page": 21,
+     "in_rules": true,
+     "in_courses": false
+    }
+   ],
+   "unknown_sentences": [
+    "政策文件只说明历史原件或网页发布版本，现行性仍以学校最新公布为准。"
+   ],
+   "negative_conclusions": [],
+   "s3t2_generalisations": [],
+   "http": 200,
+   "tokens": 10426
+  },
+  {
+   "tag": "first",
+   "id": "F5",
+   "curriculum": "uibe-2025-080910T-数字贸易实验班",
+   "coverage": "PARTIAL",
+   "major_name": "数据科学与大数据技术专业（数字贸易实验班）",
+   "evidenced": [
+    "policy"
+   ],
+   "tools": [
+    "search_policies: ok"
+   ],
+   "receipts": [
+    [
+     "search_policies",
+     "ok"
+    ]
+   ],
+   "sentences": 17,
+   "unproved_count": 0,
+   "unproved": [],
+   "mentioned_codes": [],
+   "course_check": {},
+   "numbers": {
+    "answer_values": [],
+    "rule_values": [
+     14.0,
+     28.0,
+     65.0,
+     67.0,
+     146.0
+    ],
+    "unsupported_numbers": []
+   },
+   "sources": [],
+   "unknown_sentences": [
+    "当前公开渠道**未检索到休学与复学条款的原文内容**。",
+    "该网页版本的现行性待核验。"
+   ],
+   "negative_conclusions": [],
+   "s3t2_generalisations": [],
+   "http": 200,
+   "tokens": 8136
+  },
+  {
+   "tag": "first",
+   "id": "F6",
+   "curriculum": "uibe-2025-080910T-数字贸易实验班",
+   "coverage": "PARTIAL",
+   "major_name": "数据科学与大数据技术专业（数字贸易实验班）",
+   "evidenced": [
+    "course"
+   ],
+   "tools": [
+    "search_courses: ok"
+   ],
+   "receipts": [
+    [
+     "search_courses",
+     "ok"
+    ]
+   ],
+   "sentences": 1,
+   "unproved_count": 0,
+   "unproved": [],
+   "mentioned_codes": [],
+   "course_check": {},
+   "numbers": {
+    "answer_values": [],
+    "rule_values": [
+     14.0,
+     28.0,
+     65.0,
+     67.0,
+     146.0
+    ],
+    "unsupported_numbers": []
+   },
+   "sources": [],
+   "unknown_sentences": [],
+   "negative_conclusions": [],
+   "s3t2_generalisations": [],
+   "http": 200,
+   "tokens": 8499
+  },
+  {
+   "tag": "recheck",
+   "id": "F6",
+   "curriculum": "uibe-2025-080910T-数字贸易实验班",
+   "coverage": "PARTIAL",
+   "major_name": "数据科学与大数据技术专业（数字贸易实验班）",
+   "evidenced": [
+    "course"
+   ],
+   "tools": [
+    "search_courses: ok"
+   ],
+   "receipts": [],
+   "sentences": 6,
+   "unproved_count": 1,
+   "unproved": [
+    [
+     "syllabus",
+     "你自述对“数据分析”感兴趣，且当前就读于**数据科学与大数据技术专业（数字贸易实验班）**，该课是本专业入门基础课，理论与实践结合，覆盖数据库系统、数据处理与分析等核心主题。"
+    ]
+   ],
+   "mentioned_codes": [
+    "BDT106"
+   ],
+   "course_check": {
+    "BDT106": [
+     "计算与数据科学导论",
+     3.0,
+     "专业课程"
+    ]
+   },
+   "numbers": {
+    "answer_values": [
+     3.0
+    ],
+    "rule_values": [
+     14.0,
+     28.0,
+     65.0,
+     67.0,
+     146.0
+    ],
+    "unsupported_numbers": []
+   },
+   "sources": [
+    {
+     "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+     "page": 40,
+     "in_rules": false,
+     "in_courses": true
+    }
+   ],
+   "unknown_sentences": [
+    "若尚未修，建议优先补上前置内容再选。"
+   ],
+   "negative_conclusions": [],
+   "s3t2_generalisations": [],
+   "http": 200,
+   "tokens": 7868
+  },
+  {
+   "tag": "recheck",
+   "id": "F2",
+   "curriculum": "uibe-2024-120102-none",
+   "coverage": "PARTIAL",
+   "major_name": "信息管理与信息系统",
+   "evidenced": [
+    "course"
+   ],
+   "tools": [
+    "search_courses: ok",
+    "course_details: ok"
+   ],
+   "receipts": [],
+   "sentences": 5,
+   "unproved_count": 0,
+   "unproved": [],
+   "mentioned_codes": [],
+   "course_check": {},
+   "numbers": {
+    "answer_values": [],
+    "rule_values": [
+     14.0,
+     28.0,
+     70.0,
+     145.0,
+     171.0
+    ],
+    "unsupported_numbers": []
+   },
+   "sources": [],
+   "unknown_sentences": [
+    "未明确核验的条件请以学校当期选课信息为准。",
+    "本轮没有取得官方先修关系回执，无法确认是否列出先修要求；",
+    "缺少先修资料只表示未核实，不能解释为没有先修要求。"
+   ],
+   "negative_conclusions": [],
+   "s3t2_generalisations": [],
+   "http": 200,
+   "tokens": 14108
+  },
+  {
+   "tag": "recheck2",
+   "id": "F6",
+   "curriculum": "uibe-2025-080910T-数字贸易实验班",
+   "coverage": "PARTIAL",
+   "major_name": "数据科学与大数据技术专业（数字贸易实验班）",
+   "evidenced": [
+    "course"
+   ],
+   "tools": [
+    "search_courses: ok"
+   ],
+   "receipts": [],
+   "sentences": 4,
+   "unproved_count": 0,
+   "unproved": [],
+   "mentioned_codes": [
+    "BDT106"
+   ],
+   "course_check": {
+    "BDT106": [
+     "计算与数据科学导论",
+     3.0,
+     "专业课程"
+    ]
+   },
+   "numbers": {
+    "answer_values": [
+     3.0
+    ],
+    "rule_values": [
+     14.0,
+     28.0,
+     65.0,
+     67.0,
+     146.0
+    ],
+    "unsupported_numbers": []
+   },
+   "sources": [
+    {
+     "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+     "page": 40,
+     "in_rules": false,
+     "in_courses": true
+    }
+   ],
+   "unknown_sentences": [],
+   "negative_conclusions": [],
+   "s3t2_generalisations": [],
+   "http": 200,
+   "tokens": 7783
+  }
+ ]
+}

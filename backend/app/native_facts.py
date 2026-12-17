@@ -2,6 +2,7 @@
 import re
 
 from ai.grounding import course_codes, course_titles, ground_answer
+from .official_evidence import evidenced_domains, unproved_domain
 
 CITATION = re.compile(r"\[\[([^\[\]\r\n]*)\]\]")
 _CREDITS = re.compile(r"(?<![\d.])(\d{1,3}(?:\.\d+)?)\s*(?:个)?\s*学分")
@@ -65,6 +66,7 @@ class NativeFacts:
         self.candidates = []
         self.result_codes = set()
         self.incomplete_catalog = False
+        self.evidenced = evidenced_domains(results)
         for row in results:
             if row["status"] != "ok" or row["curriculum"] != curriculum or curriculum is None:
                 continue
@@ -151,7 +153,8 @@ class NativeFacts:
                     linked = example if separator and not section_reference.search(heading) else clause
                     topics.extend(named_material.findall(linked))
             locators = material.findall(parts[index])
-            if all(value in user_text for value in locators + topics) and self.supports(parts[index]):
+            if (all(value in user_text for value in locators + topics) and self.supports(parts[index])
+                    and not unproved_domain(parts[index], self.evidenced)):
                 output.append(parts[index])
                 if index + 1 < len(parts):
                     output.append(parts[index + 1])

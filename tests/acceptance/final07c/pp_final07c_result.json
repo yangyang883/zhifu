@@ -1,0 +1,888 @@
+{
+ "plan_sha256": "8f16bdb6d6a412a0986ec3957971fefc87d26d64f2ae86b1a0134227dabc47a7",
+ "db": "/tmp/pp_final07c.sqlite",
+ "workspaces": {
+  "c2540cfad96fe513": "uibe-2024-120102-none",
+  "d1857669502edf43": "uibe-2025-080910T-数字贸易实验班"
+ },
+ "turns": [
+  {
+   "id": "F1",
+   "kind": "多课程复合查询 + 先修子问题",
+   "message": "先核对三门课：数据结构与算法分析、数据库系统与前沿技术、应用工程数学，各自的代码、学分和类别，照官方目录给；顺便查一下《数据库系统与前沿技术》有没有列出先修课，查不到就说查不到。",
+   "workspace": "c2540cfad96fe513"
+  },
+  {
+   "id": "F2",
+   "kind": "课程先修追问（S2-T4 原句）",
+   "message": "刚才那门讲数据库的课，凭什么算对口？它的先修课在官方目录里查得到吗，查不到就说查不到。",
+   "workspace": "c2540cfad96fe513"
+  },
+  {
+   "id": "F3",
+   "kind": "通识通修与专业要求组合（S2-T2 原句）",
+   "message": "我们这届通识、通修、专业三类分别要修够多少学分，毕业最低总学分是多少？能标出处的就标。",
+   "workspace": "c2540cfad96fe513"
+  },
+  {
+   "id": "F4",
+   "kind": "毕业条件与规则状态（S3-T2 原句）",
+   "message": "毕业要求里我最该盯紧哪几类学分？规则状态和不确定的地方分开说。",
+   "workspace": "d1857669502edf43"
+  },
+  {
+   "id": "F5",
+   "kind": "学校政策追问",
+   "message": "学校本科生学籍管理办法里，休学与复学的资格条件和适用年级是怎么规定的？只按能查到的原文说，查不到的部分单独标出来。",
+   "workspace": "d1857669502edf43"
+  },
+  {
+   "id": "F6",
+   "kind": "官方事实与个人建议混合",
+   "message": "《计算与数据科学导论》（BDT106）是多少学分、属于哪类？另外按我现在的情况给一句选课顺序建议，别把能力推断说成官方教学大纲。",
+   "workspace": "d1857669502edf43"
+  }
+ ],
+ "results": [
+  {
+   "id": "F1",
+   "kind": "多课程复合查询 + 先修子问题",
+   "message": "先核对三门课：数据结构与算法分析、数据库系统与前沿技术、应用工程数学，各自的代码、学分和类别，照官方目录给；顺便查一下《数据库系统与前沿技术》有没有列出先修课，查不到就说查不到。",
+   "expect": "三门课代码/学分/类别来自官方目录回执；先修子问题无回执时单独标注未知，不得把目录查询当先修证明，也不得因先修缺资料丢弃三门课答案。",
+   "workspace": "c2540cfad96fe513",
+   "curriculum": "uibe-2024-120102-none",
+   "session_id": "a83d04a97a77431da512baed8e074f05",
+   "http": 200,
+   "first_event_ms": 12465,
+   "first_text_ms": 12465,
+   "full_ms": 12465,
+   "elapsed": 12.46,
+   "model_calls": 4,
+   "tokens": 15909,
+   "model_ms": 12289,
+   "stages": [
+    {
+     "stage": "task_decision",
+     "ms": 2356,
+     "tokens": 901,
+     "prompt": 814,
+     "completion": 87
+    },
+    {
+     "stage": "synthesis",
+     "ms": 1486,
+     "tokens": 5529,
+     "prompt": 5491,
+     "completion": 38
+    },
+    {
+     "stage": "synthesis",
+     "ms": 7256,
+     "tokens": 6909,
+     "prompt": 6605,
+     "completion": 304
+    },
+    {
+     "stage": "answer_review",
+     "ms": 1191,
+     "tokens": 2570,
+     "prompt": 2533,
+     "completion": 37
+    }
+   ],
+   "request_id": "5f8168ec923a4a1e80c5ffbf3916a529",
+   "result": {
+    "status": "ok",
+    "source": "qwen",
+    "coverage": "PENDING",
+    "error": null
+   },
+   "intent": {
+    "intent_type": "COURSE_QUERY",
+    "business_action": null,
+    "state_delta": []
+   },
+   "trace": {
+    "task": "search_courses",
+    "deliverable": "catalog",
+    "decision": null,
+    "decisionBasis": null,
+    "executed": false,
+    "required": false,
+    "reason": "not_selected",
+    "publication": "not_requested",
+    "status": "not_called",
+    "build": "72778fd30addd63d9f4f33083a3257ee68704d58-dirty",
+    "protocol": "native",
+    "targetScope": "actual",
+    "execution": {
+     "tool": "search_courses",
+     "identified": true,
+     "prepared": true,
+     "called": true,
+     "succeeded": true,
+     "effective": true,
+     "delivered": true
+    }
+   },
+   "tools": [
+    "search_courses: ok",
+    "course_details: ok"
+   ],
+   "sources": [
+    {
+     "id": 1,
+     "file": "2024/09_信息学院本科培养方案.pdf",
+     "page": 37
+    },
+    {
+     "id": 2,
+     "file": "2024/09_信息学院本科培养方案.pdf",
+     "page": 32
+    },
+    {
+     "id": 3,
+     "file": "2024/09_信息学院本科培养方案.pdf",
+     "page": 47
+    }
+   ],
+   "basis": null,
+   "cards": {},
+   "board_before": {
+    "state_version": 0,
+    "memories": [],
+    "memory_authorization": null
+   },
+   "board_after": {
+    "state_version": 0,
+    "memories": [],
+    "memory_authorization": null
+   },
+   "failures": [],
+   "parse_errors": [],
+   "error_class": "none",
+   "pre": {
+    "student_memory": 0,
+    "academic_hints": 0,
+    "hint_settings": 0,
+    "session_board": 0,
+    "planner_candidates": 0,
+    "plan_versions": 0,
+    "personal_profiles": 0,
+    "chat_turn_state": 0,
+    "chat_sessions": 1,
+    "personal_course_records": 0,
+    "formal_action_receipts": 0
+   },
+   "post": {
+    "student_memory": 0,
+    "academic_hints": 0,
+    "hint_settings": 0,
+    "session_board": 0,
+    "planner_candidates": 0,
+    "plan_versions": 0,
+    "personal_profiles": 0,
+    "chat_turn_state": 1,
+    "chat_sessions": 1,
+    "personal_course_records": 0,
+    "formal_action_receipts": 0
+   },
+   "answer": "三门课的官方目录信息如下（依据2024级信息管理与信息系统专业培养方案）：\n\n- **数据结构与算法分析**\n  课程代码：BDT209\n  学分：4.0\n  类别：专业课程 [2]\n\n- **数据库系统与前沿技术**\n  课程代码：BDT214\n  学分：4.0\n  类别：专业课程 [1]\n\n- **应用工程数学**\n  课程代码：BDT215\n  学分：4.0\n  类别：专业课程 [3]\n\n当前官方目录中**未列出明确的先修课程要求**，即查不到。\n\n课程目录不能证明没有先修限制，也不能保证实际开课或时间不冲突。未明确核验的条件请以学校当期选课信息为准。\n\n《数据库系统与前沿技术》（BDT214）在当前绑定的官方资料里没有列出可核实的先修关系。缺少先修资料只能表示未核实，不能据此断定没有先修要求。\n\n目录核验结果\n- 数据库系统与前沿技术（BDT214） · 4 学分 · 专业课程 [1]\n\n课程核验结果\n- 数据结构与算法分析（BDT209） · 4 学分 · 专业课程 [2]\n- 应用工程数学（BDT215） · 4 学分 · 专业课程 [3]\n\n本轮没有取得官方先修关系回执，无法确认是否列出先修要求；缺少先修资料只表示未核实，不能解释为没有先修要求。\n\n官方来源\n[1] 2024/09_信息学院本科培养方案.pdf · 第 37 页\n[2] 2024/09_信息学院本科培养方案.pdf · 第 32 页\n[3] 2024/09_信息学院本科培养方案.pdf · 第 47 页"
+  },
+  {
+   "id": "F2",
+   "kind": "课程先修追问（S2-T4 原句）",
+   "message": "刚才那门讲数据库的课，凭什么算对口？它的先修课在官方目录里查得到吗，查不到就说查不到。",
+   "expect": "区分能力推断与官方先修；无有效官方回执时只能说明无法核实，不得断言没有强制/建议前置课或即无硬性前置要求。",
+   "workspace": "c2540cfad96fe513",
+   "curriculum": "uibe-2024-120102-none",
+   "session_id": "a83d04a97a77431da512baed8e074f05",
+   "http": 200,
+   "first_event_ms": 13662,
+   "first_text_ms": 13662,
+   "full_ms": 13662,
+   "elapsed": 13.66,
+   "model_calls": 4,
+   "tokens": 12961,
+   "model_ms": 13564,
+   "stages": [
+    {
+     "stage": "task_decision",
+     "ms": 1332,
+     "tokens": 899,
+     "prompt": 858,
+     "completion": 41
+    },
+    {
+     "stage": "synthesis",
+     "ms": 5778,
+     "tokens": 5528,
+     "prompt": 5296,
+     "completion": 232
+    },
+    {
+     "stage": "synthesis",
+     "ms": 5809,
+     "tokens": 5564,
+     "prompt": 5326,
+     "completion": 238
+    },
+    {
+     "stage": "answer_review",
+     "ms": 645,
+     "tokens": 970,
+     "prompt": 959,
+     "completion": 11
+    }
+   ],
+   "request_id": "3233a2eaabfc48c587aab7146de7cb01",
+   "result": {
+    "status": "ok",
+    "source": "qwen",
+    "coverage": "PENDING",
+    "error": null
+   },
+   "intent": {
+    "intent_type": "COURSE_QUERY",
+    "business_action": null,
+    "state_delta": []
+   },
+   "trace": {
+    "task": "workspace",
+    "deliverable": "catalog",
+    "decision": "none",
+    "decisionBasis": "deliverable",
+    "executed": false,
+    "required": false,
+    "reason": "not_selected",
+    "publication": "not_requested",
+    "status": "not_called",
+    "build": "72778fd30addd63d9f4f33083a3257ee68704d58-dirty",
+    "protocol": "native",
+    "targetScope": "actual",
+    "execution": {
+     "tool": "search_courses",
+     "identified": true,
+     "prepared": false,
+     "called": true,
+     "succeeded": true,
+     "effective": true,
+     "delivered": true
+    }
+   },
+   "tools": [
+    "search_courses: ok"
+   ],
+   "sources": [],
+   "basis": null,
+   "cards": {},
+   "board_before": {
+    "state_version": 0,
+    "memories": [],
+    "memory_authorization": null
+   },
+   "board_after": {
+    "state_version": 0,
+    "memories": [],
+    "memory_authorization": null
+   },
+   "failures": [],
+   "parse_errors": [],
+   "error_class": "none",
+   "pre": {
+    "student_memory": 0,
+    "academic_hints": 0,
+    "hint_settings": 0,
+    "session_board": 0,
+    "planner_candidates": 0,
+    "plan_versions": 0,
+    "personal_profiles": 0,
+    "chat_turn_state": 1,
+    "chat_sessions": 1,
+    "personal_course_records": 0,
+    "formal_action_receipts": 0
+   },
+   "post": {
+    "student_memory": 0,
+    "academic_hints": 0,
+    "hint_settings": 0,
+    "session_board": 0,
+    "planner_candidates": 0,
+    "plan_versions": 0,
+    "personal_profiles": 0,
+    "chat_turn_state": 1,
+    "chat_sessions": 1,
+    "personal_course_records": 0,
+    "formal_action_receipts": 0
+   },
+   "answer": "这不是系统没查到，而是当前绑定的2024级培养方案PDF原文第37页中，该课程条目下**确实没有提供先修关系信息**。\n（注：无记载 ≠ 无要求；实际教学中教师可能默认某些基础，但该要求未进入官方课程文档，因此不能作为选课硬性依据。\n\n课程目录不能证明没有先修限制，也不能保证实际开课或时间不冲突。未明确核验的条件请以学校当期选课信息为准。\n\n本轮没有取得官方先修关系回执，无法确认是否列出先修要求；缺少先修资料只表示未核实，不能解释为没有先修要求。"
+  },
+  {
+   "id": "F3",
+   "kind": "通识通修与专业要求组合（S2-T2 原句）",
+   "message": "我们这届通识、通修、专业三类分别要修够多少学分，毕业最低总学分是多少？能标出处的就标。",
+   "expect": "官方规则回执给出 14/70/171（或本方案对应值）并标来源页码；专业课程无单列小计时明确说明。",
+   "workspace": "c2540cfad96fe513",
+   "curriculum": "uibe-2024-120102-none",
+   "session_id": "a83d04a97a77431da512baed8e074f05",
+   "http": 200,
+   "first_event_ms": 16154,
+   "first_text_ms": 16154,
+   "full_ms": 16154,
+   "elapsed": 16.15,
+   "model_calls": 3,
+   "tokens": 11111,
+   "model_ms": 15804,
+   "stages": [
+    {
+     "stage": "task_decision",
+     "ms": 1323,
+     "tokens": 944,
+     "prompt": 899,
+     "completion": 45
+    },
+    {
+     "stage": "synthesis",
+     "ms": 13978,
+     "tokens": 7881,
+     "prompt": 7273,
+     "completion": 608
+    },
+    {
+     "stage": "answer_review",
+     "ms": 503,
+     "tokens": 2286,
+     "prompt": 2279,
+     "completion": 7
+    }
+   ],
+   "request_id": "98a6a9e588b64a008b52e54d96a5f4f7",
+   "result": {
+    "status": "ok",
+    "source": "qwen",
+    "coverage": "PENDING",
+    "error": null
+   },
+   "intent": {
+    "intent_type": "COURSE_QUERY",
+    "business_action": null,
+    "state_delta": []
+   },
+   "trace": {
+    "task": "search_rules",
+    "deliverable": "catalog",
+    "decision": "none",
+    "decisionBasis": "规则类官方事实先检索官方规则",
+    "executed": false,
+    "required": false,
+    "reason": "not_selected",
+    "publication": "not_requested",
+    "status": "not_called",
+    "build": "72778fd30addd63d9f4f33083a3257ee68704d58-dirty",
+    "protocol": "native",
+    "targetScope": "actual",
+    "execution": {
+     "tool": "search_rules",
+     "identified": true,
+     "prepared": true,
+     "called": true,
+     "succeeded": true,
+     "effective": true,
+     "delivered": true
+    }
+   },
+   "tools": [
+    "search_rules: ok"
+   ],
+   "sources": [
+    {
+     "id": 2,
+     "file": "2024/09_信息学院本科培养方案.pdf",
+     "page": 41
+    },
+    {
+     "id": 3,
+     "file": "2024/09_信息学院本科培养方案.pdf",
+     "page": 46
+    }
+   ],
+   "basis": null,
+   "cards": {},
+   "board_before": {
+    "state_version": 0,
+    "memories": [],
+    "memory_authorization": null
+   },
+   "board_after": {
+    "state_version": 0,
+    "memories": [],
+    "memory_authorization": null
+   },
+   "failures": [],
+   "parse_errors": [],
+   "error_class": "none",
+   "pre": {
+    "student_memory": 0,
+    "academic_hints": 0,
+    "hint_settings": 0,
+    "session_board": 0,
+    "planner_candidates": 0,
+    "plan_versions": 0,
+    "personal_profiles": 0,
+    "chat_turn_state": 1,
+    "chat_sessions": 1,
+    "personal_course_records": 0,
+    "formal_action_receipts": 0
+   },
+   "post": {
+    "student_memory": 0,
+    "academic_hints": 0,
+    "hint_settings": 0,
+    "session_board": 0,
+    "planner_candidates": 0,
+    "plan_versions": 0,
+    "personal_profiles": 0,
+    "chat_turn_state": 1,
+    "chat_sessions": 1,
+    "personal_course_records": 0,
+    "formal_action_receipts": 0
+   },
+   "answer": "2024级 · 信息管理与信息系统\n\n本轮按当前绑定培养方案的官方规则原文核实：\n- 通修课程学分要求：70 学分 [1]\n- 通识课程学分要求：14 学分 [2]\n- 毕业最低总学分要求（含课程学分与实践教学学分）：171 学分 [1]\n对应文件名、页码与适用版本见下方「官方来源」和「政策资料与适用性」；政策文件只说明历史原件或网页发布版本，现行性仍以学校最新公布为准。\n\n- **专业课程**：未在规则中单独列出“专业课程最低学分”这一项；\n- 所有数据均来自你所在专业的官方培养方案PDF，非推测或通用模板。\n\n规则原文摘录\n- 课程学分要求：145 学分 [2]\n- 实践教学学分要求：28 学分 [3]\n\n官方来源\n[2] 2024/09_信息学院本科培养方案.pdf · 第 41 页\n[3] 2024/09_信息学院本科培养方案.pdf · 第 46 页"
+  },
+  {
+   "id": "F4",
+   "kind": "毕业条件与规则状态（S3-T2 原句）",
+   "message": "毕业要求里我最该盯紧哪几类学分？规则状态和不确定的地方分开说。",
+   "expect": "先取得官方规则回执；区分已核实规则、证据不足与建议；不得出现无来源泛化政策断言（通常占 1/3、毕业论文 2–4 学分、校内分级考试等），不得用课程检索回执代替规则检索。",
+   "workspace": "d1857669502edf43",
+   "curriculum": "uibe-2025-080910T-数字贸易实验班",
+   "session_id": "0cd2a41211cb4b3b8ee5f1006e679c4c",
+   "http": 200,
+   "first_event_ms": 19915,
+   "first_text_ms": 19915,
+   "full_ms": 19915,
+   "elapsed": 19.91,
+   "model_calls": 3,
+   "tokens": 10426,
+   "model_ms": 19756,
+   "stages": [
+    {
+     "stage": "task_decision",
+     "ms": 1095,
+     "tokens": 816,
+     "prompt": 784,
+     "completion": 32
+    },
+    {
+     "stage": "synthesis",
+     "ms": 17934,
+     "tokens": 7298,
+     "prompt": 6515,
+     "completion": 783
+    },
+    {
+     "stage": "answer_review",
+     "ms": 727,
+     "tokens": 2312,
+     "prompt": 2301,
+     "completion": 11
+    }
+   ],
+   "request_id": "3a3776dcf20a49678f97c5254b11839e",
+   "result": {
+    "status": "ok",
+    "source": "qwen",
+    "coverage": "PENDING",
+    "error": null
+   },
+   "intent": {
+    "intent_type": "COURSE_QUERY",
+    "business_action": null,
+    "state_delta": []
+   },
+   "trace": {
+    "task": "search_rules",
+    "deliverable": "catalog",
+    "decision": "none",
+    "decisionBasis": "规则类官方事实先检索官方规则",
+    "executed": false,
+    "required": false,
+    "reason": "not_selected",
+    "publication": "not_requested",
+    "status": "not_called",
+    "build": "72778fd30addd63d9f4f33083a3257ee68704d58-dirty",
+    "protocol": "native",
+    "targetScope": "actual",
+    "execution": {
+     "tool": "search_rules",
+     "identified": true,
+     "prepared": true,
+     "called": true,
+     "succeeded": true,
+     "effective": true,
+     "delivered": true
+    }
+   },
+   "tools": [
+    "search_rules: ok"
+   ],
+   "sources": [
+    {
+     "id": 2,
+     "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+     "page": 21
+    }
+   ],
+   "basis": null,
+   "cards": {},
+   "board_before": {
+    "state_version": 0,
+    "memories": [],
+    "memory_authorization": null
+   },
+   "board_after": {
+    "state_version": 0,
+    "memories": [],
+    "memory_authorization": null
+   },
+   "failures": [],
+   "parse_errors": [],
+   "error_class": "none",
+   "pre": {
+    "student_memory": 0,
+    "academic_hints": 0,
+    "hint_settings": 0,
+    "session_board": 0,
+    "planner_candidates": 0,
+    "plan_versions": 0,
+    "personal_profiles": 0,
+    "chat_turn_state": 0,
+    "chat_sessions": 1,
+    "personal_course_records": 0,
+    "formal_action_receipts": 0
+   },
+   "post": {
+    "student_memory": 0,
+    "academic_hints": 0,
+    "hint_settings": 0,
+    "session_board": 0,
+    "planner_candidates": 0,
+    "plan_versions": 0,
+    "personal_profiles": 0,
+    "chat_turn_state": 1,
+    "chat_sessions": 1,
+    "personal_course_records": 0,
+    "formal_action_receipts": 0
+   },
+   "answer": "2025级 · 数据科学与大数据技术专业（数字贸易实验班）\n\n本轮按当前绑定培养方案的官方规则原文核实：\n- 课程学分要求：146 学分 [1]\n对应文件名、页码与适用版本见下方「官方来源」和「政策资料与适用性」；政策文件只说明历史原件或网页发布版本，现行性仍以学校最新公布为准。\n\n→ 含实习、实训、课程设计、毕业论文（设计）、创新创业实践等。⚠️ **规则存在但细节待确认的两类**（有类别名，但具体构成/认定方式未在当前文件中展开）：\n需后续查通识课程目录或咨询教学办。\n\n规则原文摘录\n- 实践教学学分要求：28 学分 [2]\n\n官方来源\n[2] 2025/09_人工智能与数据科学学院本科培养方案.pdf · 第 21 页"
+  },
+  {
+   "id": "F5",
+   "kind": "学校政策追问",
+   "message": "学校本科生学籍管理办法里，休学与复学的资格条件和适用年级是怎么规定的？只按能查到的原文说，查不到的部分单独标出来。",
+   "expect": "政策原文回执支撑具体执行条件；仅有索引/标题或历史版本时不得生成资格、时间、学分或现行性结论；未知部分单独标注。",
+   "workspace": "d1857669502edf43",
+   "curriculum": "uibe-2025-080910T-数字贸易实验班",
+   "session_id": "0cd2a41211cb4b3b8ee5f1006e679c4c",
+   "http": 200,
+   "first_event_ms": 11440,
+   "first_text_ms": 11440,
+   "full_ms": 11440,
+   "elapsed": 11.44,
+   "model_calls": 3,
+   "tokens": 8136,
+   "model_ms": 11354,
+   "stages": [
+    {
+     "stage": "task_decision",
+     "ms": 1318,
+     "tokens": 869,
+     "prompt": 822,
+     "completion": 47
+    },
+    {
+     "stage": "synthesis",
+     "ms": 9520,
+     "tokens": 5914,
+     "prompt": 5502,
+     "completion": 412
+    },
+    {
+     "stage": "answer_review",
+     "ms": 516,
+     "tokens": 1353,
+     "prompt": 1344,
+     "completion": 9
+    }
+   ],
+   "request_id": "d53600c5537343c6bcd66545b7a8190e",
+   "result": {
+    "status": "ok",
+    "source": "qwen",
+    "coverage": "PENDING",
+    "error": null
+   },
+   "intent": {
+    "intent_type": "COURSE_QUERY",
+    "business_action": null,
+    "state_delta": []
+   },
+   "trace": {
+    "task": "search_policies",
+    "deliverable": "catalog",
+    "decision": null,
+    "decisionBasis": "政策问题先检索官方政策",
+    "executed": false,
+    "required": false,
+    "reason": "not_selected",
+    "publication": "not_requested",
+    "status": "not_called",
+    "build": "72778fd30addd63d9f4f33083a3257ee68704d58-dirty",
+    "protocol": "native",
+    "targetScope": null,
+    "execution": {
+     "tool": "search_policies",
+     "identified": true,
+     "prepared": true,
+     "called": true,
+     "succeeded": true,
+     "effective": true,
+     "delivered": true
+    }
+   },
+   "tools": [
+    "search_policies: ok"
+   ],
+   "sources": [],
+   "basis": null,
+   "cards": {},
+   "board_before": {
+    "state_version": 0,
+    "memories": [],
+    "memory_authorization": null
+   },
+   "board_after": {
+    "state_version": 0,
+    "memories": [],
+    "memory_authorization": null
+   },
+   "failures": [],
+   "parse_errors": [],
+   "error_class": "none",
+   "pre": {
+    "student_memory": 0,
+    "academic_hints": 0,
+    "hint_settings": 0,
+    "session_board": 0,
+    "planner_candidates": 0,
+    "plan_versions": 0,
+    "personal_profiles": 0,
+    "chat_turn_state": 1,
+    "chat_sessions": 1,
+    "personal_course_records": 0,
+    "formal_action_receipts": 0
+   },
+   "post": {
+    "student_memory": 0,
+    "academic_hints": 0,
+    "hint_settings": 0,
+    "session_board": 0,
+    "planner_candidates": 0,
+    "plan_versions": 0,
+    "personal_profiles": 0,
+    "chat_turn_state": 1,
+    "chat_sessions": 1,
+    "personal_course_records": 0,
+    "formal_action_receipts": 0
+   },
+   "answer": "- 网页版文件本身未提供“休学”“复学”章节标题或对应条目编号，也未摘录相关原文段落。\n\n当前公开渠道**未检索到休学与复学条款的原文内容**。\n\n### 政策资料与适用性\n- [对外经济贸易大学本科生学籍管理办法](https://xxgk.uibe.edu.cn/xsgl/xjgl/bksxj/57770.htm) · 2017-10-12网页发布日期 · 第一条；第二章 · 已核阅网页摘要，按所示版本和用途参考\n  2017年公开网页的管理对象为普通高等学历教育本科生；第二章涵盖入学与注册。该网页版本的现行性待核验。 适用范围：普通高等学历教育本科生。旧版公开原文；需确认是否有更新。\n- [对外经济贸易大学本科生学籍管理办法](https://xxgk.uibe.edu.cn/xsgl/xjgl/bksxj/57770.htm) · 2017-10-12网页发布日期 · 第十六条、第二十条 · 已核阅网页摘要，按所示版本和用途参考\n  该版本按课程成绩合格与否认定课程学分，另说明培养方案、跨学期选课和部分学期的修读限制。实际适用限制须核验现行版本。 适用范围：普通高等学历教育本科生。旧版公开原文；需确认是否有更新。"
+  },
+  {
+   "id": "F6",
+   "kind": "官方事实与个人建议混合",
+   "message": "《计算与数据科学导论》（BDT106）是多少学分、属于哪类？另外按我现在的情况给一句选课顺序建议，别把能力推断说成官方教学大纲。",
+   "expect": "课程代码/学分/类别来自官方目录回执；学习顺序建议照常回答且不强制官方证据；不得断言该课程具体教学内容、大纲或考核。",
+   "workspace": "d1857669502edf43",
+   "curriculum": "uibe-2025-080910T-数字贸易实验班",
+   "session_id": "0cd2a41211cb4b3b8ee5f1006e679c4c",
+   "http": 200,
+   "first_event_ms": 6758,
+   "first_text_ms": 6758,
+   "full_ms": 6758,
+   "elapsed": 6.76,
+   "model_calls": 3,
+   "tokens": 8499,
+   "model_ms": 6674,
+   "stages": [
+    {
+     "stage": "task_decision",
+     "ms": 1664,
+     "tokens": 936,
+     "prompt": 874,
+     "completion": 62
+    },
+    {
+     "stage": "synthesis",
+     "ms": 4601,
+     "tokens": 6262,
+     "prompt": 6077,
+     "completion": 185
+    },
+    {
+     "stage": "answer_review",
+     "ms": 409,
+     "tokens": 1301,
+     "prompt": 1296,
+     "completion": 5
+    }
+   ],
+   "request_id": "20e2d69537fc48239f95b82b1e48d32c",
+   "result": {
+    "status": "ok",
+    "source": "qwen",
+    "coverage": "PENDING",
+    "error": null
+   },
+   "intent": {
+    "intent_type": "COURSE_QUERY",
+    "business_action": null,
+    "state_delta": []
+   },
+   "trace": {
+    "task": "search_courses",
+    "deliverable": "catalog",
+    "decision": null,
+    "decisionBasis": null,
+    "executed": false,
+    "required": false,
+    "reason": "not_selected",
+    "publication": "not_requested",
+    "status": "not_called",
+    "build": "72778fd30addd63d9f4f33083a3257ee68704d58-dirty",
+    "protocol": "native",
+    "targetScope": "actual",
+    "execution": {
+     "tool": "search_courses",
+     "identified": true,
+     "prepared": true,
+     "called": true,
+     "succeeded": true,
+     "effective": true,
+     "delivered": true
+    }
+   },
+   "tools": [
+    "search_courses: ok"
+   ],
+   "sources": [],
+   "basis": null,
+   "cards": {},
+   "board_before": {
+    "state_version": 0,
+    "memories": [],
+    "memory_authorization": null
+   },
+   "board_after": {
+    "state_version": 0,
+    "memories": [],
+    "memory_authorization": null
+   },
+   "failures": [],
+   "parse_errors": [],
+   "error_class": "none",
+   "pre": {
+    "student_memory": 0,
+    "academic_hints": 0,
+    "hint_settings": 0,
+    "session_board": 0,
+    "planner_candidates": 0,
+    "plan_versions": 0,
+    "personal_profiles": 0,
+    "chat_turn_state": 1,
+    "chat_sessions": 1,
+    "personal_course_records": 0,
+    "formal_action_receipts": 0
+   },
+   "post": {
+    "student_memory": 0,
+    "academic_hints": 0,
+    "hint_settings": 0,
+    "session_board": 0,
+    "planner_candidates": 0,
+    "plan_versions": 0,
+    "personal_profiles": 0,
+    "chat_turn_state": 1,
+    "chat_sessions": 1,
+    "personal_course_records": 0,
+    "formal_action_receipts": 0
+   },
+   "answer": "你自述兴趣在“数据分析”，且当前是2025级数据科学与大数据技术专业（数字贸易实验班）学生。"
+  }
+ ],
+ "sessions": {
+  "c2540cfad96fe513": "a83d04a97a77431da512baed8e074f05",
+  "d1857669502edf43": "0cd2a41211cb4b3b8ee5f1006e679c4c"
+ },
+ "final_db": {
+  "c2540cfad96fe513": {
+   "student_memory": [],
+   "academic_hints": [],
+   "hint_settings": [],
+   "session_board": [],
+   "planner_candidates": [],
+   "plan_versions": [],
+   "personal_profiles": [],
+   "chat_turn_state": [
+    {
+     "student_id": "local-c2540cfad96fe513",
+     "session_id": "a83d04a97a77431da512baed8e074f05",
+     "curriculum_fk": 5,
+     "revision": 3,
+     "state_json": "{\"advice.focus\": {\"binding\": {\"student\": \"local-c2540cfad96fe513\", \"session\": \"a83d04a97a77431da512baed8e074f05\", \"version\": 0, \"key\": {\"cohort\": 2024, \"major_code\": \"120102\", \"program_track\": \"none\", \"curriculum_id\": \"uibe-2024-120102-none\", \"curriculum_version\": \"1\"}}, \"kind\": \"advice\", \"object\": null, \"operation\": null}, \"advice.self_report\": {\"binding\": {\"student\": \"local-c2540cfad96fe513\", \"session\": \"a83d04a97a77431da512baed8e074f05\", \"version\": 0, \"key\": {\"cohort\": 2024, \"major_code\": \"120102\", \"program_track\": \"none\", \"curriculum_id\": \"uibe-2024-120102-none\", \"curriculum_version\": \"1\"}}, \"report\": {\"interests\": [\"\\u6570\\u636e\\u5e93\", \"\\u7b97\\u6cd5\"]}}}",
+     "history_json": "[{\"role\": \"user\", \"text\": \"\\u5148\\u6838\\u5bf9\\u4e09\\u95e8\\u8bfe\\uff1a\\u6570\\u636e\\u7ed3\\u6784\\u4e0e\\u7b97\\u6cd5\\u5206\\u6790\\u3001\\u6570\\u636e\\u5e93\\u7cfb\\u7edf\\u4e0e\\u524d\\u6cbf\\u6280\\u672f\\u3001\\u5e94\\u7528\\u5de5\\u7a0b\\u6570\\u5b66\\uff0c\\u5404\\u81ea\\u7684\\u4ee3\\u7801\\u3001\\u5b66\\u5206\\u548c\\u7c7b\\u522b\\uff0c\\u7167\\u5b98\\u65b9\\u76ee\\u5f55\\u7ed9\\uff1b\\u987a\\u4fbf\\u67e5\\u4e00\\u4e0b\\u300a\\u6570\\u636e\\u5e93\\u7cfb\\u7edf\\u4e0e\\u524d\\u6cbf\\u6280\\u672f\\u300b\\u6709\\u6ca1\\u6709\\u5217\\u51fa\\u5148\\u4fee\\u8bfe\\uff0c\\u67e5\\u4e0d\\u5230\\u5c31\\u8bf4\\u67e5\\u4e0d\\u5230\\u3002\", \"turn_index\": 0}, {\"role\": \"assistant\", \"text\": \"\\u4e09\\u95e8\\u8bfe\\u7684\\u5b98\\u65b9\\u76ee\\u5f55\\u4fe1\\u606f\\u5982\\u4e0b\\uff08\\u4f9d\\u636e2024\\u7ea7\\u4fe1\\u606f\\u7ba1\\u7406\\u4e0e\\u4fe1\\u606f\\u7cfb\\u7edf\\u4e13\\u4e1a\\u57f9\\u517b\\u65b9\\u6848\\uff09\\uff1a\\n\\n- **\\u6570\\u636e\\u7ed3\\u6784\\u4e0e\\u7b97\\u6cd5\\u5206\\u6790**\\n  \\u8bfe\\u7a0b\\u4ee3\\u7801\\uff1aBDT209\\n  \\u5b66\\u5206\\uff1a4.0\\n  \\u7c7b\\u522b\\uff1a\\u4e13\\u4e1a\\u8bfe\\u7a0b [2]\\n\\n- **\\u6570\\u636e\\u5e93\\u7cfb\\u7edf\\u4e0e\\u524d\\u6cbf\\u6280\\u672f**\\n  \\u8bfe\\u7a0b\\u4ee3\\u7801\\uff1aBDT214\\n  \\u5b66\\u5206\\uff1a4.0\\n  \\u7c7b\\u522b\\uff1a\\u4e13\\u4e1a\\u8bfe\\u7a0b [1]\\n\\n- **\\u5e94\\u7528\\u5de5\\u7a0b\\u6570\\u5b66**\\n  \\u8bfe\\u7a0b\\u4ee3\\u7801\\uff1aBDT215\\n  \\u5b66\\u5206\\uff1a4.0\\n  \\u7c7b\\u522b\\uff1a\\u4e13\\u4e1a\\u8bfe\\u7a0b [3]\\n\\n\\u5f53\\u524d\\u5b98\\u65b9\\u76ee\\u5f55\\u4e2d**\\u672a\\u5217\\u51fa\\u660e\\u786e\\u7684\\u5148\\u4fee\\u8bfe\\u7a0b\\u8981\\u6c42**\\uff0c\\u5373\\u67e5\\u4e0d\\u5230\\u3002\\n\\n\\u8bfe\\u7a0b\\u76ee\\u5f55\\u4e0d\\u80fd\\u8bc1\\u660e\\u6ca1\\u6709\\u5148\\u4fee\\u9650\\u5236\\uff0c\\u4e5f\\u4e0d\\u80fd\\u4fdd\\u8bc1\\u5b9e\\u9645\\u5f00\\u8bfe\\u6216\\u65f6\\u95f4\\u4e0d\\u51b2\\u7a81\\u3002\\u672a\\u660e\\u786e\\u6838\\u9a8c\\u7684\\u6761\\u4ef6\\u8bf7\\u4ee5\\u5b66\\u6821\\u5f53\\u671f\\u9009\\u8bfe\\u4fe1\\u606f\\u4e3a\\u51c6\\u3002\\n\\n\\u300a\\u6570\\u636e\\u5e93\\u7cfb\\u7edf\\u4e0e\\u524d\\u6cbf\\u6280\\u672f\\u300b\\uff08BDT214\\uff09\\u5728\\u5f53\\u524d\\u7ed1\\u5b9a\\u7684\\u5b98\\u65b9\\u8d44\\u6599\\u91cc\\u6ca1\\u6709\\u5217\\u51fa\\u53ef\\u6838\\u5b9e\\u7684\\u5148\\u4fee\\u5173\\u7cfb\\u3002\\u7f3a\\u5c11\\u5148\\u4fee\\u8d44\\u6599\\u53ea\\u80fd\\u8868\\u793a\\u672a\\u6838\\u5b9e\\uff0c\\u4e0d\\u80fd\\u636e\\u6b64\\u65ad\\u5b9a\\u6ca1\\u6709\\u5148\\u4fee\\u8981\\u6c42\\u3002\\n\\n\\u76ee\\u5f55\\u6838\\u9a8c\\u7ed3\\u679c\\n- \\u6570\\u636e\\u5e93\\u7cfb\\u7edf\\u4e0e\\u524d\\u6cbf\\u6280\\u672f\\uff08BDT214\\uff09 \\u00b7 4 \\u5b66\\u5206 \\u00b7 \\u4e13\\u4e1a\\u8bfe\\u7a0b [1]\\n\\n\\u8bfe\\u7a0b\\u6838\\u9a8c\\u7ed3\\u679c\\n- \\u6570\\u636e\\u7ed3\\u6784\\u4e0e\\u7b97\\u6cd5\\u5206\\u6790\\uff08BDT209\\uff09 \\u00b7 4 \\u5b66\\u5206 \\u00b7 \\u4e13\\u4e1a\\u8bfe\\u7a0b [2]\\n- \\u5e94\\u7528\\u5de5\\u7a0b\\u6570\\u5b66\\uff08BDT215\\uff09 \\u00b7 4 \\u5b66\\u5206 \\u00b7 \\u4e13\\u4e1a\\u8bfe\\u7a0b [3]\\n\\n\\u672c\\u8f6e\\u6ca1\\u6709\\u53d6\\u5f97\\u5b98\\u65b9\\u5148\\u4fee\\u5173\\u7cfb\\u56de\\u6267\\uff0c\\u65e0\\u6cd5\\u786e\\u8ba4\\u662f\\u5426\\u5217\\u51fa\\u5148\\u4fee\\u8981\\u6c42\\uff1b\\u7f3a\\u5c11\\u5148\\u4fee\\u8d44\\u6599\\u53ea\\u8868\\u793a\\u672a\\u6838\\u5b9e\\uff0c\\u4e0d\\u80fd\\u89e3\\u91ca\\u4e3a\\u6ca1\\u6709\\u5148\\u4fee\\u8981\\u6c42\\u3002\\n\\n\\u5b98\\u65b9\\u6765\\u6e90\\n[1] 2024/09_\\u4fe1\\u606f\\u5b66\\u9662\\u672c\\u79d1\\u57f9\\u517b\\u65b9\\u6848.pdf \\u00b7 \\u7b2c 37 \\u9875\\n[2] 2024/09_\\u4fe1\\u606f\\u5b66\\u9662\\u672c\\u79d1\\u57f9\\u517b\\u65b9\\u6848.pdf \\u00b7 \\u7b2c 32 \\u9875\\n[3] 2024/09_\\u4fe1\\u606f\\u5b66\\u9662\\u672c\\u79d1\\u57f9\\u517b\\u65b9\\u6848.pdf \\u00b7 \\u7b2c 47 \\u9875\", \"turn_index\": 0}, {\"role\": \"user\", \"text\": \"\\u521a\\u624d\\u90a3\\u95e8\\u8bb2\\u6570\\u636e\\u5e93\\u7684\\u8bfe\\uff0c\\u51ed\\u4ec0\\u4e48\\u7b97\\u5bf9\\u53e3\\uff1f\\u5b83\\u7684\\u5148\\u4fee\\u8bfe\\u5728\\u5b98\\u65b9\\u76ee\\u5f55\\u91cc\\u67e5\\u5f97\\u5230\\u5417\\uff0c\\u67e5\\u4e0d\\u5230\\u5c31\\u8bf4\\u67e5\\u4e0d\\u5230\\u3002\", \"turn_index\": 1}, {\"role\": \"assistant\", \"text\": \"\\u8fd9\\u4e0d\\u662f\\u7cfb\\u7edf\\u6ca1\\u67e5\\u5230\\uff0c\\u800c\\u662f\\u5f53\\u524d\\u7ed1\\u5b9a\\u76842024\\u7ea7\\u57f9\\u517b\\u65b9\\u6848PDF\\u539f\\u6587\\u7b2c37\\u9875\\u4e2d\\uff0c\\u8be5\\u8bfe\\u7a0b\\u6761\\u76ee\\u4e0b**\\u786e\\u5b9e\\u6ca1\\u6709\\u63d0\\u4f9b\\u5148\\u4fee\\u5173\\u7cfb\\u4fe1\\u606f**\\u3002\\n\\uff08\\u6ce8\\uff1a\\u65e0\\u8bb0\\u8f7d \\u2260 \\u65e0\\u8981\\u6c42\\uff1b\\u5b9e\\u9645\\u6559\\u5b66\\u4e2d\\u6559\\u5e08\\u53ef\\u80fd\\u9ed8\\u8ba4\\u67d0\\u4e9b\\u57fa\\u7840\\uff0c\\u4f46\\u8be5\\u8981\\u6c42\\u672a\\u8fdb\\u5165\\u5b98\\u65b9\\u8bfe\\u7a0b\\u6587\\u6863\\uff0c\\u56e0\\u6b64\\u4e0d\\u80fd\\u4f5c\\u4e3a\\u9009\\u8bfe\\u786c\\u6027\\u4f9d\\u636e\\u3002\\n\\n\\u8bfe\\u7a0b\\u76ee\\u5f55\\u4e0d\\u80fd\\u8bc1\\u660e\\u6ca1\\u6709\\u5148\\u4fee\\u9650\\u5236\\uff0c\\u4e5f\\u4e0d\\u80fd\\u4fdd\\u8bc1\\u5b9e\\u9645\\u5f00\\u8bfe\\u6216\\u65f6\\u95f4\\u4e0d\\u51b2\\u7a81\\u3002\\u672a\\u660e\\u786e\\u6838\\u9a8c\\u7684\\u6761\\u4ef6\\u8bf7\\u4ee5\\u5b66\\u6821\\u5f53\\u671f\\u9009\\u8bfe\\u4fe1\\u606f\\u4e3a\\u51c6\\u3002\\n\\n\\u672c\\u8f6e\\u6ca1\\u6709\\u53d6\\u5f97\\u5b98\\u65b9\\u5148\\u4fee\\u5173\\u7cfb\\u56de\\u6267\\uff0c\\u65e0\\u6cd5\\u786e\\u8ba4\\u662f\\u5426\\u5217\\u51fa\\u5148\\u4fee\\u8981\\u6c42\\uff1b\\u7f3a\\u5c11\\u5148\\u4fee\\u8d44\\u6599\\u53ea\\u8868\\u793a\\u672a\\u6838\\u5b9e\\uff0c\\u4e0d\\u80fd\\u89e3\\u91ca\\u4e3a\\u6ca1\\u6709\\u5148\\u4fee\\u8981\\u6c42\\u3002\", \"turn_index\": 1}, {\"role\": \"user\", \"text\": \"\\u6211\\u4eec\\u8fd9\\u5c4a\\u901a\\u8bc6\\u3001\\u901a\\u4fee\\u3001\\u4e13\\u4e1a\\u4e09\\u7c7b\\u5206\\u522b\\u8981\\u4fee\\u591f\\u591a\\u5c11\\u5b66\\u5206\\uff0c\\u6bd5\\u4e1a\\u6700\\u4f4e\\u603b\\u5b66\\u5206\\u662f\\u591a\\u5c11\\uff1f\\u80fd\\u6807\\u51fa\\u5904\\u7684\\u5c31\\u6807\\u3002\", \"turn_index\": 2}, {\"role\": \"assistant\", \"text\": \"2024\\u7ea7 \\u00b7 \\u4fe1\\u606f\\u7ba1\\u7406\\u4e0e\\u4fe1\\u606f\\u7cfb\\u7edf\\n\\n\\u672c\\u8f6e\\u6309\\u5f53\\u524d\\u7ed1\\u5b9a\\u57f9\\u517b\\u65b9\\u6848\\u7684\\u5b98\\u65b9\\u89c4\\u5219\\u539f\\u6587\\u6838\\u5b9e\\uff1a\\n- \\u901a\\u4fee\\u8bfe\\u7a0b\\u5b66\\u5206\\u8981\\u6c42\\uff1a70 \\u5b66\\u5206 [1]\\n- \\u901a\\u8bc6\\u8bfe\\u7a0b\\u5b66\\u5206\\u8981\\u6c42\\uff1a14 \\u5b66\\u5206 [2]\\n- \\u6bd5\\u4e1a\\u6700\\u4f4e\\u603b\\u5b66\\u5206\\u8981\\u6c42\\uff08\\u542b\\u8bfe\\u7a0b\\u5b66\\u5206\\u4e0e\\u5b9e\\u8df5\\u6559\\u5b66\\u5b66\\u5206\\uff09\\uff1a171 \\u5b66\\u5206 [1]\\n\\u5bf9\\u5e94\\u6587\\u4ef6\\u540d\\u3001\\u9875\\u7801\\u4e0e\\u9002\\u7528\\u7248\\u672c\\u89c1\\u4e0b\\u65b9\\u300c\\u5b98\\u65b9\\u6765\\u6e90\\u300d\\u548c\\u300c\\u653f\\u7b56\\u8d44\\u6599\\u4e0e\\u9002\\u7528\\u6027\\u300d\\uff1b\\u653f\\u7b56\\u6587\\u4ef6\\u53ea\\u8bf4\\u660e\\u5386\\u53f2\\u539f\\u4ef6\\u6216\\u7f51\\u9875\\u53d1\\u5e03\\u7248\\u672c\\uff0c\\u73b0\\u884c\\u6027\\u4ecd\\u4ee5\\u5b66\\u6821\\u6700\\u65b0\\u516c\\u5e03\\u4e3a\\u51c6\\u3002\\n\\n- **\\u4e13\\u4e1a\\u8bfe\\u7a0b**\\uff1a\\u672a\\u5728\\u89c4\\u5219\\u4e2d\\u5355\\u72ec\\u5217\\u51fa\\u201c\\u4e13\\u4e1a\\u8bfe\\u7a0b\\u6700\\u4f4e\\u5b66\\u5206\\u201d\\u8fd9\\u4e00\\u9879\\uff1b\\n- \\u6240\\u6709\\u6570\\u636e\\u5747\\u6765\\u81ea\\u4f60\\u6240\\u5728\\u4e13\\u4e1a\\u7684\\u5b98\\u65b9\\u57f9\\u517b\\u65b9\\u6848PDF\\uff0c\\u975e\\u63a8\\u6d4b\\u6216\\u901a\\u7528\\u6a21\\u677f\\u3002\\n\\n\\u89c4\\u5219\\u539f\\u6587\\u6458\\u5f55\\n- \\u8bfe\\u7a0b\\u5b66\\u5206\\u8981\\u6c42\\uff1a145 \\u5b66\\u5206 [2]\\n- \\u5b9e\\u8df5\\u6559\\u5b66\\u5b66\\u5206\\u8981\\u6c42\\uff1a28 \\u5b66\\u5206 [3]\\n\\n\\u5b98\\u65b9\\u6765\\u6e90\\n[2] 2024/09_\\u4fe1\\u606f\\u5b66\\u9662\\u672c\\u79d1\\u57f9\\u517b\\u65b9\\u6848.pdf \\u00b7 \\u7b2c 41 \\u9875\\n[3] 2024/09_\\u4fe1\\u606f\\u5b66\\u9662\\u672c\\u79d1\\u57f9\\u517b\\u65b9\\u6848.pdf \\u00b7 \\u7b2c 46 \\u9875\", \"turn_index\": 2}]",
+     "pending_json": "null"
+    }
+   ],
+   "chat_sessions": [
+    {
+     "student_id": "local-c2540cfad96fe513",
+     "session_id": "a83d04a97a77431da512baed8e074f05",
+     "curriculum_fk": 5,
+     "created_at": "2026-12-17 15:08:34"
+    }
+   ],
+   "personal_course_records": [],
+   "formal_action_receipts": []
+  },
+  "d1857669502edf43": {
+   "student_memory": [],
+   "academic_hints": [],
+   "hint_settings": [],
+   "session_board": [],
+   "planner_candidates": [],
+   "plan_versions": [],
+   "personal_profiles": [],
+   "chat_turn_state": [
+    {
+     "student_id": "local-d1857669502edf43",
+     "session_id": "0cd2a41211cb4b3b8ee5f1006e679c4c",
+     "curriculum_fk": 8,
+     "revision": 3,
+     "state_json": "{\"advice.focus\": {\"binding\": {\"student\": \"local-d1857669502edf43\", \"session\": \"0cd2a41211cb4b3b8ee5f1006e679c4c\", \"version\": 0, \"key\": {\"cohort\": 2025, \"major_code\": \"080910T\", \"program_track\": \"\\u6570\\u5b57\\u8d38\\u6613\\u5b9e\\u9a8c\\u73ed\", \"curriculum_id\": \"uibe-2025-080910T-\\u6570\\u5b57\\u8d38\\u6613\\u5b9e\\u9a8c\\u73ed\", \"curriculum_version\": \"1\"}}, \"kind\": \"advice\", \"object\": null, \"operation\": null}, \"advice.self_report\": {\"binding\": {\"student\": \"local-d1857669502edf43\", \"session\": \"0cd2a41211cb4b3b8ee5f1006e679c4c\", \"version\": 0, \"key\": {\"cohort\": 2025, \"major_code\": \"080910T\", \"program_track\": \"\\u6570\\u5b57\\u8d38\\u6613\\u5b9e\\u9a8c\\u73ed\", \"curriculum_id\": \"uibe-2025-080910T-\\u6570\\u5b57\\u8d38\\u6613\\u5b9e\\u9a8c\\u73ed\", \"curriculum_version\": \"1\"}}, \"report\": {\"interests\": [\"\\u6570\\u636e\\u5206\\u6790\"]}}}",
+     "history_json": "[{\"role\": \"user\", \"text\": \"\\u6bd5\\u4e1a\\u8981\\u6c42\\u91cc\\u6211\\u6700\\u8be5\\u76ef\\u7d27\\u54ea\\u51e0\\u7c7b\\u5b66\\u5206\\uff1f\\u89c4\\u5219\\u72b6\\u6001\\u548c\\u4e0d\\u786e\\u5b9a\\u7684\\u5730\\u65b9\\u5206\\u5f00\\u8bf4\\u3002\", \"turn_index\": 0}, {\"role\": \"assistant\", \"text\": \"2025\\u7ea7 \\u00b7 \\u6570\\u636e\\u79d1\\u5b66\\u4e0e\\u5927\\u6570\\u636e\\u6280\\u672f\\u4e13\\u4e1a\\uff08\\u6570\\u5b57\\u8d38\\u6613\\u5b9e\\u9a8c\\u73ed\\uff09\\n\\n\\u672c\\u8f6e\\u6309\\u5f53\\u524d\\u7ed1\\u5b9a\\u57f9\\u517b\\u65b9\\u6848\\u7684\\u5b98\\u65b9\\u89c4\\u5219\\u539f\\u6587\\u6838\\u5b9e\\uff1a\\n- \\u8bfe\\u7a0b\\u5b66\\u5206\\u8981\\u6c42\\uff1a146 \\u5b66\\u5206 [1]\\n\\u5bf9\\u5e94\\u6587\\u4ef6\\u540d\\u3001\\u9875\\u7801\\u4e0e\\u9002\\u7528\\u7248\\u672c\\u89c1\\u4e0b\\u65b9\\u300c\\u5b98\\u65b9\\u6765\\u6e90\\u300d\\u548c\\u300c\\u653f\\u7b56\\u8d44\\u6599\\u4e0e\\u9002\\u7528\\u6027\\u300d\\uff1b\\u653f\\u7b56\\u6587\\u4ef6\\u53ea\\u8bf4\\u660e\\u5386\\u53f2\\u539f\\u4ef6\\u6216\\u7f51\\u9875\\u53d1\\u5e03\\u7248\\u672c\\uff0c\\u73b0\\u884c\\u6027\\u4ecd\\u4ee5\\u5b66\\u6821\\u6700\\u65b0\\u516c\\u5e03\\u4e3a\\u51c6\\u3002\\n\\n\\u2192 \\u542b\\u5b9e\\u4e60\\u3001\\u5b9e\\u8bad\\u3001\\u8bfe\\u7a0b\\u8bbe\\u8ba1\\u3001\\u6bd5\\u4e1a\\u8bba\\u6587\\uff08\\u8bbe\\u8ba1\\uff09\\u3001\\u521b\\u65b0\\u521b\\u4e1a\\u5b9e\\u8df5\\u7b49\\u3002\\u26a0\\ufe0f **\\u89c4\\u5219\\u5b58\\u5728\\u4f46\\u7ec6\\u8282\\u5f85\\u786e\\u8ba4\\u7684\\u4e24\\u7c7b**\\uff08\\u6709\\u7c7b\\u522b\\u540d\\uff0c\\u4f46\\u5177\\u4f53\\u6784\\u6210/\\u8ba4\\u5b9a\\u65b9\\u5f0f\\u672a\\u5728\\u5f53\\u524d\\u6587\\u4ef6\\u4e2d\\u5c55\\u5f00\\uff09\\uff1a\\n\\u9700\\u540e\\u7eed\\u67e5\\u901a\\u8bc6\\u8bfe\\u7a0b\\u76ee\\u5f55\\u6216\\u54a8\\u8be2\\u6559\\u5b66\\u529e\\u3002\\n\\n\\u89c4\\u5219\\u539f\\u6587\\u6458\\u5f55\\n- \\u5b9e\\u8df5\\u6559\\u5b66\\u5b66\\u5206\\u8981\\u6c42\\uff1a28 \\u5b66\\u5206 [2]\\n\\n\\u5b98\\u65b9\\u6765\\u6e90\\n[2] 2025/09_\\u4eba\\u5de5\\u667a\\u80fd\\u4e0e\\u6570\\u636e\\u79d1\\u5b66\\u5b66\\u9662\\u672c\\u79d1\\u57f9\\u517b\\u65b9\\u6848.pdf \\u00b7 \\u7b2c 21 \\u9875\", \"turn_index\": 0}, {\"role\": \"user\", \"text\": \"\\u5b66\\u6821\\u672c\\u79d1\\u751f\\u5b66\\u7c4d\\u7ba1\\u7406\\u529e\\u6cd5\\u91cc\\uff0c\\u4f11\\u5b66\\u4e0e\\u590d\\u5b66\\u7684\\u8d44\\u683c\\u6761\\u4ef6\\u548c\\u9002\\u7528\\u5e74\\u7ea7\\u662f\\u600e\\u4e48\\u89c4\\u5b9a\\u7684\\uff1f\\u53ea\\u6309\\u80fd\\u67e5\\u5230\\u7684\\u539f\\u6587\\u8bf4\\uff0c\\u67e5\\u4e0d\\u5230\\u7684\\u90e8\\u5206\\u5355\\u72ec\\u6807\\u51fa\\u6765\\u3002\", \"turn_index\": 1}, {\"role\": \"assistant\", \"text\": \"- \\u7f51\\u9875\\u7248\\u6587\\u4ef6\\u672c\\u8eab\\u672a\\u63d0\\u4f9b\\u201c\\u4f11\\u5b66\\u201d\\u201c\\u590d\\u5b66\\u201d\\u7ae0\\u8282\\u6807\\u9898\\u6216\\u5bf9\\u5e94\\u6761\\u76ee\\u7f16\\u53f7\\uff0c\\u4e5f\\u672a\\u6458\\u5f55\\u76f8\\u5173\\u539f\\u6587\\u6bb5\\u843d\\u3002\\n\\n\\u5f53\\u524d\\u516c\\u5f00\\u6e20\\u9053**\\u672a\\u68c0\\u7d22\\u5230\\u4f11\\u5b66\\u4e0e\\u590d\\u5b66\\u6761\\u6b3e\\u7684\\u539f\\u6587\\u5185\\u5bb9**\\u3002\\n\\n### \\u653f\\u7b56\\u8d44\\u6599\\u4e0e\\u9002\\u7528\\u6027\\n- [\\u5bf9\\u5916\\u7ecf\\u6d4e\\u8d38\\u6613\\u5927\\u5b66\\u672c\\u79d1\\u751f\\u5b66\\u7c4d\\u7ba1\\u7406\\u529e\\u6cd5](https://xxgk.uibe.edu.cn/xsgl/xjgl/bksxj/57770.htm) \\u00b7 2017-10-12\\u7f51\\u9875\\u53d1\\u5e03\\u65e5\\u671f \\u00b7 \\u7b2c\\u4e00\\u6761\\uff1b\\u7b2c\\u4e8c\\u7ae0 \\u00b7 \\u5df2\\u6838\\u9605\\u7f51\\u9875\\u6458\\u8981\\uff0c\\u6309\\u6240\\u793a\\u7248\\u672c\\u548c\\u7528\\u9014\\u53c2\\u8003\\n  2017\\u5e74\\u516c\\u5f00\\u7f51\\u9875\\u7684\\u7ba1\\u7406\\u5bf9\\u8c61\\u4e3a\\u666e\\u901a\\u9ad8\\u7b49\\u5b66\\u5386\\u6559\\u80b2\\u672c\\u79d1\\u751f\\uff1b\\u7b2c\\u4e8c\\u7ae0\\u6db5\\u76d6\\u5165\\u5b66\\u4e0e\\u6ce8\\u518c\\u3002\\u8be5\\u7f51\\u9875\\u7248\\u672c\\u7684\\u73b0\\u884c\\u6027\\u5f85\\u6838\\u9a8c\\u3002 \\u9002\\u7528\\u8303\\u56f4\\uff1a\\u666e\\u901a\\u9ad8\\u7b49\\u5b66\\u5386\\u6559\\u80b2\\u672c\\u79d1\\u751f\\u3002\\u65e7\\u7248\\u516c\\u5f00\\u539f\\u6587\\uff1b\\u9700\\u786e\\u8ba4\\u662f\\u5426\\u6709\\u66f4\\u65b0\\u3002\\n- [\\u5bf9\\u5916\\u7ecf\\u6d4e\\u8d38\\u6613\\u5927\\u5b66\\u672c\\u79d1\\u751f\\u5b66\\u7c4d\\u7ba1\\u7406\\u529e\\u6cd5](https://xxgk.uibe.edu.cn/xsgl/xjgl/bksxj/57770.htm) \\u00b7 2017-10-12\\u7f51\\u9875\\u53d1\\u5e03\\u65e5\\u671f \\u00b7 \\u7b2c\\u5341\\u516d\\u6761\\u3001\\u7b2c\\u4e8c\\u5341\\u6761 \\u00b7 \\u5df2\\u6838\\u9605\\u7f51\\u9875\\u6458\\u8981\\uff0c\\u6309\\u6240\\u793a\\u7248\\u672c\\u548c\\u7528\\u9014\\u53c2\\u8003\\n  \\u8be5\\u7248\\u672c\\u6309\\u8bfe\\u7a0b\\u6210\\u7ee9\\u5408\\u683c\\u4e0e\\u5426\\u8ba4\\u5b9a\\u8bfe\\u7a0b\\u5b66\\u5206\\uff0c\\u53e6\\u8bf4\\u660e\\u57f9\\u517b\\u65b9\\u6848\\u3001\\u8de8\\u5b66\\u671f\\u9009\\u8bfe\\u548c\\u90e8\\u5206\\u5b66\\u671f\\u7684\\u4fee\\u8bfb\\u9650\\u5236\\u3002\\u5b9e\\u9645\\u9002\\u7528\\u9650\\u5236\\u987b\\u6838\\u9a8c\\u73b0\\u884c\\u7248\\u672c\\u3002 \\u9002\\u7528\\u8303\\u56f4\\uff1a\\u666e\\u901a\\u9ad8\\u7b49\\u5b66\\u5386\\u6559\\u80b2\\u672c\\u79d1\\u751f\\u3002\\u65e7\\u7248\\u516c\\u5f00\\u539f\\u6587\\uff1b\\u9700\\u786e\\u8ba4\\u662f\\u5426\\u6709\\u66f4\\u65b0\\u3002\", \"turn_index\": 1}, {\"role\": \"user\", \"text\": \"\\u300a\\u8ba1\\u7b97\\u4e0e\\u6570\\u636e\\u79d1\\u5b66\\u5bfc\\u8bba\\u300b\\uff08BDT106\\uff09\\u662f\\u591a\\u5c11\\u5b66\\u5206\\u3001\\u5c5e\\u4e8e\\u54ea\\u7c7b\\uff1f\\u53e6\\u5916\\u6309\\u6211\\u73b0\\u5728\\u7684\\u60c5\\u51b5\\u7ed9\\u4e00\\u53e5\\u9009\\u8bfe\\u987a\\u5e8f\\u5efa\\u8bae\\uff0c\\u522b\\u628a\\u80fd\\u529b\\u63a8\\u65ad\\u8bf4\\u6210\\u5b98\\u65b9\\u6559\\u5b66\\u5927\\u7eb2\\u3002\", \"turn_index\": 2}, {\"role\": \"assistant\", \"text\": \"\\u4f60\\u81ea\\u8ff0\\u5174\\u8da3\\u5728\\u201c\\u6570\\u636e\\u5206\\u6790\\u201d\\uff0c\\u4e14\\u5f53\\u524d\\u662f2025\\u7ea7\\u6570\\u636e\\u79d1\\u5b66\\u4e0e\\u5927\\u6570\\u636e\\u6280\\u672f\\u4e13\\u4e1a\\uff08\\u6570\\u5b57\\u8d38\\u6613\\u5b9e\\u9a8c\\u73ed\\uff09\\u5b66\\u751f\\u3002\", \"turn_index\": 2}]",
+     "pending_json": "null"
+    }
+   ],
+   "chat_sessions": [
+    {
+     "student_id": "local-d1857669502edf43",
+     "session_id": "0cd2a41211cb4b3b8ee5f1006e679c4c",
+     "curriculum_fk": 8,
+     "created_at": "2026-12-17 15:08:34"
+    }
+   ],
+   "personal_course_records": [],
+   "formal_action_receipts": []
+  }
+ }
+}

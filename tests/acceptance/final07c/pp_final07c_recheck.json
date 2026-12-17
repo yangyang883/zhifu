@@ -1,0 +1,68 @@
+{
+ "plan_sha256": "8f16bdb6d6a412a0986ec3957971fefc87d26d64f2ae86b1a0134227dabc47a7",
+ "results": [
+  {
+   "id": "F6",
+   "session_id": "32ee7d6d02d6468eaf96d6271e7ef87f",
+   "http": 200,
+   "elapsed": 7.14,
+   "tokens": 7868,
+   "model_calls": 3,
+   "answer": "《计算与数据科学导论》（BDT106）是**3学分**，属于**专业课程**类 [1]。\n\n你自述对“数据分析”感兴趣，且当前就读于**数据科学与大数据技术专业（数字贸易实验班）**，该课是本专业入门基础课，理论与实践结合，覆盖数据库系统、数据处理与分析等核心主题。\n如你已修过相关基础课，可放心将其安排在大二上学期；若尚未修，建议优先补上前置内容再选。\n\n官方来源\n[1] 2025/09_人工智能与数据科学学院本科培养方案.pdf · 第 40 页",
+   "tools": [
+    "search_courses: ok"
+   ],
+   "sources": [
+    {
+     "id": 1,
+     "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+     "page": 40
+    }
+   ],
+   "trace": {
+    "task": "search_courses",
+    "deliverable": "catalog",
+    "decisionBasis": null,
+    "execution": {
+     "tool": "search_courses",
+     "identified": true,
+     "prepared": true,
+     "called": true,
+     "succeeded": true,
+     "effective": true,
+     "delivered": true
+    }
+   },
+   "failures": []
+  },
+  {
+   "id": "F2",
+   "session_id": "0aa18b5065cc417180458d8722cb1d82",
+   "http": 200,
+   "elapsed": 15.99,
+   "tokens": 14108,
+   "model_calls": 4,
+   "answer": "这三个代码**不在当前培养方案目录中**（系统返回 `unknown_codes`）；\n\n课程目录不能证明没有先修限制，也不能保证实际开课或时间不冲突。未明确核验的条件请以学校当期选课信息为准。\n\n本轮没有取得官方先修关系回执，无法确认是否列出先修要求；缺少先修资料只表示未核实，不能解释为没有先修要求。",
+   "tools": [
+    "search_courses: ok",
+    "course_details: ok"
+   ],
+   "sources": [],
+   "trace": {
+    "task": "workspace",
+    "deliverable": "catalog",
+    "decisionBasis": "deliverable",
+    "execution": {
+     "tool": "search_courses",
+     "identified": true,
+     "prepared": false,
+     "called": true,
+     "succeeded": true,
+     "effective": true,
+     "delivered": true
+    }
+   },
+   "failures": []
+  }
+ ]
+}

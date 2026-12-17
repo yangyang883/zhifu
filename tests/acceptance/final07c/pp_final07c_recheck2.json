@@ -1,0 +1,21 @@
+{
+ "plan_sha256": "8f16bdb6d6a412a0986ec3957971fefc87d26d64f2ae86b1a0134227dabc47a7",
+ "id": "F6",
+ "session_id": "ba327dc7c47d452aa058d095df6295ff",
+ "http": 200,
+ "elapsed": 6.29,
+ "tokens": 7783,
+ "model_calls": 3,
+ "answer": "《计算与数据科学导论》（BDT106）是**3学分**，属于**专业课程**类 [1]。\n\n（注：此建议基于你当前自述的兴趣与专业背景，不依赖任何未提供的成绩、已修课或教学大纲细节。\n\n官方来源\n[1] 2025/09_人工智能与数据科学学院本科培养方案.pdf · 第 40 页",
+ "tools": [
+  "search_courses: ok"
+ ],
+ "sources": [
+  {
+   "id": 1,
+   "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+   "page": 40
+  }
+ ],
+ "failures": []
+}

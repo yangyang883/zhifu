@@ -30,6 +30,7 @@ from .turn_stream import report, report_tool, course_draft, sheet_edit, turn_car
 from pydantic import Field
 from .native_facts import CITATION, NativeFacts
 from .answer_coverage import describe_coverage, supplement_answer
+from .official_evidence import asked_domains, unverified_notes, RULE
 from .personal_workspace import personal_profile, saved_pathway
 from .intent_gateway import credit_preference_intent
 
@@ -335,7 +336,7 @@ class Dependency(Args):
 
 class EvidenceNeed(Dependency):
     reuse: bool = False
-    first_tool: Literal["search_courses","confirmed_preferences","student_records","simulate_plan","recommend_courses", "credit_audit", "plan_semester", "course_details", "search_policies", "plan_versions", "academic_risk"] | None = None
+    first_tool: Literal["search_courses", "search_rules", "confirmed_preferences","student_records","simulate_plan","recommend_courses", "credit_audit", "plan_semester", "course_details", "search_policies", "plan_versions", "academic_risk"] | None = None
     queries: list[Query] = Field(default_factory=list, max_length=6)
     limit: int | None = Field(default=None, ge=1, le=8)
 
@@ -378,8 +379,8 @@ class EvidenceNeed(Dependency):
             if not self.queries or not all(code in prior for code in self.queries):
                 return None
             args = {"codes":self.queries}
-        elif self.first_tool in {"search_courses","search_policies"}:
-            args = {"queries":self.queries or [message[:100]]}
+        elif self.first_tool in {"search_courses", "search_policies", "search_rules"}:
+            args = {"queries": self.queries or [message[:100]]}
         return ToolCall("initial-read", self.first_tool, args)
 
 
@@ -1599,6 +1600,14 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
                 if trace is not None:
                     trace.update(deliverable="advice", decisionBasis="个人总结/方向探索不转成目录查询")
                 return EvidenceNeed(requires_workspace=False, deliverable="advice"), reply
+            # A rule/graduation-credit question needs a rule receipt first; a
+            # course lookup cannot prove those values or their applicability.
+            if (RULE in asked_domains(message) and not re.search(
+                    r"推荐|挑选|给我排|生成.{0,6}方案|选课|求解|重算|模拟", message)):
+                if trace is not None:
+                    trace["decisionBasis"] = "规则类官方事实先检索官方规则"
+                return EvidenceNeed(requires_workspace=True, deliverable="catalog",
+                                    first_tool="search_rules", queries=[message[:100]]), reply
             return EvidenceNeed(requires_workspace=True, deliverable="catalog"), reply
         if dependency.recommendation != "none" and not dependency.needs_semester_plan:
             reuse = bool(prior and dependency.recommendation not in {"new","refresh"})
@@ -1629,6 +1638,18 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
             {"role":"user","content":wire(question)}
         ], request_id=request_id, timeout=min(8, deadline-monotonic()), max_tokens=260, stage="tool_selection")
         need = EvidenceNeed.model_validate_json(reply.content)
+        # A graduation/credit-rule question cannot be answered from a course
+        # lookup. Bind the first official receipt to the fact domain actually
+        # asked about, without touching recommendation or solver turns.
+        if (need.requires_workspace and RULE in asked_domains(message)
+                and dependency.recommendation == "none"
+                and dependency.deliverable in {None, "catalog", "other"}
+                and need.first_tool not in {"search_rules", "academic_risk", "credit_audit", "search_policies"}
+                and not re.search(r"推荐|挑选|给我排|生成.{0,6}方案|选课|求解|重算|模拟", message)):
+            need = need.model_copy(update={"first_tool": "search_rules",
+                                           "queries": need.queries or [message[:100]]})
+            if trace is not None:
+                trace["decisionBasis"] = "规则类官方事实先检索官方规则"
         if need.first_tool=="recommend_courses" and dependency.deliverable is None:
             return need.model_copy(update={"requires_workspace":True,"recommendation":"new"}), reply
         if dependency.needs_semester_plan:
@@ -3141,13 +3162,14 @@ class NativeAcademicAgent(AcademicAgent):
                             if not re.search(r"(?:确定能选|保证能选|保证开课|大概率开出|不卡.{0,3}数学)",sentence)
                             and not (scope.plan and not scope.personal_records and
                                      re.search(r"处于.{0,6}(?:起始|入门|起步)阶段|零修读|从未修读",sentence)))
-        if policy_question(message, history) and not policies:
+        if policy_question(message, history) and not policies and not compound:
             final = "这涉及学校政策文件。本轮没有取得官方原文检索回执，不能凭记忆给出规定内容或适用性。请补充政策名称、文号或关键词，我会先检索官方文件再回答。"
         # Without any official receipt, a remembered credit number or another
         # school's example must not be published as this program's rule.
         official_tools = {"search_rules", "search_policies", "search_courses", "course_details",
                           "credit_audit", "academic_risk", "student_records"}
-        if (not policies and not any(r["tool"] in official_tools and r["status"] == "ok" for r in results)
+        if (not policies and not compound
+                and not any(r["tool"] in official_tools and r["status"] == "ok" for r in results)
                 and re.search(r"依据|出处|哪份|哪个文件|规定|怎么卡|怎么要求|毕业审核|培养方案", message)
                 and re.search(r"\d+(?:\.\d+)?\s*学分", final)):
             final = ("本轮没有取得官方培养方案或政策文件的检索回执，不能凭记忆给出规定内容、学分数值或适用条件。"
@@ -3689,6 +3711,11 @@ class NativeAcademicAgent(AcademicAgent):
         extra, extra_refs = supplement_answer(coverage_results, public_text, used_refs, message) if not policy_only and not scope.plan else ([], set())
         notes.extend(extra)
         used_refs.update(extra_refs)
+        # Each official sub-question is checked against its own receipt type.
+        # Keep every answered part and name only the asks that stayed unverified.
+        for note in unverified_notes(message, context_results + results, history):
+            if note not in notes:
+                notes.append(note)
         if extra:
             log.info("answer_coverage request=%s supplements=%d", context.request_id, len(extra))
         policy_sources = []
