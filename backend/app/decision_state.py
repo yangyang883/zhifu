@@ -49,6 +49,68 @@ def memory_operation(text):
     return "set"
 
 
+# 本轮「要求执行的操作」的通用语义词表。用于把明确的重新求解动作与
+# 只是顺带陈述的学分边界、程度/负担描述、真正的对象比较区分开，
+# 不针对任何具体问句或职业方向。
+_RESOLVE_ACTION = re.compile(
+    r"重(?:新)?(?:算|排|求解|规划|生成|安排|出|做)|再(?:算|排|求解|规划|做|来一?[版份次])"
+    r"|改.{0,4}(?:后|完|成).{0,6}(?:算|排|规划|求)|按.{0,10}(?:条件|上限|约束|边界).{0,6}(?:算|排|规划|求)")
+_DEGREE_MODIFIER = re.compile(
+    r"比较(?:碎|忙|紧|松|轻|重|难|易|多|少|高|低|大|小|快|慢|强|弱|差|好|累|闲)"
+    r"|(?:碎|忙|紧|松|轻|重|难|多|少|高|低|大|小|累|闲)(?:一点|一些|不少|得多)"
+    r"|负担(?:比较|更|有点|挺)?(?:轻|重|大|小)")
+_BOUND_RESET = re.compile(r"改成|改为|调整为|调成|定在|设为|上限|下限|封顶")
+_CONSULTATION_REQUEST = re.compile(
+    r"(?:整理|总结|回顾|梳理|归纳).{0,12}(?:个人|我的|情况|经历|说过|告诉|背景|自述)"
+    r"|(?:个人|我的|告诉过你的).{0,12}(?:情况|经历|背景).{0,6}(?:整理|总结|回顾|梳理)"
+    r"|(?:没想清楚|不确定|纠结|迷茫|还没决定|不知道).{0,24}(?:方向|路线|偏|还是|适合)"
+    r"|(?:(?:两条|几条|两个|几个|不同).{0,8}(?:路线|方向|路径|侧重|发展))"
+    r"|(?:兴趣|擅长|适合).{0,12}(?:分析|探索|看看|建议|聊聊)"
+    r"|(?:帮我|给我).{0,8}(?:看看|分析|梳理|讲讲|说说).{0,12}(?:路线|方向|侧重|差异|区别|情况)"
+    r"|(?:一般|通用).{0,6}(?:学习方法|学习建议|能力要求)")
+
+
+def reoperation(text):
+    """对已有方案/清单/规划明确要求重新求解，而不是只陈述一个约束。"""
+    return bool(_RESOLVE_ACTION.search(text or ""))
+
+
+def degree_expression(text):
+    """程度或负担描述（「时间比较碎」里的「比较」不是对象比较动作）。
+
+    关联/相关性/优先级是对课程对象的分析操作词，不属于程度修饰，
+    不能被当成「比较」的副词用法而屏蔽掉真正的对象操作。
+    """
+    if re.search(r"关联|相关性|关联度|优先级|降级|降权", text or ""):
+        return False
+    return bool(_DEGREE_MODIFIER.search(text or ""))
+
+
+def bound_reset(text):
+    """本轮明确重设学分边界的动作；可作为求解的硬约束进入 Planner。"""
+    return bool(_BOUND_RESET.search(text or "") and re.search(r"学分", text or ""))
+
+
+def official_fact_request(text):
+    """是否要求核验本校课程/规则/政策类公开事实。"""
+    return bool(re.search(
+        r"(?:课程|培养方案|规则|政策|学分|先修|必修|选修|目录|开课|毕业|课表)"
+        r".{0,12}(?:多少|几学分|是什么|有哪些|哪些|有没有|是否|规定|要求|查一下|查出|列出|属于)"
+        r"|[A-Za-z]{2,5}\d{3,4}|《[^》]+》|(?:查|核对|核实).{0,8}(?:课程|规则|政策|学分)", text or ""))
+
+
+def consultation_intent(text):
+    """个人经历总结、兴趣分析、方向探索与一般学习建议属于咨询，不是目录查询。"""
+    return bool(_CONSULTATION_REQUEST.search(text or ""))
+
+
+def new_object_request(text):
+    """明确要求新建业务对象（新推荐/新清单），不复用已有对象。"""
+    return bool(re.search(
+        r"(?:重新|另外|再|新)(?:推荐|挑|选|排|生成|做|定)"
+        r"|从.{0,10}(?:专业|目录|培养方案|课程).{0,10}(?:挑|选|推荐|排)", text or ""))
+
+
 def session_limits(text, previous):
     bounds = dict(previous)
     if exploration(text) or re.search(r"别人|同学|例如|假定|打个比方", text):
@@ -59,6 +121,10 @@ def session_limits(text, previous):
             active = True
         elif re.match(r"这学期|本学期|未来学期|大[一二三四]|上学期|每个?学期", clause):
             active = False
+        # 一个明确的边界重设动作是本轮要执行的操作，不能因为同一句里
+        # 出现「这学期」等背景状语就被整段判为非本轮约束。
+        if bound_reset(clause):
+            active = True
         if not active or re.search(r"平常|平时|通常|长期|吗|么|能不能|可不可以|多少|是不是|怎么样|行不行|合适不|不想修|并非|不是|不要取消", clause):
             continue
         if re.search(r"每学期|每个学期|[?？]|能否|要不要|是否", clause):

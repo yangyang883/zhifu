@@ -13,7 +13,9 @@ from ai import errors
 from ai.agent_protocol import AgentModelResponse, ToolCall
 from ai.profile import read as profile_read, interest_label
 from ai.resolution import credit_interval, scope_from_text, normalize_credits
-from .decision_state import exploration, memory_operation, session_limits
+from .decision_state import (exploration, memory_operation, session_limits, reoperation,
+                             degree_expression, official_fact_request, consultation_intent,
+                             new_object_request)
 from ai.intent_schema import Scope
 
 from .academic_advice import ADVICE_TOOLS, advice_panels
@@ -598,14 +600,18 @@ def decode_dependency(content, trace, *, has_prior=False, explicit_count=None, m
         raise ValueError("missing_task")
     # A referential list operation (compare/explain/sequence/filter/...) only
     # has meaning against an existing recommendation object. With no such
-    # object, the same question is an official-catalog lookup, not a selection
-    # task whose receipt is doomed to be `missing_snapshot`.
+    # object the turn is a consultation about a direction/interest/facts, not
+    # an official-catalog lookup: turning it into one makes the answer talk
+    # about rules the student never asked to verify. Only an explicit request
+    # for bound-curriculum facts keeps the catalog deliverable.
     if (not has_prior and dependency.deliverable == "selection"
             and dependency.recommendation not in {"none", "new", "refresh"}):
-        dependency = dependency.model_copy(update={"deliverable": "catalog", "recommendation": "none",
+        delivery = "catalog" if official_fact_request(message) and not consultation_intent(message) else "advice"
+        dependency = dependency.model_copy(update={"deliverable": delivery, "recommendation": "none",
                                                    "positions": [], "prepare_positions": []})
         if trace is not None:
-            trace["decisionBasis"] = "引用型操作缺少可复用对象→目录查询"
+            trace["decisionBasis"] = ("引用型操作缺少可复用对象→目录事实查询" if delivery == "catalog"
+                                      else "引用型操作缺少可复用对象→一般咨询")
     return dependency, raw
 
 
@@ -693,6 +699,17 @@ _RETURN_TO_OBJECT = re.compile(
     r"回到|再回到|接着(?:刚才|前面|上面)|(?:刚才|前面|上面|之前|上一轮|上轮).{0,8}(?:门|课|清单|建议|顺序|方向)")
 
 
+def object_comparison(text):
+    """真正作用于业务对象的比较；程度/负担描述里的「比较」不是比较操作。"""
+    if not text:
+        return False
+    if re.search(_LOWER_TERMS, text):
+        return False
+    if re.search(r"差别|区别|对比|哪个更|哪个好|重叠|有何不同|不同之?处|相比|比较一下|作个比较", text):
+        return True
+    return bool(_COMPARE_TERMS.search(text) and not degree_expression(text))
+
+
 def order_intent(text):
     """A request about learning order, independent of other operation verbs."""
     return bool(_ORDER_TERMS.search(text or "") or _ORDER_PREREQ.search(text or ""))
@@ -774,7 +791,9 @@ def followup_on_prior(message, prior_advice, focus=None):
         return "filter", []
     # An explicit operation on the list already identifies the object, even when
     # the turn has no ordinal or deictic word ("换成关联更低的").
-    if not positions and not deictic and not _OPERATION_SIGNAL.search(text):
+    operation_signal = bool(_OPERATION_SIGNAL.search(text)) and not (
+        degree_expression(text) and not object_comparison(text))
+    if not positions and not deictic and not operation_signal:
         # A short ordering/foundation question right after a recommendation stays on
         # that object, unless it opens a new direction or a fresh request.
         if (order and len(text) <= 48
@@ -785,7 +804,10 @@ def followup_on_prior(message, prior_advice, focus=None):
         return None, []
     if detail and positions and not explain:
         return "detail", positions
-    compare = _COMPARE_TERMS.search(text)
+    compare = object_comparison(text)
+    # 明确要新建对象时，已有快照只提供上下文，不能被当作操作目标。
+    if new_object_request(text) and not re.search(r"刚才|上面|上一轮|上轮|之前|这几门|这些课|原清单|该清单", text):
+        return None, []
     replace = re.search(r"换成|换一门|替换|换掉|改换成|换一个", text)
     filter_ = re.search(r"只保留|只选|去除|去掉|删掉|筛掉|排除", text)
     lower = re.search(_LOWER_TERMS, text)
@@ -871,6 +893,90 @@ _DELIVERABLE_RECEIPT = {"audit": "credit_audit", "risk": "academic_risk", "semes
                         "confirmed_preferences": "confirmed_preferences"}
 
 
+def effective_receipt(row):
+    """工具名称 + 执行状态 + 有效业务结果，三者齐全才算真实回执。"""
+    if row.get("status") != "ok":
+        return False
+    data = row.get("data")
+    if not isinstance(data, dict) or data.get("available") is False:
+        return False
+    tool = row.get("tool")
+    if tool in {"plan_semester", "simulate_plan"}:
+        return bool(data.get("plan_candidates") or data.get("infeasibility") or data.get("warnings"))
+    if tool == "recommend_courses":
+        return bool(data.get("recommendations"))
+    return bool(data)
+
+
+def business_execution(need, trace, results, scope=None, final=""):
+    """六个阶段的一致性检查，回执只认有效工具结果，不认 trace.task 或模型计划。"""
+    tool = ("recommend_courses" if trace.get("required") else
+            (need.first_tool if need else None) or
+            (_DELIVERABLE_RECEIPT.get(need.deliverable) if need else None))
+    rows = [r for r in results if r.get("tool") == tool] if tool else []
+    succeeded = [r for r in rows if r.get("status") == "ok"]
+    effective = [r for r in succeeded if effective_receipt(r)]
+    return {"tool": tool,
+            "identified": bool(tool),
+            "prepared": bool(trace.get("attempted") or (need and need.first_tool)),
+            "called": bool(rows),
+            "succeeded": bool(succeeded),
+            "effective": bool(effective),
+            "delivered": bool(effective and final and trace.get("publication") != "blocked")}
+
+
+def _highest_credit_course(scope):
+    """从已保存方案的真实候选中确定性定位学分最高的一门，不猜课程。"""
+    from .agent_tools import Details
+    try:
+        data = scope.plan_versions(Details())
+    except (OSError, ValueError, AttributeError):
+        return None
+    codes = [code for row in data.get("draft_candidates") or [] for code in (row.get("course_codes") or [])]
+    catalog = scope.courses
+    scored = [(catalog[code].get("credits") or 0, code) for code in dict.fromkeys(codes) if code in catalog]
+    return max(scored, default=(None, None))[1]
+
+
+def _receipt_arguments(need, message, scope, tool):
+    """补调只允许使用可确定性构造的参数；无法构造时返回 None。"""
+    if tool == "plan_semester":
+        return need.plan.model_dump(exclude_unset=True) if need.plan is not None else None
+    if tool == "simulate_plan":
+        if isinstance(need.scenario_target, (int, float)):
+            return {"target_credits": need.scenario_target}
+        if (re.search(r"去掉|移除|换成|换掉|替换|拿掉", message)
+                and re.search(r"最高|最多|学分最高|那一?门", message)):
+            code = _highest_credit_course(scope)
+            if code:
+                return {"remove_course": code}
+        return None
+    if tool in {"credit_audit", "academic_risk", "student_records", "plan_versions",
+                "confirmed_preferences", "planning_constraints", "curriculum_options"}:
+        return {}
+    if tool in {"search_courses", "search_rules", "search_policies"}:
+        return {"queries": list(need.queries[:6]) or [message[:100]]}
+    if tool == "course_details":
+        return {"codes": list(need.queries[:6])[:8]} if need.queries else None
+    return None
+
+
+def deterministic_receipt_call(need, message, scope, results, trace, executor, deadline):
+    """识别到结构化交付却缺有效回执时，允许一次受限的确定性补调。"""
+    if need is None or not scope.key or trace.get("decision") == "unavailable":
+        return None
+    tool = need.first_tool or _DELIVERABLE_RECEIPT.get(need.deliverable)
+    if not tool or tool not in executor.available:
+        return None
+    if tool == "plan_semester" and (getattr(scope, "isolated", False)
+                                    or trace.get("targetScope") == "hypothetical"):
+        return None
+    if business_execution(need, trace, results)["effective"] or deadline - monotonic() < 8:
+        return None
+    args = _receipt_arguments(need, message, scope, tool)
+    return ToolCall("receipt-recheck", tool, args) if args is not None else None
+
+
 def ordinary_study_plan(message):
     """Whether this turn is purely natural-language study/time planning.
 
@@ -918,14 +1024,13 @@ def semantic_need(message, history, prior=None):
         return EvidenceNeed(deliverable="advice")
     # A credit bound stated in passing (with background) is a constraint note, not
     # a request to run the planner; leave plan generation to an explicit ask.
-    if (re.search(r"(?:最多|至多|只能|不超过|不高于|上限|至少|最少|不低于|下限).{0,8}\d{1,2}(?:\.\d+)?\s*学分", message)
-            and not re.search(r"(?:生成|给我|安排|规划|方案|组合|怎么选|怎么排|推荐|重算|重新算|再算|重新规划|重新求解|重新生成|重新安排|求解|算一次)", message)):
+    bound = re.search(r"(?:最多|至多|只能|不超过|不高于|上限|至少|最少|不低于|下限).{0,8}\d{1,2}(?:\.\d+)?\s*学分", message)
+    if bound and not reoperation(message) and not re.search(
+            r"(?:生成|给我|安排|规划|方案|组合|怎么选|怎么排|推荐|求解|算一次)", message):
         return EvidenceNeed(deliverable="advice")
-    # A stated bound together with an explicit re-solve request is a real solver
-    # turn, not a constraint note. Keep it out of the advice fallback so the
-    # dependency decision can select plan_semester with the bound as a parameter.
-    if (re.search(r"(?:最多|至多|只能|不超过|不高于|上限|至少|最少|不低于|下限).{0,8}\d{1,2}(?:\.\d+)?\s*学分", message)
-            and re.search(r"重新算|重算|再算|重新规划|重新求解|重新生成|重新安排|按这个条件.{0,6}(?:算|排|规划|求解)", message)):
+    # 用户明确要求对已有方案重新求解时，本轮的交付物就是一个新的学期方案；
+    # 学分边界作为该操作的硬约束由执行器从原话提取，不在这里猜测数值。
+    if bound and reoperation(message) and evidenced_scope(message) != "hypothetical":
         return EvidenceNeed(requires_workspace=True, deliverable="semester",
                             first_tool="plan_semester", plan=Plan())
     if op == "read":
@@ -1091,6 +1196,12 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
         if dependency.recommendation == "none" and not dependency.needs_semester_plan and dependency.deliverable == "advice":
             return EvidenceNeed(requires_workspace=False, deliverable="advice"), reply
         if dependency.recommendation == "none" and dependency.deliverable == "catalog" and not dependency.needs_semester_plan:
+            # 目录事实查询必须以本轮要核验的公开事实为依据。个人经历总结、
+            # 兴趣分析、方向探索不因上下文里出现过课程/专业就被转成目录查询。
+            if not fallback and consultation_intent(message):
+                if trace is not None:
+                    trace.update(deliverable="advice", decisionBasis="个人总结/方向探索不转成目录查询")
+                return EvidenceNeed(requires_workspace=False, deliverable="advice"), reply
             return EvidenceNeed(requires_workspace=True, deliverable="catalog"), reply
         if dependency.recommendation != "none" and not dependency.needs_semester_plan:
             reuse = bool(prior and dependency.recommendation not in {"new","refresh"})
@@ -1548,9 +1659,10 @@ class NativeAcademicAgent(AcademicAgent):
         follow_op_pre, follow_positions_pre = (None, [])
         if prior_advice:
             follow_op_pre, follow_positions_pre = followup_on_prior(message, prior_advice, focus)
-        fresh_direction = bool(re.search(
+        fresh_direction = bool(reoperation(message) or re.search(
             r"重新推荐|重新选|重新挑|换一批|换个方向|重新规划|换专业|转专业|想转|想学|想从事|打算|目标是|改为|改成", message))
-        conditional_follow = bool(follow_op_pre) and not fresh_direction
+        # 已有推荐快照只提供上下文；明确要求新建对象的轮次不得强制复用它。
+        conditional_follow = bool(follow_op_pre) and not fresh_direction and not new_object_request(message)
         # A "this time only" condition is a real condition of the current turn,
         # not a counterfactual: it must still be allowed to re-solve the planner.
         # Only a hypothetical direction or an explicit scenario continuation is
@@ -1896,7 +2008,7 @@ class NativeAcademicAgent(AcademicAgent):
             if hypothetical and not following and need and need.first_tool == "recommend_courses" and need.reuse and exploration(message):
                 need = need.model_copy(update={"reuse":False, "recommendation":"new"})
                 scope.goal_input = topic or message[:160]
-            if (prior_advice and not hypothetical and not contextual_answer
+            if (prior_advice and not hypothetical and not contextual_answer and not new_object_request(message)
                     and (need is None or (need.deliverable in {"advice","other"}
                      and not need.first_tool and not need.requires_workspace))):
                 follow_op, follow_positions = followup_on_prior(message, prior_advice, focus)
@@ -2663,6 +2775,15 @@ class NativeAcademicAgent(AcademicAgent):
                 final = f"已确认的长期目标是每学期尽量修 {targets[-1]:g} 学分，具体学期仍以你的硬性限制为准。"
             if pref is not None and selected and memory_operation(message) == "read":
                 final += "\n自动学业记忆中还记录了" + "、".join(v for v in selected.values() if v) + "。"
+        # 执行一致性：已判定结构化交付但缺有效回执时，只在参数完整、授权允许
+        # 和预算充足时做一次确定性补调；不额外调用模型，也不把 trace.task 当回执。
+        receipt_call = deterministic_receipt_call(need, message, scope, results, trace, executor, deadline)
+        if receipt_call is not None:
+            receipt = executor.run(receipt_call)
+            results.append({"tool": receipt_call.name, "covers": "", **receipt.wire()})
+            refs.update(receipt.evidence_ids)
+            log.info("receipt_recheck request=%s tool=%s status=%s", context.request_id,
+                     receipt_call.name, receipt.status)
         if hypothetical and not scope.scenario and any(r["tool"]=="simulate_plan" for r in results):
             final = "模拟没有完成，暂时不能判断方案是否可行。"
         if need and need.deliverable=="simulation" and not scope.scenario:
@@ -2902,6 +3023,8 @@ class NativeAcademicAgent(AcademicAgent):
         if (stale_object and returns_to_selection(message) and not recommendation
                 and trace["publication"] not in {"published", "partial"}):
             final += "\n\n之前讨论的课程清单已因培养方案或会话状态变化失效，需要按当前绑定方案重新推荐。"
+        # 六个阶段分开记录，便于验收区分「识别到任务」与「真正取得并交付回执」。
+        trace["execution"] = business_execution(need, trace, results, scope, final)
         log.info("recommendation_trace request=%s trace=%s", context.request_id, wire(trace))
         used_refs = (set(CITATION.findall(final)) | panel_refs) & refs
         public_text = CITATION.sub(lambda match: f"[{match[1].rsplit(':', 1)[1]}]", final)[:4000]
