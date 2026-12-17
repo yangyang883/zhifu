@@ -965,17 +965,69 @@ def business_execution(need, trace, results, scope=None, final=""):
             "delivered": bool(effective and final and trace.get("publication") != "blocked")}
 
 
-def _highest_credit_course(scope):
-    """从已保存方案的真实候选中确定性定位学分最高的一门，不猜课程。"""
+_CANDIDATE_LETTER = re.compile(r"(?:方案|候选|组合|版本|版)\s*([A-Za-z])")
+_CANDIDATE_ORDINAL = re.compile(r"第\s*([一二三四五六七八九十\d]+)\s*(?:个|套|版|种)?\s*(?:方案|候选|组合|版本|版)?")
+_CN_DIGIT = dict(zip("一二三四五六七八九十", range(1, 11)))
+
+
+def _candidate_position(message, drafts):
+    """Which saved candidate the user pointed at, from business entities only."""
+    text = message or ""
+    literal = [i for i, row in enumerate(drafts)
+               if (row.get("candidate_id") and row["candidate_id"] in text)
+               or (row.get("label") and row["label"] in text)]
+    if len(literal) == 1:
+        return literal[0]
+    if letter := _CANDIDATE_LETTER.search(text):
+        index = ord(letter[1].upper()) - ord("A")
+        if 0 <= index < len(drafts):
+            return index
+    if ordinal := _CANDIDATE_ORDINAL.search(text):
+        raw = ordinal[1]
+        number = int(raw) if raw.isdigit() else _CN_DIGIT.get(raw)
+        if number and 1 <= number <= len(drafts):
+            return number - 1
+    if re.search(r"首选|第一方案|基准方案", text) and drafts:
+        return 0
+    return None
+
+
+def _highest_credit_course(scope, message=""):
+    """从用户指定的那个真实候选中确定性定位课程，不合并全部候选后猜测。
+
+    Ambiguity (no candidate reference, tied top credits, a bare "那一门"
+    anaphora) returns None so the existing clarification path can ask, rather
+    than silently removing a course from the wrong candidate.
+    """
     from .agent_tools import Details
     try:
         data = scope.plan_versions(Details())
     except (OSError, ValueError, AttributeError):
         return None
-    codes = [code for row in data.get("draft_candidates") or [] for code in (row.get("course_codes") or [])]
+    drafts = data.get("draft_candidates") or []
+    if not drafts:
+        return None
+    if len(drafts) > 1:
+        position = _candidate_position(message, drafts)
+        if position is None:
+            return None
+        selected = [drafts[position]]
+    else:
+        selected = drafts
     catalog = scope.courses
-    scored = [(catalog[code].get("credits") or 0, code) for code in dict.fromkeys(codes) if code in catalog]
-    return max(scored, default=(None, None))[1]
+    codes = [code for row in selected for code in (row.get("course_codes") or [])]
+    codes = [code for code in dict.fromkeys(codes) if code in catalog]
+    if not codes:
+        return None
+    explicit = [code for code, row in catalog.items()
+                if code in (message or "") or (row.get("name") and row["name"] in (message or ""))]
+    if explicit:
+        hits = [code for code in explicit if code in codes]
+        return hits[0] if len(hits) == 1 else None
+    scored = [(catalog[code].get("credits") or 0, code) for code in codes]
+    top = max(score for score, _ in scored)
+    best = [code for score, code in scored if score == top]
+    return best[0] if len(best) == 1 else None
 
 
 def _receipt_arguments(need, message, scope, tool):
@@ -985,9 +1037,8 @@ def _receipt_arguments(need, message, scope, tool):
     if tool == "simulate_plan":
         if isinstance(need.scenario_target, (int, float)):
             return {"target_credits": need.scenario_target}
-        if (re.search(r"去掉|移除|换成|换掉|替换|拿掉", message)
-                and re.search(r"最高|最多|学分最高|那一?门", message)):
-            code = _highest_credit_course(scope)
+        if re.search(r"去掉|移除|换成|换掉|替换|拿掉", message):
+            code = _highest_credit_course(scope, message)
             if code:
                 return {"remove_course": code}
         return None
