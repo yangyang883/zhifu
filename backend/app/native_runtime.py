@@ -1028,6 +1028,74 @@ def quoted_topics(message):
             if q.strip()][:3]
 
 
+_COURSE_CODE = re.compile(r"\b[A-Za-z]{2,5}\d{3,4}\b")
+
+
+def _course_topics(message, catalog):
+    """Topics this turn points at: quoted names, bound catalog entities, codes.
+
+    Quotation marks are only one way to name a course. The currently bound
+    catalog (official names and codes) and the generic course-code shape supply
+    the rest, without hard-coding any particular course.
+    """
+    text = message or ""
+    topics = quoted_topics(text)
+    entities = {code: str((row or {}).get("name") or "").strip() for code, row in (catalog or {}).items()}
+    names = {n for n in entities.values() if len(n) >= 3}
+    for name in sorted(names | set(entities), key=len, reverse=True):
+        if len(topics) >= 3:
+            break
+        if name in text and name not in topics:
+            topics.append(name)
+        # Short names ("数据库系统" for "数据库系统原理") are still official
+        # catalog fragments; let the catalog lookup resolve them by containment.
+        if len(name) >= 4 and len(topics) < 3:
+            for size in range(len(name) - 1, 2, -1):
+                hit = next((f for f in (name[:size], name[-size:])
+                            if f in text and f not in names
+                            and not any(f in t or t in f for t in topics)), None)
+                if hit:
+                    topics.append(hit)
+                    break
+    for code in _COURSE_CODE.findall(text):
+        if code not in topics and len(topics) < 3:
+            topics.append(code)
+    return topics[:3]
+
+
+def _topic_matches_row(topic, row, code=""):
+    name = str((row or {}).get("name") or "").strip()
+    code = str(code or (row or {}).get("code") or "")
+    if topic in {name, code}:
+        return True
+    # A catalog short name is covered by the official full name it belongs to.
+    return len(topic) >= 3 and bool(name) and topic in name
+
+
+def _receipt_rows(results):
+    rows = []
+    for r in results:
+        if r["status"] == "ok" and r["tool"] in {"course_details", "search_courses"}:
+            data = r.get("data") or {}
+            rows.extend((data.get("courses") or []) + (data.get("matches") or []))
+    return rows
+
+
+def _uncovered_topics(topics, results):
+    """Which targets a real receipt does not actually hold yet.
+
+    A blank lookup receipt means the subtask was already attempted, so nothing
+    is reported missing (no identical repeat call). A receipt that holds course
+    A does not cover a requested course B.
+    """
+    looked_up = any(r["status"] == "ok" and r["tool"] in {"course_details", "search_courses"}
+                    for r in results)
+    rows = _receipt_rows(results)
+    if not rows:
+        return [] if looked_up else list(topics)
+    return [t for t in topics if not any(_topic_matches_row(t, row) for row in rows)]
+
+
 def compound_receipt_calls(message, scope, results, executor, deadline):
     """Fill only clearly missing, deterministically constructible lookup receipts.
 
@@ -1037,18 +1105,19 @@ def compound_receipt_calls(message, scope, results, executor, deadline):
     """
     if not compound_request(message) or not scope.key or deadline - monotonic() < 12:
         return []
-    topics = quoted_topics(message)
+    catalog = getattr(scope, "lookup_courses", {}) or {}
+    topics = _course_topics(message, catalog)
     if not topics or not re.search(r"先修|前置|先修课|课程代码|多少学分", message):
         return []
-    if any(r["tool"] in {"course_details", "search_courses"} and r["status"] == "ok" for r in results):
+    missing = _uncovered_topics(topics, results)
+    if not missing:
         return []
-    catalog = getattr(scope, "lookup_courses", {}) or {}
     codes = [code for code, row in catalog.items()
-             if any(q == (row.get("name") or "").strip() for q in topics)]
+             if any(_topic_matches_row(q, row, code) for q in missing)]
     if codes and "course_details" in executor.available:
         return [ToolCall("compound-prereq", "course_details", {"codes": codes[:6]})]
     if "search_courses" in executor.available:
-        return [ToolCall("compound-catalog", "search_courses", {"queries": topics[:3]})]
+        return [ToolCall("compound-catalog", "search_courses", {"queries": missing[:3]})]
     return []
 
 
@@ -1060,12 +1129,15 @@ def compound_subtask_answer(message, results):
     """
     if not compound_request(message) or not re.search(r"先修|前置|先修课", message):
         return ""
-    topics = quoted_topics(message)
+    # Reuse the entities a real receipt already established, so an unquoted
+    # name or a bare course code is answered from official rows too.
+    entities = {str(r.get("code") or ""): r for r in _receipt_rows(results) if r.get("code")}
+    topics = _course_topics(message, entities)
     if not topics:
         return ""
     detail = next((r["data"] for r in results if r["tool"] == "course_details" and r["status"] == "ok"), None) or {}
     exact = [row for row in detail.get("courses") or []
-             if any(q == (row.get("name") or "").strip() for q in topics)]
+             if any(_topic_matches_row(q, row) for q in topics)]
     if exact:
         row = exact[0]
         relations = [r for r in detail.get("known_relations") or []
@@ -1079,7 +1151,7 @@ def compound_subtask_answer(message, results):
                 "缺少先修资料只能表示未核实，不能据此断定没有先修要求。")
     lookup = next((r["data"] for r in results if r["tool"] == "search_courses" and r["status"] == "ok"), None) or {}
     matched = [row for row in lookup.get("matches") or []
-               if any(q == (row.get("name") or "").strip() for q in topics)
+               if any(_topic_matches_row(q, row) for q in topics)
                and row.get("match_kind") != "ANALYTICAL_CAPABILITY"]
     if matched:
         row = matched[0]
