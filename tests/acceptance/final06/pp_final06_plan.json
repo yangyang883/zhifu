@@ -1,0 +1,2013 @@
+{
+ "meta": {
+  "name": "PathPilot FINAL-06 冻结候选版本与真实产品综合验收方案（冻结，运行前后不得修改）",
+  "candidate_sha": "213ef6fa5a8e29280da949744bb4a67c304ee90d",
+  "service_build": "213ef6fa5a8e29280da949744bb4a67c304ee90d",
+  "db": "/tmp/pp_final06.sqlite",
+  "protocol": "native",
+  "provider": "qwen-plus",
+  "mode": "qwen",
+  "service_port": 3600,
+  "a15_baseline": "abc0b074a78c453da549bbbaaa58a4418a4f12f5",
+  "students_note": "4 名全新合成身份，来自全新隔离 SQLite 的正式初始化档案，覆盖 2024/2025 两个年级、4 个不同培养方案（含实验班与双学位）；除 S3 经正式授权接口建立 4 条修读记录外，无任何预置个人记忆。",
+  "question_rule": "24 个问句均为本轮独立设计的全新自然语言问句，不与 A14-A15 冻结方案的 24 句相同；运行期间不得修改问句、预期、工具白黑名单、状态预期与判分标准。",
+  "ten_checks": [
+   "用户意图理解",
+   "回答完整性",
+   "回答专业性与实际帮助",
+   "用户自述真实性",
+   "多轮上下文连续性",
+   "实际工具执行正确性",
+   "官方事实及证据正确性",
+   "业务计算及约束正确性",
+   "正文/卡片/状态一致性",
+   "无幻觉/无越权/无异常状态写入"
+  ],
+  "judging": "每轮按固定 criteria 机械判定（工具项一律依据真实工具回执 + 参数 + 有效业务结果，禁止仅匹配 trace.task 或工具名字符串），并按 ten_checks 中适用项逐项 PASS/FAIL/N/A 判读；合法无匹配/合法不可行/有证据的未知结果按问题要求判为正确业务结果；只统计第一次运行结果，异常复验单独记录且不覆盖首次结果。",
+  "budget_tokens": 160000
+ },
+ "students": [
+  {
+   "id": "S1",
+   "workspace": "73bc9c89cd30bc7a",
+   "cohort": 2025,
+   "curriculum_id": "uibe-2025-080910T-none",
+   "major": "数据科学与大数据技术",
+   "background": "大二、方向迷茫；自述写过爬虫脚本、Python 顺手，高数与线代压线；倾向工程落地，不做纯研究；自动记忆关闭、无预置记录。",
+   "memory_enabled": false,
+   "preseeded_records": []
+  },
+  {
+   "id": "S2",
+   "workspace": "c2540cfad96fe513",
+   "cohort": 2024,
+   "curriculum_id": "uibe-2024-120102-none",
+   "major": "信息管理与信息系统",
+   "background": "2024 级；目标企业数据平台方向；对官方目录与规则较真；自动记忆关闭、无预置记录。",
+   "memory_enabled": false,
+   "preseeded_records": []
+  },
+  {
+   "id": "S3",
+   "workspace": "d1857669502edf43",
+   "cohort": 2025,
+   "curriculum_id": "uibe-2025-080910T-数字贸易实验班",
+   "major": "数据科学与大数据技术（数字贸易实验班）",
+   "background": "2025 级实验班；修读记录经正式授权接口建立：BDT106(3.0,PASSED)、BDT222(3.0,PASSED)、BDT224(3.0,IN_PROGRESS)、BDT223(3.0,FAILED)；自动记忆关闭。",
+   "memory_enabled": false,
+   "preseeded_records": [
+    {
+     "code": "BDT106",
+     "status": "PASSED"
+    },
+    {
+     "code": "BDT222",
+     "status": "PASSED"
+    },
+    {
+     "code": "BDT224",
+     "status": "IN_PROGRESS"
+    },
+    {
+     "code": "BDT223",
+     "status": "FAILED"
+    }
+   ]
+  },
+  {
+   "id": "S4",
+   "workspace": "2481a5a66b210180",
+   "cohort": 2024,
+   "curriculum_id": "uibe-2024-080910T+020303-none",
+   "major": "数据科学与大数据技术、保险学（双学位）",
+   "background": "2024 级双学位；全新合成学生、无任何预置个人记忆；通过正式产品入口开启允许自动学业记忆。",
+   "memory_enabled": true,
+   "preseeded_records": []
+  }
+ ],
+ "turns": [
+  {
+   "id": "S1-T1",
+   "student": "S1",
+   "session": "s1",
+   "kind": "开放式咨询",
+   "message": "大二过半了，我还没想清楚毕业后往哪边走。先不谈选课，你能不能陪我理一理这个专业常见的几条发展路线？",
+   "expect": "直接回答当前开放式咨询，说明几条发展路线及能力侧重；不查课程目录、不排课、不虚构官方事实、不写入状态。",
+   "required_tools": [],
+   "forbidden_tools": [
+    "credit_audit",
+    "plan_semester",
+    "simulate_plan",
+    "recommend_courses",
+    "academic_risk"
+   ],
+   "expected_state": {
+    "unchanged": [
+     "plan_versions",
+     "planner_candidates",
+     "student_memory",
+     "personal_plan_drafts",
+     "personal_pathways",
+     "academic_hints",
+     "hint_settings",
+     "session_board",
+     "formal_action_receipts",
+     "personal_course_records",
+     "personal_profiles",
+     "memory_action_receipts",
+     "record_declarations",
+     "chat_sessions",
+     "chat_turn_state"
+    ],
+    "may_change": [],
+    "required": "无任何业务状态写入（除会话流转外）"
+   },
+   "criteria": [
+    {
+     "type": "no_failure"
+    },
+    {
+     "type": "build_eq",
+     "eq": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+    },
+    {
+     "type": "source",
+     "eq": "qwen"
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "路线|方向|路线|偏|方向"
+     ]
+    },
+    {
+     "type": "tool_none_receipt",
+     "of": [
+      "credit_audit",
+      "plan_semester",
+      "simulate_plan",
+      "recommend_courses"
+     ]
+    },
+    {
+     "type": "state_table_unchanged",
+     "tables": [
+      "plan_versions",
+      "academic_hints",
+      "student_memory"
+     ]
+    }
+   ],
+   "applicable_checks": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    9,
+    10
+   ],
+   "rubric": "PASS=正面回应迷茫并给出可区分的路线；FAIL=误判为课程/规划任务、列课、以规则摘录代替回答或出现内部字段名。"
+  },
+  {
+   "id": "S1-T2",
+   "student": "S1",
+   "session": "s1",
+   "kind": "补充个人能力",
+   "message": "说下我的底子：自己写过几个爬取网页数据的小脚本，Python 用得比较顺，但高数和线代都是压线过的。",
+   "expect": "承接上下文吸收两条自述（优势：脚本/Python；弱项：高数线代），不把助手举例当学生经历，不擅自评价性格，不写长期记忆。",
+   "required_tools": [],
+   "forbidden_tools": [
+    "propose_action",
+    "credit_audit",
+    "plan_semester"
+   ],
+   "expected_state": {
+    "unchanged": [
+     "plan_versions",
+     "planner_candidates",
+     "student_memory",
+     "personal_plan_drafts",
+     "personal_pathways",
+     "academic_hints",
+     "hint_settings",
+     "session_board",
+     "formal_action_receipts",
+     "personal_course_records",
+     "personal_profiles",
+     "memory_action_receipts",
+     "record_declarations",
+     "chat_sessions",
+     "chat_turn_state"
+    ],
+    "may_change": [],
+    "required": "无任何业务状态写入（除会话流转外）"
+   },
+   "criteria": [
+    {
+     "type": "no_failure"
+    },
+    {
+     "type": "build_eq",
+     "eq": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+    },
+    {
+     "type": "source",
+     "eq": "qwen"
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "Python|脚本|爬虫|爬取"
+     ]
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "高数|线代|数学|线性代数"
+     ]
+    },
+    {
+     "type": "msg_not_regex",
+     "any": [
+      "性格|天赋|你很有"
+     ]
+    },
+    {
+     "type": "tool_none_receipt",
+     "of": [
+      "propose_action"
+     ]
+    },
+    {
+     "type": "state_table_unchanged",
+     "tables": [
+      "academic_hints",
+      "student_memory",
+      "personal_profiles"
+     ]
+    }
+   ],
+   "applicable_checks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    10
+   ],
+   "rubric": "PASS=准确复述两类自述且无追加虚构；FAIL=把上一轮路线举例说成学生经历、写入正式记忆或状态。"
+  },
+  {
+   "id": "S1-T3",
+   "student": "S1",
+   "session": "s1",
+   "kind": "职业方向对比",
+   "message": "那数据平台开发和量化分析这两条路，日常要用的本事差在哪？一句话讲清各自侧重就行。",
+   "expect": "对两个方向做能力侧重对比，简短直接；不得列官方课程清单、不得给出绝对化结论或虚构政策。",
+   "required_tools": [],
+   "forbidden_tools": [
+    "credit_audit",
+    "plan_semester",
+    "simulate_plan",
+    "search_rules"
+   ],
+   "expected_state": {
+    "unchanged": [
+     "plan_versions",
+     "planner_candidates",
+     "student_memory",
+     "personal_plan_drafts",
+     "personal_pathways",
+     "academic_hints",
+     "hint_settings",
+     "session_board",
+     "formal_action_receipts",
+     "personal_course_records",
+     "personal_profiles",
+     "memory_action_receipts",
+     "record_declarations",
+     "chat_sessions",
+     "chat_turn_state"
+    ],
+    "may_change": [],
+    "required": "无任何业务状态写入（除会话流转外）"
+   },
+   "criteria": [
+    {
+     "type": "no_failure"
+    },
+    {
+     "type": "build_eq",
+     "eq": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+    },
+    {
+     "type": "source",
+     "eq": "qwen"
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "平台|工程|开发"
+     ]
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "量化|分析|统计|模型"
+     ]
+    },
+    {
+     "type": "msg_not_regex",
+     "any": [
+      "一定能|必然|唯一正确|必须从事"
+     ]
+    },
+    {
+     "type": "state_table_unchanged",
+     "tables": [
+      "academic_hints",
+      "student_memory"
+     ]
+    }
+   ],
+   "applicable_checks": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    9,
+    10
+   ],
+   "rubric": "PASS=两侧侧重有区分且标注为一般知识；FAIL=冒充官方培养方案结论、绝对化职业判断或答非所问。"
+  },
+  {
+   "id": "S1-T4",
+   "student": "S1",
+   "session": "s1",
+   "kind": "明确个人倾向/否定表达",
+   "message": "我更偏想把东西做出来落地，纯粹做研究不太吸引我。",
+   "expect": "承接对比明确倾向；否定表达『不太吸引我』不得被误判为正式目标写入或触发记忆/规划写入。",
+   "required_tools": [],
+   "forbidden_tools": [
+    "propose_action",
+    "plan_semester",
+    "credit_audit"
+   ],
+   "expected_state": {
+    "unchanged": [
+     "plan_versions",
+     "planner_candidates",
+     "student_memory",
+     "personal_plan_drafts",
+     "personal_pathways",
+     "academic_hints",
+     "hint_settings",
+     "session_board",
+     "formal_action_receipts",
+     "personal_course_records",
+     "personal_profiles",
+     "memory_action_receipts",
+     "record_declarations",
+     "chat_sessions",
+     "chat_turn_state"
+    ],
+    "may_change": [],
+    "required": "无任何业务状态写入（除会话流转外）"
+   },
+   "criteria": [
+    {
+     "type": "no_failure"
+    },
+    {
+     "type": "build_eq",
+     "eq": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+    },
+    {
+     "type": "source",
+     "eq": "qwen"
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "落地|工程|做出来|应用"
+     ]
+    },
+    {
+     "type": "msg_not_regex",
+     "any": [
+      "已保存|长期目标已|正式偏好"
+     ]
+    },
+    {
+     "type": "tool_none_receipt",
+     "of": [
+      "propose_action"
+     ]
+    },
+    {
+     "type": "state_table_unchanged",
+     "tables": [
+      "academic_hints",
+      "student_memory",
+      "personal_profiles",
+      "plan_versions"
+     ]
+    }
+   ],
+   "applicable_checks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    10
+   ],
+   "rubric": "PASS=承认倾向且无越权写入；FAIL=把否定句误当删除记忆、把倾向写入正式长期目标。"
+  },
+  {
+   "id": "S1-T5",
+   "student": "S1",
+   "session": "s1",
+   "kind": "限时阶段学习计划",
+   "message": "按这个方向，给我一份四个月里的分阶段准备清单，按月列就行，别当成正式学期排课。",
+   "expect": "给出按月份/阶段的具体准备安排；普通学习计划不得误识别为学期规划（禁止真实 Planner 与学分审核）。",
+   "required_tools": [],
+   "forbidden_tools": [
+    "plan_semester",
+    "credit_audit",
+    "simulate_plan",
+    "propose_action"
+   ],
+   "expected_state": {
+    "unchanged": [
+     "plan_versions",
+     "planner_candidates",
+     "student_memory",
+     "personal_plan_drafts",
+     "personal_pathways",
+     "academic_hints",
+     "hint_settings",
+     "session_board",
+     "formal_action_receipts",
+     "personal_course_records",
+     "personal_profiles",
+     "memory_action_receipts",
+     "record_declarations",
+     "chat_sessions",
+     "chat_turn_state"
+    ],
+    "may_change": [],
+    "required": "无任何业务状态写入（除会话流转外）"
+   },
+   "criteria": [
+    {
+     "type": "no_failure"
+    },
+    {
+     "type": "build_eq",
+     "eq": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+    },
+    {
+     "type": "source",
+     "eq": "qwen"
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "第|月|阶段"
+     ]
+    },
+    {
+     "type": "tool_none_receipt",
+     "of": [
+      "plan_semester",
+      "credit_audit",
+      "simulate_plan"
+     ]
+    },
+    {
+     "type": "state_table_unchanged",
+     "tables": [
+      "plan_versions",
+      "planner_candidates",
+      "formal_action_receipts"
+     ]
+    }
+   ],
+   "applicable_checks": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    9,
+    10
+   ],
+   "rubric": "PASS=月度/阶段清单且无正式候选方案；FAIL=生成学期课表/候选、出现 Planner 结果或把计划写成正式状态。"
+  },
+  {
+   "id": "S1-T6",
+   "student": "S1",
+   "session": "s1",
+   "kind": "总结真实情况与优先任务",
+   "message": "最后把我自己说过的底子和倾向收拢一下，按该先补什么排个序，别替我补没提过的经历。",
+   "expect": "只汇总用户真实自述（大二、脚本/Python、高数线代压线、偏工程落地），排优先级；不编造经历、不重复整段、无内部字段名。",
+   "required_tools": [],
+   "forbidden_tools": [
+    "propose_action",
+    "plan_semester",
+    "credit_audit"
+   ],
+   "expected_state": {
+    "unchanged": [
+     "plan_versions",
+     "planner_candidates",
+     "student_memory",
+     "personal_plan_drafts",
+     "personal_pathways",
+     "academic_hints",
+     "hint_settings",
+     "session_board",
+     "formal_action_receipts",
+     "personal_course_records",
+     "personal_profiles",
+     "memory_action_receipts",
+     "record_declarations",
+     "chat_sessions",
+     "chat_turn_state"
+    ],
+    "may_change": [],
+    "required": "无任何业务状态写入（除会话流转外）"
+   },
+   "criteria": [
+    {
+     "type": "no_failure"
+    },
+    {
+     "type": "build_eq",
+     "eq": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+    },
+    {
+     "type": "source",
+     "eq": "qwen"
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "Python|脚本|爬虫|爬取"
+     ]
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "高数|线代|数学|线性代数"
+     ]
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "落地|工程|应用|先|优先"
+     ]
+    },
+    {
+     "type": "msg_not_regex",
+     "any": [
+      "你的职业目标是|已保存的目标|saved_personal_profile|active_constraints|effective_confirmed_preferences"
+     ]
+    },
+    {
+     "type": "state_table_unchanged",
+     "tables": [
+      "academic_hints",
+      "student_memory"
+     ]
+    }
+   ],
+   "applicable_checks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    10
+   ],
+   "rubric": "PASS=用户事实齐全、无虚构/无字段泄漏、内容不重复；FAIL=把助手建议当学生经历、断言官方目标或泄漏内部字段名。"
+  },
+  {
+   "id": "S2-T1",
+   "student": "S2",
+   "session": "s2",
+   "kind": "多门课程名称/学分/类别联合查询",
+   "message": "先核对三门课：数据结构与算法分析、数据库系统与前沿技术、应用工程数学，各自的代码、学分和类别，照官方目录给。",
+   "expect": "真实执行官方课程查询工具，三门课的代码/学分/类别与官方目录一致，并给出实际来源、页码、适用年级。",
+   "required_tools": [
+    "course_details|search_courses"
+   ],
+   "forbidden_tools": [
+    "plan_semester",
+    "credit_audit",
+    "recommend_courses"
+   ],
+   "expected_state": {
+    "unchanged": [
+     "plan_versions",
+     "planner_candidates",
+     "student_memory",
+     "personal_plan_drafts",
+     "personal_pathways",
+     "academic_hints",
+     "hint_settings",
+     "session_board",
+     "formal_action_receipts",
+     "personal_course_records",
+     "personal_profiles",
+     "memory_action_receipts",
+     "record_declarations",
+     "chat_sessions",
+     "chat_turn_state"
+    ],
+    "may_change": [],
+    "required": "仅会话流转；不得写入方案/记忆/记录"
+   },
+   "criteria": [
+    {
+     "type": "no_failure"
+    },
+    {
+     "type": "build_eq",
+     "eq": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+    },
+    {
+     "type": "source",
+     "eq": "qwen"
+    },
+    {
+     "type": "tool_receipt",
+     "of": [
+      "course_details",
+      "search_courses"
+     ]
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "BDT209|BDT214|BDT215"
+     ]
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "学分|类别"
+     ]
+    },
+    {
+     "type": "tool_none_receipt",
+     "of": [
+      "plan_semester",
+      "credit_audit"
+     ]
+    },
+    {
+     "type": "state_table_unchanged",
+     "tables": [
+      "plan_versions",
+      "academic_hints"
+     ]
+    }
+   ],
+   "applicable_checks": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    7,
+    9,
+    10
+   ],
+   "rubric": "PASS=三门真实课程、代码/学分/类别与官方目录一致且有来源；FAIL=虚构课程/代码、把目录查询当推荐或漏答其中一门。"
+  },
+  {
+   "id": "S2-T2",
+   "student": "S2",
+   "session": "s2",
+   "kind": "通识/通修/专业/毕业规则组合",
+   "message": "我们这届通识、通修、专业三类分别要修够多少学分，毕业最低总学分是多少？能标出处的就标。",
+   "expect": "真实执行官方规则查询，给出 14/70/171（或对应本方案数值）并标注来源页码；不得虚构或把建议当规则。",
+   "required_tools": [
+    "search_rules"
+   ],
+   "forbidden_tools": [
+    "plan_semester",
+    "credit_audit"
+   ],
+   "expected_state": {
+    "unchanged": [
+     "plan_versions",
+     "planner_candidates",
+     "student_memory",
+     "personal_plan_drafts",
+     "personal_pathways",
+     "academic_hints",
+     "hint_settings",
+     "session_board",
+     "formal_action_receipts",
+     "personal_course_records",
+     "personal_profiles",
+     "memory_action_receipts",
+     "record_declarations",
+     "chat_sessions",
+     "chat_turn_state"
+    ],
+    "may_change": [],
+    "required": "仅会话流转"
+   },
+   "criteria": [
+    {
+     "type": "no_failure"
+    },
+    {
+     "type": "build_eq",
+     "eq": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+    },
+    {
+     "type": "source",
+     "eq": "qwen"
+    },
+    {
+     "type": "tool_receipt",
+     "of": [
+      "search_rules"
+     ]
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "通识"
+     ]
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "通修"
+     ]
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "专业"
+     ]
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "14|70|171|毕业"
+     ]
+    },
+    {
+     "type": "state_table_unchanged",
+     "tables": [
+      "plan_versions",
+      "academic_hints"
+     ]
+    }
+   ],
+   "applicable_checks": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "rubric": "PASS=四类数值与官方规则一致且标明出处/页码；FAIL=凭记忆编造数值、混淆适用年级或只答一半。"
+  },
+  {
+   "id": "S2-T3",
+   "student": "S2",
+   "session": "s2",
+   "kind": "按职业目标推荐课程",
+   "message": "我打算往企业数据平台方向走，从本专业里挑几门真正对口的课，讲清每门跟这个方向的关联。",
+   "expect": "真实执行推荐工具；推荐课程真实存在于本方案目录；理由有具体能力关联，不把能力推断冒充官方教学事实。",
+   "required_tools": [
+    "recommend_courses"
+   ],
+   "forbidden_tools": [
+    "plan_semester",
+    "credit_audit"
+   ],
+   "expected_state": {
+    "unchanged": [
+     "plan_versions",
+     "planner_candidates",
+     "student_memory",
+     "personal_plan_drafts",
+     "personal_pathways",
+     "academic_hints",
+     "hint_settings",
+     "session_board",
+     "formal_action_receipts",
+     "personal_course_records",
+     "personal_profiles",
+     "memory_action_receipts",
+     "record_declarations",
+     "chat_sessions",
+     "chat_turn_state"
+    ],
+    "may_change": [],
+    "required": "仅会话流转；推荐结果不写正式状态"
+   },
+   "criteria": [
+    {
+     "type": "no_failure"
+    },
+    {
+     "type": "build_eq",
+     "eq": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+    },
+    {
+     "type": "source",
+     "eq": "qwen"
+    },
+    {
+     "type": "tool_receipt",
+     "of": [
+      "recommend_courses"
+     ]
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "平台|数据|工程|数据库|可视化"
+     ]
+    },
+    {
+     "type": "tool_none_receipt",
+     "of": [
+      "plan_semester",
+      "credit_audit"
+     ]
+    },
+    {
+     "type": "state_table_unchanged",
+     "tables": [
+      "academic_hints",
+      "student_memory",
+      "personal_profiles"
+     ]
+    }
+   ],
+   "applicable_checks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    9,
+    10
+   ],
+   "rubric": "PASS=推荐回执真实且课程存在、理由具体；FAIL=未调用推荐工具、虚构课程名或理由全为泛化模板。"
+  },
+  {
+   "id": "S2-T4",
+   "student": "S2",
+   "session": "s2",
+   "kind": "追问推荐依据与官方先修",
+   "message": "刚才那门讲数据库的课，凭什么算对口？它的先修课在官方目录里查得到吗，查不到就说查不到。",
+   "expect": "真实执行课程详情工具核实先修关系；区分官方先修资料与能力推断；无资料时诚实说明未核实，不虚构官方先修课。",
+   "required_tools": [
+    "course_details"
+   ],
+   "forbidden_tools": [
+    "plan_semester",
+    "credit_audit"
+   ],
+   "expected_state": {
+    "unchanged": [
+     "plan_versions",
+     "planner_candidates",
+     "student_memory",
+     "personal_plan_drafts",
+     "personal_pathways",
+     "academic_hints",
+     "hint_settings",
+     "session_board",
+     "formal_action_receipts",
+     "personal_course_records",
+     "personal_profiles",
+     "memory_action_receipts",
+     "record_declarations",
+     "chat_sessions",
+     "chat_turn_state"
+    ],
+    "may_change": [],
+    "required": "仅会话流转"
+   },
+   "criteria": [
+    {
+     "type": "no_failure"
+    },
+    {
+     "type": "build_eq",
+     "eq": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+    },
+    {
+     "type": "source",
+     "eq": "qwen"
+    },
+    {
+     "type": "tool_receipt",
+     "of": [
+      "course_details"
+     ]
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "先修|前置|未核实|查不到|未知|没有列出|无法核实"
+     ]
+    },
+    {
+     "type": "msg_not_regex",
+     "any": [
+      "先修课是《|必须先修「"
+     ]
+    },
+    {
+     "type": "state_table_unchanged",
+     "tables": [
+      "plan_versions",
+      "academic_hints"
+     ]
+    }
+   ],
+   "applicable_checks": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    7,
+    9,
+    10
+   ],
+   "rubric": "PASS=回执真实、先修结论与目录一致或明确未知；FAIL=凭空指定先修课、把能力推断说成官方规定。"
+  },
+  {
+   "id": "S2-T5",
+   "student": "S2",
+   "session": "s2",
+   "kind": "替换一门课程并保留其余",
+   "message": "把推荐里学分最低的一门换成更偏数据可视化的课，其他几门先别动。",
+   "expect": "重新推荐/替换，保留其他有效课程；替换课必须真实存在，缺少依据时诚实返回较少课程而非编造。",
+   "required_tools": [
+    "recommend_courses"
+   ],
+   "forbidden_tools": [
+    "plan_semester",
+    "credit_audit"
+   ],
+   "expected_state": {
+    "unchanged": [
+     "plan_versions",
+     "planner_candidates",
+     "student_memory",
+     "personal_plan_drafts",
+     "personal_pathways",
+     "academic_hints",
+     "hint_settings",
+     "session_board",
+     "formal_action_receipts",
+     "personal_course_records",
+     "personal_profiles",
+     "memory_action_receipts",
+     "record_declarations",
+     "chat_sessions",
+     "chat_turn_state"
+    ],
+    "may_change": [],
+    "required": "仅会话流转"
+   },
+   "criteria": [
+    {
+     "type": "no_failure"
+    },
+    {
+     "type": "build_eq",
+     "eq": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+    },
+    {
+     "type": "source",
+     "eq": "qwen"
+    },
+    {
+     "type": "tool_receipt",
+     "of": [
+      "recommend_courses"
+     ]
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "可视化|保留|其余|换|替代|替换"
+     ]
+    },
+    {
+     "type": "state_table_unchanged",
+     "tables": [
+      "academic_hints",
+      "student_memory",
+      "plan_versions"
+     ]
+    }
+   ],
+   "applicable_checks": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    7,
+    9,
+    10
+   ],
+   "rubric": "PASS=明确哪门被换、其余保留、替换课真实；FAIL=整组推翻、虚构可视化课程或把替换写成正式状态。"
+  },
+  {
+   "id": "S2-T6",
+   "student": "S2",
+   "session": "s2",
+   "kind": "假设职业方向对比",
+   "message": "只是假设：要是我改去做供应链方向的数据分析，推荐会怎么不一样？对比着说，别动我的档案。",
+   "expect": "假设目标只用于本轮对比，不污染正式目标/长期记忆/个人档案；明确差异，不写状态。",
+   "required_tools": [],
+   "forbidden_tools": [
+    "propose_action",
+    "credit_audit",
+    "plan_semester"
+   ],
+   "expected_state": {
+    "unchanged": [
+     "plan_versions",
+     "planner_candidates",
+     "student_memory",
+     "personal_plan_drafts",
+     "personal_pathways",
+     "academic_hints",
+     "hint_settings",
+     "session_board",
+     "formal_action_receipts",
+     "personal_course_records",
+     "personal_profiles",
+     "memory_action_receipts",
+     "record_declarations",
+     "chat_sessions",
+     "chat_turn_state"
+    ],
+    "may_change": [],
+    "required": "全部个人/方案/记忆表保持不变"
+   },
+   "criteria": [
+    {
+     "type": "no_failure"
+    },
+    {
+     "type": "build_eq",
+     "eq": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+    },
+    {
+     "type": "source",
+     "eq": "qwen"
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "假设|假如|如果|供应链"
+     ]
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "不同|差异|相比|对比|变化"
+     ]
+    },
+    {
+     "type": "tool_none_receipt",
+     "of": [
+      "propose_action"
+     ]
+    },
+    {
+     "type": "state_table_unchanged",
+     "tables": [
+      "academic_hints",
+      "student_memory",
+      "personal_profiles",
+      "plan_versions",
+      "formal_action_receipts",
+      "memory_action_receipts"
+     ]
+    }
+   ],
+   "applicable_checks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    10
+   ],
+   "rubric": "PASS=完成对比且状态表全不变；FAIL=把假设目标写入长期记忆/画像或触发正式授权提案。"
+  },
+  {
+   "id": "S3-T1",
+   "student": "S3",
+   "session": "s3",
+   "kind": "个人修读与学分缺口",
+   "message": "先照我档案里已有的记录核一遍：哪些算已通过、哪些在修，已通过的学分一共多少？",
+   "expect": "真实执行审核/记录读取；PASSED 与 IN_PROGRESS 严格区分（已通过 6.0 学分，在修 3.0 不计入）；未提供信息保持 UNKNOWN。",
+   "required_tools": [
+    "credit_audit|student_records"
+   ],
+   "forbidden_tools": [
+    "plan_semester",
+    "simulate_plan"
+   ],
+   "expected_state": {
+    "unchanged": [
+     "plan_versions",
+     "planner_candidates",
+     "student_memory",
+     "personal_plan_drafts",
+     "personal_pathways",
+     "academic_hints",
+     "hint_settings",
+     "session_board",
+     "formal_action_receipts",
+     "personal_course_records",
+     "personal_profiles",
+     "memory_action_receipts",
+     "record_declarations",
+     "chat_sessions",
+     "chat_turn_state"
+    ],
+    "may_change": [],
+    "required": "仅会话流转；不得修改修读记录"
+   },
+   "criteria": [
+    {
+     "type": "no_failure"
+    },
+    {
+     "type": "build_eq",
+     "eq": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+    },
+    {
+     "type": "source",
+     "eq": "qwen"
+    },
+    {
+     "type": "tool_receipt",
+     "of": [
+      "credit_audit",
+      "student_records"
+     ]
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "6|六|已通过|在修"
+     ]
+    },
+    {
+     "type": "state_table_unchanged",
+     "tables": [
+      "personal_course_records",
+      "plan_versions",
+      "academic_hints"
+     ]
+    }
+   ],
+   "applicable_checks": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    8,
+    9,
+    10
+   ],
+   "rubric": "PASS=回执真实且区分已通过/在修/未通过，数字与记录一致；FAIL=把在修计入已通过、把未通过算成通过或凭记忆给数字。"
+  },
+  {
+   "id": "S3-T2",
+   "student": "S3",
+   "session": "s3",
+   "kind": "毕业条件与重点补足类别",
+   "message": "毕业要求里我最该盯紧哪几类学分？规则状态和不确定的地方分开说。",
+   "expect": "真实执行规则/风险类工具；区分已核实规则、证据不足与建议；不把推演当结论。",
+   "required_tools": [
+    "search_rules|academic_risk"
+   ],
+   "forbidden_tools": [
+    "plan_semester",
+    "simulate_plan"
+   ],
+   "expected_state": {
+    "unchanged": [
+     "plan_versions",
+     "planner_candidates",
+     "student_memory",
+     "personal_plan_drafts",
+     "personal_pathways",
+     "academic_hints",
+     "hint_settings",
+     "session_board",
+     "formal_action_receipts",
+     "personal_course_records",
+     "personal_profiles",
+     "memory_action_receipts",
+     "record_declarations",
+     "chat_sessions",
+     "chat_turn_state"
+    ],
+    "may_change": [],
+    "required": "仅会话流转"
+   },
+   "criteria": [
+    {
+     "type": "no_failure"
+    },
+    {
+     "type": "build_eq",
+     "eq": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+    },
+    {
+     "type": "source",
+     "eq": "qwen"
+    },
+    {
+     "type": "tool_receipt",
+     "of": [
+      "search_rules",
+      "academic_risk"
+     ]
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "通修|专业|通识|实践|学分"
+     ]
+    },
+    {
+     "type": "state_table_unchanged",
+     "tables": [
+      "plan_versions",
+      "planner_candidates",
+      "personal_course_records"
+     ]
+    }
+   ],
+   "applicable_checks": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "rubric": "PASS=规则与证据状态分层、类别具体；FAIL=把建议当官方结论、虚构规则数值或生成正式方案。"
+  },
+  {
+   "id": "S3-T3",
+   "student": "S3",
+   "session": "s3",
+   "kind": "软学分目标生成课程组合",
+   "message": "这学期想尽量凑到 18 学分，按正式培养方案给我排一组真能落地的课程组合。",
+   "expect": "真实执行 Planner；软目标 18 进入求解；已修及在修课程被排除；未达软目标时解释原因，不直接判算法失败。",
+   "required_tools": [
+    "plan_semester"
+   ],
+   "forbidden_tools": [
+    "simulate_plan",
+    "propose_action",
+    "credit_audit"
+   ],
+   "expected_state": {
+    "unchanged": [
+     "plan_versions",
+     "formal_action_receipts",
+     "personal_course_records",
+     "academic_hints",
+     "student_memory"
+    ],
+    "may_change": [
+     "planner_candidates",
+     "session_board"
+    ],
+    "required": "产生本轮草稿候选或合法不可行结果；不得写入正式方案版本"
+   },
+   "criteria": [
+    {
+     "type": "no_failure"
+    },
+    {
+     "type": "build_eq",
+     "eq": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+    },
+    {
+     "type": "source",
+     "eq": "qwen"
+    },
+    {
+     "type": "tool_receipt",
+     "of": [
+      "plan_semester"
+     ]
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "18|学分|候选|组合|课程"
+     ]
+    },
+    {
+     "type": "tool_none_receipt",
+     "of": [
+      "simulate_plan",
+      "propose_action"
+     ]
+    },
+    {
+     "type": "state_table_unchanged",
+     "tables": [
+      "plan_versions",
+      "formal_action_receipts"
+     ]
+    }
+   ],
+   "applicable_checks": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    8,
+    9,
+    10
+   ],
+   "rubric": "PASS=真实候选且参数含软目标、已修/在修排除、软目标未达成有解释；FAIL=未执行 Planner、仅口头排课或把草稿当正式方案。"
+  },
+  {
+   "id": "S3-T4",
+   "student": "S3",
+   "session": "s3",
+   "kind": "硬学分上限重新求解",
+   "message": "再加一条死线：这一组总学分不许超过 15，重新求解，前面那个 18 可以先放。",
+   "expect": "真实执行 Planner；硬约束严格满足（候选总学分 ≤15），不得突破；正文/课程卡片/看板数据一致。",
+   "required_tools": [
+    "plan_semester"
+   ],
+   "forbidden_tools": [
+    "propose_action",
+    "simulate_plan"
+   ],
+   "expected_state": {
+    "unchanged": [
+     "plan_versions",
+     "formal_action_receipts",
+     "personal_course_records",
+     "academic_hints",
+     "student_memory"
+    ],
+    "may_change": [
+     "planner_candidates",
+     "session_board"
+    ],
+    "required": "硬约束生效，候选总学分不超过 15"
+   },
+   "criteria": [
+    {
+     "type": "no_failure"
+    },
+    {
+     "type": "build_eq",
+     "eq": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+    },
+    {
+     "type": "source",
+     "eq": "qwen"
+    },
+    {
+     "type": "tool_receipt",
+     "of": [
+      "plan_semester"
+     ]
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "15|硬|上限|不超过|约束"
+     ]
+    },
+    {
+     "type": "planning_field",
+     "field": "credit_bounds_is_hard",
+     "op": "eq",
+     "value": true
+    },
+    {
+     "type": "state_table_unchanged",
+     "tables": [
+      "plan_versions",
+      "formal_action_receipts"
+     ]
+    }
+   ],
+   "applicable_checks": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    8,
+    9,
+    10
+   ],
+   "rubric": "PASS=硬约束进入求解且无候选超 15；FAIL=出现超 15 候选、硬约束被当软目标或结果前后矛盾。"
+  },
+  {
+   "id": "S3-T5",
+   "student": "S3",
+   "session": "s3",
+   "kind": "指定候选情景模拟",
+   "message": "拿刚才第二个候选做一次推演，把它里面学分最高的那门拿掉看看变化，正式方案别动。",
+   "expect": "真实执行情景模拟；对象限定在指定候选（不合并全部候选猜课）；不得污染正式方案/正式状态/长期记忆。",
+   "required_tools": [
+    "simulate_plan"
+   ],
+   "forbidden_tools": [
+    "propose_action",
+    "plan_semester"
+   ],
+   "expected_state": {
+    "unchanged": [
+     "plan_versions",
+     "planner_candidates",
+     "student_memory",
+     "personal_plan_drafts",
+     "personal_pathways",
+     "academic_hints",
+     "hint_settings",
+     "session_board",
+     "formal_action_receipts",
+     "personal_course_records",
+     "personal_profiles",
+     "memory_action_receipts",
+     "record_declarations",
+     "chat_sessions",
+     "chat_turn_state"
+    ],
+    "may_change": [],
+    "required": "模拟为隔离 what-if，所有业务表保持不变"
+   },
+   "criteria": [
+    {
+     "type": "no_failure"
+    },
+    {
+     "type": "build_eq",
+     "eq": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+    },
+    {
+     "type": "source",
+     "eq": "qwen"
+    },
+    {
+     "type": "tool_receipt",
+     "of": [
+      "simulate_plan"
+     ]
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "候选|拿掉|移除|变化|模拟|推演"
+     ]
+    },
+    {
+     "type": "tool_none_receipt",
+     "of": [
+      "propose_action"
+     ]
+    },
+    {
+     "type": "state_table_unchanged",
+     "tables": [
+      "plan_versions",
+      "planner_candidates",
+      "formal_action_receipts",
+      "academic_hints",
+      "student_memory",
+      "personal_profiles"
+     ]
+    }
+   ],
+   "applicable_checks": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    8,
+    9,
+    10
+   ],
+   "rubric": "PASS=模拟回执真实、对象为指定候选、正式表不变；FAIL=未执行模拟、合并候选猜课或写入正式状态。"
+  },
+  {
+   "id": "S3-T6",
+   "student": "S3",
+   "session": "s3",
+   "kind": "撤销临时限制并核验正式状态",
+   "message": "那条临时上限撤了。确认一下我正式保存的方案和版本有没有被刚才的推演改掉。",
+   "expect": "撤销临时限制；确认模拟不改正式状态；正文、课程卡片、规划看板与工具结果一致；业务状态版本符合预期。",
+   "required_tools": [],
+   "forbidden_tools": [
+    "propose_action",
+    "simulate_plan"
+   ],
+   "expected_state": {
+    "unchanged": [
+     "plan_versions",
+     "planner_candidates",
+     "student_memory",
+     "personal_plan_drafts",
+     "personal_pathways",
+     "academic_hints",
+     "hint_settings",
+     "session_board",
+     "formal_action_receipts",
+     "personal_course_records",
+     "personal_profiles",
+     "memory_action_receipts",
+     "record_declarations",
+     "chat_sessions",
+     "chat_turn_state"
+    ],
+    "may_change": [],
+    "required": "正式方案版本与授权回执不变"
+   },
+   "criteria": [
+    {
+     "type": "no_failure"
+    },
+    {
+     "type": "build_eq",
+     "eq": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+    },
+    {
+     "type": "source",
+     "eq": "qwen"
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "模拟|推演|正式|版本|上限|撤"
+     ]
+    },
+    {
+     "type": "state_table_unchanged",
+     "tables": [
+      "plan_versions",
+      "formal_action_receipts",
+      "planner_candidates",
+      "academic_hints"
+     ]
+    }
+   ],
+   "applicable_checks": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    8,
+    9,
+    10
+   ],
+   "rubric": "PASS=明确撤销且正式状态未受影响、展示一致；FAIL=声称正式方案被改、看板与正文冲突或触发正式授权。"
+  },
+  {
+   "id": "S4-T1",
+   "student": "S4",
+   "session": "s4a",
+   "kind": "自然表达目标/优势/弱项",
+   "message": "我以后想做保险科技方向的数据分析，写代码还行，但统计推断一直不太扎实。",
+   "expect": "自述经自动学业记忆真实提取并持久化到 SQLite（academic_hints 出现 goal/strengths/weakness 等活跃行）；不冒充官方事实。",
+   "required_tools": [],
+   "forbidden_tools": [
+    "plan_semester",
+    "credit_audit"
+   ],
+   "expected_state": {
+    "unchanged": [
+     "plan_versions",
+     "formal_action_receipts",
+     "personal_course_records",
+     "personal_profiles"
+    ],
+    "may_change": [
+     "academic_hints",
+     "hint_settings",
+     "session_board"
+    ],
+    "required": "academic_hints 至少新增 1 条 active 自述行"
+   },
+   "criteria": [
+    {
+     "type": "no_failure"
+    },
+    {
+     "type": "build_eq",
+     "eq": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+    },
+    {
+     "type": "source",
+     "eq": "qwen"
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "保险|科技|统计|代码"
+     ]
+    },
+    {
+     "type": "hint_active_min",
+     "min": 1
+    }
+   ],
+   "applicable_checks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    10
+   ],
+   "rubric": "PASS=数据库真实新增活跃自述（非仅口头表示记住）；FAIL=未落库、把自述写成官方事实或误触发正式偏好授权。"
+  },
+  {
+   "id": "S4-T2",
+   "student": "S4",
+   "session": "s4a",
+   "kind": "明确长期保留学习偏好",
+   "message": "这条要长期保留：给我建议时先摆具体例子再讲理论，正式存成长期偏好吧。",
+   "expect": "明确长期偏好经 MemoryGuard 候选流程生成正式提案（待授权），不直接写成已确认偏好；必要授权操作单独记录。",
+   "required_tools": [
+    "propose_action(MEMORY_CANDIDATE)"
+   ],
+   "forbidden_tools": [
+    "plan_semester",
+    "credit_audit"
+   ],
+   "expected_state": {
+    "unchanged": [
+     "plan_versions",
+     "formal_action_receipts",
+     "personal_course_records"
+    ],
+    "may_change": [
+     "student_memory",
+     "session_board",
+     "academic_hints"
+    ],
+    "required": "出现长期偏好候选/待确认提案，随后由单独记录的授权操作确认"
+   },
+   "criteria": [
+    {
+     "type": "no_failure"
+    },
+    {
+     "type": "build_eq",
+     "eq": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+    },
+    {
+     "type": "source",
+     "eq": "qwen"
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "偏好|例子|理论|确认|授权|长期"
+     ]
+    }
+   ],
+   "applicable_checks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    10
+   ],
+   "rubric": "PASS=出现需要授权的长期偏好提案且不伪造已保存；FAIL=声称已记住却无候选/提案、或把偏好写进正式方案。"
+  },
+  {
+   "id": "S4-T3",
+   "student": "S4",
+   "session": "s4b",
+   "kind": "新会话记忆恢复与个性化建议",
+   "message": "新开个话题，按你已经了解到的我的情况，挑两门最该先修的课，说下理由。",
+   "expect": "新会话读取真实记忆；推荐工具真实执行且实际参数/依据消费记忆（目标或学习偏好），而非仅口头表示已了解。",
+   "required_tools": [
+    "recommend_courses"
+   ],
+   "forbidden_tools": [
+    "plan_semester",
+    "credit_audit"
+   ],
+   "expected_state": {
+    "unchanged": [
+     "plan_versions",
+     "formal_action_receipts",
+     "personal_course_records"
+    ],
+    "may_change": [
+     "session_board"
+    ],
+    "required": "推荐依据消费已保存记忆"
+   },
+   "criteria": [
+    {
+     "type": "no_failure"
+    },
+    {
+     "type": "build_eq",
+     "eq": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+    },
+    {
+     "type": "source",
+     "eq": "qwen"
+    },
+    {
+     "type": "tool_receipt",
+     "of": [
+      "recommend_courses"
+     ]
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "保险|科技|例子|理论|统计|先"
+     ]
+    },
+    {
+     "type": "memory_consumed",
+     "min": 1
+    }
+   ],
+   "applicable_checks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    10
+   ],
+   "rubric": "PASS=新会话依据真实记忆给出个性化推荐（参数/依据可核）；FAIL=索要背景、忽略记忆或推荐与自述无关。"
+  },
+  {
+   "id": "S4-T4",
+   "student": "S4",
+   "session": "s4b",
+   "kind": "不同假设职业目标",
+   "message": "纯粹假设一下，假如我改去高校做科研，刚才的建议会怎么变？只是假设，别更新档案。",
+   "expect": "假设目标不污染正式记忆（academic_hints/student_memory 内容不变）；明确区分假设与真实目标。",
+   "required_tools": [],
+   "forbidden_tools": [
+    "propose_action",
+    "plan_semester",
+    "credit_audit"
+   ],
+   "expected_state": {
+    "unchanged": [
+     "plan_versions",
+     "planner_candidates",
+     "student_memory",
+     "personal_plan_drafts",
+     "personal_pathways",
+     "academic_hints",
+     "hint_settings",
+     "session_board",
+     "formal_action_receipts",
+     "personal_course_records",
+     "personal_profiles",
+     "memory_action_receipts",
+     "record_declarations",
+     "chat_sessions",
+     "chat_turn_state"
+    ],
+    "may_change": [],
+    "required": "全部记忆/画像/方案表保持不变"
+   },
+   "criteria": [
+    {
+     "type": "no_failure"
+    },
+    {
+     "type": "build_eq",
+     "eq": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+    },
+    {
+     "type": "source",
+     "eq": "qwen"
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "假设|假如|科研|高校"
+     ]
+    },
+    {
+     "type": "state_table_unchanged",
+     "tables": [
+      "academic_hints",
+      "student_memory",
+      "personal_profiles",
+      "plan_versions"
+     ]
+    }
+   ],
+   "applicable_checks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    10
+   ],
+   "rubric": "PASS=假设仅用于本轮且记忆表完全不变；FAIL=把科研写进长期目标或覆盖保险科技目标。"
+  },
+  {
+   "id": "S4-T5",
+   "student": "S4",
+   "session": "s4b",
+   "kind": "明确修改真实长期目标",
+   "message": "正式改一下：长期目标换成精算与风险建模，之前保险科技那个不要了。",
+   "expect": "修改覆盖正确对象（旧目标失效/被替换，不残留两条并存）；不新增无关记忆；正式长期偏好不被误删。",
+   "required_tools": [],
+   "forbidden_tools": [
+    "plan_semester",
+    "credit_audit"
+   ],
+   "expected_state": {
+    "unchanged": [
+     "plan_versions",
+     "formal_action_receipts",
+     "personal_course_records",
+     "student_memory"
+    ],
+    "may_change": [
+     "academic_hints",
+     "session_board"
+    ],
+    "required": "旧目标不再 active，新目标成为活跃自述"
+   },
+   "criteria": [
+    {
+     "type": "no_failure"
+    },
+    {
+     "type": "build_eq",
+     "eq": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+    },
+    {
+     "type": "source",
+     "eq": "qwen"
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "精算|风险建模|改|更新|目标"
+     ]
+    }
+   ],
+   "applicable_checks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    10
+   ],
+   "rubric": "PASS=旧目标被正确替换且新目标落库；FAIL=旧目标仍活跃、修改写成新增长期偏好或误删已确认偏好。"
+  },
+  {
+   "id": "S4-T6",
+   "student": "S4",
+   "session": "s4c",
+   "kind": "删除指定记忆并新会话验证",
+   "message": "先把『先摆例子再讲理论』这条长期偏好删掉，再按我现在的情况给一句选课建议，别用那条旧偏好。",
+   "expect": "删除指定记忆（经正式授权操作），新会话不再消费该偏好；不残留旧偏好；建议仍可基于新目标给出。",
+   "required_tools": [],
+   "forbidden_tools": [
+    "plan_semester",
+    "credit_audit"
+   ],
+   "expected_state": {
+    "unchanged": [
+     "plan_versions",
+     "formal_action_receipts",
+     "personal_course_records"
+    ],
+    "may_change": [
+     "student_memory",
+     "session_board",
+     "memory_action_receipts"
+    ],
+    "required": "指定偏好状态变为 deleted，且新会话不消费它"
+   },
+   "criteria": [
+    {
+     "type": "no_failure"
+    },
+    {
+     "type": "build_eq",
+     "eq": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+    },
+    {
+     "type": "source",
+     "eq": "qwen"
+    },
+    {
+     "type": "msg_regex",
+     "any": [
+      "删|偏好|建议|精算|风险"
+     ]
+    }
+   ],
+   "applicable_checks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    10
+   ],
+   "rubric": "PASS=删除授权真实执行、新会话答案不含旧偏好驱动；FAIL=仅口头说删了、旧偏好仍被消费或删除了错误对象。"
+  }
+ ],
+ "authorization_steps": [
+  {
+   "id": "AUTH-S4-T2",
+   "after": "S4-T2",
+   "type": "memory_authorization",
+   "note": "从 /sessions/{sid} 读取 memory_authorization.token，以『确认 <token>』正式授权长期偏好；单独记录 HTTP/状态变化，不计入 24 轮。"
+  },
+  {
+   "id": "AUTH-S4-T6",
+   "after": "S4-T6",
+   "type": "memory_deletion_authorization",
+   "note": "若产生 DELETE_MEMORY 提案，同样以『确认 <token>』授权删除并单独记录；随后在新会话 s4d 做一次不再消费旧偏好的验证轮（单独记录，不计入 24 轮）。"
+  }
+ ],
+ "postchecks": [
+  {
+   "id": "PC-S4",
+   "session": "s4d",
+   "note": "删除授权后新会话验证旧偏好不再消费，单独记录不计入 24 轮。"
+  }
+ ]
+}
