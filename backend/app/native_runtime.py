@@ -793,6 +793,62 @@ def ambiguous_reference(message, prior_advice, focus):
                 and not _OBJECT_WORDS.search(text))
 
 
+# The user's explicitly named business object owns the turn. A saved
+# recommendation snapshot is only a default referent when the turn actually
+# points back at that object. These signals are generic (object categories and
+# explicit negation), not tied to any test sentence or career name.
+_RECOMMEND_NEGATION = re.compile(
+    r"(?:不要|不用|不必|(?<![分区别特个])别|暂不|暂时不|不需要|不想|不需|先不|无需)"
+    r".{0,8}(?:再|给|帮我|替我|重新|另外){0,4}"
+    r"(?:推荐|生成|挑|选|列|排|给){0,4}(?:课程|课|清单|方案|几门|一些)")
+_CAREER_COMPARE_OBJECT = re.compile(
+    # Explicit two-object comparison of career/development options. A bare
+    # "假设改成X方向，对比一下" is a scenario follow-up, not a career comparison:
+    # it has no second option and no choice word, so it must NOT match here.
+    r"(?:比较|对比|分析|哪个更|哪个适合).{0,24}"
+    r"(?:两个|几条|两条|不同的?).{0,8}(?:职业|方向|路线|发展|赛道|岗位|就业|深造|读研|工作|选择|条路)"
+    r"|(?:两个|几条|两条|不同的?).{0,8}(?:职业|方向|路线|发展|赛道|岗位|就业|深造|读研|工作|选择|条路)"
+    r".{0,16}(?:比较|对比|哪个更|哪个适合|更适合|差异|区别|怎么选|选哪)"
+    r"|(?:职业|职业方向|发展方向|职业路线).{0,12}(?:比较|对比|哪个更|哪个适合|更适合|差异|区别)"
+    r"|(?:比较|对比|分析)?(?:继续|直接)?(?:深造|读研|考研|就业|工作|创业)(?:和|与|还是|vs|VS)"
+    r"(?:继续|直接)?(?:深造|读研|考研|就业|工作|创业)")
+
+
+def current_object_outside_prior(message, prior_advice):
+    """Whether this turn explicitly targets an object other than the saved list.
+
+    When true, the recommendation snapshot must not be treated as the operation
+    target: a career-direction comparison is a consultation, an off-list course
+    lookup is a standalone fact query, and an explicit refusal must not mint new
+    course cards. Judged from the current turn plus the snapshot contents only.
+    """
+    text = message or ""
+    if not text:
+        return False
+    # 1) An explicit refusal to receive recommendations owns the turn.
+    if _RECOMMEND_NEGATION.search(text):
+        return True
+    items = (prior_advice or {}).get("items") or []
+    prior_codes = {str(i.get("code") or "").casefold() for i in items if i.get("code")}
+    prior_names = {str(i.get("name") or "") for i in items if i.get("name")}
+    # Chinese characters are \\w in Python re, so \\b fails next to them; use
+    # explicit ASCII alnum lookarounds instead.
+    named_codes = {m.casefold() for m in re.findall(
+        r"(?<![A-Za-z0-9])[A-Za-z]{2,5}\d{3,4}(?![A-Za-z0-9])", text)}
+    named_titles = {m for m in re.findall(r"《([^》]+)》", text)}
+    # 2) A career/development comparison is a consultation, not a course
+    #    comparison, even when the snapshot exists and "比较/哪个更" appears.
+    #    It is not a course comparison unless a saved course is explicitly named.
+    if _CAREER_COMPARE_OBJECT.search(text) and not (named_codes & prior_codes):
+        return True
+    # 3) A named course that is NOT in the saved list is a standalone fact
+    #    query (学分/类别/先修/页码/出处); it must not be swallowed as explain.
+    off_list = (named_titles - prior_names) or (named_codes - prior_codes)
+    if off_list and official_fact_request(text):
+        return True
+    return False
+
+
 def followup_on_prior(message, prior_advice, focus=None):
     """Detect a context-bound follow-up on the saved recommendation object.
 
@@ -804,6 +860,9 @@ def followup_on_prior(message, prior_advice, focus=None):
     if not items:
         return None, []
     text = message or ""
+    # The current turn's explicit object outranks the default historical object.
+    if current_object_outside_prior(text, prior_advice):
+        return None, []
     folded = text.casefold()
     positions = []
     # A bare singular reference resolves to the object discussed in the last turn.
@@ -2555,6 +2614,7 @@ class NativeAcademicAgent(AcademicAgent):
                 scope.previous_advice = prior_advice = None
             if (prior_advice and not hypothetical and not contextual_answer and not memory_gated
                     and not new_object_request(message)
+                    and not current_object_outside_prior(message, prior_advice)
                     and (need is None or (need.deliverable in {"advice","other"}
                      and not need.first_tool and not need.requires_workspace))):
                 follow_op, follow_positions = followup_on_prior(message, prior_advice, focus)
