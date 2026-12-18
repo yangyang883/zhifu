@@ -220,6 +220,10 @@ class QwenProvider:
             )
 
         self.config.check_real_call()
+        is_gemini = (
+            "generativelanguage.googleapis.com" in self.config.base_url.lower()
+            or self.config.model.lower().startswith("gemini")
+        )
         body: dict[str, Any] = {
             "model": self.config.model,
             "messages": messages,
@@ -227,7 +231,10 @@ class QwenProvider:
             "response_format": response_format or {"type": "json_object"},
         }
         if max_tokens is not None:
-            body["max_tokens"] = max_tokens
+            # Gemini 思考模型的思维链计入 max_tokens，小上限（如复核器 320）易导致输出截断为空。
+            body["max_tokens"] = max(max_tokens, 2048) if is_gemini else max_tokens
+        if is_gemini:
+            body["reasoning_effort"] = "low"
         payload, message, latency_ms = self._completion(body, timeout=timeout, stage=stage)
         content = message.get("content")
         if not isinstance(content, str) or not content.strip():
@@ -265,16 +272,43 @@ class QwenProvider:
             wire_messages = [system, *messages[1:]]
         else:
             wire_messages = [{"role": "system", "content": citation_rule}, *messages]
+        is_gemini = (
+            "generativelanguage.googleapis.com" in self.config.base_url.lower()
+            or self.config.model.lower().startswith("gemini")
+        )
+        if is_gemini:
+            patched_messages: list[dict[str, Any]] = []
+            for item in wire_messages:
+                if item.get("role") == "assistant" and isinstance(item.get("tool_calls"), list):
+                    patched_calls = []
+                    for tc in item["tool_calls"]:
+                        if isinstance(tc, dict) and "extra_content" not in tc:
+                            patched_calls.append({
+                                **tc,
+                                "extra_content": {
+                                    "google": {"thought_signature": "skip_thought_signature_validator"}
+                                },
+                            })
+                        else:
+                            patched_calls.append(tc)
+                    patched_messages.append({**item, "tool_calls": patched_calls})
+                else:
+                    patched_messages.append(item)
+            wire_messages = patched_messages
         body: dict[str, Any] = {
             "model": self.config.model,
             "messages": wire_messages,
             "temperature": self.config.temperature,
-            "enable_thinking": False,
         }
+        # DashScope/Qwen 专有开关；对 Google Gemini / 其他 OpenAI 兼容端点不传，避免 HTTP 400。
+        if "dashscope" in self.config.base_url.lower() or self.config.model.lower().startswith("qwen"):
+            body["enable_thinking"] = False
+        if is_gemini:
+            body["reasoning_effort"] = "low"
         if tools:
             body.update(tools=tools, tool_choice="auto")
         if max_tokens is not None:
-            body['max_tokens'] = max_tokens
+            body["max_tokens"] = max(max_tokens, 2048) if is_gemini else max_tokens
 
         started = perf_counter()
         model = self.config.model

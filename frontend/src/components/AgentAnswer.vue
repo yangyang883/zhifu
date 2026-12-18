@@ -43,6 +43,24 @@ const body = computed(() => markdown.render(answer.value.body.replace(/\r\n?/g, 
 const candidates = computed(() => props.planning?.plan_candidates ?? [])
 const shared = computed(() => candidates.value.length < 2 ? [] :
   candidates.value[0]!.course_codes.filter(code => candidates.value.every(row => row.course_codes.includes(code))))
+const ESTIMATE_PREFIX = '仅按已录入记录估算，实际缺口可能更小或为零。'
+const auditBasis = computed(() => {
+  const issues = props.cards?.credit_audit?.rule_issues ?? []
+  let estimated = false
+  const seen = new Set<string>()
+  const items: { key: string; text: string; courses: string[] }[] = []
+  for (const r of issues) {
+    if (r.rule_id === 'audit-gap-personal-review') continue
+    if (r.message.includes(ESTIMATE_PREFIX) || r.unknown_reason === 'INCOMPLETE_RECORDS') {
+      estimated = true
+    }
+    const clean = r.message.split(ESTIMATE_PREFIX).join('').trim()
+    if (!clean || seen.has(clean)) continue
+    seen.add(clean)
+    items.push({ key: r.rule_id || clean, text: clean, courses: r.course_codes || [] })
+  }
+  return { estimated, items }
+})
 function courseLabel(code: string) {
   const row = answer.value.planCourses.find(item => item.title.endsWith('（' + code + '）'))
   return row ? [row.title, row.details].filter(Boolean).join(' · ') : code
@@ -107,8 +125,12 @@ function courseLabel(code: string) {
     <p v-for="r in cards.academic_risk.rules" :key="r.rule_id">{{r.assessment==='PASS'?'已满足':r.assessment==='FAIL'?'有缺口':'待核实'}} · {{r.message}}</p>
     </details><small>{{cards.academic_risk.limitations}}</small>
   </section>
-  <details v-if="cards?.credit_audit"><summary>查看自查依据</summary>
-    <p v-for="message in Array.from(new Set(cards.credit_audit.rule_issues.map(r=>r.message)))" :key="message">{{message}}</p>
+  <details v-if="auditBasis.items.length"><summary>查看自查依据</summary>
+    <p v-if="auditBasis.estimated" class="audit-estimate-note">注：仅按已录入记录估算，实际缺口可能更小或为零。</p>
+    <div v-for="item in auditBasis.items" :key="item.key" class="audit-basis-row">
+      <p>{{item.text}}</p>
+      <small v-if="item.courses.length" class="audit-basis-courses">计入课程：{{item.courses.map(courseLabel).join('、')}}</small>
+    </div>
   </details>
   <section v-if="planning" class="answer-courses" aria-label="课程修读结果">
     <h4>{{planning.is_simulated ? '情景模拟 · 只读' : '学期课程修读建议'}}</h4>
@@ -150,6 +172,10 @@ function courseLabel(code: string) {
 
 <style scoped>
 .calculation-text { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: .75rem; }
+.audit-estimate-note { font-size: 12.5px; color: #647c87; margin: 6px 0 8px; }
+.audit-basis-row { margin: 6px 0; }
+.audit-basis-row p { margin: 0; }
+.audit-basis-courses { display: block; margin-top: 2px; font-size: 12px; color: #5b7480; }
 .markdown-answer :deep(table) { border-collapse: collapse; max-width: 100%; overflow-x: auto; }
 .markdown-answer :deep(:is(th,td)) { min-width: 5em; padding: .35em .55em; border: 1px solid #d6e1e6; vertical-align: top; }
 </style>

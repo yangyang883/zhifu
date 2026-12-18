@@ -64,15 +64,18 @@ onMounted(load)
   <p v-if="notice" role="status">{{notice}}</p>
 </template>
 <style scoped>
-.course-intake{margin:0 auto 18px;width:min(100%,620px);padding:16px 20px;border:1px solid #c7ded8;border-radius:16px;text-align:left;background:#f6fbf9;animation:intake-enter .42s ease-out both}
+.course-intake{margin:0 auto 20px;width:100%;padding:18px 22px;border:1px solid #c7ded8;border-radius:16px;text-align:left;background:#f6fbf9;animation:intake-enter .42s ease-out both}
 .course-intake h2{margin:0;font-size:1.15rem}
-.course-intake p{margin:5px 0 10px;font-size:.9rem}
-.course-intake input[type=search]{width:100%;border:1px solid #acc5bd;border-radius:8px;padding:8px;background:white}
-.intake-filters{display:flex;gap:6px}.intake-filters select{max-width:38%;border:1px solid #acc5bd;border-radius:8px;background:white}.intake-filters input{min-width:0}
-.intake-list{max-height:136px;overflow:auto;margin:8px 0}
-.intake-list label{display:flex;align-items:center;gap:8px;padding:4px}
-.intake-list small{color:#4d625d}
+.course-intake p{margin:5px 0 10px;font-size:.9rem;color:#4e6761}
+.course-intake input[type=search]{width:100%;border:1px solid #acc5bd;border-radius:8px;padding:8px 10px;background:white}
+.intake-filters{display:flex;gap:10px}.intake-filters select{min-width:140px;max-width:34%;border:1px solid #acc5bd;border-radius:8px;background:white}.intake-filters input{flex:1;min-width:0}
+.intake-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px 14px;max-height:clamp(180px,30vh,320px);overflow:auto;margin:10px 0 12px;padding:4px 2px}
+.intake-list label{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:#ffffffb8;border:1px solid #e1efeb;min-width:0;font-size:.92rem;line-height:1.4;cursor:pointer}
+.intake-list label:hover{background:#fff;border-color:#9fd0c4}
+.intake-list small{color:#4d625d;margin-left:auto;flex-shrink:0}
+.intake-list p{grid-column:1/-1;margin:8px 0}
 .intake-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 @keyframes intake-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:640px){.intake-filters{flex-direction:column}.intake-filters select{max-width:100%}.intake-list{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.course-intake{animation:none}}
 </style>

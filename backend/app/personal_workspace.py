@@ -256,7 +256,17 @@ def _workspace(db, student):
         "memory": hints.read(db, student, key_id),
         "major_name": staged.get("major_name"),
         "profile": personal_profile(db, student, key),
-        "course_options": [{"code": code, "name": row["name"]} for code, row in catalog.items()],
+        "course_options": [
+            {
+                "code": code,
+                "name": row["name"],
+                "credits": row.get("credits"),
+                "category": row.get("category") or "",
+                "group": row.get("group") or "",
+                "attribute": row.get("attribute") or "",
+            }
+            for code, row in catalog.items()
+        ],
         "records": [{"code": code, "name": catalog.get(code, {}).get("name"),
                      "credits": catalog.get(code, {}).get("credits"), "status": record.completion_status,
                      "grade": grades.get(code) if record.source_type == "USER_DECLARED" else None,

@@ -138,7 +138,7 @@ export type PersonalWorkspace = {
   state_version:number
   memory?:{enabled:boolean;revision:number;items:{kind:string;value:string}[]}|null
   profile:{goal?:string;strengths?:string;difficulties?:string;study_note?:string}
-  course_options?:{code:string;name:string}[]
+  course_options?:{code:string;name:string;credits?:number|null;category?:string;group?:string;attribute?:string}[]
   records:{code:string;name:string|null;credits:number|null;status:PersonalStatus;grade?:number|null;source_type:'VERIFIED'|'USER_DECLARED'}[]
   confirmed_preferences:{memory_id:string;content:string}[]
   catalog:{activated:boolean;coverage:string;file:string|null}

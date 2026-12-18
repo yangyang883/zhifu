@@ -1,4 +1,4 @@
 import { createApp } from 'vue'
-import Workbench from './views/Workbench.vue'
+import App from './App.vue'
 
-createApp(Workbench).mount('#app')
+createApp(App).mount('#app')

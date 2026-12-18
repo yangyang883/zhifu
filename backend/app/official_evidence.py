@@ -130,6 +130,12 @@ _SIMPLE_COURSE_FACT = re.compile(
 _RULE_AGGREGATE = re.compile(
     r"毕业最低|最低总学分|总学分|三类分别|各类分别|分别要修|修够|"
     r"哪几类学分|课程学分要求|实践教学|通识.{0,8}通修|通修.{0,8}通识")
+_COURSE_LISTING_ASK = re.compile(
+    r"(?:有哪些|有什么|有啥|还有什么|还有啥|还要修|还要学|要修|要学|差哪些|缺哪些|没修|列出|列一下|查一下|查一查|看看|看下|哪几门|哪些).{0,10}"
+    r"(?:通识|通修|荣誉|公共)(?:必修|选修|核心)?(?:课程|课)"
+    r"|(?:通识|通修|荣誉|公共)(?:通识|通修)?(?:必修|选修|核心)?(?:课程|课).{0,8}"
+    r"(?:有哪些|有什么|有啥|还要修|还要学|要修啥|要修什么|要学啥|要学什么|能选啥|能选什么|可选哪些|差哪些|缺哪些|没修|列表|清单|目录|包括哪些|都有什么)")
+_GENERAL_CREDIT_RULE = re.compile(r"学分要求|多少学分|几学分|修够|修满|毕业最低|总学分")
 
 
 def asked_domains(message, history=()):
@@ -141,12 +147,17 @@ def asked_domains(message, history=()):
     """
     found = set()
     for clause in re.split(r"[。！？；\n？?]+", message or ""):
-        if clause.strip() and _INQUIRY.search(clause):
+        if clause.strip() and (_INQUIRY.search(clause) or _COURSE_LISTING_ASK.search(clause)):
             domains = {name for name, pattern in _ASK.items() if pattern.search(clause)}
             # A single-course catalog lookup must not light the RULE domain just
             # because it mentions "培养方案"/"类别"/"学分". Keep COURSE (and any
             # explicitly asked prerequisite); drop only the spurious RULE hit.
             if RULE in domains and _SIMPLE_COURSE_FACT.search(clause) and not _RULE_AGGREGATE.search(clause):
+                domains.discard(RULE)
+            # Asking to list/browse general-ed courses ("有哪些通识课/通修必修课/还有什么通识通修课程")
+            # is a COURSE catalog lookup, not a credit-rule requirement question.
+            if _COURSE_LISTING_ASK.search(clause) and not _GENERAL_CREDIT_RULE.search(clause):
+                domains.add(COURSE)
                 domains.discard(RULE)
             found.update(domains)
     return found
@@ -190,6 +201,10 @@ def evidenced_domains(results):
     return found
 
 
+_COURSE_CATALOG_CLAIM = re.compile(r"课程代码|课号|学分|必修|选修|限选|任选|课程目录|官方目录|开课")
+_RECORD_ARCHIVE_MARKER = re.compile(r"自报|自述|学业档案|个人档案|档案录入|档案记录")
+
+
 def unproved_domain(sentence, evidenced):
     """Return the domain of a definite in-school claim with no matching receipt."""
     text = _CITATION.sub("", sentence or "")
@@ -203,7 +218,19 @@ def unproved_domain(sentence, evidenced):
     # also appears in a rule topic, and do not drop the answered part.
     if COURSE in evidenced and (course_codes(text) or course_titles(text)):
         return None
+    # A credit-rule or credit-audit summary (no specific course code/title) with
+    # a RULE receipt is a rule/audit fact, not a single-course catalog claim just
+    # because it contains the unit word "学分" or category words like "必修/选修".
+    if RULE in evidenced and _CLAIM[RULE].search(text) and not course_codes(text) and not course_titles(text):
+        return None
+    record_only = (
+        RECORD in evidenced
+        and not _COURSE_CATALOG_CLAIM.search(text)
+        and bool(_CLAIM[RECORD].search(text) or _RECORD_ARCHIVE_MARKER.search(text))
+    )
     for domain in DOMAINS:
+        if domain == COURSE and record_only:
+            continue
         if domain not in evidenced and _CLAIM[domain].search(text):
             return domain
     return None
