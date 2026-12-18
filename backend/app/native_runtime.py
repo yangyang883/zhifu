@@ -85,13 +85,70 @@ DRAFT_NOTICE = "我把课程整理好了。核对一下，点确认后才会存�
 # strings; only the clause that narrates internal data is removed.
 _INTERNAL_ID = re.compile(r"(?<![A-Za-z0-9_])[a-z][a-z0-9]*(?:_[a-z0-9]+){1,}(?![A-Za-z0-9_])")
 _INTERNAL_META = re.compile(r"系统中|字段|均为空|为空|缺失|未提供|内部|输入数据|数据结构|枚举")
+# Process/state field names that must never reach a student-facing answer. These
+# are fixed protocol identifiers, not any course, career or question phrasing.
+_INTERNAL_FIELD = re.compile(
+    r"(?<![A-Za-z0-9_])(?:unknown_codes|gaps|receipt|deliverable|target_scope|"
+    r"targetScope|matching|evidence_ids|unknown_count|goalSource|"
+    r"decisionBasis|active_constraints|session_bounds|covers|"
+    r"match_basis|contributions|limitations|scope)(?![A-Za-z0-9_])")
 
 
 def strip_internal_meta(text):
     """Drop clauses narrating internal input data; keep facts, risks and unknowns."""
     return "".join(
         part for part in re.split(r"(?<=[。！？\n])", text)
-        if not (_INTERNAL_ID.search(part) and _INTERNAL_META.search(part)))
+        if not (_INTERNAL_FIELD.search(part)
+                or (_INTERNAL_ID.search(part) and _INTERNAL_META.search(part))))
+
+
+# Repeated "cannot verify prerequisite" caveats come from several independent
+# producers (the model body, the compound prerequisite answer and the per-domain
+# unverified note). One clear statement per turn is enough; extra copies only
+# bury the real answer. Generic evidence-boundary phrasing, no course/topic text.
+# Fixed, generic prerequisite caveats emitted by the producer layer. Anchored at
+# the clause start so a course-specific answer or its continuation is never
+# mistaken for a repeated template.
+_PREREQ_TEMPLATE = re.compile(
+    r"^\s*(?:本轮没有取得官方先修关系回执|课程目录不能证明没有先修限制|"
+    r"官方课程详情中没有列出可核实的先修关系|官方先修关系回执)")
+_PREREQ_HINT = re.compile(
+    r"(?:本轮没有取得官方先修关系回执|课程目录不能证明没有先修限制|"
+    r"官方课程详情中没有列出可核实的先修关系|官方先修关系回执)")
+
+
+def dedupe_prerequisite_hints(text):
+    """Collapse repeated generic prerequisite caveats, keep the first only.
+
+    Only fixed producer templates are collapsed; a course-specific answer that
+    names a concrete course and its continuation ("missing prerequisite means
+    unverified, not none") are preserved in full.
+    """
+    seen = False
+    kept = []
+    for sentence in re.split(r"(?<=[。！？\n])", text):
+        if _PREREQ_TEMPLATE.search(sentence):
+            if seen:
+                continue
+            seen = True
+        kept.append(sentence)
+    return "".join(kept)
+
+
+def balance_fullwidth_parens(text):
+    """Close a dangling full-width parenthesis left by a withheld clause.
+
+    Grounding removes whole sentences; a parenthetical note can lose its closing
+    half. Repair only line-local, obviously unbalanced notes and leave balanced
+    or cross-line prose untouched.
+    """
+    out = []
+    for line in text.splitlines():
+        opens, closes = line.count("（"), line.count("）")
+        if opens > closes and re.search(r"[。！？]\s*$", line):
+            line = line + "）" * (opens - closes)
+        out.append(line)
+    return "\n".join(out)
 
 
 class DraftRow(Args):
@@ -798,7 +855,7 @@ def elliptical_followup(message):
     text = (message or "").strip()
     if not text or len(text) > 48 or _LIST_OPERATION.search(text) or _NEW_TOPIC.search(text):
         return False
-    if re.search(r"第\s*[一二三四五六七八九十\d]+\s*(?:门|项|个)|《[^》]+》|\b[A-Za-z]{2,5}\d{3,4}\b", text):
+    if re.search(r"第\s*[一二三四五六七八九十\d]+\s*(?:门|项|个)|《[^》]+》|(?<![A-Za-z0-9])[A-Za-z]{2,5}\d{3,4}(?![A-Za-z0-9])", text):
         return False
     return bool(_ELLIPTICAL_ASK.search(text))
 
@@ -1192,7 +1249,7 @@ def quoted_topics(message):
             if q.strip()][:3]
 
 
-_COURSE_CODE = re.compile(r"\b[A-Za-z]{2,5}\d{3,4}\b")
+_COURSE_CODE = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]{2,5}\d{3,4}(?![A-Za-z0-9])")
 
 
 def _course_topics(message, catalog):
@@ -1492,8 +1549,16 @@ def semantic_need(message, history, prior=None):
     if policy_question(message, history):
         return EvidenceNeed(requires_workspace=True, deliverable="catalog", first_tool="search_policies",
                             queries=policy_queries(message,history))
-    course = re.search(r"《([^》]+)》|\b[A-Za-z]{2,5}\d{3,4}\b",message)
-    if course and not re.search("推荐|规划|替换|对比",message) and re.search("多少学分|几学分|学分是|先修|课号|课程代码",message):
+    course = re.search(r"《([^》]+)》|(?<![A-Za-z0-9])[A-Za-z]{2,5}\d{3,4}(?![A-Za-z0-9])",message)
+    # A single-course catalog fact lookup (name/code/credits/category/page) uses
+    # one read tool as its first action. A compound ask that also wants analysis
+    # ("why not in the list", "fit me") still needs that course looked up first,
+    # so the same fast read applies; only a pure prerequisite/analysis ask with
+    # no concrete catalog-attribute word goes through full synthesis.
+    _catalog_attribute = re.search(
+        r"学分|类别|代码|课号|名称|叫什么|课名|哪[一类]|第几页|页码|出处|"
+        r"目录里有没有|有这门课吗", message)
+    if course and not re.search("推荐|规划|替换|对比",message) and _catalog_attribute:
         return EvidenceNeed(requires_workspace=True, deliverable="catalog",first_tool="search_courses",
                             queries=[(course[1] or course[0])[:60]])
     if re.search(r"(?:我|本人).{0,10}(?:已修|还差|还缺|已获|修了).{0,8}学分|学分自查", message):
@@ -3205,11 +3270,16 @@ class NativeAcademicAgent(AcademicAgent):
                         "用一小段说明关键取舍，无需列表或表格。结构化推荐卡已逐门给出代码、名称和理由。正文分析取舍，课程只用卡片序号指代。"
                         "解释与调整学习顺序时以本轮工具返回的顺序为准；lower只解释相对较弱的关联，不能补造技术联系。"
                         "未命中能力仅给独立课外建议。不可描述未经核验的课堂内容、数学门槛或教学实践。")
-                if result.status == "ok" and call.name == "course_details" and not scope.replay_advice:
+                if result.status == "ok" and call.name in {"course_details", "search_courses"} and not scope.replay_advice:
                     messages[0]["content"] += (
                         "\n目录只列课名和元数据，没有课程大纲。不要描述课程教什么、怎么考、门槛高低、作业、实验或保证效果。"
                         "从个人目标解释为什么值得关注该方向，结合真实候选给出可以自主尝试的小项目。"
                         "明确练习是课外建议，不把个人建议说成课堂内容。不要虚构用户经历或整段复述目录。")
+                    if re.search(r"建议|顺序|先学|怎么安排|选课思路", message):
+                        messages[0]["content"] += (
+                            "\n用户要的是选课/学习建议：在给出官方事实后，再用一两句话给出具体可执行的安排"
+                            "（先学哪门、再学哪门，或先做什么课外练习）。这是一般性学习建议，按你了解的情况直接给即可，"
+                            "不必引用官方教学大纲，也不要只声明'这是建议'却不给实际内容。")
                 if result.status == "ok" and call.name == "plan_semester":
                     messages[0]["content"] += (
                         "\n不推断当前或下学期是第几学期。已录入零条不能推断从未修课。候选已由界面列出，只解释权衡和限制。")
@@ -3724,6 +3794,11 @@ class NativeAcademicAgent(AcademicAgent):
         public_text = re.sub(r"(?m)^\s*系统中[：:]\s*$", "", public_text)
         public_text = re.sub(r"(?m)^\s*`{1,3}\s*$", "", public_text)
         public_text = re.sub(r"\n{3,}", "\n\n", public_text).strip()
+        # Grounding can drop the closing half of a parenthetical note and several
+        # producers can each append a "prerequisite unverified" caveat. Repair the
+        # structure and keep one caveat without touching any verified fact.
+        public_text = balance_fullwidth_parens(public_text)
+        public_text = dedupe_prerequisite_hints(public_text).strip()
         notes = [public_text] if public_text else []
         # 审核明细由 cards.credit_audit 与前端「查看自查依据」承载。只有当本轮
         # 确实在问进度/缺口时，正文才补一段具体结论，且放在已有结论之后，
@@ -3825,6 +3900,15 @@ class NativeAcademicAgent(AcademicAgent):
             public_text = "\n".join(notes)
             direct = verified_rule_answer(message, requested_rules)
             if direct:
+                # The direct rule answer carries single-bracket [N] citations that
+                # are produced after `used_refs` was frozen. Register the scoped
+                # reference of every rule it actually cites, otherwise the source
+                # card omits [N] while the body still cites it (dangling citation).
+                cited = set(re.findall(r"\[(\d+)\]", direct))
+                for rule in requested_rules:
+                    scoped = rule.get("reference") or ""
+                    if scoped.rsplit(":", 1)[-1] in cited:
+                        used_refs.add(scoped)
                 # The verified rows answer the ask; do not leave the generic
                 # "cannot verify this turn's policy conclusion" fallback above it.
                 notes = [n for n in (re.sub(
@@ -3837,11 +3921,25 @@ class NativeAcademicAgent(AcademicAgent):
         extra, extra_refs = supplement_answer(coverage_results, public_text, used_refs, message) if not policy_only and not scope.plan else ([], set())
         notes.extend(extra)
         used_refs.update(extra_refs)
+        # A generic "incomplete answer" placeholder must not precede concrete,
+        # already-verified lookup results (e.g. a single-course catalog fact).
+        # Lead with the result instead of an apology.
+        if extra and len(notes) > 1:
+            notes = [n for n in notes if n != "本轮未完成综合回答，以下为已经取得的部分结果。"]
         # Each official sub-question is checked against its own receipt type.
         # Keep every answered part and name only the asks that stayed unverified.
         for note in unverified_notes(message, context_results + results, history):
-            if note not in notes:
-                notes.append(note)
+            if note in notes:
+                continue
+            # A prerequisite-unverified caveat may already be present in the body
+            # (from the model or the compound prerequisite answer). One is enough.
+            # Detect both fixed templates and a course-specific "no verifiable
+            # prerequisite" answer, so the generic note is not appended twice.
+            if _PREREQ_HINT.search(note) and any(
+                    _PREREQ_HINT.search(n) or "没有列出可核实的先修关系" in n
+                    for n in notes if isinstance(n, str)):
+                continue
+            notes.append(note)
         if extra:
             log.info("answer_coverage request=%s supplements=%d", context.request_id, len(extra))
         policy_sources = []

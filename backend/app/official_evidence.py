@@ -120,6 +120,17 @@ _INQUIRY = re.compile(
     r"|要求|条件|规定|怎么|如何|凭什么|讲清|照官方|能不能|可不可以|属于|查得到|标出"
 )
 
+# A lookup of one course's catalog metadata (name/code/credits/category/page)
+# is a COURSE question even when it says "in the training plan" or "category".
+# Only aggregate credit-rule wording turns the same clause into a RULE question.
+# Generic shapes only: no course name or fixed phrasing is hard-coded.
+_SIMPLE_COURSE_FACT = re.compile(
+    r"课程代码|课号|叫什么|名称|多少学分|几学分|学分是|属于哪[一类]|"
+    r"哪[一类]|类别|第几页|页码|出处|[A-Za-z]{2,5}-?\d{3,4}|《[^》]+》")
+_RULE_AGGREGATE = re.compile(
+    r"毕业最低|最低总学分|总学分|三类分别|各类分别|分别要修|修够|"
+    r"哪几类学分|课程学分要求|实践教学|通识.{0,8}通修|通修.{0,8}通识")
+
 
 def asked_domains(message, history=()):
     """Official fact domains the current turn actually asks about.
@@ -131,7 +142,13 @@ def asked_domains(message, history=()):
     found = set()
     for clause in re.split(r"[。！？；\n？?]+", message or ""):
         if clause.strip() and _INQUIRY.search(clause):
-            found.update(name for name, pattern in _ASK.items() if pattern.search(clause))
+            domains = {name for name, pattern in _ASK.items() if pattern.search(clause)}
+            # A single-course catalog lookup must not light the RULE domain just
+            # because it mentions "培养方案"/"类别"/"学分". Keep COURSE (and any
+            # explicitly asked prerequisite); drop only the spurious RULE hit.
+            if RULE in domains and _SIMPLE_COURSE_FACT.search(clause) and not _RULE_AGGREGATE.search(clause):
+                domains.discard(RULE)
+            found.update(domains)
     return found
 
 

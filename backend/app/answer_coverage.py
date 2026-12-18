@@ -6,6 +6,21 @@ import re
 LOOKUPS = {"search_courses", "course_details", "search_rules", "student_records", "planning_constraints",
            "confirmed_preferences", "curriculum_options", "plan_versions", "search_policies"}
 
+# Published answers render citations as single-bracket [N] where N is the source
+# id carried in the returned `sources` list. Every number appearing in the body
+# (or in a structured card's answer) must be one of those ids.
+_CITATION_NUMBER = re.compile(r"\[(\d+)\]")
+
+
+def cited_ids(text):
+    """Numeric source ids cited in a published answer or card answer."""
+    return {int(n) for n in _CITATION_NUMBER.findall(text or "")}
+
+
+def citation_subset_ok(text, source_ids):
+    """True when no body/card citation points at a source that was not returned."""
+    return cited_ids(text) <= {int(i) for i in source_ids}
+
 # A user asking for course names containing a word wants an exact name filter,
 # not a semantic/capability neighbour. Keep the condition generic.
 _NAME_CONDITION = re.compile(
