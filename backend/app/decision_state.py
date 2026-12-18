@@ -318,6 +318,10 @@ def session_limits(text, previous):
             ("min_credits", r"至少|最少|不(?:能|得)?低于|下限", "以上|为下限"),
         ):
             match = re.search(rf"(?:{prefix})(?:只能|选修|修读|可以|能|可|选|修|是|为|改成|改为|定在|到|\s)*{number}", clause)
+            # Generic bound-reset verbs ("上限收紧到/放宽到/调整到 X 学分") are a
+            # real hard-constraint change, not a soft preference. Keep the gap
+            # bounded and numeric-free so no unrelated number can be captured.
+            match = match or re.search(rf"(?:{prefix})[^\d]{{0,8}}{number}", clause)
             match = match or re.search(rf"(?<![\d.]){number}(?:{suffix})", clause)
             if match and float(match[1]) <= 40:
                 bounds[key] = float(match[1])

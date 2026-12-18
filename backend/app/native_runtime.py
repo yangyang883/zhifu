@@ -895,6 +895,102 @@ _CAREER_COMPARE_OBJECT = re.compile(
     r"(?:继续|直接)?(?:深造|读研|考研|就业|工作|创业)")
 
 
+# 明确的学期规划业务交付语义。与推荐清单解释、课程事实查询、对象操作区分：
+# 用户要求"生成/安排/重算学期选课方案或课程组合"时，本轮交付物就是规划方案，
+# 历史推荐清单（含其中的课程代码/名称）只能充当候选范围或保留偏好，不能把
+# 当前任务降级成对清单的解释。仅用通用业务词表，不绑定测试句、职业、学分或课号。
+_PLAN_DELIVERY = re.compile(
+    r"(?:学期|选课|课程|修读|下个?学期)\s*(?:选课)?\s*(?:方案|组合|计划|安排)"
+    r"|(?:生成|安排|排|求|组|做|给我|给|列|制定|拟定|重算|再算|重新规划|求解)"
+    r"\S{0,8}(?:方案|组合)"
+    r"|课程组合|求解|重算|再算|重新规划"
+)
+# Object-level operations on the saved list: explaining, comparing, ordering,
+# filtering, replacing. These own the turn and must not be captured as a solve.
+_PLAN_EXPLAIN_GUARD = re.compile(
+    r"解释|讲讲|讲一下|介绍|是什么课|哪门先|先后|顺序|"
+    r"比较|对比|哪个更|只保留|只选|只留|"
+    r"去掉|删掉|去除|筛掉|排除|换成|替换|换掉"
+)
+# Reason words are ambiguous: "为什么推荐这几门" explains a saved list, while
+# "生成方案并说明为什么这么排" is a compound ask whose main deliverable is a
+# plan. They only block when no explicit planning deliverable is present.
+_PLAN_REASON_GUARD = re.compile(
+    r"推荐理由|为什么推荐|为什么这么|为何|理由|依据|原因|为什么"
+)
+# Explicit "solve only within this scope" wording. Generic business semantics;
+# no course code, credit number or career is baked in. Distinguishes a hard
+# candidate whitelist from a soft preference ("根据这几门"/"优先考虑").
+# The current operation targets generated plan candidates rather than the saved
+# recommendation list; reuse/compare of that list must not own the turn.
+_PLAN_CANDIDATE_COMPARE = re.compile(
+    r"候选方案|两套方案|生成的(?:候选)?方案|刚才.{0,8}(?:生成的)?方案"
+)
+_PLAN_SCOPE_LIMIT = re.compile(
+    r"可选范围|候选范围|限定.{0,6}范围|范围.{0,8}(?:限定|仅|就|还是|不变|仍)|"
+    r"仅限|仅在|只(?:在|从|用|按|考虑|拿|限于)|限定(?:在|为|就)|"
+    r"就(?:这|那)(?:几|两|三|些)(?:门|个|门课)|范围外|不(?:要|能).{0,8}范围外"
+)
+
+
+def plan_scope_codes(message, prior_advice, catalog):
+    """Resolve the whitelist from user-named codes, else the saved list's codes.
+
+    Only verified catalog codes are returned; the solver itself is unchanged.
+    Course names in the message also count as an explicit narrowing.
+    """
+    named = {m.upper() for m in re.findall(
+        r"(?<![A-Za-z0-9])([A-Za-z]{2,5}\d{3,4})(?![A-Za-z0-9])", message or "", re.I)}
+    prior_codes = list(dict.fromkeys(
+        str(i.get("code") or "").upper() for i in (prior_advice or {}).get("items", []) if i.get("code")))
+    if named:
+        codes = [c for c in prior_codes if c in named]
+        codes += [c for c in named if c in catalog and c not in codes]
+        return [c for c in codes if c in catalog]
+    return [c for c in prior_codes if c in catalog]
+# "先不解释了/别讲理由了/不用比较" explicitly reject the explain/compare intent
+# and pivot to another operation; the negated word must not keep guarding a real
+# planning request. Generic negation + explain-verb, no fixed phrasing.
+_NEGATED_EXPLAIN = re.compile(
+    r"(?:先?不|别|不用|不必|不要|暂不|暂时不|无需|少|停止)"
+    r"(?:再)?(?:给?我)?(?:解释|讲|说|介绍|比较|对比|分析|聊)?"
+)
+_EXPLAIN_VERB = re.compile(r"解释|讲讲|讲一下|讲理由|说理由|介绍|比较|对比|分析")
+
+
+def explicit_plan_request(message):
+    """Whether the turn explicitly asks to generate/recompute a semester plan.
+
+    Generic business-operation semantics only: no fixed sentence, career, credit
+    number or course code. Historical recommendation courses may be the candidate
+    scope or a keep-preference, but they must not downgrade this to an explain of
+    the saved list. Counterfactual ("假设/如果") and object-operation turns are
+    excluded so scenario isolation and list reuse keep their own paths.
+    """
+    text = message or ""
+    if not text:
+        return False
+    if re.search(r"假设|如果|假如|要是|倘若|不要生成|别生成|如何生成|怎么生成|怎样生成", text):
+        return False
+    delivery = bool(_PLAN_DELIVERY.search(text)) or bool(reoperation(text))
+    # A guard word counts only when it is not explicitly rejected, or when a
+    # later planning clause follows the rejection ("先不解释了，给我排个方案").
+    guard = _PLAN_EXPLAIN_GUARD.search(text)
+    if guard:
+        negated_explain = bool(_NEGATED_EXPLAIN.search(text) and _EXPLAIN_VERB.search(text))
+        if not negated_explain:
+            return False
+        # After rejecting an explain, require a genuine planning deliverable so
+        # "不解释了" alone stays a clarification rather than turning into a solve.
+        return delivery
+    # Reason wording alone is an explain of the saved list; accompanied by a
+    # planning deliverable it is a compound ask ("生成方案并说明原因") that must
+    # still enter the real planning chain.
+    if _PLAN_REASON_GUARD.search(text) and not delivery:
+        return False
+    return delivery
+
+
 def current_object_outside_prior(message, prior_advice):
     """Whether this turn explicitly targets an object other than the saved list.
 
@@ -908,6 +1004,15 @@ def current_object_outside_prior(message, prior_advice):
         return False
     # 1) An explicit refusal to receive recommendations owns the turn.
     if _RECOMMEND_NEGATION.search(text):
+        return True
+    # 0) An explicit new planning operation owns the turn. A saved recommendation
+    #    list may only be the candidate scope / keep-preference of that plan;
+    #    course codes or names from the list must not turn it into an explain.
+    if explicit_plan_request(text):
+        return True
+    # Comparing generated plan candidates is an operation on the solver result,
+    # not on the saved recommendation list; the list must not capture the turn.
+    if _PLAN_CANDIDATE_COMPARE.search(text):
         return True
     items = (prior_advice or {}).get("items") or []
     prior_codes = {str(i.get("code") or "").casefold() for i in items if i.get("code")}
@@ -1549,6 +1654,17 @@ def semantic_need(message, history, prior=None):
     if policy_question(message, history):
         return EvidenceNeed(requires_workspace=True, deliverable="catalog", first_tool="search_policies",
                             queries=policy_queries(message,history))
+    # When a saved recommendation snapshot exists, an explicit planning operation
+    # owns the turn even if the same sentence names those courses and asks for
+    # their credits: the codes are the plan's candidate scope / keep-preference,
+    # not a catalog-lookup target or an explain of the list. Decide this before
+    # the single-course catalog shortcut below. Without a prior snapshot the
+    # normal decision path still runs (it may need to recommend before planning).
+    if prior and explicit_plan_request(message):
+        simulated = evidenced_scope(message) != "actual"
+        return EvidenceNeed(requires_workspace=True,
+                            deliverable="simulation" if simulated else "semester",
+                            first_tool="simulate_plan" if simulated else "plan_semester", plan=Plan())
     course = re.search(r"《([^》]+)》|(?<![A-Za-z0-9])[A-Za-z]{2,5}\d{3,4}(?![A-Za-z0-9])",message)
     # A single-course catalog fact lookup (name/code/credits/category/page) uses
     # one read tool as its first action. A compound ask that also wants analysis
@@ -1773,6 +1889,11 @@ def evidence_decision(provider, message, history, request_id, deadline, profile=
                 return EvidenceNeed(requires_workspace=True, deliverable="catalog",
                                     first_tool="search_rules", queries=[message[:100]]), reply
             return EvidenceNeed(requires_workspace=True, deliverable="catalog"), reply
+        # Comparing generated plan candidates is not a compare operation on the
+        # saved recommendation list; do not let that list own the turn.
+        if dependency.recommendation != "none" and _PLAN_CANDIDATE_COMPARE.search(message):
+            dependency = dependency.model_copy(update={"recommendation": "none", "positions": [],
+                                                       "count": None})
         if dependency.recommendation != "none" and not dependency.needs_semester_plan:
             reuse = bool(prior and dependency.recommendation not in {"new","refresh"})
             size = len(prior["items"]) if reuse else 4
@@ -2103,7 +2224,7 @@ def grounded_plan_parameters(arguments, message, catalog):
         value = args.get(key)
         if type(value) in (int, float) and value not in amounts:
             del args[key]
-    for key in ("required_courses", "excluded_courses"):
+    for key in ("required_courses", "excluded_courses", "allowed_courses"):
         codes = args.get(key)
         if isinstance(codes, list) and all(isinstance(c, str) for c in codes):
             args[key] = [code for code in codes if code not in catalog or code.casefold() in message.casefold()
@@ -2161,6 +2282,30 @@ class ToolExecutor:
         if (args.get("target_credits") in bounds.values()
                 or re.search("取消|撤销|解除|去掉|不再限制|本学期|这学期|上学期",self.message)):
             args.pop("target_credits",None)
+        # A stated candidate scope must be honoured, not silently ignored. When
+        # the deterministic path skips the model decision, rebuild the whitelist
+        # from the user's own codes/names and the saved recommendation snapshot.
+        prior = getattr(self.tools, "prior_recommendation", None) or getattr(
+            self.tools, "state", {}).get("advice.last_recommendation")
+        catalog = set(getattr(self.tools, "courses", {}))
+        if not args.get("allowed_courses") and _PLAN_SCOPE_LIMIT.search(self.message):
+            allowed = plan_scope_codes(self.message, prior, catalog)
+            if allowed:
+                args["allowed_courses"] = allowed[:12]
+        # "保留第 N 门" is a keep-preference on the saved list; reuse the existing
+        # required_courses contract instead of silently dropping the request.
+        if not args.get("required_courses"):
+            keep = re.search(r"保留(?:第)?([一二三四五六七八九十\d]+)门", self.message)
+            if keep:
+                labels = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5,
+                          "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
+                raw = keep.group(1)
+                index = labels.get(raw, int(raw) if raw.isdigit() else 0) - 1
+                items = (prior or {}).get("items", [])
+                if 0 <= index < len(items):
+                    code = str(items[index].get("code") or "").upper()
+                    if code in catalog:
+                        args["required_courses"] = [code]
         return args | bounds
 
     def run(self, call: ToolCall):
@@ -2172,6 +2317,14 @@ class ToolExecutor:
             args = definition.arguments.model_validate(self.arguments(call))
         except ValueError:
             return ToolResult(call.call_id, "invalid", scope, limitation="参数未通过服务器校验。")
+        # An explicitly narrowed candidate scope must never fall back silently
+        # to the whole catalog. With no verifiable codes to narrow by, report
+        # the limitation instead of minting an out-of-scope plan.
+        if (call.name == "plan_semester" and _PLAN_SCOPE_LIMIT.search(self.message)
+                and not args.allowed_courses):
+            return ToolResult(call.call_id, "unavailable", scope,
+                limitation="本轮限定了候选范围，但没有可用于收窄的可核验课程代码或历史推荐清单；"
+                           "请给出具体课程代码或课名。不会在范围外补充课程或伪造规划结果。")
         digest = wire([call.name, args.model_dump(mode="json")])
         if call.call_id in self.seen_ids or digest in self.seen_parameters:
             return ToolResult(call.call_id, "duplicate", scope, limitation="本轮已执行相同请求。")
@@ -2376,6 +2529,10 @@ class NativeAcademicAgent(AcademicAgent):
                         break
         scope = AcademicTools(self.db, context, state, self.planning, intent, profile=signals)
         scope.rule_request = message
+        # The decision layer works on a copy of state and pops the snapshot from
+        # it; expose the already-resolved snapshot to the executor so a stated
+        # candidate scope can be narrowed without re-reading persisted state.
+        scope.prior_recommendation = prior_advice
         executor = ToolExecutor(scope, message)
         profile = personal_profile(self.db, context.student_id, context.curriculum) if context.curriculum else {}
         if memory is not None:
@@ -3002,7 +3159,7 @@ class NativeAcademicAgent(AcademicAgent):
                     check = self.provider.chat_json([
                         {"role":"system","content":(
                             '判断用户需要的真实数据。仅返回 JSON，tool 必填，queries 始终为最多三个短词的数组，plan 与 rows 按需提供。'
-                            '生成学期修读组合、变更或撤销条件后要求重新规划都必须选 plan_semester（优先于推荐），例如 {"tool":"plan_semester","queries":[],"plan":{}}。只在明确时向 plan 内传 target_credits 数字、min_credits、max_credits、required_courses 或 excluded_courses 代码数组，没说时留空对象。规划硬约束中的课程代码必须来自用户原话，方向和兴趣不构成必选课，禁止猜代码。专业目录示例用 search_courses 并从给出的目录提示选课号作为 queries。仅用户本人提供了课程清单或修读信息要填表才选 draft_records，查询档案或目录禁止填表。填表时给 rows 数组，每项 course 原文、status 为 PASSED/FAILED/IN_PROGRESS/UNKNOWN、grade 数字或 null。'
+                            '生成学期修读组合、变更或撤销条件后要求重新规划都必须选 plan_semester（优先于推荐），例如 {"tool":"plan_semester","queries":[],"plan":{}}。只在明确时向 plan 内传 target_credits 数字、min_credits、max_credits、required_courses、excluded_courses 或 allowed_courses 代码数组，没说时留空对象。用户明确限定候选范围（仅限/只在/限定范围）时把该范围内课程代码填入 allowed_courses，范围外不得补课；代码必须来自用户原话或本轮历史推荐清单，禁止猜代码。规划硬约束中的课程代码必须来自用户原话，方向和兴趣不构成必选课，禁止猜代码。专业目录示例用 search_courses 并从给出的目录提示选课号作为 queries。仅用户本人提供了课程清单或修读信息要填表才选 draft_records，查询档案或目录禁止填表。填表时给 rows 数组，每项 course 原文、status 为 PASSED/FAILED/IN_PROGRESS/UNKNOWN、grade 数字或 null。'
                             '要求生成或调整跨阶段路线选 academic_pathway（优先于课程推荐），仅回顾已有路线选 recall_pathway。本次仅复核缺失的数据查询，不新增推荐；个人学分、毕业缺口需要 credit_audit；具体课程评价、学分或查课用 search_courses，提取课程核心词；'
                             '仅用户明确请求保存本人长期偏好时选 request_memory。读取、假设、撤销、讨论与临时条件均不选此项。只有类别总量、最低学分等规则用 search_rules，单门课程事实用 search_courses；学校政策用 search_policies。普通知识和其他请求用 none。')},
                         {"role":"user","content":wire({"question":message,"major":scope.staged.get("major_name"),
@@ -4012,6 +4169,20 @@ class NativeAcademicAgent(AcademicAgent):
                 rows.append(" · ".join([f"{row['name']}（{code}）", *details]))
             if rows:
                 notes.append("规划课程\n" + "\n".join(rows))
+        # A compound ask may also request the total credits of the named courses.
+        # Sum the structured catalog credits deterministically; this is a catalog
+        # total, not the credit total of any solver candidate.
+        if re.search(r"(?:总共|一共|合计|总计|共计).{0,8}(?:多少|几)?学分|"
+                     r"学分.{0,6}(?:总共|一共|合计|总计|共计)", message):
+            named = [m.upper() for m in re.findall(
+                r"(?<![A-Za-z0-9])([A-Za-z]{2,5}\d{3,4})(?![A-Za-z0-9])", message, re.I)]
+            candidates = named or [str(i.get("code") or "").upper()
+                                   for i in (prior_advice or {}).get("items", [])]
+            scoped = [c for c in dict.fromkeys(candidates) if c in scope.courses]
+            credits = [scope.courses[c].get("credits") for c in scoped]
+            if scoped and all(type(v) in (int, float) for v in credits):
+                notes.append(f"目录学分合计\n上述 {len(scoped)} 门课按官方目录已核验学分加总为 "
+                             f"{sum(credits):g} 学分。这是目录数值加总，不是本轮候选方案的学分总额。")
         # 工具名与执行状态属于内部日志，不出现在用户正文；证据分层说明保留，
         # 由折叠区与 cards 承载，不把同一份信息再拼一遍。
         notes.extend(panel for panel in panels if panel.startswith("判定口径："))

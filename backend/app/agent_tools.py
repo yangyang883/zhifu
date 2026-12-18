@@ -50,6 +50,11 @@ class Plan(Args):
     max_credits: Credits | None = None
     required_courses: list[Query] = Field(default_factory=list, max_length=12)
     excluded_courses: list[Query] = Field(default_factory=list, max_length=12)
+    # Optional whitelist for the solver's candidate pool. required_courses only
+    # guarantees inclusion; allowed_courses additionally forbids any course
+    # outside the user's stated scope. Solver/algorithm untouched: this narrows
+    # PlanRequest.candidate_courses at request-construction time only.
+    allowed_courses: list[Query] = Field(default_factory=list, max_length=12)
     avoid_early_morning: bool | None = None
     prefer_free_friday: bool | None = None
     preferred_course_groups: list[Query] | None = Field(default=None, max_length=8)
@@ -700,12 +705,14 @@ class AcademicTools:
             return {"available": False, "reason": "Planner tool has already run for this operation"}
         if not self.staged or self.planning is None:
             return {"available": False, "reason": "No staged official planner catalog"}
-        codes = set(args.required_courses + args.excluded_courses)
+        codes = set(args.required_courses + args.excluded_courses + args.allowed_courses)
         if scenario and scenario.remove_course:
             codes.add(scenario.remove_course)
         if codes - self.courses.keys():
             return {"available": False, "unknown_courses": sorted(codes - self.courses.keys())}
         state = dict(self.state)
+        if args.allowed_courses:
+            state["constraints.candidate_scope"] = list(dict.fromkeys(args.allowed_courses))
         state["advice.omit"] = occupied_codes(self.personal_records)
         required = set(args.required_courses) | set(state.get("constraints.course_selection",{}).get("required_courses",[]))
         if required & state["advice.omit"]:
