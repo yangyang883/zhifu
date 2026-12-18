@@ -3,9 +3,9 @@ async function openDemo(page:Page) {
  await page.goto('/?mode=mock')
 }
 test('planning, memory confirmation and curriculum isolation',async({page})=>{
- await openDemo(page);await expect(page.getByRole('heading',{name:'开始你的学业规划'})).toBeVisible()
+ await openDemo(page);await expect(page.getByRole('heading',{name:'你好，今天想聊聊你的学业吗？'})).toBeVisible()
  await expect(page.locator('.results-pane')).toBeHidden()
- await page.getByRole('button',{name:'规划下学期课程'}).click();await expect(page.locator('.message.assistant')).toHaveCount(1)
+ await page.getByRole('button',{name:/制定学期规划/}).click();await expect(page.locator('.message.assistant')).toHaveCount(1)
  await page.getByRole('button',{name:'我的规划看板',exact:true}).click();await expect(page.locator('.plan-overview')).toBeVisible()
  await page.getByRole('button',{name:'对比',exact:true}).click();await expect(page.getByRole('dialog')).toBeVisible();await page.getByRole('button',{name:'关闭弹窗'}).click()
  await expect(page.locator('.results-pane')).toBeVisible()
@@ -127,7 +127,7 @@ test('default mode recovers from missing token and sends open consultation to HT
  await expect(page.getByRole('combobox',{name:'培养方案',exact:true}).locator('option:checked')).toContainText('080910T')
  await page.locator('#chat-input').fill('想兼顾学业和科研，从哪里开始？')
  await page.getByRole('button',{name:'发送消息'}).click()
- await expect(page.locator('.message.assistant')).toContainText('Qwen 回复')
+ await expect(page.locator('.message.assistant')).toContainText('智能回答')
  await expect(page.locator('.plan-overview')).toHaveCount(0)
  await page.locator('#chat-input').fill('如果时间有限呢？')
  await page.getByRole('button',{name:'发送消息'}).click()

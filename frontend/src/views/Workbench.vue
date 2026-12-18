@@ -70,6 +70,16 @@ const nextStep=computed(()=>{
   const issue=diagnosis.value?.audit?.rule_issues?.find(r=>r.status==='FAIL')
   return issue?.message || '查看诊断中心，核实仍缺少依据的毕业条件。'
 })
+function answerKind(m:{source?:string;cards?:{metrics?:{calls:number};tools?:string[]}}):string{
+  if(m.source==='mock')return '演示回答'
+  if(m.source==='system')return '系统计算'
+  if(m.source==='qwen'){
+    const calls=m.cards?.metrics?.calls
+    if(calls===0)return (m.cards?.tools||[]).length?'官方资料查询':'系统回答'
+    return '智能回答'
+  }
+  return '智辅回答'
+}
 const coverage=computed(()=>vm.shown?.coverage || 'PENDING')
 const creditRows=computed(()=>vm.mode==='mock' && vm.shown ? demoCredits.map(r=>({...r,earned:vm.selected?.cohort===2025?Math.round(r.earned*.45):r.earned})) : [])
 const earned=computed(()=>creditRows.value.reduce((s,r)=>s+r.earned,0))
@@ -145,25 +155,31 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
     </aside>
 
     <div class="main-shell">
-      <header class="topbar" :inert="changingWorkspace"><div class="topbar-title"><button v-if="sidebarCollapsed" class="icon-button sidebar-reveal" type="button" aria-label="显示侧边栏" title="显示侧边栏" @click="toggleSidebar"><Icon name="PanelLeftOpen" :size="18"/></button><button class="icon-button mobile-menu" aria-label="打开导航" @click="mobileNav=true"><Icon name="Menu"/></button><div class="college-brand"><img src="/college-mark.png" alt="人工智能与数据科学学院院徽"/><span><strong>人工智能与数据科学学院</strong><small>智辅 · 学业规划助手</small></span></div><span class="workspace-breadcrumb">学业规划 <span class="breadcrumb">/</span> <strong>{{view==='board'?'我的规划看板':'规划对话'}}</strong></span></div></header>
+      <header class="topbar" :inert="changingWorkspace"><div class="topbar-title"><button v-if="sidebarCollapsed" class="icon-button sidebar-reveal" type="button" aria-label="显示侧边栏" title="显示侧边栏" @click="toggleSidebar"><Icon name="PanelLeftOpen" :size="18"/></button><button class="icon-button mobile-menu" aria-label="打开导航" @click="mobileNav=true"><Icon name="Menu"/></button><div class="college-brand compact"><img src="/college-mark.png" alt="人工智能与数据科学学院院徽"/><span><strong>人工智能与数据科学学院</strong></span></div><span class="workspace-breadcrumb">学业规划 <span class="breadcrumb">/</span> <strong>{{view==='board'?'我的规划看板':'规划对话'}}</strong></span></div><span class="topbar-product">智辅 PathPilot</span></header>
       <section class="contextbar" aria-label="培养方案选择"><div class="context-symbol"><Icon name="GraduationCap" :size="21"/></div><MajorPicker v-if="vm.mode==='api' && vm.curricula.length===1 && vm.selected && vm.selected.curriculum_id.startsWith('uibe-')" :current="vm.selected" @pending="changingWorkspace=$event" :dirty="!!input.trim() || vm.messages.some(m=>!!m.draft && !m.replaced)" :catalog="personal?.workspaces" :name="personal?.major_name" :disabled="vm.pending || vm.loading || !!vm.authorization" :key="selectedKey"/><div v-else class="context-select"><span class="eyebrow">当前培养方案</span><select aria-label="培养方案" :value="selectedKey" @change="choose" :disabled="vm.loading"><option value="">{{vm.loading?'正在读取目录…':'选择年级、专业与培养项目'}}</option><option v-for="c in vm.curricula" :key="keyOf(c)" :value="keyOf(c)">{{c.cohort}}级 · {{majorName(c)}} · {{c.program_track==='standard'?'普通培养项目':c.program_track}} · {{c.curriculum_version}}</option></select></div><span class="badge amber">{{coverageLabel[coverage]}}</span><button class="text-button context-more" @click="dialog='profile'">管理档案<Icon name="ChevronRight" :size="15"/></button></section>
       <div class="demo-strip"><Icon name="CircleAlert" :size="15"/><span>{{vm.mode==='mock'?'演示模式仅支持页面中的示例操作。开放式咨询请连接真实后端。':'本机个人工作区 · 录入的成绩用于自查，修读建议需在学校教务系统另行选课。'}}</span></div>
       <div v-if="vm.notice" class="notice" role="status"><Icon name="Check" :size="16"/><span>{{vm.notice}}</span><button class="icon-button" aria-label="关闭提示" @click="vm.notice='' "><Icon name="X" :size="15"/></button></div>
       <div class="mobile-tabs"><button :class="{selected:view==='chat'}" @click="view='chat'">规划对话</button><button :class="{selected:view==='board'}" @click="view='board'">方案与学分</button></div>
-      <main class="workspace" :class="{board:view==='board'}" :inert="changingWorkspace" :style="changingWorkspace?{visibility:'hidden'}:undefined">
+      <main class="workspace" :class="view==='board'?'board':'chat-only'" :inert="changingWorkspace" :style="changingWorkspace?{visibility:'hidden'}:undefined">
         <section v-show="view==='chat'" class="chat-pane" aria-label="学业规划对话">
           <div class="chat-heading"><div><strong>学业规划对话</strong></div><span>结合培养方案与个人档案回答</span></div>
           <div ref="chatScroll" class="chat-scroll" aria-live="polite" aria-relevant="additions">
             <div v-if="!vm.messages.length" class="welcome">
               <CourseIntake v-if="vm.mode==='api' && vm.selected && !vm.needsDevToken" :key="selectedKey" :curriculum="vm.selected" @saved="personalChanged"/>
-              <h1>开始你的学业规划</h1><p v-if="personal?.major_name" class="active-student">当前档案 · {{personal.curriculum.cohort}}级 {{personal.major_name}}<br>
-                <template v-if="personal.records.length">已录入 {{personal.records.length}} 门课，已通过 {{personal.diagnosis.credits.PASSED}} 学分，在修 {{personal.diagnosis.credits.IN_PROGRESS}} 学分。</template>
-                <template v-else>已载入你的专业课程和培养要求，可以直接问我。修读记录可稍后补充。</template>
-              </p><p v-else>说明你的目标与当前情况，系统会结合培养方案给出课程建议与修读安排。</p>
-              <div class="suggestions"><button @click="send('帮我规划下学期16学分的课程',true)"><span><strong>规划下学期课程</strong><small>按目标学分生成修读组合</small></span></button><button @click="send('我还差多少学分？请梳理课程要求')"><span><strong>梳理我的学分进度</strong><small>查看已通过与在修学分</small></span></button><button @click="send('以后希望每学期学习负担均衡，请记住这个偏好',true)"><span><strong>设置选课偏好</strong><small>确认后保存为长期偏好</small></span></button></div>
+              <div class="welcome-mark"><Icon name="Compass" :size="30"/></div>
+              <h1>你好，今天想聊聊你的学业吗？</h1>
+              <p class="welcome-sub">结合你的培养方案、学习情况和发展目标，为你提供个性化学业建议。</p>
+              <p class="active-student" v-if="personal?.major_name || vm.selected"><Icon name="GraduationCap" :size="15"/><span>{{personal?.major_name || '当前培养方案'}} · {{personal?.curriculum?.cohort || vm.selected?.cohort}}级<template v-if="personal?.curriculum?.program_track && personal.curriculum.program_track!=='none'"> · {{personal.curriculum.program_track}}</template></span></p>
+              <div class="suggestions">
+                <button @click="send('结合我的学习情况，分析适合我的发展方向')"><span class="suggest-icon"><Icon name="Compass" :size="19"/></span><span><strong>探索发展方向</strong><small>结合我的学习情况，分析适合的发展方向</small></span><Icon name="ArrowUp" :size="15" class="suggest-arrow"/></button>
+                <button @click="send('根据我的职业目标推荐相关课程')"><span class="suggest-icon"><Icon name="Sparkles" :size="19"/></span><span><strong>个性化课程推荐</strong><small>根据我的职业目标推荐相关课程</small></span><Icon name="ArrowUp" :size="15" class="suggest-arrow"/></button>
+                <button @click="send('帮我规划下学期16学分的课程',true)"><span class="suggest-icon"><Icon name="Layers" :size="19"/></span><span><strong>制定学期规划</strong><small>结合目标学分和个人偏好生成修读建议</small></span><Icon name="ArrowUp" :size="15" class="suggest-arrow"/></button>
+                <button @click="send('查看我已获得学分和毕业条件缺口')"><span class="suggest-icon"><Icon name="ShieldCheck" :size="19"/></span><span><strong>检查学业进度</strong><small>查看已获得学分和毕业条件缺口</small></span><Icon name="ArrowUp" :size="15" class="suggest-arrow"/></button>
+              </div>
+              <details class="welcome-more"><summary>设置长期偏好</summary><button class="text-button" @click="send('以后希望每学期学习负担均衡，请记住这个偏好',true)">设置每学期学分偏好</button><button class="text-button" @click="dialog='profile'">在学业档案中管理</button></details>
               <div class="welcome-note">建议仅供参考，正式修读要求以学校培养方案为准。</div>
             </div>
-            <article v-for="m in vm.messages" :key="m.id" class="message" :class="m.role"><div class="message-avatar"><Icon v-if="m.role==='assistant'" name="Compass" :size="18"/><Icon v-else name="UserRound" :size="17"/></div><div class="message-body"><div class="message-meta">{{m.role==='assistant'?'智辅 PathPilot':'我'}}<span v-if="m.source" class="source-chip">{{m.source==='mock'?'模拟回复':m.source==='qwen'?'Qwen 回复':'系统回复'}}</span></div><span v-if="m.status==='clarify' || m.status==='error'" class="badge amber">{{m.status==='clarify'?'需要补充信息':'请求未完成'}}</span><AgentAnswer v-if="m.role==='assistant'" :text="m.text" :cards="m.cards" :planning="m.planning"/><p v-else>{{m.text}}</p><small v-if="m.replaced">已在下方更新清单。</small><ChatCourses v-else-if="m.draft && vm.selected && vm.mode==='api'" :draft="m.draft" :sheet-status="m.sheetStatus" @open="m.openSheet=$event" :curriculum="vm.selected" :busy="vm.pending" @saved="personalChanged"/><button v-else-if="vm.mode==='api' && m.role==='assistant' && m.source==='qwen' && m.status==='ok' && m.cards?.academic_pathway && !m.planning?.is_simulated && !vm.authorization" class="text-button" @click="openPathway(m.text,m.cards?.academic_pathway)">核对并保存完整路线</button>
+            <article v-for="m in vm.messages" :key="m.id" class="message" :class="m.role"><div class="message-avatar"><Icon v-if="m.role==='assistant'" name="Compass" :size="18"/><Icon v-else name="UserRound" :size="17"/></div><div class="message-body"><div class="message-meta">{{m.role==='assistant'?'智辅 PathPilot':'我'}}<span v-if="m.source" class="source-chip">{{answerKind(m)}}</span></div><span v-if="m.status==='clarify' || m.status==='error'" class="badge amber">{{m.status==='clarify'?'需要补充信息':'请求未完成'}}</span><AgentAnswer v-if="m.role==='assistant'" :text="m.text" :cards="m.cards" :planning="m.planning"/><p v-else>{{m.text}}</p><small v-if="m.replaced">已在下方更新清单。</small><ChatCourses v-else-if="m.draft && vm.selected && vm.mode==='api'" :draft="m.draft" :sheet-status="m.sheetStatus" @open="m.openSheet=$event" :curriculum="vm.selected" :busy="vm.pending" @saved="personalChanged"/><button v-else-if="vm.mode==='api' && m.role==='assistant' && m.source==='qwen' && m.status==='ok' && m.cards?.academic_pathway && !m.planning?.is_simulated && !vm.authorization" class="text-button" @click="openPathway(m.text,m.cards?.academic_pathway)">核对并保存完整路线</button>
               <details v-else-if="vm.mode==='api' && m.role==='assistant' && m.source==='qwen' && m.status==='ok' && !m.planning && !vm.authorization" class="request-info">
                 <summary>更多操作</summary>
                 <button class="text-button" @click="openPathway(m.text)">选取建议加入个人路线</button>

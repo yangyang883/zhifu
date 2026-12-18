@@ -106,7 +106,7 @@ async function open(approved=false){
         <option v-for="o in tracks" :key="o.workspace" :value="o.workspace">{{o.key.program_track==='none'?'普通班':o.key.program_track}} · v{{o.version||o.key.curriculum_version}} · {{coverageText(o.coverage)}}</option>
       </select>
     </label>
-    <small v-if="target" class="picker-scope">{{target.key.cohort}}级 · v{{target.version||target.key.curriculum_version}} · {{target.official_verified?'官方来源已核验':'来源待核验'}} · {{coverageText(target.coverage)}}（正式目录项，切换后知识查询/推荐/审核/规划共用此完整方案键）</small>
+    <small v-if="target" class="picker-scope"><span class="scope-dot" :class="target.official_verified?'verified':'pending'"></span>{{target.official_verified?'官方来源已核验':'来源待核验'}}<span class="scope-sep">·</span>培养规则{{coverageText(target.coverage)}}</small>
     <template v-if="incomplete">
       <small role="status" v-if="switching">正在载入 {{year}}级 {{target?.name}} 的档案…</small>
       <template v-else>
