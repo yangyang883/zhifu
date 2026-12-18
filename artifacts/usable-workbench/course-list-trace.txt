@@ -1,0 +1,9 @@
+2026-12-13 22:14:00,449 backend.app.native_runtime agent_entry request=482fbf7eb6ca40aa82881674b794f005 protocol=native provider=qwen
+2026-12-13 22:14:02,719 backend.app.native_runtime course_preview request=482fbf7eb6ca40aa82881674b794f005 count=6 source=catalog
+2026-12-13 22:14:03,510 backend.app.native_runtime agent_entry request=7a0be38d06be423cba9703e265cb17a4 protocol=native provider=qwen
+2026-12-13 22:14:03,515 backend.app.native_runtime agent_context request=7a0be38d06be423cba9703e265cb17a4 name=student_records status=ok
+2026-12-13 22:14:04,082 backend.app.native_runtime agent_form request=7a0be38d06be423cba9703e265cb17a4 name=interpret_sheet_status applied=True
+2026-12-13 22:12:56,894 backend.app.native_runtime agent_entry request=0a116f92c7824d21b40a4028a4b70d6c protocol=native provider=qwen
+2026-12-13 22:13:00,844 backend.app.native_runtime agent_tool request=0a116f92c7824d21b40a4028a4b70d6c call=1 name=draft_records status=ok evidence=()
+2026-12-13 22:13:01,660 backend.app.native_runtime agent_entry request=ff591b815f4e4973b37708238486349c protocol=native provider=qwen
+2026-12-13 22:13:01,665 backend.app.native_runtime agent_context request=ff591b815f4e4973b37708238486349c name=student_records status=ok

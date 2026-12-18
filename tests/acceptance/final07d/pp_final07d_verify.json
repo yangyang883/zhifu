@@ -1,0 +1,375 @@
+{
+ "plan_sha256": "864fbd1e08899f747d06861b34748fcf5cf1dda8a105e57c6fc7e93269d3cf22",
+ "checks": [
+  {
+   "name": "plan_sha_matches",
+   "ok": true,
+   "detail": "864fbd1e08899f747d06861b34748fcf5cf1dda8a105e57c6fc7e93269d3cf22"
+  },
+  {
+   "name": "six_turns_all_http_200",
+   "ok": true,
+   "detail": {
+    "D1": [
+     200,
+     "none"
+    ],
+    "D2": [
+     200,
+     "none"
+    ],
+    "D3": [
+     200,
+     "none"
+    ],
+    "D4": [
+     200,
+     "none"
+    ],
+    "D5": [
+     200,
+     "none"
+    ],
+    "D6": [
+     200,
+     "none"
+    ]
+   }
+  },
+  {
+   "name": "no_failure_events",
+   "ok": true,
+   "detail": {}
+  },
+  {
+   "name": "D1_real_goal_in_automatic_memory",
+   "ok": true,
+   "detail": {
+    "difficulties": [
+     "概率统计基础偏弱",
+     "active"
+    ],
+    "goal": [
+     "以后想做数据库系统开发",
+     "active"
+    ],
+    "interest": [
+     "更习惯先动手再补理论",
+     "active"
+    ],
+    "strengths": [
+     "Python 写得比较熟",
+     "active"
+    ]
+   }
+  },
+  {
+   "name": "D1_no_formal_preference_proposal",
+   "ok": true,
+   "detail": 0
+  },
+  {
+   "name": "D2_real_receipt",
+   "ok": true,
+   "detail": [
+    "recommend_courses: ok"
+   ]
+  },
+  {
+   "name": "D2_capability_extraction_and_recall",
+   "ok": true,
+   "detail": {
+    "searched": 306,
+    "eligible": 306,
+    "program": 47,
+    "shared": 259,
+    "goalSource": "session"
+   }
+  },
+  {
+   "name": "D2_scored_candidates",
+   "ok": true,
+   "detail": [
+    [
+     "AIF111",
+     {
+      "semantic_rank": 16.0,
+      "gap": 25,
+      "requirement": 0,
+      "foundation": 0,
+      "preference": 0
+     }
+    ],
+    [
+     "BDT209",
+     {
+      "semantic_rank": 16.0,
+      "gap": 25,
+      "requirement": 0,
+      "foundation": 0,
+      "preference": 0
+     }
+    ],
+    [
+     "BDT102",
+     {
+      "semantic_rank": 7.5,
+      "gap": 25,
+      "requirement": 0,
+      "foundation": 0,
+      "preference": 0
+     }
+    ]
+   ]
+  },
+  {
+   "name": "D2_formal_snapshot_scope_actual",
+   "ok": true,
+   "detail": "以后想做数据库系统开发"
+  },
+  {
+   "name": "D3_hypothetical_scope",
+   "ok": true,
+   "detail": {
+    "targetScope": "hypothetical",
+    "goalSource": "hypothetical",
+    "decision": "new",
+    "operation": "new"
+   }
+  },
+  {
+   "name": "D3_re_extracts_capabilities",
+   "ok": true,
+   "detail": {
+    "searched": 306,
+    "eligible": 306,
+    "goalSource": "hypothetical",
+    "unmatched": [
+     "概率建模与随机算法",
+     "计算理论基础"
+    ]
+   }
+  },
+  {
+   "name": "D3_not_old_goal_explanation",
+   "ok": true,
+   "detail": {
+    "actual": [
+     "数据库系统原理",
+     "操作系统内核机制",
+     "数据结构与算法优化",
+     "并发编程与同步控制",
+     "形式化建模与验证"
+    ],
+    "hypothetical": [
+     "算法设计与分析",
+     "概率建模与随机算法",
+     "计算理论基础",
+     "算法实现与实证评估"
+    ]
+   }
+  },
+  {
+   "name": "D3_candidates_differ_with_shared_basics",
+   "ok": true,
+   "detail": {
+    "actual": [
+     "AIF111",
+     "BDT209",
+     "BDT102"
+    ],
+    "hypothetical": [
+     "BDT102",
+     "BDT201",
+     "BDT211"
+    ],
+    "shared": [
+     "BDT102"
+    ]
+   }
+  },
+  {
+   "name": "D3_formal_state_untouched",
+   "ok": true,
+   "detail": {
+    "advice.last_recommendation": false,
+    "advice.skills": false,
+    "advice.focus": false,
+    "advice.self_report": false
+   }
+  },
+  {
+   "name": "D3_scenario_snapshot_isolated",
+   "ok": true,
+   "detail": "算法研究"
+  },
+  {
+   "name": "D3_no_durable_writes",
+   "ok": true,
+   "detail": {
+    "student_memory": [
+     0,
+     0
+    ],
+    "planner_candidates": [
+     0,
+     0
+    ],
+    "personal_pathways": [
+     0,
+     0
+    ],
+    "formal_plan_snapshots": [
+     0,
+     0
+    ],
+    "personal_profiles": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "name": "D4_scoped_to_hypothetical",
+   "ok": true,
+   "detail": {
+    "targetScope": "hypothetical",
+    "goalSource": "hypothetical",
+    "decision": "compare"
+   }
+  },
+  {
+   "name": "D4_formal_state_untouched",
+   "ok": true,
+   "detail": {
+    "advice.last_recommendation": false,
+    "advice.skills": false,
+    "advice.focus": false,
+    "advice.self_report": false
+   }
+  },
+  {
+   "name": "D5_real_goal_restored",
+   "ok": true,
+   "detail": "以后想做数据库系统开发"
+  },
+  {
+   "name": "D5_scenario_cleared",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "D5_replays_formal_snapshot",
+   "ok": true,
+   "detail": {
+    "codes": [
+     "AIF111",
+     "BDT209",
+     "BDT102"
+    ],
+    "strategy": "原推荐快照复核"
+   }
+  },
+  {
+   "name": "D5_scope_actual",
+   "ok": true,
+   "detail": {
+    "targetScope": "actual",
+    "goalSource": "session",
+    "decision": "replace"
+   }
+  },
+  {
+   "name": "D6_new_session",
+   "ok": true,
+   "detail": {
+    "check": "bb0367609ad04803bba171d4fd0d8617",
+    "main": "a8ee76c44a474454acc3fac5d52be00d"
+   }
+  },
+  {
+   "name": "D6_reads_legal_memory",
+   "ok": true,
+   "detail": {
+    "goalSource": "memory",
+    "targetScope": "actual"
+   }
+  },
+  {
+   "name": "D6_no_scenario_or_hypothesis",
+   "ok": true,
+   "detail": {
+    "skills": {
+     "binding": {
+      "student": "local-73bc9c89cd30bc7a",
+      "session": "bb0367609ad04803bba171d4fd0d8617",
+      "key": {
+       "cohort": 2025,
+       "major_code": "080910T",
+       "program_track": "none",
+       "curriculum_id": "uibe-2025-080910T-none",
+       "curriculum_version": "1"
+      },
+      "version": 1,
+      "profile": "64c7ee42ec9485372adc8e8fa5682bebf34de3f595559d5df14a65cc59e44c13",
+      "scope": "actual"
+     },
+     "goal": "以后想做数据库系统开发",
+     "source": "memory",
+     "goal_certainty": "established",
+     "rows": [],
+     "supplemented": false
+    },
+    "answer_has_hypothesis": false
+   }
+  },
+  {
+   "name": "D6_legal_goal_unchanged",
+   "ok": true,
+   "detail": {
+    "goal": [
+     "以后想做数据库系统开发",
+     "active"
+    ],
+    "memories": 0
+   }
+  },
+  {
+   "name": "D3_durable_tables_unchanged",
+   "ok": true,
+   "detail": {
+    "academic_hints": [
+     4,
+     4
+    ],
+    "student_memory": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "name": "D4_durable_tables_unchanged",
+   "ok": true,
+   "detail": {
+    "academic_hints": [
+     4,
+     4
+    ],
+    "student_memory": [
+     0,
+     0
+    ]
+   }
+  }
+ ],
+ "passed": 28,
+ "total": 28,
+ "failed": [],
+ "tokens": 16584,
+ "model_calls": 16,
+ "sessions": {
+  "main": "a8ee76c44a474454acc3fac5d52be00d",
+  "check": "bb0367609ad04803bba171d4fd0d8617"
+ }
+}

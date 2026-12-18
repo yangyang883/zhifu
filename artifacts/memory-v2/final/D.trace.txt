@@ -1,0 +1,16 @@
+2026-12-14 15:28:51,498 backend.app.native_runtime agent_entry request=8b826c82e22b46d48d59f27594096d3c protocol=native provider=qwen
+2026-12-14 15:28:55,752 backend.app.native_runtime lookup_review request=8b826c82e22b46d48d59f27594096d3c tool=plan_semester
+2026-12-14 15:28:56,274 backend.app.native_runtime skill_review request=8b826c82e22b46d48d59f27594096d3c candidates=34 matched=0
+2026-12-14 15:28:56,276 backend.app.native_runtime plan_context request=8b826c82e22b46d48d59f27594096d3c goal_codes=[]
+2026-12-14 15:28:57,723 backend.app.agent_tools planner_target request=8b826c82e22b46d48d59f27594096d3c source=automatic_memory simulated=False
+2026-12-14 15:28:57,723 backend.app.native_runtime agent_tool request=8b826c82e22b46d48d59f27594096d3c call=1 name=plan_semester status=ok evidence=()
+2026-12-14 15:29:01,305 backend.app.native_runtime agent_grounding request=8b826c82e22b46d48d59f27594096d3c withheld=2
+2026-12-14 15:29:04,538 backend.app.native_runtime agent_entry request=e3469cdcf7c14a1380ea4d1d17948f03 protocol=native provider=qwen
+2026-12-14 15:29:07,706 backend.app.native_runtime lookup_review request=e3469cdcf7c14a1380ea4d1d17948f03 tool=plan_semester
+2026-12-14 15:29:08,130 backend.app.native_runtime skill_review request=e3469cdcf7c14a1380ea4d1d17948f03 candidates=34 matched=0
+2026-12-14 15:29:08,132 backend.app.native_runtime plan_context request=e3469cdcf7c14a1380ea4d1d17948f03 goal_codes=[]
+2026-12-14 15:29:09,414 backend.app.agent_tools planner_target request=e3469cdcf7c14a1380ea4d1d17948f03 source=automatic_memory simulated=False
+2026-12-14 15:29:09,414 backend.app.native_runtime agent_tool request=e3469cdcf7c14a1380ea4d1d17948f03 call=1 name=plan_semester status=ok evidence=()
+2026-12-14 15:29:12,620 backend.app.native_runtime agent_grounding request=e3469cdcf7c14a1380ea4d1d17948f03 withheld=1
+2026-12-14 15:29:16,816 backend.app.native_runtime agent_entry request=348d5dcb4c584291bc9e9a34e0ea6d9d protocol=native provider=qwen
+2026-12-14 15:29:20,310 backend.app.native_runtime lookup_review request=348d5dcb4c584291bc9e9a34e0ea6d9d tool=none

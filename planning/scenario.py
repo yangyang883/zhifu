@@ -86,6 +86,7 @@ def simulate_scenario(
     context: CurriculumContext,
     change: ScenarioChange,
     max_combinations: int = MAX_ENUMERATED_COMBINATIONS,
+    *, goal_order: tuple[str, ...] = (), gap_groups: frozenset[str] = frozenset(),
 ) -> ScenarioResult:
     """在内存副本上运行只读情景模拟并返回与基准方案的完整对比。"""
     # 先深拷贝基准请求与上下文，确保原始对象完全不被改动
@@ -94,10 +95,11 @@ def simulate_scenario(
     sim_req = copy.deepcopy(request)
     sim_ctx = copy.deepcopy(context)
 
-    baseline_result = solve(baseline_req, baseline_ctx, max_combinations=max_combinations)
+    preferences = dict(goal_courses=frozenset(goal_order), goal_order=goal_order, gap_groups=gap_groups)
+    baseline_result = solve(baseline_req, baseline_ctx, max_combinations=max_combinations, **preferences)
 
     _apply_change_to_copy(sim_req, change)
-    raw_sim_result = solve(sim_req, sim_ctx, max_combinations=max_combinations)
+    raw_sim_result = solve(sim_req, sim_ctx, max_combinations=max_combinations, **preferences)
 
     # 为情景模拟结果打上 SCENARIO 标记，明确与正式方案区分
     labeled_candidates = [

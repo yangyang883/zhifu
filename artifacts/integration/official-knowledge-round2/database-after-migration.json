@@ -1,0 +1,328 @@
+{
+  "database": "C:\\Users\\y1878\\Desktop\\自然语言处理大作业\\.integration\\p0-native\\.venv\\pathpilot-local.sqlite",
+  "integrity": "ok",
+  "chat_sessions": {
+    "rows": 7,
+    "sha256": "7885f75d249868f2a5d2c7edd6225f4a9605d48b3f9be65c93a624a73035252b"
+  },
+  "chat_turn_state": {
+    "rows": 6,
+    "sha256": "00e0cc1d9e270464406863631e74a2214dd258991490d18b62fed33e119edd74"
+  },
+  "course_records": {
+    "rows": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "plan_versions": {
+    "rows": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "student_memory": {
+    "rows": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "students": {
+    "rows": 1,
+    "sha256": "ca51cb59dc0b1e96ef6f3828cfaa30c1812153df106b3febfe4859af79664f15"
+  },
+  "curricula": [
+    {
+      "key": {
+        "cohort": 2024,
+        "curriculum_id": "uibe-2024-030101T+080910T-none",
+        "curriculum_version": "1",
+        "major_code": "030101T+080910T",
+        "program_track": "none"
+      },
+      "active": true,
+      "coverage": "PARTIAL",
+      "courses": 93,
+      "duplicate_codes_within_key": 0,
+      "files": [
+        "2024/19_双学士学位项目教学计划.pdf"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "curriculum_id": "uibe-2024-080717T-none",
+        "curriculum_version": "1",
+        "major_code": "080717T",
+        "program_track": "none"
+      },
+      "active": true,
+      "coverage": "PARTIAL",
+      "courses": 37,
+      "duplicate_codes_within_key": 0,
+      "files": [
+        "2024/09_信息学院本科培养方案.pdf"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "curriculum_id": "uibe-2024-080910T+020303-none",
+        "curriculum_version": "1",
+        "major_code": "080910T+020303",
+        "program_track": "none"
+      },
+      "active": true,
+      "coverage": "PARTIAL",
+      "courses": 28,
+      "duplicate_codes_within_key": 0,
+      "files": [
+        "2024/19_双学士学位项目教学计划.pdf"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "curriculum_id": "uibe-2024-080910T-none",
+        "curriculum_version": "1",
+        "major_code": "080910T",
+        "program_track": "none"
+      },
+      "active": true,
+      "coverage": "PARTIAL",
+      "courses": 34,
+      "duplicate_codes_within_key": 0,
+      "files": [
+        "2024/09_信息学院本科培养方案.pdf"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "curriculum_id": "uibe-2024-080910T-数字贸易实验班",
+        "curriculum_version": "1",
+        "major_code": "080910T",
+        "program_track": "数字贸易实验班"
+      },
+      "active": true,
+      "coverage": "PARTIAL",
+      "courses": 120,
+      "duplicate_codes_within_key": 0,
+      "files": [
+        "2024/09_信息学院本科培养方案.pdf"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "curriculum_id": "uibe-2024-110209W-none",
+        "curriculum_version": "1",
+        "major_code": "110209W",
+        "program_track": "none"
+      },
+      "active": true,
+      "coverage": "PARTIAL",
+      "courses": 53,
+      "duplicate_codes_within_key": 0,
+      "files": [
+        "2024/09_信息学院本科培养方案.pdf"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2024,
+        "curriculum_id": "uibe-2024-120102-none",
+        "curriculum_version": "1",
+        "major_code": "120102",
+        "program_track": "none"
+      },
+      "active": true,
+      "coverage": "PARTIAL",
+      "courses": 141,
+      "duplicate_codes_within_key": 0,
+      "files": [
+        "2024/09_信息学院本科培养方案.pdf"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "curriculum_id": "uibe-2025-030101T+080910T-none",
+        "curriculum_version": "1",
+        "major_code": "030101T+080910T",
+        "program_track": "none"
+      },
+      "active": false,
+      "coverage": "PARTIAL",
+      "courses": 93,
+      "duplicate_codes_within_key": 0,
+      "files": [
+        "2025/20_双学士学位项目培养方案.pdf"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "curriculum_id": "uibe-2025-080717T-none",
+        "curriculum_version": "1",
+        "major_code": "080717T",
+        "program_track": "none"
+      },
+      "active": false,
+      "coverage": "PARTIAL",
+      "courses": 34,
+      "duplicate_codes_within_key": 0,
+      "files": [
+        "2025/09_人工智能与数据科学学院本科培养方案.pdf"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "curriculum_id": "uibe-2025-080907T-none",
+        "curriculum_version": "1",
+        "major_code": "080907T",
+        "program_track": "none"
+      },
+      "active": false,
+      "coverage": "PARTIAL",
+      "courses": 34,
+      "duplicate_codes_within_key": 0,
+      "files": [
+        "2025/09_人工智能与数据科学学院本科培养方案.pdf"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "curriculum_id": "uibe-2025-080910T+020303-none",
+        "curriculum_version": "1",
+        "major_code": "080910T+020303",
+        "program_track": "none"
+      },
+      "active": false,
+      "coverage": "PARTIAL",
+      "courses": 68,
+      "duplicate_codes_within_key": 0,
+      "files": [
+        "2025/20_双学士学位项目培养方案.pdf"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "curriculum_id": "uibe-2025-080910T-none",
+        "curriculum_version": "1",
+        "major_code": "080910T",
+        "program_track": "none"
+      },
+      "active": false,
+      "coverage": "PARTIAL",
+      "courses": 47,
+      "duplicate_codes_within_key": 0,
+      "files": [
+        "2025/09_人工智能与数据科学学院本科培养方案.pdf"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "curriculum_id": "uibe-2025-080910T-数字贸易实验班",
+        "curriculum_version": "1",
+        "major_code": "080910T",
+        "program_track": "数字贸易实验班"
+      },
+      "active": false,
+      "coverage": "PARTIAL",
+      "courses": 155,
+      "duplicate_codes_within_key": 0,
+      "files": [
+        "2025/09_人工智能与数据科学学院本科培养方案.pdf"
+      ]
+    },
+    {
+      "key": {
+        "cohort": 2025,
+        "curriculum_id": "uibe-2025-120102-none",
+        "curriculum_version": "1",
+        "major_code": "120102",
+        "program_track": "none"
+      },
+      "active": false,
+      "coverage": "PARTIAL",
+      "courses": 48,
+      "duplicate_codes_within_key": 0,
+      "files": [
+        "2025/09_人工智能与数据科学学院本科培养方案.pdf"
+      ]
+    }
+  ],
+  "policies": [
+    {
+      "id": "A01",
+      "sections": 6
+    },
+    {
+      "id": "A02",
+      "sections": 1
+    },
+    {
+      "id": "A03",
+      "sections": 1
+    },
+    {
+      "id": "A04",
+      "sections": 0
+    },
+    {
+      "id": "A05",
+      "sections": 1
+    },
+    {
+      "id": "A06",
+      "sections": 1
+    },
+    {
+      "id": "A07",
+      "sections": 0
+    },
+    {
+      "id": "A08",
+      "sections": 0
+    },
+    {
+      "id": "A09",
+      "sections": 0
+    },
+    {
+      "id": "B01",
+      "sections": 0
+    },
+    {
+      "id": "B02",
+      "sections": 0
+    },
+    {
+      "id": "B03",
+      "sections": 1
+    },
+    {
+      "id": "B04",
+      "sections": 0
+    },
+    {
+      "id": "B05",
+      "sections": 0
+    },
+    {
+      "id": "B06",
+      "sections": 0
+    },
+    {
+      "id": "B07",
+      "sections": 0
+    },
+    {
+      "id": "B08",
+      "sections": 0
+    },
+    {
+      "id": "B09",
+      "sections": 0
+    }
+  ]
+}

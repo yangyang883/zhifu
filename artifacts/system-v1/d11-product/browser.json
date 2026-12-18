@@ -1,0 +1,229 @@
+[
+  {
+    "tag": "compound",
+    "question": "先查我当前方案中程序设计基础的课程代码和学分；再查通识通修的分类修读依据。分项回答，标出页码及查不到的部分。",
+    "http": 200,
+    "status": "ok",
+    "source": "qwen",
+    "request_id": "af55de7364e3428fab6dd4381c0500f5",
+    "text": "本轮未完成综合回答，以下为已经取得的部分结果。\n\n大数据分析技术基础（BDT211） · 4 学分\n\n软件体系结构与设计模式（BDT220） · 4 学分\n\n微信小程序与云开发（CMP138） · 2 学分\n\n程序设计基础（CMP330） · 4 学分\n\nWeb 应用程序设计（CMP338） · 2 学分\n\nJAVA 程序设计（CMP355） · 3 学分\n\n系统分析与设计（CMP402） · 3 学分\n\n区块链技术基础（EBU335） · 2 学分\n\n目录核验结果\n- 程序设计基础（CMP330） · 4 学分 [1]\n- Web 应用程序设计（CMP338） · 2 学分 [2]\n\n规则原文摘录\n- 通修课程学分要求：64 学分 [6]\n- 通识课程学分要求：14 学分 [7]\n- 对外经济贸易大学本科培养方案 通识通修部分 培养方案 [5]\n\n官方来源\n[1] 2025/09_人工智能与数据科学学院本科培养方案.pdf · 第 7 页\n[2] 2025/09_人工智能与数据科学学院本科培养方案.pdf · 第 22 页\n[3] 2025/09_人工智能与数据科学学院本科培养方案.pdf · 第 23 页\n[4] 2025/09_人工智能与数据科学学院本科培养方案.pdf · 第 12 页\n[5] 2025/01_通识通修部分培养方案.pdf · 第 1 页\n[6] 2025/09_人工智能与数据科学学院本科培养方案.pdf · 第 17 页\n[7] 2025/09_人工智能与数据科学学院本科培养方案.pdf · 第 16 页\n[8] 2025/01_通识通修部分培养方案.pdf · 第 3 页\n[9] 2025/01_通识通修部分培养方案.pdf · 第 5 页\n[10] 2025/01_通识通修部分培养方案.pdf · 第 8 页",
+    "deltas": []
+  },
+  {
+    "tag": "compound-new",
+    "question": "把数据库系统在目录中的学分、我当前学籍里是否有已核验的修读记录，以及毕业最低总学分的已知依据分开说明。缺少资料时明确写出来。",
+    "http": 200,
+    "status": "ok",
+    "source": "qwen",
+    "request_id": "bf09321115e64db28edf36e212f09cc1",
+    "text": "- 数据库系统（CMP252）：3 学分，见培养方案第 7 页 [1]  \n- 当前学籍中无已核验的“数据库系统”修读记录（PASSED 记录为空）  \n- 毕业最低总学分为 170 学分（含课程 142 + 实践 28），依据为培养方案第 17 页 [7]  \n- “数据库系统”是否为必修、先修要求、开课学期等信息本轮未检索，待核验。\n\n目录核验结果\n- 大数据处理系统（BDT322） · 3 学分 [2]\n- 人工智能系统实践（AIT305） · 3 学分 [3]\n\n规则原文摘录\n- 毕业最低总学分要求（含课程学分与实践教学学分）：170 学分 [7]\n- 专业课程学分要求：64 学分 [7]\n- 通修课程学分要求：64 学分 [7]\n\n官方来源\n[1] 2025/09_人工智能与数据科学学院本科培养方案.pdf · 第 7 页\n[2] 2025/09_人工智能与数据科学学院本科培养方案.pdf · 第 13 页\n[3] 2025/09_人工智能与数据科学学院本科培养方案.pdf · 第 23 页\n[7] 2025/09_人工智能与数据科学学院本科培养方案.pdf · 第 17 页",
+    "deltas": []
+  },
+  {
+    "tag": "recommend-before",
+    "question": "我想专攻数据管理，SQL 还只会入门。请按当前档案推荐数据库相关课程。",
+    "http": 200,
+    "status": "ok",
+    "source": "qwen",
+    "request_id": "a88deaff5c14496482f9543e5c3bcc19",
+    "text": "已为您推荐数据库方向课程（基于当前档案与「SQL 入门」背景）：\n\n注：所有推荐均来自官方目录，但先修要求、开课学期、教学内容深度等需进一步查证。\n\n相关性用于缩小候选范围。一般学习基础建议独立于官方先修；实际开课和教学班时间待核实。\n\n相关课程\n数据库系统（CMP252） · 课程名称或目录说明命中「数据库」。 · 3 学分 · 官方先修待核验 · 目录来源 [1]\n数据结构与算法分析（BDT209） · 与检索方向相关，可优先核对教学大纲。 · 4 学分 · 官方先修待核验 · 目录来源 [1]\n大数据分析技术基础（BDT211） · 与检索方向相关，可优先核对教学大纲。 · 4 学分 · 官方先修待核验 · 目录来源 [2]\n数据可视化原理及应用（BDT308） · 与检索方向相关，可优先核对教学大纲。 · 2 学分 · 官方先修待核验 · 目录来源 [2]\n\n判定口径：官方事实：工具返回且带官方来源的目录、规则与学籍记录；本轮计算：Planner、CreditAudit 与情景模拟的输出；建议与一般知识：技能、实践、负担、方向判断以及由个人自述派生的提示。\n\n官方来源\n[1] 2025/09_人工智能与数据科学学院本科培养方案.pdf · 第 7 页\n[2] 2025/09_人工智能与数据科学学院本科培养方案.pdf · 第 23 页",
+    "deltas": []
+  },
+  {
+    "tag": "record-passed",
+    "http": 200,
+    "version": 1,
+    "records": [
+      {
+        "code": "CMP252",
+        "name": "数据库系统",
+        "credits": 3,
+        "status": "PASSED",
+        "source_type": "USER_DECLARED"
+      }
+    ],
+    "credits": {
+      "PASSED": 3,
+      "IN_PROGRESS": 0
+    },
+    "draft_count": 0
+  },
+  {
+    "tag": "profile-save",
+    "http": 200,
+    "version": 2,
+    "records": [
+      {
+        "code": "CMP252",
+        "name": "数据库系统",
+        "credits": 3,
+        "status": "PASSED",
+        "source_type": "USER_DECLARED"
+      }
+    ],
+    "credits": {
+      "PASSED": 3,
+      "IN_PROGRESS": 0
+    },
+    "draft_count": 0
+  },
+  {
+    "tag": "recommend-after",
+    "question": "目标仍是往数据管理发展，请按档案里的修读记录重新推荐数据库相关课程，避免重复已学课程。",
+    "http": 200,
+    "status": "ok",
+    "source": "qwen",
+    "request_id": "010222a950e54d5f8a5f0f6f237e320e",
+    "text": "- 数据结构与算法分析（BDT209）·4 学分 ·建议第2学期[1]  \n- 大数据分析技术基础（BDT211）·4 学分 ·建议第5学期[2]  \n- 大数据处理系统（BDT322）·3 学分 ·建议第4学期[3]  \n- Python 与大数据分析（CMP245）·2 学分 ·建议第3学期[4]\n\n部分陈述缺少对应证据，本轮无法核实。\n\n目录核验结果\n- 数据库系统（CMP252） · 3 学分 [1]\n- 数据可视化原理及应用（BDT308） · 2 学分 [2]\n\n相关性用于缩小候选范围。一般学习基础建议独立于官方先修；实际开课和教学班时间待核实。已按个人自报排除已通过或在修课程；该筛选不构成正式核验。\n\n相关课程\n数据结构与算法分析（BDT209） · 与检索方向相关，可优先核对教学大纲。 · 4 学分 · 官方先修待核验 · 目录来源 [1]\n大数据分析技术基础（BDT211） · 与检索方向相关，可优先核对教学大纲。 · 4 学分 · 官方先修待核验 · 目录来源 [2]\n数据可视化原理及应用（BDT308） · 与检索方向相关，可优先核对教学大纲。 · 2 学分 · 官方先修待核验 · 目录来源 [2]\n大数据处理系统（BDT322） · 与检索方向相关，可优先核对教学大纲。 · 3 学分 · 官方先修待核验 · 目录来源 [3]\n\n判定口径：官方事实：工具返回且带官方来源的目录、规则与学籍记录；本轮计算：Planner、CreditAudit 与情景模拟的输出；建议与一般知识：技能、实践、负担、方向判断以及由个人自述派生的提示。\n\n官方来源\n[1] 2025/09_人工智能与数据科学学院本科培养方案.pdf · 第 7 页\n[2] 2025/09_人工智能与数据科学学院本科培养方案.pdf · 第 23 页\n[3] 2025/09_人工智能与数据科学学院本科培养方案.pdf · 第 13 页\n[4] 2025/09_人工智能与数据科学学院本科培养方案.pdf · 第 11 页",
+    "deltas": []
+  },
+  {
+    "tag": "plan",
+    "question": "请用 Planner 给我下学期的个人修读草稿，硬性范围为 6 到 8 学分。",
+    "http": 200,
+    "status": "ok",
+    "source": "qwen",
+    "request_id": "4504dd20736a488483da5217883545ab",
+    "text": "已按您要求（6–8 学分硬性范围）生成下学期修读草稿。当前 Planner 输出两个可行候选：\n\n⚠️ 注意：所有课程均缺少已核实的教学班时间与先修规则，排课冲突与前置条件无法判定（标记为 UNKNOWN）；课程存在性亦属 PARTIAL 状态。建议尽快核对开课通知与先修说明。\n\n部分陈述缺少对应证据，本轮无法核实。\n\n### 规划求解说明\n已生成可比较的候选方案（2025 级 080910T / none，方案 uibe-2025-080910T-none）\n整体结论：已生成可比较的候选方案。当前范围：2025 级 080910T / none，方案 uibe-2025-080910T-none（版本 1）。 尚未生成方案版本。 共列出 2 个候选。\n候选 PLAN-A：候选 PLAN-A（4504dd20736a488483da5217883545ab:4504dd20736a488483da5217883545ab-PLAN-A）：ACA101、ACC212、AIT301、AIT303，合计 8 学分。 硬性条件未发现违反项。 另有 3 项待核实，不能视为已经满足要求。 与基准方案的差异：方案 B 相比方案 A：多了 BDT205，少了 AIT303。\n候选 PLAN-B：候选 PLAN-B（4504dd20736a488483da5217883545ab:4504dd20736a488483da5217883545ab-PLAN-B）：ACA101、ACC212、AIT301、BDT205，合计 8 学分。 硬性条件未发现违反项。 另有 3 项待核实，不能视为已经满足要求。 与基准方案的差异：方案 B 相比方案 A：多了 BDT205，少了 AIT303。\n规则检查明细：hard-course-exists：待核实，培养方案 uibe-2025-080910T-none 的课程目录处于 PARTIAL 状态（尚未完全核实），无法将课程存在性判定为已通过。（COURSE_EXISTS）；依据 catalog:uibe-2025-080910T-none:PARTIAL。 hard-prerequisite-met：待核实，部分先修条件无法判定（不可视为已通过）：ACA101 缺少先修规则数据; ACC212 缺少先修规则数据; AIT301 缺少先修规则数据; AIT303 缺少先修规则数据。（PREREQUISITE_MET）；依据 UNKNOWN。 hard-time-conflict：待核实，课程 ACA101, ACC212, AIT301, AIT303 缺少已核实的教学班上课时间，当前无法判定是否存在排课重叠（未补全任何默认时间）。（TIME_CONFLICT）；依据 UNKNOWN。\n待核实项：以下 3 项尚未核实：hard-course-exists、hard-prerequisite-met、hard-time-conflict。这些结论待核实，本解释不把它们当作已满足，也不作为确认方案的依据。\n学分审计：学分审计部分核实，覆盖状态 PARTIAL。 原因：通修课程课程目录不完整。这些结论待核实。 相关规则：cat-专业课程-2025-080910T-none 不满足；cat-通修课程-2025-080910T-none 待核实；cat-通识课程-2025-080910T-none 待核实；grad-course_credits-2025-080910T-none 不满足；grad-min_total_credits-2025-080910T-none 待核实；grad-practice_credits-2025-080910T-none 待核实；audit-gap-general-mapping 待核实；audit-gap-prerequisites 待核实。",
+    "candidates": [
+      {
+        "id": "4504dd20736a488483da5217883545ab:4504dd20736a488483da5217883545ab-PLAN-A",
+        "credits": 8,
+        "courses": [
+          "ACA101",
+          "ACC212",
+          "AIT301",
+          "AIT303"
+        ]
+      },
+      {
+        "id": "4504dd20736a488483da5217883545ab:4504dd20736a488483da5217883545ab-PLAN-B",
+        "credits": 8,
+        "courses": [
+          "ACA101",
+          "ACC212",
+          "AIT301",
+          "BDT205"
+        ]
+      }
+    ],
+    "deltas": []
+  },
+  {
+    "tag": "draft-save",
+    "http": 200,
+    "version": 2,
+    "records": [
+      {
+        "code": "CMP252",
+        "name": "数据库系统",
+        "credits": 3,
+        "status": "PASSED",
+        "source_type": "USER_DECLARED"
+      }
+    ],
+    "credits": {
+      "PASSED": 3,
+      "IN_PROGRESS": 0
+    },
+    "draft_count": 1
+  },
+  {
+    "tag": "replan",
+    "question": "参考已有草稿，请重新求解，改成硬上限 7 学分。",
+    "http": 200,
+    "status": "ok",
+    "source": "qwen",
+    "request_id": "4cdd46f29eca4cf8bd4734edf719d333",
+    "text": "已按您要求将下学期修读草稿硬性上限设为 **7 学分**（即严格 7 学分），Planner 给出两个可行候选：\n\n⚠️ 注意：所有课程均**缺少已核实的先修规则与上课时间**，排课冲突与前置条件无法判定（标记为 UNKNOWN）；课程存在性亦属 PARTIAL 状态。建议尽快核对开课通知与先修说明。\n\n部分陈述缺少对应证据，本轮无法核实。\n\n### 规划求解说明\n已生成可比较的候选方案（2025 级 080910T / none，方案 uibe-2025-080910T-none）\n整体结论：已生成可比较的候选方案。当前范围：2025 级 080910T / none，方案 uibe-2025-080910T-none（版本 1）。 尚未生成方案版本。 共列出 2 个候选。\n候选 PLAN-A：候选 PLAN-A（4cdd46f29eca4cf8bd4734edf719d333:4cdd46f29eca4cf8bd4734edf719d333-PLAN-A）：ACA101、ACC212、AIT305，合计 7 学分。 硬性条件未发现违反项。 另有 3 项待核实，不能视为已经满足要求。 与基准方案的差异：方案 B 相比方案 A：多了 BDT102，少了 AIT305。\n候选 PLAN-B：候选 PLAN-B（4cdd46f29eca4cf8bd4734edf719d333:4cdd46f29eca4cf8bd4734edf719d333-PLAN-B）：ACA101、ACC212、BDT102，合计 7 学分。 硬性条件未发现违反项。 另有 3 项待核实，不能视为已经满足要求。 与基准方案的差异：方案 B 相比方案 A：多了 BDT102，少了 AIT305。\n规则检查明细：hard-course-exists：待核实，培养方案 uibe-2025-080910T-none 的课程目录处于 PARTIAL 状态（尚未完全核实），无法将课程存在性判定为已通过。（COURSE_EXISTS）；依据 catalog:uibe-2025-080910T-none:PARTIAL。 hard-prerequisite-met：待核实，部分先修条件无法判定（不可视为已通过）：ACA101 缺少先修规则数据; ACC212 缺少先修规则数据; AIT305 缺少先修规则数据。（PREREQUISITE_MET）；依据 UNKNOWN。 hard-time-conflict：待核实，课程 ACA101, ACC212, AIT305 缺少已核实的教学班上课时间，当前无法判定是否存在排课重叠（未补全任何默认时间）。（TIME_CONFLICT）；依据 UNKNOWN。\n待核实项：以下 3 项尚未核实：hard-course-exists、hard-prerequisite-met、hard-time-conflict。这些结论待核实，本解释不把它们当作已满足，也不作为确认方案的依据。\n学分审计：学分审计部分核实，覆盖状态 PARTIAL。 原因：通修课程课程目录不完整。这些结论待核实。 相关规则：cat-专业课程-2025-080910T-none 不满足；cat-通修课程-2025-080910T-none 待核实；cat-通识课程-2025-080910T-none 待核实；grad-course_credits-2025-080910T-none 不满足；grad-min_total_credits-2025-080910T-none 待核实；grad-practice_credits-2025-080910T-none 待核实；audit-gap-general-mapping 待核实；audit-gap-prerequisites 待核实。",
+    "candidates": [
+      {
+        "id": "4cdd46f29eca4cf8bd4734edf719d333:4cdd46f29eca4cf8bd4734edf719d333-PLAN-A",
+        "credits": 7,
+        "courses": [
+          "ACA101",
+          "ACC212",
+          "AIT305"
+        ]
+      },
+      {
+        "id": "4cdd46f29eca4cf8bd4734edf719d333:4cdd46f29eca4cf8bd4734edf719d333-PLAN-B",
+        "credits": 7,
+        "courses": [
+          "ACA101",
+          "ACC212",
+          "BDT102"
+        ]
+      }
+    ],
+    "deltas": []
+  },
+  {
+    "tag": "draft-revision",
+    "http": 200,
+    "version": 2,
+    "records": [
+      {
+        "code": "CMP252",
+        "name": "数据库系统",
+        "credits": 3,
+        "status": "PASSED",
+        "source_type": "USER_DECLARED"
+      }
+    ],
+    "credits": {
+      "PASSED": 3,
+      "IN_PROGRESS": 0
+    },
+    "draft_count": 2
+  },
+  {
+    "tag": "draft-restore",
+    "http": 200,
+    "version": 2,
+    "records": [
+      {
+        "code": "CMP252",
+        "name": "数据库系统",
+        "credits": 3,
+        "status": "PASSED",
+        "source_type": "USER_DECLARED"
+      }
+    ],
+    "credits": {
+      "PASSED": 3,
+      "IN_PROGRESS": 0
+    },
+    "draft_count": 3
+  },
+  {
+    "tag": "record-in-progress",
+    "http": 200,
+    "version": 3,
+    "records": [
+      {
+        "code": "CMP252",
+        "name": "数据库系统",
+        "credits": 3,
+        "status": "IN_PROGRESS",
+        "source_type": "USER_DECLARED"
+      }
+    ],
+    "credits": {
+      "PASSED": 0,
+      "IN_PROGRESS": 3
+    },
+    "draft_count": 3
+  },
+  {
+    "tag": "record-delete",
+    "http": 200,
+    "version": 4,
+    "records": [],
+    "credits": {
+      "PASSED": 0,
+      "IN_PROGRESS": 0
+    },
+    "draft_count": 3
+  }
+]

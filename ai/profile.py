@@ -50,7 +50,7 @@ INTERESTS: tuple[tuple[str, str, tuple[str, ...], tuple[str, ...]], ...] = (
     ("ai", "人工智能", ("人工智能", "机器学习", "深度学习", "大模型", "神经网络"),
      ("人工智能", "机器学习")),
     ("algorithm", "算法", ("算法", "数据结构", "复杂度", "算法竞赛"), ("算法", "数据结构")),
-    ("data", "数据分析", ("数据分析", "数据科学", "数据挖掘", "统计分析"), ("数据分析", "统计")),
+    ("data", "数据分析", ("数据分析", "数据科学", "数据挖掘"), ("数据分析", "统计")),
     ("security", "网络安全", ("网络安全", "信息安全", "密码学", "渗透测试"), ("信息安全", "网络安全")),
     ("network", "计算机网络", ("计算机网络", "网络协议", "通信网络"), ("计算机网络", "网络")),
     ("software", "软件开发", ("软件工程", "前端开发", "后端开发", "全栈", "程序设计"),
@@ -76,6 +76,8 @@ WEAK_FOUNDATION: tuple[tuple[str, tuple[str, ...]], ...] = (
               "编程吃力", "没写过代码")),
     ("英语", ("英语不好", "英语差", "英语薄弱", "英语吃力", "英语基础差", "四级没过")),
     ("写作", ("写作不好", "写作差", "不会写论文", "论文写不好", "表达不好")),
+    ("统计与数据分析", ("统计分析比较弱", "统计分析较弱", "统计分析薄弱", "统计基础差",
+                    "统计不好", "统计吃力", "数据分析比较弱", "数据分析薄弱", "数据分析吃力")),
 )
 
 STRONG_FOUNDATION: tuple[tuple[str, tuple[str, ...]], ...] = (
@@ -257,18 +259,22 @@ def read(text: str, history: str = "") -> ProfileSignals:
     goal, label, ambiguous = _goal_of(text)
     previous = None
     previous_label = None
+    # Stable self-reports (strengths, weak spots, interests, load) survive across
+    # turns: they describe the student, not a one-off remark. The goal alone is
+    # order-sensitive (the last stated one wins).
+    corpus = "\n".join([text, *(line for line in (history or "").splitlines() if line.strip())])
     for line in reversed([line for line in (history or "").splitlines() if line.strip()]):
         key, line_label, line_ambiguous = _goal_of(line)
         if key and not line_ambiguous:
             previous, previous_label = key, line_label
             break
 
-    interests = _unique([key for key, _l, terms, _w in INTERESTS if _hits(text, terms)])
-    strengths = _unique([area for area, terms in STRONG_FOUNDATION if _hits(text, terms)]
-                        + [area for area, pattern in STRONG_PATTERNS if pattern.search(text)])
-    gaps = _unique([area for area, terms in WEAK_FOUNDATION if _hits(text, terms)])
-    loads = _unique(_hits(text, LOADS) + _pattern_hits(text, LOAD_PATTERNS))
-    difficulties = _unique(_hits(text, DIFFICULTIES) + _pattern_hits(text, DIFFICULTY_PATTERNS))
+    interests = _unique([key for key, _l, terms, _w in INTERESTS if _hits(corpus, terms)])
+    strengths = _unique([area for area, terms in STRONG_FOUNDATION if _hits(corpus, terms)]
+                        + [area for area, pattern in STRONG_PATTERNS if pattern.search(corpus)])
+    gaps = _unique([area for area, terms in WEAK_FOUNDATION if _hits(corpus, terms)])
+    loads = _unique(_hits(corpus, LOADS) + _pattern_hits(corpus, LOAD_PATTERNS))
+    difficulties = _unique(_hits(corpus, DIFFICULTIES) + _pattern_hits(corpus, DIFFICULTY_PATTERNS))
     # 自述"基础差"这类笼统表述同时记进 gaps 会让建议重复，这里只保留方向明确的弱项。
     return ProfileSignals(
         goal=goal, goal_label=label, previous_goal=previous, previous_goal_label=previous_label,

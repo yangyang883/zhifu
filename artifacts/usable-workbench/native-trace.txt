@@ -1,0 +1,22 @@
+2026-12-13 21:23:42,191 backend.app.native_runtime agent_entry request=6fd5126d736a40c3ae028b572dd39cd7 protocol=native provider=qwen
+2026-12-13 21:23:44,999 backend.app.academic_agent academic_agent request=6fd5126d736a40c3ae028b572dd39cd7 reviewed=1 withheld=0
+2026-12-13 21:28:16,473 backend.app.native_runtime agent_entry request=5be3582de86b4bd1b0ff2767c6d209a3 protocol=native provider=qwen
+2026-12-13 21:28:18,646 backend.app.native_runtime agent_tool request=5be3582de86b4bd1b0ff2767c6d209a3 call=1 name=search_courses status=ok evidence=('5be3582de86b4bd1b0ff2767c6d209a3:1', '5be3582de86b4bd1b0ff2767c6d209a3:2', '5be3582de86b4bd1b0ff2767c6d209a3:3', '5be3582de86b4bd1b0ff2767c6d209a3:4', '5be3582de86b4bd1b0ff2767c6d209a3:5')
+2026-12-13 21:28:18,650 backend.app.native_runtime agent_tool request=5be3582de86b4bd1b0ff2767c6d209a3 call=2 name=recommend_courses status=ok evidence=('5be3582de86b4bd1b0ff2767c6d209a3:2',)
+2026-12-13 21:28:24,634 backend.app.academic_agent academic_agent request=5be3582de86b4bd1b0ff2767c6d209a3 reviewed=2 withheld=1
+2026-12-13 21:31:25,327 backend.app.native_runtime agent_entry request=07813764132b42beb262e315cb71a21a protocol=native provider=qwen
+2026-12-13 21:31:26,850 backend.app.native_runtime agent_tool request=07813764132b42beb262e315cb71a21a call=1 name=student_records status=ok evidence=()
+2026-12-13 21:31:29,584 backend.app.academic_agent academic_agent request=07813764132b42beb262e315cb71a21a reviewed=2 withheld=0
+2026-12-13 21:31:30,304 backend.app.native_runtime agent_entry request=5eeb1b7c46d34686b1494e983d97d249 protocol=native provider=qwen
+2026-12-13 21:31:34,637 backend.app.academic_agent academic_agent request=5eeb1b7c46d34686b1494e983d97d249 reviewed=1 withheld=0
+2026-12-13 21:31:35,356 backend.app.native_runtime agent_entry request=83335e476e46450f9342a807ab21e36b protocol=native provider=qwen
+2026-12-13 21:31:37,876 backend.app.native_runtime agent_tool request=83335e476e46450f9342a807ab21e36b call=1 name=propose_action status=ok evidence=()
+2026-12-13 21:31:37,881 backend.app.orchestrator memory_candidate request=83335e476e46450f9342a807ab21e36b persisted=1 authorization=True projection=CONFIRM_MEMORY
+2026-12-13 21:31:38,502 backend.app.native_runtime agent_entry request=b7ad28b6f9dc4a13bb9b65485038b4fc protocol=native provider=qwen
+2026-12-13 21:31:40,582 backend.app.native_runtime agent_tool request=b7ad28b6f9dc4a13bb9b65485038b4fc call=1 name=propose_action status=ok evidence=()
+2026-12-13 21:31:49,019 backend.app.native_runtime agent_entry request=be5dd603d0864339bf175f8394e28990 protocol=native provider=qwen
+2026-12-13 21:31:50,642 backend.app.academic_agent academic_agent request=be5dd603d0864339bf175f8394e28990 reviewed=1 withheld=0
+2026-12-13 21:33:32,088 backend.app.native_runtime agent_entry request=2692b868cdd5450da04bd1376e564b91 protocol=native provider=qwen
+2026-12-13 21:33:35,804 backend.app.academic_agent academic_agent request=2692b868cdd5450da04bd1376e564b91 reviewed=2 withheld=0
+2026-12-13 21:33:37,454 backend.app.native_runtime agent_entry request=a75ab004c2be4403b45347cf05c22536 protocol=native provider=qwen
+2026-12-13 21:33:40,918 backend.app.academic_agent academic_agent request=a75ab004c2be4403b45347cf05c22536 reviewed=3 withheld=0

@@ -1,0 +1,10 @@
+2026-12-14 15:36:38,464 backend.app.native_runtime agent_entry request=2bc0c5b653044d1db56a1a9d07672400 protocol=native provider=qwen
+2026-12-14 15:36:41,849 backend.app.native_runtime lookup_review request=2bc0c5b653044d1db56a1a9d07672400 tool=search_rules
+2026-12-14 15:36:41,987 backend.app.native_runtime agent_tool request=2bc0c5b653044d1db56a1a9d07672400 call=1 name=search_rules status=ok evidence=()
+2026-12-14 15:36:41,993 backend.app.native_runtime agent_tool request=2bc0c5b653044d1db56a1a9d07672400 call=2 name=search_policies status=ok evidence=()
+2026-12-14 15:36:48,040 backend.app.native_runtime agent_entry request=df9bb72aed914e4083de0b570669d63f protocol=native provider=qwen
+2026-12-14 15:36:51,957 backend.app.native_runtime lookup_review request=df9bb72aed914e4083de0b570669d63f tool=plan_semester
+2026-12-14 15:36:53,193 backend.app.native_runtime agent_entry request=34cd5179354b4e10bd86955221188b7e protocol=native provider=qwen
+2026-12-14 15:36:58,079 backend.app.agent_tools planner_target request=34cd5179354b4e10bd86955221188b7e source=turn_or_plan simulated=True
+2026-12-14 15:36:58,081 backend.app.native_runtime agent_tool request=34cd5179354b4e10bd86955221188b7e call=1 name=simulate_plan status=ok evidence=()
+2026-12-14 15:37:02,906 backend.app.native_runtime agent_grounding request=34cd5179354b4e10bd86955221188b7e withheld=1

@@ -1,0 +1,406 @@
+{
+  "turns": 56,
+  "first_chunk_ms": [
+    6.5,
+    16.4
+  ],
+  "complete_ms": [
+    12712.3,
+    22361
+  ],
+  "model_attempts": 266,
+  "missing_counts": 0,
+  "card_tools": 47,
+  "errors": 0,
+  "cases": {
+    "A": {
+      "turns": 19,
+      "qwen": 19,
+      "credits": {
+        "PASSED": 4,
+        "IN_PROGRESS": 2
+      },
+      "audits": [
+        {
+          "PASSED": 4,
+          "IN_PROGRESS": 2
+        },
+        {
+          "PASSED": 4,
+          "IN_PROGRESS": 2
+        }
+      ],
+      "recommendations": [
+        [
+          "BDT210",
+          "BDT308"
+        ],
+        [
+          "BDT210",
+          "BDT212"
+        ],
+        [
+          "CMP244",
+          "CMP245",
+          "BDT212"
+        ]
+      ],
+      "plans": [
+        [
+          "automatic_memory",
+          {},
+          [
+            16,
+            16
+          ],
+          [
+            "plan_semester: ok"
+          ]
+        ],
+        [
+          "automatic_memory",
+          {
+            "max_credits": 12
+          },
+          [
+            12,
+            12
+          ],
+          [
+            "plan_semester: ok"
+          ]
+        ],
+        [
+          "automatic_memory",
+          {},
+          [
+            16,
+            16
+          ],
+          [
+            "plan_semester: ok"
+          ]
+        ],
+        [
+          "default",
+          {},
+          [
+            10,
+            10
+          ],
+          [
+            "simulate_plan: ok"
+          ]
+        ]
+      ],
+      "restored": true,
+      "versions": 2,
+      "changes": [
+        [
+          "我是2024级数据科学与大数据技术专业的学生，会一点编程，我的长期职业目标是数据分析。先给我一句入门建议。",
+          [
+            "goal",
+            "strengths",
+            "category"
+          ]
+        ],
+        [
+          "我的发展目标改成了机器学习，按新目标重新推荐两门课。",
+          [
+            "goal"
+          ]
+        ],
+        [
+          "以后每学期我都希望修16学分左右，这样的负担怎么样？",
+          [
+            "credits"
+          ]
+        ],
+        [
+          "请删除我的职业目标记忆，停止使用它。",
+          [
+            "goal"
+          ]
+        ]
+      ],
+      "records_unchanged": true,
+      "final_memory": {
+        "enabled": false,
+        "revision": 6,
+        "items": [
+          {
+            "kind": "credits",
+            "value": "16学分",
+            "version": 1,
+            "updated": "2026-12-14 07:44:28"
+          },
+          {
+            "kind": "category",
+            "value": "数据科学与大数据技术专业",
+            "version": 1,
+            "updated": "2026-12-14 07:42:17"
+          },
+          {
+            "kind": "strengths",
+            "value": "会一点编程",
+            "version": 1,
+            "updated": "2026-12-14 07:42:17"
+          }
+        ]
+      }
+    },
+    "B": {
+      "turns": 19,
+      "qwen": 19,
+      "credits": {
+        "PASSED": 3,
+        "IN_PROGRESS": 4
+      },
+      "audits": [
+        {
+          "PASSED": 3,
+          "IN_PROGRESS": 4
+        },
+        {
+          "PASSED": 3,
+          "IN_PROGRESS": 4
+        }
+      ],
+      "recommendations": [
+        [
+          "BDT201",
+          "BDT214"
+        ],
+        [
+          "BDT308",
+          "CMP245"
+        ],
+        [
+          "CMP244",
+          "CMP245",
+          "BDT212"
+        ]
+      ],
+      "plans": [
+        [
+          "automatic_memory",
+          {},
+          [
+            15,
+            15
+          ],
+          [
+            "plan_semester: ok"
+          ]
+        ],
+        [
+          "automatic_memory",
+          {
+            "max_credits": 12
+          },
+          [
+            12,
+            12
+          ],
+          [
+            "plan_semester: ok"
+          ]
+        ],
+        [
+          "automatic_memory",
+          {},
+          [
+            15,
+            15
+          ],
+          [
+            "plan_semester: ok"
+          ]
+        ],
+        [
+          "default",
+          {},
+          [
+            10,
+            10
+          ],
+          [
+            "simulate_plan: ok"
+          ]
+        ]
+      ],
+      "restored": true,
+      "versions": 2,
+      "changes": [
+        [
+          "我是2024级数据科学与大数据技术专业的学生，数学基础比较薄弱，我的长期职业目标是网络安全。先给我一句入门建议。",
+          [
+            "goal",
+            "difficulties"
+          ]
+        ],
+        [
+          "我的发展目标改成了商业数据可视化，按新目标重新推荐两门课。",
+          [
+            "goal"
+          ]
+        ],
+        [
+          "以后每学期我都希望修15学分左右，这样的负担怎么样？",
+          [
+            "credits"
+          ]
+        ],
+        [
+          "请删除我的职业目标记忆，停止使用它。",
+          [
+            "goal"
+          ]
+        ]
+      ],
+      "records_unchanged": true,
+      "final_memory": {
+        "enabled": false,
+        "revision": 6,
+        "items": [
+          {
+            "kind": "credits",
+            "value": "15学分",
+            "version": 1,
+            "updated": "2026-12-14 07:44:42"
+          },
+          {
+            "kind": "difficulties",
+            "value": "数学基础比较薄弱",
+            "version": 1,
+            "updated": "2026-12-14 07:42:15"
+          }
+        ]
+      }
+    },
+    "C": {
+      "turns": 18,
+      "qwen": 18,
+      "credits": {
+        "PASSED": 4,
+        "IN_PROGRESS": 3
+      },
+      "audits": [
+        {
+          "PASSED": 4,
+          "IN_PROGRESS": 3
+        },
+        {
+          "PASSED": 4,
+          "IN_PROGRESS": 3
+        }
+      ],
+      "recommendations": [
+        [
+          "BDT208",
+          "BDT205"
+        ],
+        [
+          "BDT214",
+          "BDT211"
+        ]
+      ],
+      "plans": [
+        [
+          "automatic_memory",
+          {},
+          [
+            17,
+            17
+          ],
+          [
+            "plan_semester: ok"
+          ]
+        ],
+        [
+          "automatic_memory",
+          {
+            "max_credits": 12
+          },
+          [
+            12,
+            12
+          ],
+          [
+            "plan_semester: ok"
+          ]
+        ],
+        [
+          "automatic_memory",
+          {},
+          [
+            17,
+            17
+          ],
+          [
+            "plan_semester: ok"
+          ]
+        ],
+        [
+          "turn_or_plan",
+          {},
+          [
+            10,
+            10
+          ],
+          [
+            "simulate_plan: ok"
+          ]
+        ]
+      ],
+      "restored": true,
+      "versions": 2,
+      "changes": [
+        [
+          "我是2024级数据科学与大数据技术专业的学生，对算法很感兴趣，我的长期职业目标是图像识别。先给我一句入门建议。",
+          [
+            "goal",
+            "interest"
+          ]
+        ],
+        [
+          "我的发展目标改成了数据工程，按新目标重新推荐两门课。",
+          [
+            "goal"
+          ]
+        ],
+        [
+          "以后每学期我都希望修17学分左右，这样的负担怎么样？",
+          [
+            "credits"
+          ]
+        ],
+        [
+          "请删除我的职业目标记忆，停止使用它。",
+          [
+            "goal"
+          ]
+        ]
+      ],
+      "records_unchanged": true,
+      "final_memory": {
+        "enabled": false,
+        "revision": 6,
+        "items": [
+          {
+            "kind": "credits",
+            "value": "17学分",
+            "version": 1,
+            "updated": "2026-12-14 07:44:16"
+          },
+          {
+            "kind": "interest",
+            "value": "对算法很感兴趣",
+            "version": 1,
+            "updated": "2026-12-14 07:42:15"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+2026-12-14 11:23:01,728 backend.app.native_runtime agent_entry request=01e814015f5e4105ba52409828e1216a protocol=native provider=qwen
+2026-12-14 11:23:04,903 backend.app.native_runtime lookup_review request=01e814015f5e4105ba52409828e1216a tool=search_courses
+2026-12-14 11:23:04,906 backend.app.native_runtime agent_tool request=01e814015f5e4105ba52409828e1216a call=1 name=search_courses status=ok evidence=('01e814015f5e4105ba52409828e1216a:1',)
+2026-12-14 11:23:08,802 backend.app.native_runtime agent_entry request=876fe7b54b1e44bea3e25ee4bd0dda8d protocol=native provider=qwen
+2026-12-14 11:23:12,289 backend.app.native_runtime lookup_review request=876fe7b54b1e44bea3e25ee4bd0dda8d tool=plan_semester
+2026-12-14 11:23:16,141 backend.app.native_runtime skill_review request=876fe7b54b1e44bea3e25ee4bd0dda8d candidates=34 matched=3
+2026-12-14 11:23:16,143 backend.app.native_runtime plan_context request=876fe7b54b1e44bea3e25ee4bd0dda8d goal_codes=['BDT210', 'BDT208', 'BDT212']
+2026-12-14 11:23:17,502 backend.app.agent_tools planner_target request=876fe7b54b1e44bea3e25ee4bd0dda8d source=turn_or_plan simulated=False
+2026-12-14 11:23:17,503 backend.app.native_runtime agent_tool request=876fe7b54b1e44bea3e25ee4bd0dda8d call=1 name=plan_semester status=ok evidence=()
+2026-12-14 11:23:21,087 backend.app.native_runtime agent_grounding request=876fe7b54b1e44bea3e25ee4bd0dda8d withheld=1

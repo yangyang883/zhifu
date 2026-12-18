@@ -1,0 +1,2 @@
+2026-12-14 15:47:56,050 backend.app.native_runtime agent_entry request=0cd46a54a0f04d86a13d871093a80e62 protocol=native provider=qwen
+2026-12-14 15:47:58,376 backend.app.native_runtime lookup_review request=0cd46a54a0f04d86a13d871093a80e62 tool=none

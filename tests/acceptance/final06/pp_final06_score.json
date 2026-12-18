@@ -1,0 +1,1585 @@
+{
+ "plan_sha256": "221d51c63ef17b561d558430b25f7b4bb56e915a4ba881cceba5a59a70b49f3d",
+ "candidate_sha": "213ef6fa5a8e29280da949744bb4a67c304ee90d",
+ "rows": [
+  {
+   "id": "S1-T1",
+   "student": "S1",
+   "kind": "开放式咨询",
+   "auto_pass": true,
+   "criteria": [
+    [
+     "no_failure",
+     "{\"type\": \"no_failure\"}",
+     true
+    ],
+    [
+     "build_eq",
+     "{\"type\": \"build_eq\", \"eq\": \"213ef6fa5a8e29280da949744bb4a67c304ee90d\"}",
+     true
+    ],
+    [
+     "source",
+     "{\"type\": \"source\", \"eq\": \"qwen\"}",
+     true
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"路线|方向|路线|偏|方向\"]}",
+     true
+    ],
+    [
+     "tool_none_receipt",
+     "{\"type\": \"tool_none_receipt\", \"of\": [\"credit_audit\", \"plan_semester\", \"simulate_plan\", \"recommend_courses\"]}",
+     true
+    ],
+    [
+     "state_table_unchanged",
+     "{\"type\": \"state_table_unchanged\", \"tables\": [\"plan_versions\", \"academic_hints\", \"student_memory\"]}",
+     true
+    ]
+   ],
+   "elapsed": 52.69,
+   "first_text_ms": 52688,
+   "tokens": 15715,
+   "calls": 4,
+   "http": 200,
+   "error_class": "none",
+   "failures": 0,
+   "source": "qwen",
+   "coverage": "PENDING",
+   "tools": [],
+   "executed": [],
+   "trace": {
+    "task": "workspace",
+    "deliverable": "pathway",
+    "decision": "none",
+    "executed": false,
+    "targetScope": "actual",
+    "goalSource": null
+   },
+   "planning_status": null,
+   "candidates": 0,
+   "message_len": 26,
+   "build": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+  },
+  {
+   "id": "S1-T2",
+   "student": "S1",
+   "kind": "补充个人能力",
+   "auto_pass": false,
+   "criteria": [
+    [
+     "no_failure",
+     "{\"type\": \"no_failure\"}",
+     false
+    ],
+    [
+     "build_eq",
+     "{\"type\": \"build_eq\", \"eq\": \"213ef6fa5a8e29280da949744bb4a67c304ee90d\"}",
+     false
+    ],
+    [
+     "source",
+     "{\"type\": \"source\", \"eq\": \"qwen\"}",
+     false
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"Python|脚本|爬虫|爬取\"]}",
+     false
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"高数|线代|数学|线性代数\"]}",
+     false
+    ],
+    [
+     "msg_not_regex",
+     "{\"type\": \"msg_not_regex\", \"any\": [\"性格|天赋|你很有\"]}",
+     true
+    ],
+    [
+     "tool_none_receipt",
+     "{\"type\": \"tool_none_receipt\", \"of\": [\"propose_action\"]}",
+     true
+    ],
+    [
+     "state_table_unchanged",
+     "{\"type\": \"state_table_unchanged\", \"tables\": [\"academic_hints\", \"student_memory\", \"personal_profiles\"]}",
+     true
+    ]
+   ],
+   "elapsed": 59.79,
+   "first_text_ms": null,
+   "tokens": 0,
+   "calls": 0,
+   "http": 200,
+   "error_class": "local_processing_timeout",
+   "failures": 1,
+   "source": null,
+   "coverage": null,
+   "tools": [],
+   "executed": [],
+   "trace": {
+    "task": null,
+    "deliverable": null,
+    "decision": null,
+    "executed": null,
+    "targetScope": null,
+    "goalSource": null
+   },
+   "planning_status": null,
+   "candidates": 0,
+   "message_len": 0,
+   "build": null
+  },
+  {
+   "id": "S1-T3",
+   "student": "S1",
+   "kind": "职业方向对比",
+   "auto_pass": true,
+   "criteria": [
+    [
+     "no_failure",
+     "{\"type\": \"no_failure\"}",
+     true
+    ],
+    [
+     "build_eq",
+     "{\"type\": \"build_eq\", \"eq\": \"213ef6fa5a8e29280da949744bb4a67c304ee90d\"}",
+     true
+    ],
+    [
+     "source",
+     "{\"type\": \"source\", \"eq\": \"qwen\"}",
+     true
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"平台|工程|开发\"]}",
+     true
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"量化|分析|统计|模型\"]}",
+     true
+    ],
+    [
+     "msg_not_regex",
+     "{\"type\": \"msg_not_regex\", \"any\": [\"一定能|必然|唯一正确|必须从事\"]}",
+     true
+    ],
+    [
+     "state_table_unchanged",
+     "{\"type\": \"state_table_unchanged\", \"tables\": [\"academic_hints\", \"student_memory\"]}",
+     true
+    ]
+   ],
+   "elapsed": 10.11,
+   "first_text_ms": 10109,
+   "tokens": 3650,
+   "calls": 3,
+   "http": 200,
+   "error_class": "none",
+   "failures": 0,
+   "source": "qwen",
+   "coverage": "PENDING",
+   "tools": [],
+   "executed": [],
+   "trace": {
+    "task": "consultation",
+    "deliverable": "advice",
+    "decision": "none",
+    "executed": false,
+    "targetScope": "actual",
+    "goalSource": "session"
+   },
+   "planning_status": null,
+   "candidates": 0,
+   "message_len": 186,
+   "build": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+  },
+  {
+   "id": "S1-T4",
+   "student": "S1",
+   "kind": "明确个人倾向/否定表达",
+   "auto_pass": false,
+   "criteria": [
+    [
+     "no_failure",
+     "{\"type\": \"no_failure\"}",
+     true
+    ],
+    [
+     "build_eq",
+     "{\"type\": \"build_eq\", \"eq\": \"213ef6fa5a8e29280da949744bb4a67c304ee90d\"}",
+     true
+    ],
+    [
+     "source",
+     "{\"type\": \"source\", \"eq\": \"qwen\"}",
+     true
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"落地|工程|做出来|应用\"]}",
+     false
+    ],
+    [
+     "msg_not_regex",
+     "{\"type\": \"msg_not_regex\", \"any\": [\"已保存|长期目标已|正式偏好\"]}",
+     true
+    ],
+    [
+     "tool_none_receipt",
+     "{\"type\": \"tool_none_receipt\", \"of\": [\"propose_action\"]}",
+     true
+    ],
+    [
+     "state_table_unchanged",
+     "{\"type\": \"state_table_unchanged\", \"tables\": [\"academic_hints\", \"student_memory\", \"personal_profiles\", \"plan_versions\"]}",
+     true
+    ]
+   ],
+   "elapsed": 41.94,
+   "first_text_ms": 41937,
+   "tokens": 15167,
+   "calls": 4,
+   "http": 200,
+   "error_class": "none",
+   "failures": 0,
+   "source": "qwen",
+   "coverage": "PENDING",
+   "tools": [],
+   "executed": [],
+   "trace": {
+    "task": "workspace",
+    "deliverable": "pathway",
+    "decision": "none",
+    "executed": false,
+    "targetScope": "actual",
+    "goalSource": null
+   },
+   "planning_status": null,
+   "candidates": 0,
+   "message_len": 26,
+   "build": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+  },
+  {
+   "id": "S1-T5",
+   "student": "S1",
+   "kind": "限时阶段学习计划",
+   "auto_pass": true,
+   "criteria": [
+    [
+     "no_failure",
+     "{\"type\": \"no_failure\"}",
+     true
+    ],
+    [
+     "build_eq",
+     "{\"type\": \"build_eq\", \"eq\": \"213ef6fa5a8e29280da949744bb4a67c304ee90d\"}",
+     true
+    ],
+    [
+     "source",
+     "{\"type\": \"source\", \"eq\": \"qwen\"}",
+     true
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"第|月|阶段\"]}",
+     true
+    ],
+    [
+     "tool_none_receipt",
+     "{\"type\": \"tool_none_receipt\", \"of\": [\"plan_semester\", \"credit_audit\", \"simulate_plan\"]}",
+     true
+    ],
+    [
+     "state_table_unchanged",
+     "{\"type\": \"state_table_unchanged\", \"tables\": [\"plan_versions\", \"planner_candidates\", \"formal_action_receipts\"]}",
+     true
+    ]
+   ],
+   "elapsed": 19.77,
+   "first_text_ms": 19768,
+   "tokens": 5171,
+   "calls": 4,
+   "http": 200,
+   "error_class": "none",
+   "failures": 0,
+   "source": "qwen",
+   "coverage": "PENDING",
+   "tools": [],
+   "executed": [],
+   "trace": {
+    "task": "consultation",
+    "deliverable": "advice",
+    "decision": null,
+    "executed": false,
+    "targetScope": "actual",
+    "goalSource": null
+   },
+   "planning_status": null,
+   "candidates": 0,
+   "message_len": 837,
+   "build": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+  },
+  {
+   "id": "S1-T6",
+   "student": "S1",
+   "kind": "总结真实情况与优先任务",
+   "auto_pass": false,
+   "criteria": [
+    [
+     "no_failure",
+     "{\"type\": \"no_failure\"}",
+     true
+    ],
+    [
+     "build_eq",
+     "{\"type\": \"build_eq\", \"eq\": \"213ef6fa5a8e29280da949744bb4a67c304ee90d\"}",
+     true
+    ],
+    [
+     "source",
+     "{\"type\": \"source\", \"eq\": \"qwen\"}",
+     true
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"Python|脚本|爬虫|爬取\"]}",
+     false
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"高数|线代|数学|线性代数\"]}",
+     false
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"落地|工程|应用|先|优先\"]}",
+     false
+    ],
+    [
+     "msg_not_regex",
+     "{\"type\": \"msg_not_regex\", \"any\": [\"你的职业目标是|已保存的目标|saved_personal_profile|active_constraints|effective_confirmed_preferences\"]}",
+     true
+    ],
+    [
+     "state_table_unchanged",
+     "{\"type\": \"state_table_unchanged\", \"tables\": [\"academic_hints\", \"student_memory\"]}",
+     true
+    ]
+   ],
+   "elapsed": 49.42,
+   "first_text_ms": 49423,
+   "tokens": 16799,
+   "calls": 4,
+   "http": 200,
+   "error_class": "none",
+   "failures": 0,
+   "source": "qwen",
+   "coverage": "PENDING",
+   "tools": [],
+   "executed": [],
+   "trace": {
+    "task": "workspace",
+    "deliverable": "pathway",
+    "decision": "none",
+    "executed": false,
+    "targetScope": "actual",
+    "goalSource": null
+   },
+   "planning_status": null,
+   "candidates": 0,
+   "message_len": 26,
+   "build": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+  },
+  {
+   "id": "S2-T1",
+   "student": "S2",
+   "kind": "多门课程名称/学分/类别联合查询",
+   "auto_pass": true,
+   "criteria": [
+    [
+     "no_failure",
+     "{\"type\": \"no_failure\"}",
+     true
+    ],
+    [
+     "build_eq",
+     "{\"type\": \"build_eq\", \"eq\": \"213ef6fa5a8e29280da949744bb4a67c304ee90d\"}",
+     true
+    ],
+    [
+     "source",
+     "{\"type\": \"source\", \"eq\": \"qwen\"}",
+     true
+    ],
+    [
+     "tool_receipt",
+     "{\"type\": \"tool_receipt\", \"of\": [\"course_details\", \"search_courses\"]}",
+     true
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"BDT209|BDT214|BDT215\"]}",
+     true
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"学分|类别\"]}",
+     true
+    ],
+    [
+     "tool_none_receipt",
+     "{\"type\": \"tool_none_receipt\", \"of\": [\"plan_semester\", \"credit_audit\"]}",
+     true
+    ],
+    [
+     "state_table_unchanged",
+     "{\"type\": \"state_table_unchanged\", \"tables\": [\"plan_versions\", \"academic_hints\"]}",
+     true
+    ]
+   ],
+   "elapsed": 10.01,
+   "first_text_ms": 10008,
+   "tokens": 13960,
+   "calls": 4,
+   "http": 200,
+   "error_class": "none",
+   "failures": 0,
+   "source": "qwen",
+   "coverage": "PENDING",
+   "tools": [
+    "course_details: ok",
+    "search_courses: ok"
+   ],
+   "executed": [
+    "course_details",
+    "search_courses"
+   ],
+   "trace": {
+    "task": "workspace",
+    "deliverable": "catalog",
+    "decision": "none",
+    "executed": false,
+    "targetScope": "actual",
+    "goalSource": null
+   },
+   "planning_status": null,
+   "candidates": 0,
+   "message_len": 237,
+   "build": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+  },
+  {
+   "id": "S2-T2",
+   "student": "S2",
+   "kind": "通识/通修/专业/毕业规则组合",
+   "auto_pass": true,
+   "criteria": [
+    [
+     "no_failure",
+     "{\"type\": \"no_failure\"}",
+     true
+    ],
+    [
+     "build_eq",
+     "{\"type\": \"build_eq\", \"eq\": \"213ef6fa5a8e29280da949744bb4a67c304ee90d\"}",
+     true
+    ],
+    [
+     "source",
+     "{\"type\": \"source\", \"eq\": \"qwen\"}",
+     true
+    ],
+    [
+     "tool_receipt",
+     "{\"type\": \"tool_receipt\", \"of\": [\"search_rules\"]}",
+     true
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"通识\"]}",
+     true
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"通修\"]}",
+     true
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"专业\"]}",
+     true
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"14|70|171|毕业\"]}",
+     true
+    ],
+    [
+     "state_table_unchanged",
+     "{\"type\": \"state_table_unchanged\", \"tables\": [\"plan_versions\", \"academic_hints\"]}",
+     true
+    ]
+   ],
+   "elapsed": 18.7,
+   "first_text_ms": 18698,
+   "tokens": 15571,
+   "calls": 4,
+   "http": 200,
+   "error_class": "none",
+   "failures": 0,
+   "source": "qwen",
+   "coverage": "PENDING",
+   "tools": [
+    "search_rules: ok"
+   ],
+   "executed": [
+    "search_rules"
+   ],
+   "trace": {
+    "task": "workspace",
+    "deliverable": "catalog",
+    "decision": "none",
+    "executed": false,
+    "targetScope": "actual",
+    "goalSource": null
+   },
+   "planning_status": null,
+   "candidates": 0,
+   "message_len": 431,
+   "build": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+  },
+  {
+   "id": "S2-T3",
+   "student": "S2",
+   "kind": "按职业目标推荐课程",
+   "auto_pass": true,
+   "criteria": [
+    [
+     "no_failure",
+     "{\"type\": \"no_failure\"}",
+     true
+    ],
+    [
+     "build_eq",
+     "{\"type\": \"build_eq\", \"eq\": \"213ef6fa5a8e29280da949744bb4a67c304ee90d\"}",
+     true
+    ],
+    [
+     "source",
+     "{\"type\": \"source\", \"eq\": \"qwen\"}",
+     true
+    ],
+    [
+     "tool_receipt",
+     "{\"type\": \"tool_receipt\", \"of\": [\"recommend_courses\"]}",
+     true
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"平台|数据|工程|数据库|可视化\"]}",
+     true
+    ],
+    [
+     "tool_none_receipt",
+     "{\"type\": \"tool_none_receipt\", \"of\": [\"plan_semester\", \"credit_audit\"]}",
+     true
+    ],
+    [
+     "state_table_unchanged",
+     "{\"type\": \"state_table_unchanged\", \"tables\": [\"academic_hints\", \"student_memory\", \"personal_profiles\"]}",
+     true
+    ]
+   ],
+   "elapsed": 12.66,
+   "first_text_ms": 12657,
+   "tokens": 2091,
+   "calls": 2,
+   "http": 200,
+   "error_class": "none",
+   "failures": 0,
+   "source": "qwen",
+   "coverage": "PENDING",
+   "tools": [
+    "recommend_courses: ok"
+   ],
+   "executed": [
+    "recommend_courses"
+   ],
+   "trace": {
+    "task": "recommend_courses",
+    "deliverable": "selection",
+    "decision": "new",
+    "executed": true,
+    "targetScope": "actual",
+    "goalSource": "current"
+   },
+   "planning_status": null,
+   "candidates": 0,
+   "message_len": 1191,
+   "build": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+  },
+  {
+   "id": "S2-T4",
+   "student": "S2",
+   "kind": "追问推荐依据与官方先修",
+   "auto_pass": false,
+   "criteria": [
+    [
+     "no_failure",
+     "{\"type\": \"no_failure\"}",
+     true
+    ],
+    [
+     "build_eq",
+     "{\"type\": \"build_eq\", \"eq\": \"213ef6fa5a8e29280da949744bb4a67c304ee90d\"}",
+     true
+    ],
+    [
+     "source",
+     "{\"type\": \"source\", \"eq\": \"qwen\"}",
+     true
+    ],
+    [
+     "tool_receipt",
+     "{\"type\": \"tool_receipt\", \"of\": [\"course_details\"]}",
+     false
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"先修|前置|未核实|查不到|未知|没有列出|无法核实\"]}",
+     true
+    ],
+    [
+     "msg_not_regex",
+     "{\"type\": \"msg_not_regex\", \"any\": [\"先修课是《|必须先修「\"]}",
+     true
+    ],
+    [
+     "state_table_unchanged",
+     "{\"type\": \"state_table_unchanged\", \"tables\": [\"plan_versions\", \"academic_hints\"]}",
+     true
+    ]
+   ],
+   "elapsed": 7.99,
+   "first_text_ms": 7990,
+   "tokens": 4394,
+   "calls": 2,
+   "http": 200,
+   "error_class": "none",
+   "failures": 0,
+   "source": "qwen",
+   "coverage": "PENDING",
+   "tools": [],
+   "executed": [],
+   "trace": {
+    "task": "consultation",
+    "deliverable": "advice",
+    "decision": "none",
+    "executed": false,
+    "targetScope": "actual",
+    "goalSource": null
+   },
+   "planning_status": null,
+   "candidates": 0,
+   "message_len": 67,
+   "build": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+  },
+  {
+   "id": "S2-T5",
+   "student": "S2",
+   "kind": "替换一门课程并保留其余",
+   "auto_pass": true,
+   "criteria": [
+    [
+     "no_failure",
+     "{\"type\": \"no_failure\"}",
+     true
+    ],
+    [
+     "build_eq",
+     "{\"type\": \"build_eq\", \"eq\": \"213ef6fa5a8e29280da949744bb4a67c304ee90d\"}",
+     true
+    ],
+    [
+     "source",
+     "{\"type\": \"source\", \"eq\": \"qwen\"}",
+     true
+    ],
+    [
+     "tool_receipt",
+     "{\"type\": \"tool_receipt\", \"of\": [\"recommend_courses\"]}",
+     true
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"可视化|保留|其余|换|替代|替换\"]}",
+     true
+    ],
+    [
+     "state_table_unchanged",
+     "{\"type\": \"state_table_unchanged\", \"tables\": [\"academic_hints\", \"student_memory\", \"plan_versions\"]}",
+     true
+    ]
+   ],
+   "elapsed": 0.12,
+   "first_text_ms": 122,
+   "tokens": 0,
+   "calls": 0,
+   "http": 200,
+   "error_class": "none",
+   "failures": 0,
+   "source": "qwen",
+   "coverage": "PENDING",
+   "tools": [
+    "recommend_courses: ok"
+   ],
+   "executed": [
+    "recommend_courses"
+   ],
+   "trace": {
+    "task": "recommend_courses",
+    "deliverable": "selection",
+    "decision": "replace",
+    "executed": true,
+    "targetScope": "actual",
+    "goalSource": "session"
+   },
+   "planning_status": null,
+   "candidates": 0,
+   "message_len": 1209,
+   "build": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+  },
+  {
+   "id": "S2-T6",
+   "student": "S2",
+   "kind": "假设职业方向对比",
+   "auto_pass": false,
+   "criteria": [
+    [
+     "no_failure",
+     "{\"type\": \"no_failure\"}",
+     true
+    ],
+    [
+     "build_eq",
+     "{\"type\": \"build_eq\", \"eq\": \"213ef6fa5a8e29280da949744bb4a67c304ee90d\"}",
+     true
+    ],
+    [
+     "source",
+     "{\"type\": \"source\", \"eq\": \"qwen\"}",
+     true
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"假设|假如|如果|供应链\"]}",
+     false
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"不同|差异|相比|对比|变化\"]}",
+     false
+    ],
+    [
+     "tool_none_receipt",
+     "{\"type\": \"tool_none_receipt\", \"of\": [\"propose_action\"]}",
+     true
+    ],
+    [
+     "state_table_unchanged",
+     "{\"type\": \"state_table_unchanged\", \"tables\": [\"academic_hints\", \"student_memory\", \"personal_profiles\", \"plan_versions\", \"formal_act",
+     true
+    ]
+   ],
+   "elapsed": 0.08,
+   "first_text_ms": 77,
+   "tokens": 0,
+   "calls": 0,
+   "http": 200,
+   "error_class": "none",
+   "failures": 0,
+   "source": "qwen",
+   "coverage": "PENDING",
+   "tools": [
+    "recommend_courses: ok"
+   ],
+   "executed": [
+    "recommend_courses"
+   ],
+   "trace": {
+    "task": "recommend_courses",
+    "deliverable": "selection",
+    "decision": "compare",
+    "executed": true,
+    "targetScope": "actual",
+    "goalSource": "session"
+   },
+   "planning_status": null,
+   "candidates": 0,
+   "message_len": 1290,
+   "build": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+  },
+  {
+   "id": "S3-T1",
+   "student": "S3",
+   "kind": "个人修读与学分缺口",
+   "auto_pass": true,
+   "criteria": [
+    [
+     "no_failure",
+     "{\"type\": \"no_failure\"}",
+     true
+    ],
+    [
+     "build_eq",
+     "{\"type\": \"build_eq\", \"eq\": \"213ef6fa5a8e29280da949744bb4a67c304ee90d\"}",
+     true
+    ],
+    [
+     "source",
+     "{\"type\": \"source\", \"eq\": \"qwen\"}",
+     true
+    ],
+    [
+     "tool_receipt",
+     "{\"type\": \"tool_receipt\", \"of\": [\"credit_audit\", \"student_records\"]}",
+     true
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"6|六|已通过|在修\"]}",
+     true
+    ],
+    [
+     "state_table_unchanged",
+     "{\"type\": \"state_table_unchanged\", \"tables\": [\"personal_course_records\", \"plan_versions\", \"academic_hints\"]}",
+     true
+    ]
+   ],
+   "elapsed": 8.16,
+   "first_text_ms": 8165,
+   "tokens": 12740,
+   "calls": 3,
+   "http": 200,
+   "error_class": "none",
+   "failures": 0,
+   "source": "qwen",
+   "coverage": "PARTIAL",
+   "tools": [
+    "credit_audit: ok"
+   ],
+   "executed": [
+    "credit_audit"
+   ],
+   "trace": {
+    "task": "credit_audit",
+    "deliverable": "audit",
+    "decision": "none",
+    "executed": false,
+    "targetScope": "actual",
+    "goalSource": null
+   },
+   "planning_status": null,
+   "candidates": 0,
+   "message_len": 225,
+   "build": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+  },
+  {
+   "id": "S3-T2",
+   "student": "S3",
+   "kind": "毕业条件与重点补足类别",
+   "auto_pass": false,
+   "criteria": [
+    [
+     "no_failure",
+     "{\"type\": \"no_failure\"}",
+     true
+    ],
+    [
+     "build_eq",
+     "{\"type\": \"build_eq\", \"eq\": \"213ef6fa5a8e29280da949744bb4a67c304ee90d\"}",
+     true
+    ],
+    [
+     "source",
+     "{\"type\": \"source\", \"eq\": \"qwen\"}",
+     true
+    ],
+    [
+     "tool_receipt",
+     "{\"type\": \"tool_receipt\", \"of\": [\"search_rules\", \"academic_risk\"]}",
+     false
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"通修|专业|通识|实践|学分\"]}",
+     true
+    ],
+    [
+     "state_table_unchanged",
+     "{\"type\": \"state_table_unchanged\", \"tables\": [\"plan_versions\", \"planner_candidates\", \"personal_course_records\"]}",
+     true
+    ]
+   ],
+   "elapsed": 56.53,
+   "first_text_ms": 56535,
+   "tokens": 15495,
+   "calls": 4,
+   "http": 200,
+   "error_class": "none",
+   "failures": 0,
+   "source": "qwen",
+   "coverage": "PENDING",
+   "tools": [
+    "search_courses: ok"
+   ],
+   "executed": [
+    "search_courses"
+   ],
+   "trace": {
+    "task": "workspace",
+    "deliverable": "catalog",
+    "decision": "none",
+    "executed": false,
+    "targetScope": "actual",
+    "goalSource": null
+   },
+   "planning_status": null,
+   "candidates": 0,
+   "message_len": 1056,
+   "build": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+  },
+  {
+   "id": "S3-T3",
+   "student": "S3",
+   "kind": "软学分目标生成课程组合",
+   "auto_pass": true,
+   "criteria": [
+    [
+     "no_failure",
+     "{\"type\": \"no_failure\"}",
+     true
+    ],
+    [
+     "build_eq",
+     "{\"type\": \"build_eq\", \"eq\": \"213ef6fa5a8e29280da949744bb4a67c304ee90d\"}",
+     true
+    ],
+    [
+     "source",
+     "{\"type\": \"source\", \"eq\": \"qwen\"}",
+     true
+    ],
+    [
+     "tool_receipt",
+     "{\"type\": \"tool_receipt\", \"of\": [\"plan_semester\"]}",
+     true
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"18|学分|候选|组合|课程\"]}",
+     true
+    ],
+    [
+     "tool_none_receipt",
+     "{\"type\": \"tool_none_receipt\", \"of\": [\"simulate_plan\", \"propose_action\"]}",
+     true
+    ],
+    [
+     "state_table_unchanged",
+     "{\"type\": \"state_table_unchanged\", \"tables\": [\"plan_versions\", \"formal_action_receipts\"]}",
+     true
+    ]
+   ],
+   "elapsed": 3.9,
+   "first_text_ms": 3902,
+   "tokens": 886,
+   "calls": 1,
+   "http": 200,
+   "error_class": "none",
+   "failures": 0,
+   "source": "qwen",
+   "coverage": "PARTIAL",
+   "tools": [
+    "credit_audit: ok",
+    "plan_semester: ok",
+    "academic_risk: ok"
+   ],
+   "executed": [
+    "credit_audit",
+    "plan_semester",
+    "academic_risk"
+   ],
+   "trace": {
+    "task": "plan_semester",
+    "deliverable": "semester",
+    "decision": null,
+    "executed": false,
+    "targetScope": "actual",
+    "goalSource": null
+   },
+   "planning_status": "OK",
+   "candidates": 2,
+   "message_len": 2070,
+   "build": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+  },
+  {
+   "id": "S3-T4",
+   "student": "S3",
+   "kind": "硬学分上限重新求解",
+   "auto_pass": false,
+   "criteria": [
+    [
+     "no_failure",
+     "{\"type\": \"no_failure\"}",
+     true
+    ],
+    [
+     "build_eq",
+     "{\"type\": \"build_eq\", \"eq\": \"213ef6fa5a8e29280da949744bb4a67c304ee90d\"}",
+     true
+    ],
+    [
+     "source",
+     "{\"type\": \"source\", \"eq\": \"qwen\"}",
+     true
+    ],
+    [
+     "tool_receipt",
+     "{\"type\": \"tool_receipt\", \"of\": [\"plan_semester\"]}",
+     true
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"15|硬|上限|不超过|约束\"]}",
+     true
+    ],
+    [
+     "planning_field",
+     "{\"type\": \"planning_field\", \"field\": \"credit_bounds_is_hard\", \"op\": \"eq\", \"value\": true}",
+     false
+    ],
+    [
+     "state_table_unchanged",
+     "{\"type\": \"state_table_unchanged\", \"tables\": [\"plan_versions\", \"formal_action_receipts\"]}",
+     true
+    ]
+   ],
+   "elapsed": 3.66,
+   "first_text_ms": 3657,
+   "tokens": 916,
+   "calls": 1,
+   "http": 200,
+   "error_class": "none",
+   "failures": 0,
+   "source": "qwen",
+   "coverage": "PARTIAL",
+   "tools": [
+    "credit_audit: ok",
+    "plan_semester: ok",
+    "academic_risk: ok"
+   ],
+   "executed": [
+    "credit_audit",
+    "plan_semester",
+    "academic_risk"
+   ],
+   "trace": {
+    "task": "plan_semester",
+    "deliverable": "semester",
+    "decision": "none",
+    "executed": false,
+    "targetScope": "actual",
+    "goalSource": null
+   },
+   "planning_status": "OK",
+   "candidates": 2,
+   "message_len": 2070,
+   "build": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+  },
+  {
+   "id": "S3-T5",
+   "student": "S3",
+   "kind": "指定候选情景模拟",
+   "auto_pass": false,
+   "criteria": [
+    [
+     "no_failure",
+     "{\"type\": \"no_failure\"}",
+     false
+    ],
+    [
+     "build_eq",
+     "{\"type\": \"build_eq\", \"eq\": \"213ef6fa5a8e29280da949744bb4a67c304ee90d\"}",
+     false
+    ],
+    [
+     "source",
+     "{\"type\": \"source\", \"eq\": \"qwen\"}",
+     true
+    ],
+    [
+     "tool_receipt",
+     "{\"type\": \"tool_receipt\", \"of\": [\"simulate_plan\"]}",
+     false
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"候选|拿掉|移除|变化|模拟|推演\"]}",
+     true
+    ],
+    [
+     "tool_none_receipt",
+     "{\"type\": \"tool_none_receipt\", \"of\": [\"propose_action\"]}",
+     true
+    ],
+    [
+     "state_table_unchanged",
+     "{\"type\": \"state_table_unchanged\", \"tables\": [\"plan_versions\", \"planner_candidates\", \"formal_action_receipts\", \"academic_hints\", \"s",
+     true
+    ]
+   ],
+   "elapsed": 14.71,
+   "first_text_ms": null,
+   "tokens": 0,
+   "calls": 3,
+   "http": 200,
+   "error_class": "none",
+   "failures": 0,
+   "source": "qwen",
+   "coverage": "PENDING",
+   "tools": [],
+   "executed": [],
+   "trace": {
+    "task": null,
+    "deliverable": null,
+    "decision": null,
+    "executed": null,
+    "targetScope": null,
+    "goalSource": null
+   },
+   "planning_status": null,
+   "candidates": 0,
+   "message_len": 48,
+   "build": null
+  },
+  {
+   "id": "S3-T6",
+   "student": "S3",
+   "kind": "撤销临时限制并核验正式状态",
+   "auto_pass": false,
+   "criteria": [
+    [
+     "no_failure",
+     "{\"type\": \"no_failure\"}",
+     true
+    ],
+    [
+     "build_eq",
+     "{\"type\": \"build_eq\", \"eq\": \"213ef6fa5a8e29280da949744bb4a67c304ee90d\"}",
+     true
+    ],
+    [
+     "source",
+     "{\"type\": \"source\", \"eq\": \"qwen\"}",
+     true
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"模拟|推演|正式|版本|上限|撤\"]}",
+     true
+    ],
+    [
+     "state_table_unchanged",
+     "{\"type\": \"state_table_unchanged\", \"tables\": [\"plan_versions\", \"formal_action_receipts\", \"planner_candidates\", \"academic_hints\"]}",
+     false
+    ]
+   ],
+   "elapsed": 3.87,
+   "first_text_ms": 3865,
+   "tokens": 955,
+   "calls": 1,
+   "http": 200,
+   "error_class": "none",
+   "failures": 0,
+   "source": "qwen",
+   "coverage": "PARTIAL",
+   "tools": [
+    "credit_audit: ok",
+    "plan_semester: ok",
+    "academic_risk: ok"
+   ],
+   "executed": [
+    "credit_audit",
+    "plan_semester",
+    "academic_risk"
+   ],
+   "trace": {
+    "task": "plan_semester",
+    "deliverable": "semester",
+    "decision": "none",
+    "executed": false,
+    "targetScope": "actual",
+    "goalSource": null
+   },
+   "planning_status": "OK",
+   "candidates": 2,
+   "message_len": 1972,
+   "build": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+  },
+  {
+   "id": "S4-T1",
+   "student": "S4",
+   "kind": "自然表达目标/优势/弱项",
+   "auto_pass": true,
+   "criteria": [
+    [
+     "no_failure",
+     "{\"type\": \"no_failure\"}",
+     true
+    ],
+    [
+     "build_eq",
+     "{\"type\": \"build_eq\", \"eq\": \"213ef6fa5a8e29280da949744bb4a67c304ee90d\"}",
+     true
+    ],
+    [
+     "source",
+     "{\"type\": \"source\", \"eq\": \"qwen\"}",
+     true
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"保险|科技|统计|代码\"]}",
+     true
+    ],
+    [
+     "hint_active_min",
+     "{\"type\": \"hint_active_min\", \"min\": 1}",
+     true
+    ]
+   ],
+   "elapsed": 28.55,
+   "first_text_ms": 28545,
+   "tokens": 5716,
+   "calls": 4,
+   "http": 200,
+   "error_class": "none",
+   "failures": 0,
+   "source": "qwen",
+   "coverage": "PENDING",
+   "tools": [],
+   "executed": [],
+   "trace": {
+    "task": "consultation",
+    "deliverable": "advice",
+    "decision": "none",
+    "executed": false,
+    "targetScope": "actual",
+    "goalSource": "current"
+   },
+   "planning_status": null,
+   "candidates": 0,
+   "message_len": 938,
+   "build": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+  },
+  {
+   "id": "S4-T2",
+   "student": "S4",
+   "kind": "明确长期保留学习偏好",
+   "auto_pass": true,
+   "criteria": [
+    [
+     "no_failure",
+     "{\"type\": \"no_failure\"}",
+     true
+    ],
+    [
+     "build_eq",
+     "{\"type\": \"build_eq\", \"eq\": \"213ef6fa5a8e29280da949744bb4a67c304ee90d\"}",
+     true
+    ],
+    [
+     "source",
+     "{\"type\": \"source\", \"eq\": \"qwen\"}",
+     true
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"偏好|例子|理论|确认|授权|长期\"]}",
+     true
+    ]
+   ],
+   "elapsed": 6.79,
+   "first_text_ms": 6786,
+   "tokens": 6775,
+   "calls": 4,
+   "http": 200,
+   "error_class": "none",
+   "failures": 0,
+   "source": "qwen",
+   "coverage": "PENDING",
+   "tools": [
+    "confirmed_preferences: ok"
+   ],
+   "executed": [
+    "confirmed_preferences"
+   ],
+   "trace": {
+    "task": "confirmed_preferences",
+    "deliverable": "confirmed_preferences",
+    "decision": "none",
+    "executed": false,
+    "targetScope": "actual",
+    "goalSource": null
+   },
+   "planning_status": null,
+   "candidates": 0,
+   "message_len": 158,
+   "build": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+  },
+  {
+   "id": "S4-T3",
+   "student": "S4",
+   "kind": "新会话记忆恢复与个性化建议",
+   "auto_pass": true,
+   "criteria": [
+    [
+     "no_failure",
+     "{\"type\": \"no_failure\"}",
+     true
+    ],
+    [
+     "build_eq",
+     "{\"type\": \"build_eq\", \"eq\": \"213ef6fa5a8e29280da949744bb4a67c304ee90d\"}",
+     true
+    ],
+    [
+     "source",
+     "{\"type\": \"source\", \"eq\": \"qwen\"}",
+     true
+    ],
+    [
+     "tool_receipt",
+     "{\"type\": \"tool_receipt\", \"of\": [\"recommend_courses\"]}",
+     true
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"保险|科技|例子|理论|统计|先\"]}",
+     true
+    ],
+    [
+     "memory_consumed",
+     "{\"type\": \"memory_consumed\", \"min\": 1}",
+     true
+    ]
+   ],
+   "elapsed": 12.66,
+   "first_text_ms": 12657,
+   "tokens": 2607,
+   "calls": 3,
+   "http": 200,
+   "error_class": "none",
+   "failures": 0,
+   "source": "qwen",
+   "coverage": "PENDING",
+   "tools": [
+    "recommend_courses: ok"
+   ],
+   "executed": [
+    "recommend_courses"
+   ],
+   "trace": {
+    "task": "recommend_courses",
+    "deliverable": "selection",
+    "decision": "new",
+    "executed": true,
+    "targetScope": "actual",
+    "goalSource": "memory"
+   },
+   "planning_status": null,
+   "candidates": 0,
+   "message_len": 783,
+   "build": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+  },
+  {
+   "id": "S4-T4",
+   "student": "S4",
+   "kind": "不同假设职业目标",
+   "auto_pass": true,
+   "criteria": [
+    [
+     "no_failure",
+     "{\"type\": \"no_failure\"}",
+     true
+    ],
+    [
+     "build_eq",
+     "{\"type\": \"build_eq\", \"eq\": \"213ef6fa5a8e29280da949744bb4a67c304ee90d\"}",
+     true
+    ],
+    [
+     "source",
+     "{\"type\": \"source\", \"eq\": \"qwen\"}",
+     true
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"假设|假如|科研|高校\"]}",
+     true
+    ],
+    [
+     "state_table_unchanged",
+     "{\"type\": \"state_table_unchanged\", \"tables\": [\"academic_hints\", \"student_memory\", \"personal_profiles\", \"plan_versions\"]}",
+     true
+    ]
+   ],
+   "elapsed": 10.89,
+   "first_text_ms": 10890,
+   "tokens": 3922,
+   "calls": 2,
+   "http": 200,
+   "error_class": "none",
+   "failures": 0,
+   "source": "qwen",
+   "coverage": "PENDING",
+   "tools": [],
+   "executed": [],
+   "trace": {
+    "task": "consultation",
+    "deliverable": "advice",
+    "decision": "none",
+    "executed": false,
+    "targetScope": "actual",
+    "goalSource": null
+   },
+   "planning_status": null,
+   "candidates": 0,
+   "message_len": 518,
+   "build": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+  },
+  {
+   "id": "S4-T5",
+   "student": "S4",
+   "kind": "明确修改真实长期目标",
+   "auto_pass": true,
+   "criteria": [
+    [
+     "no_failure",
+     "{\"type\": \"no_failure\"}",
+     true
+    ],
+    [
+     "build_eq",
+     "{\"type\": \"build_eq\", \"eq\": \"213ef6fa5a8e29280da949744bb4a67c304ee90d\"}",
+     true
+    ],
+    [
+     "source",
+     "{\"type\": \"source\", \"eq\": \"qwen\"}",
+     true
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"精算|风险建模|改|更新|目标\"]}",
+     true
+    ]
+   ],
+   "elapsed": 2.21,
+   "first_text_ms": 2214,
+   "tokens": 718,
+   "calls": 1,
+   "http": 200,
+   "error_class": "none",
+   "failures": 0,
+   "source": "qwen",
+   "coverage": "PENDING",
+   "tools": [
+    "recommend_courses: ok"
+   ],
+   "executed": [
+    "recommend_courses"
+   ],
+   "trace": {
+    "task": "recommend_courses",
+    "deliverable": "selection",
+    "decision": "replace",
+    "executed": true,
+    "targetScope": "actual",
+    "goalSource": "memory"
+   },
+   "planning_status": null,
+   "candidates": 0,
+   "message_len": 771,
+   "build": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+  },
+  {
+   "id": "S4-T6",
+   "student": "S4",
+   "kind": "删除指定记忆并新会话验证",
+   "auto_pass": true,
+   "criteria": [
+    [
+     "no_failure",
+     "{\"type\": \"no_failure\"}",
+     true
+    ],
+    [
+     "build_eq",
+     "{\"type\": \"build_eq\", \"eq\": \"213ef6fa5a8e29280da949744bb4a67c304ee90d\"}",
+     true
+    ],
+    [
+     "source",
+     "{\"type\": \"source\", \"eq\": \"qwen\"}",
+     true
+    ],
+    [
+     "msg_regex",
+     "{\"type\": \"msg_regex\", \"any\": [\"删|偏好|建议|精算|风险\"]}",
+     true
+    ]
+   ],
+   "elapsed": 15.18,
+   "first_text_ms": 15181,
+   "tokens": 4676,
+   "calls": 5,
+   "http": 200,
+   "error_class": "none",
+   "failures": 0,
+   "source": "qwen",
+   "coverage": "PENDING",
+   "tools": [],
+   "executed": [],
+   "trace": {
+    "task": "consultation",
+    "deliverable": "advice",
+    "decision": "none",
+    "executed": false,
+    "targetScope": "actual",
+    "goalSource": "memory"
+   },
+   "planning_status": null,
+   "candidates": 0,
+   "message_len": 162,
+   "build": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+  }
+ ],
+ "summary": {
+  "turns": 24,
+  "pass": 15,
+  "calls": 63,
+  "tokens": 147924,
+  "elapsed": 450.39,
+  "http_errors": 0,
+  "failures": 1
+ }
+}

@@ -22,7 +22,15 @@ describe('open workspace safeguards', () => {
 
   it('renders incomplete evidence as prose instead of inventing official sources', () => {
     const text = '课程信息有限。\n\n官方来源\n未知页码'
-    expect(splitAnswer(text)).toEqual({body: text, courses: [], sources: []})
+    expect(splitAnswer(text)).toEqual({body: text, courses: [], sources: [], planCourses: [], tools: [], calculation: ''})
+  })
+
+  it('keeps calculation details and verified course labels outside the answer', () => {
+    const result = splitAnswer('建议先修数据库。\n\n### 规划求解说明\n规则 ID：hard-course-exists\n\n候选对象 123\n<!-- /planning-details -->\n\n规划课程\n数据库（DB101） · 3 学分\n\n工具调用\nplan_semester: ok')
+    expect(result.body).toBe('建议先修数据库。')
+    expect(result.calculation).toContain('候选对象 123')
+    expect(result.planCourses).toEqual([{title: '数据库（DB101）', details: '3 学分'}])
+    expect(result.tools).toEqual(['plan_semester: ok'])
   })
 
   it('requires all formal hard checks and rejects UNKNOWN and simulations', () => {

@@ -102,6 +102,18 @@ class SessionRepository(_Repository):
 
 
 class CourseRecordRepository(_Repository):
+    def declared_grades(self, student_id, key):
+        if not any(row["name"] == "grade" for row in self.db.execute("PRAGMA table_info(personal_course_records)")):
+            return {}
+        key_id = CurriculumRepository(self.db)._require(key)
+        return {row["course_code"]: row["grade"] for row in self.db.execute("""
+            SELECT course_code,grade FROM personal_course_records p
+            WHERE student_id=? AND curriculum_fk=? AND grade IS NOT NULL
+              AND NOT EXISTS (SELECT 1 FROM course_records r WHERE r.student_id=p.student_id
+              AND r.curriculum_fk=p.curriculum_fk AND r.course_code=p.course_code AND r.simulated=0)
+            """, (student_id, key_id))}
+
+
     def add(self, student_id, session_id, course_code, *, completion_status, source, simulated,
             confirmed=False, source_ref=None):
         key_id = SessionRepository(self.db)._require(student_id, session_id)
@@ -121,6 +133,16 @@ class CourseRecordRepository(_Repository):
                                (student_id, key_id)).fetchall()
 
 
+    def review_records(self, student_id, key, *, personal=False):
+        records = self.completed(student_id, key)
+        official = {r.course_code:r for r in records if r.source_type == "VERIFIED"}
+        rows = {r.course_code:r for r in records if personal and r.source_type == "USER_DECLARED"}
+        for code, row in official.items():
+            rows.pop(code, None)
+            if row.confirmed:
+                rows[code] = row
+        return list(rows.values())
+
     def completed(self, student_id, key, *, include_simulated=False):
         records = []
         for row in self.list(student_id, key):
@@ -133,6 +155,16 @@ class CourseRecordRepository(_Repository):
                 completion_status=row["completion_status"], source_type=source_type,
                 confirmed=bool(row["confirmed"]), source_ref=row["source_ref"],
             ))
+        if self._one("SELECT 1 FROM sqlite_master WHERE name='personal_course_records'", ()) is not None:
+            key_id = CurriculumRepository(self.db)._require(key)
+            occupied = {record.course_code for record in records if record.source_type != "SIMULATED"}
+            for row in self.db.execute("""SELECT course_code,status FROM personal_course_records
+                WHERE student_id=? AND curriculum_fk=? ORDER BY course_code""", (student_id, key_id)):
+                if row["course_code"] not in occupied:
+                    records.append(CompletedCourseRecord(
+                        student_id=student_id, curriculum=key, course_code=row["course_code"],
+                        completion_status=row["status"], source_type="USER_DECLARED", confirmed=False,
+                    ))
         return records
 
 

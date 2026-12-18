@@ -36,7 +36,88 @@ def load_supplement(path=DATA / "curriculum_target.audit.json"):
     return entries
 
 
-def audit_workflow(db, context, intent):
+def source_matches(file, digest):
+    root = (DATA / "curriculum-source").resolve()
+    pdf = (root / file).resolve()
+    return pdf.is_relative_to(root) and pdf.is_file() and hashlib.sha256(pdf.read_bytes()).hexdigest() == digest
+
+
+def prerequisite_scan(key, staged):
+    if staged.get("prerequisites") or key.program_track != "none":
+        return None
+    path = DATA / "curriculum_prereq_policy.json"
+    if not path.is_file():
+        return None
+    rows = [row for row in json.loads(path.read_bytes())["curricula"]
+            if row.get("curriculum") == key.model_dump(mode="json")]
+    if len(rows) != 1:
+        return None
+    row = rows[0]
+    method = row.get("method", {})
+    anchor = row.get("evidence", {})
+    source = staged.get("evidence") or {}
+    if (row.get("status") == "NOT_SPECIFIED" and method.get("block_located") is True
+            and method.get("block_lines", 0) > 0 and method.get("hits") == 0 and method.get("keywords")
+            and anchor.get("file") == source.get("file") and anchor.get("page") == source.get("page")
+            and anchor.get("verification") == "verified" and source.get("file")
+            and source_matches(source["file"], row.get("sha256"))):
+        return f"已检索《{source['file']}》第 {anchor['page']} 页起的本专业段落，未找到明确先修条款。具体课程的先修要求仍需核实。"
+    return None
+
+
+def additional_rules(key, staged):
+    rows = []
+    for item in json.loads((DATA / "foundation_rules.json").read_bytes()):
+        if item["key"] != key.model_dump(mode="json"):
+            continue
+        file = (staged.get("evidence") or {}).get("file")
+        if file and source_matches(file, item["sha256"]):
+            rows.extend(rule for rule in item["rules"] if rule["evidence"]["file"] == file)
+    notes = json.loads((DATA / "curriculum_notes.json").read_bytes())
+    if key.cohort == notes["cohort"] and source_matches(notes["source"]["file"], notes["source"]["sha256"]):
+        for doc in notes["documents"]:
+            for fact in doc.get("facts", doc.get("rules", [])):
+                ev = fact["evidence"]
+                if ev["file"] == notes["source"]["file"] and ev["verification"] == "verified":
+                    if "band" in fact:
+                        detail = fact["band"] + "须修" + "、".join(fact["required"])
+                        if fact["forbidden"]:
+                            detail += "，不得修读" + "、".join(fact["forbidden"])
+                        if fact.get("note"):
+                            detail += "。" + fact["note"]
+                    elif "label" in fact:
+                        detail = fact["label"] + "：" + ev["excerpt"]
+                    else:
+                        detail = fact["value"]
+                    rows.append({"description": f"限{key.cohort}级 · {doc['title']} · {detail}",
+                                 "evidence": ev})
+    return rows
+
+
+def record_signature(records):
+    snapshot = sorted((r.course_code, r.source_type, r.completion_status) for r in records)
+    return hashlib.sha256(repr(snapshot).encode()).hexdigest()
+
+
+def record_status(db, student, key, records):
+    fallback = "PARTIAL" if records else "MISSING"
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='record_declarations'").fetchone():
+        return fallback
+    row = db.execute("""SELECT d.status,d.signature FROM record_declarations d JOIN curricula c
+        ON c.id=d.curriculum_fk WHERE student=? AND c.cohort=? AND c.major_code=? AND c.program_track=?
+        AND c.curriculum_id=? AND c.curriculum_version=?""",
+        (student,key.cohort,key.major_code,key.program_track,key.curriculum_id,key.curriculum_version)).fetchone()
+    if not row or row["signature"] != record_signature(records):
+        return fallback
+    if row["status"] == "VERIFIED_COMPLETE" and any(r.source_type != "VERIFIED" for r in records):
+        return fallback
+    return row["status"]
+
+
+EMPTY_NOTICE = "尚未提供修读记录，实际已获学分未知，暂时无法计算实际学分缺口。"
+
+
+def audit_workflow(db, context, intent, *, personal_review=False):
     key = context.curriculum
     staged = StagedCurriculumRepository(db).payload(key)
     supplement = load_supplement().get(tuple(key.model_dump().values())) if staged else None
@@ -55,9 +136,8 @@ def audit_workflow(db, context, intent):
     source = common["source"]
     pdf = DATA / "curriculum-source" / source["file"]
     common_verified = hashlib.sha256(pdf.read_bytes()).hexdigest() == source["sha256"]
-    records = CourseRecordRepository(db).completed(context.student_id, key)
-    completed = {row.course_code for row in records
-                 if row.completion_status == "PASSED" and row.confirmed and row.source_type == "VERIFIED"}
+    records = CourseRecordRepository(db).review_records(context.student_id, key, personal=personal_review)
+    completed = {r.course_code for r in records if r.completion_status == "PASSED"}
     result = audit_credit(staged, sorted(completed), simulated=intent.source == "mock" or
                           intent.intent_type == "SCENARIO_SIMULATION")
     missing = {f"supplement-{rule_id}": "审核补充件与培养方案证据数值不一致。"
@@ -65,9 +145,21 @@ def audit_workflow(db, context, intent):
     if not common_verified or any(not row.get("group") for row in common["courses"]):
         missing["general-mapping"] = "本届通识通修目录的来源或分类映射尚未核实。"
     if not staged.get("prerequisites"):
-        missing["prerequisites"] = "先修规则未提及或未核验。"
+        missing["prerequisites"] = prerequisite_scan(key, staged) or "先修规则未提及或未核验。"
     if not any(rule["rule_id"].startswith("grad-min_total_credits") for rule in staged["rules"]):
         missing["minimum-total"] = "缺少可核验的毕业最低总学分规则。"
+    if personal_review:
+        completeness = record_status(db, context.student_id, key, records)
+        if completeness in {"MISSING", "PARTIAL"}:
+            for issue in result.rule_issues:
+                if issue.status != "FAIL":
+                    continue
+                issue.status = "UNKNOWN"
+                issue.verified_at = None
+                issue.unknown_reason = "INCOMPLETE_RECORDS"
+                issue.message = EMPTY_NOTICE if not records else (
+                    "仅按已录入记录估算，实际缺口可能更小或为零。" + issue.message.replace("尚差", "缺口上限为"))
+        missing["personal-review"] = "这是个人自查；学生自报修读记录未经教务核验。"
     if missing:
         issues = [RuleIssue(rule_id=f"audit-gap-{name}", status="UNKNOWN", message=reason,
                             unknown_reason=reason, curriculum=key, evidence_level="UNKNOWN")

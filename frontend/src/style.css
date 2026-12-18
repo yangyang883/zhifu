@@ -23,3 +23,133 @@
 .markdown-answer a { color: #176277; }
 .answer-courses h4 { margin: .75rem 0 .25rem; }
 .answer-courses .evidence-item { margin: .4rem 0; padding: .55rem .75rem; }
+
+@keyframes welcome-compass-in {
+  from {opacity:0;transform:translateY(6px) rotate(-10deg)}
+  to {opacity:1;transform:translateY(0) rotate(0)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .welcome-mark {animation:welcome-compass-in .45s ease-out both}
+}
+
+/* Sidebar collapse toggle and standalone board page */
+.brand-row{display:flex;align-items:center;gap:4px;margin:0 12px 30px}
+.brand-row .brand{margin:0;flex:1;min-width:0}
+.brand-row .sidebar-toggle{width:32px;height:32px;color:#6d8792}
+.brand-row .sidebar-toggle:hover{background:#e4eef1;color:#203c49}
+.app-shell.collapsed .sidebar{display:none}
+.app-shell.collapsed .main-shell{margin-left:0;width:100%}
+.topbar-title .sidebar-reveal{flex-shrink:0}
+.workspace.board{grid-template-columns:minmax(0,1fr)}
+.workspace.board .results-pane{display:block;width:100%;border-left:0;padding:24px 32px 40px}
+.workspace.board .results-pane>*{max-width:1040px;margin-left:auto;margin-right:auto}
+.suggestions button>span{flex:1;min-width:0}
+@media(max-width:1190px){.brand-row{margin-left:8px}}
+@media(max-width:960px){.app-shell.collapsed .sidebar{display:flex}.brand-row .sidebar-toggle,.topbar-title .sidebar-reveal{display:none}}
+@media(max-width:700px){.workspace.board .results-pane{padding:20px}}
+
+/* ===== FINAL-09 product polish: layout, hierarchy and readability ===== */
+:root{--ink:#1f3844;--ink-2:#3b5560;--sub:#5f7580;--line:#e3ebee;--amber:#8a6a1f;--amber-bg:#fbf5e4;--ok:#1c7a52}
+body{color:var(--ink)}
+.app-shell{min-height:100dvh;height:100dvh;overflow:hidden}
+
+/* Top bar: compact, no duplicate product name next to the sidebar brand */
+.topbar{height:auto;min-height:64px;padding:10px 26px}
+.college-brand.compact img{width:42px;height:42px}
+.college-brand.compact strong{font-size:15px;font-weight:600;color:var(--ink)}
+.topbar-product{font-size:13px;letter-spacing:.04em;color:#7a9099;padding-right:4px;white-space:nowrap}
+.workspace-breadcrumb{font-size:14px}
+@media(max-width:1190px){.topbar-product{display:none}}
+
+/* Curriculum toolbar: one compact line, three distinct verification states */
+.contextbar{padding:9px 26px 8px;gap:8px 16px;flex-wrap:wrap;background:#fbfcfc}
+.context-symbol{width:36px;height:36px;background:#eef5f6}
+.contextbar .eyebrow{font-size:12px;color:var(--sub);letter-spacing:.02em}
+.contextbar .badge,.picker-scope .badge{font-size:12px}
+.picker{gap:6px 16px}
+.picker .context-select select{max-width:min(46vw,240px)!important}
+.picker-scope{flex-basis:100%;display:flex;align-items:center;gap:6px;color:var(--sub)!important;font-size:12.5px}
+.scope-dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none}
+.scope-dot.verified{background:#2f9e6e}
+.scope-dot.pending{background:#d8a534}
+.scope-sep{color:#b6c2c8}
+
+/* Main area: single independent scroll container; composer always visible */
+.main-shell{display:flex;flex-direction:column;height:100dvh;min-height:0}
+.workspace{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr)}
+.workspace.board{grid-template-columns:minmax(0,1fr);overflow:auto}
+.chat-pane{height:100%;min-height:0;position:static}
+.chat-heading{height:46px;min-height:46px}
+.demo-strip{padding:6px 26px;line-height:1.4}
+.chat-scroll{overflow:auto;overscroll-behavior:contain;flex:1;min-height:0;padding:16px 28px}
+.chat-scroll>.message{max-width:900px;width:100%;margin:0 auto 20px}
+.composer-area{padding:12px 28px 10px;border-top:1px solid var(--line);background:#fff}
+.composer-area .composer{max-width:900px;margin:0 auto}
+.composer-caption{max-width:900px;margin:8px auto 0}
+
+/* Home empty state: hero + 2x2 shortcuts using the full reading column */
+.welcome{max-width:820px;margin:2vh auto 0;padding:2px 4px 16px;width:100%}
+.welcome-mark{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;color:#fff;background:#008da8;margin-bottom:12px}
+.welcome-mark svg{width:25px;height:25px}
+.welcome h1{font-size:27px;line-height:1.4;font-weight:650;letter-spacing:-.01em;color:var(--ink);margin:0 0 7px}
+.welcome-sub{font-size:14px;color:var(--sub);line-height:1.55;margin:0 0 10px;max-width:620px}
+.welcome .active-student{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:#54707c;background:#f2f7f8;border:1px solid var(--line);border-radius:999px;padding:4px 11px;margin:0 0 13px}
+.suggestions{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.suggestions button{display:flex;align-items:center;gap:11px;padding:10px 13px;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:left;transition:border-color .16s,background .16s,transform .16s}
+.suggestions button:hover{border-color:#9fd3dd;background:#f7fbfc;transform:translateY(-1px)}
+.suggestions button>span:nth-child(2){display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.suggestions strong{font-size:14.5px;font-weight:600;color:var(--ink)}
+.suggestions small{font-size:12px;color:var(--sub);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.suggest-icon{width:34px;height:34px;border-radius:9px;background:#eaf6f8;color:#00819b;display:grid;place-items:center;flex:none}
+.suggest-arrow{color:#b3c3ca;transform:rotate(45deg);flex:none}
+.welcome-more{margin-top:12px;font-size:12.5px;color:var(--sub)}
+.welcome-more summary{cursor:pointer;color:#6b8792}
+.welcome-more .text-button{display:inline-block;margin:8px 16px 0 0}
+.welcome-note{margin-top:12px;font-size:12px;color:#8a9aa2}
+
+/* Message source chip: neutral, readable */
+.message-meta{color:var(--sub);font-size:13px}
+.source-chip{font-size:11.5px;padding:2px 7px;background:#eef4f5;border:1px solid var(--line);border-radius:999px;color:#5d7680;font-weight:500}
+.message.assistant .message-body{color:var(--ink-2)}
+.markdown-answer{font-size:15.3px;line-height:1.78;color:var(--ink-2)}
+.markdown-answer p{margin:0 0 .85em}
+.markdown-answer strong,h4{color:var(--ink)}
+
+/* Recommendation cards: layered, calm, scannable */
+.course-recommendations{margin:16px 0}
+.rec-heading{font-size:16px;font-weight:650;color:var(--ink);display:flex;align-items:baseline;gap:10px;margin:0 0 12px}
+.rec-heading span{font-size:12.5px;font-weight:400;color:var(--sub)}
+.rec-card{border:1px solid var(--line);border-radius:14px;background:#fff;margin:0 0 12px;overflow:hidden}
+.rec-card-head{display:flex;gap:14px;align-items:flex-start;padding:15px 17px 12px;background:linear-gradient(180deg,#fbfdfd,#fff);border-bottom:1px solid #eef3f4}
+.rec-index{font-size:15px;font-weight:700;color:#008da8;letter-spacing:.03em;line-height:1.5;font-variant-numeric:tabular-nums}
+.rec-title{display:flex;flex-direction:column;gap:4px;min-width:0}
+.rec-title strong{font-size:16px;font-weight:650;color:var(--ink);line-height:1.45}
+.rec-meta{font-size:12.6px;color:var(--sub)}
+.rec-body{padding:6px 17px 14px}
+.rec-row{display:grid;grid-template-columns:68px 1fr;gap:12px;align-items:start;padding:9px 0;border-bottom:1px dashed #eef2f3}
+.rec-row:last-child{border-bottom:0}
+.rec-label{font-size:12.5px;color:#8497a0;padding-top:2px}
+.rec-row p{margin:0;font-size:14px;line-height:1.7;color:var(--ink-2)}
+.skill-tag{display:inline-block;font-size:12.5px;color:#146c78;background:#eaf6f8;border-radius:6px;padding:3px 9px}
+.rec-caution{display:flex;gap:6px;align-items:center;color:var(--amber)!important;font-size:13.2px!important}
+.rec-caution svg{color:#c99a2e}
+
+/* Long-form content: pathway as a vertical timeline */
+.answer-courses .evidence-item{position:relative}
+.academic-timeline{border-left:2px solid #d9e9ec;margin:10px 0 4px 8px;padding-left:20px}
+.academic-timeline .evidence-item{background:#fbfdfd}
+.stage-semester{font-size:12px;font-weight:400;color:var(--sub);margin-left:6px}
+@media(max-width:700px){
+  .main-shell{height:100dvh}
+  .topbar{min-height:56px;padding:8px 12px}
+  .college-brand.compact img{width:36px;height:36px}
+  .contextbar{padding:10px 14px}
+  .workspace{min-height:0}
+  .chat-scroll{padding:16px}
+  .composer-area{padding:8px 12px 6px}
+  .welcome{margin-top:2vh;padding:4px}
+  .welcome h1{font-size:25px}
+  .suggestions{grid-template-columns:minmax(0,1fr)}
+  .rec-row{grid-template-columns:1fr;gap:3px}
+  .rec-label{font-size:12px}
+}

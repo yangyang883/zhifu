@@ -1,7 +1,7 @@
 """Parse explicit Chinese credit limits into the existing current-plan state."""
 import re
 
-from ai.resolution import credit_interval
+from ai.resolution import credit_interval, normalize_credits
 
 from .contracts.v3 import IntentClarification, IntentResult, StateDelta
 
@@ -14,6 +14,7 @@ REMOVE = r"(?:撤销|取消)(?:刚才的)?(?:学分)?(上限|下限|限制)"
 
 
 def credit_limit_intent(message, context, source, *, model=None, prompt_version="credit-limits-v1", credit_range=None):
+    message = normalize_credits(message)
     text = re.sub(r"[，,]其他条件保持不变$", "", message.strip().rstrip("。！"))
     if match := re.fullmatch(r"(?:如果|假设)下学期少修" + NUMBER + r"学分", text):
         target = next((item.params["value"] for item in context.effective_state

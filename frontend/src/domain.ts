@@ -1,6 +1,47 @@
 import type { CurriculumKey, ChatTurnResponse, PlanCandidatePayload } from './types/contracts'
 export type Mode = 'mock' | 'api'
-export type Message = { id: string; role: 'user' | 'assistant'; text: string; requestId?: string; source?: string; status?: ChatTurnResponse["status"]; plan?: ChatTurnResponse["plan"]; issues?: ChatTurnResponse["issues"] }
+type CatalogCourse={code:string;name:string;credits:number|null;category?:string;reference?:string}
+export type RouteSuggestion={goal:string;current_stage:string;gaps:string[];limitations:string;advisory_risks:string[];stages:{
+  title:string;semester?:string;objective:string;courses:CatalogCourse[];skills:string[];practice:string;
+  deferred:{course:CatalogCourse;needed:string[]}[]
+}[]}
+export type TurnCards={
+  metrics?:{calls:number;measured:number;tokens:number;with_tokens:number;model_ms:number}
+  recommendationTrace?:{
+    build:string;protocol:string;pid:number;task:string;decision?:string;decisionBasis?:string;decisionError?:string;operation?:string;required:boolean
+    repaired:boolean;attempted:boolean;executed:boolean;status:string;requested?:number|null
+    candidates:number;returned:number;publication:string;reason:string;userCount?:number|null
+    deliverable?:string|null
+    matching?:{
+      goalSource?:string
+      extraction?:{mode?:string;before?:number;call:string;json:string;schema:string;stage:string;error?:string;raw:number;valid:number
+        normalized:number;layered:number;entered:number;compat:boolean;goalProvided?:boolean}
+      goal?:string|null;strategy:string;program:number;shared:number;catalog:number;eligible:number
+      missingEvidence:number;excludedShared:number;searched:number;recalled?:number;scored?:number
+      snapshot?:number;removed?:number;outsideShortlist?:number;trimmed?:number|null
+      noLink?:number;excludedPassed?:number;excludedCurrent?:number;rejectedObjectives?:number
+      layers?:{direct:number;synonym:number;capability:number;domain:number}
+      unmatched?:string[];unmatchedDomains?:string[]
+      objectives?:{skill:string;terms:string[];capabilities:string[];domains:string[];synonyms:string[]
+        weight:string;mastery:string;severity:string;gap:string;foundation:string}[]
+    }
+  }
+  memoryChanges?:string[]
+  basis?:{candidates?:{id:string;goal_hits:string[];gap_hits?:string[];unknown:number;unmet:string[];distance:number|null}[];target?:number;source:string;bounds:{min_credits?:number;max_credits?:number};personal_gaps:string[]}
+  goal_courses?:string[]
+  answer:string;tools:string[];sources:{id:number;file:string;page:number}[]
+  planCourses?:CatalogCourse[]
+  saved_pathway?:{goal:string;version:number;stages:{text:string;completed:boolean}[]}
+  academic_pathway?:RouteSuggestion
+  recommend_courses?:{previous_request?:string|null;operation?:string;sequence_conflict?:boolean;
+    coverage_info?:{status?:string;imported?:number;verified?:number;cohort_shared?:number;cohort_electives?:number;coverage?:string};
+    recommendations:{course:CatalogCourse;priority?:number;previous_priority?:number|null;skill?:string|null;
+    career_score?:number|null;score?:number|null;match_basis?:{source?:string;term?:string;weight?:string;level?:string;factor?:number;applicability?:string};
+    gap?:'build'|'extend'|'explore'|null;foundation?:'ready'|'prepare'|'unknown';reason:string;caution?:string;prerequisite_status:string}[];limitations:string}
+  credit_audit?:{rule_issues:{rule_id:string;status:string;message:string}[]}
+  academic_risk?:{record_status?:string;summary?:{checked_rules:number;satisfied:number;shortfall:number;insufficient_evidence:number};rules:{rule_id:string;assessment:string;message:string}[];limitations:string}
+}
+export type Message = {cards?:TurnCards; openSheet?:boolean;sheetStatus?:import("./api/client").PersonalStatus;replaced?:boolean; draft?:import("./api/client").CourseDraftRow[]; id: string; role: 'user' | 'assistant'; text: string; requestId?: string; source?: string; status?: ChatTurnResponse["status"]; plan?: ChatTurnResponse["plan"]; issues?: ChatTurnResponse["issues"]; planning?: ChatTurnResponse["planning"] }
 export type LocalPreference = { id: string; content: string; scope: 'long_term' | 'current_plan'; status: 'pending' | 'confirmed' }
 export type Snapshot = { id: string; title: string; createdAt: string; curriculum: CurriculumKey; response: ChatTurnResponse; mode: Mode }
 export const keyOf = (c: CurriculumKey | null | undefined) => c ? JSON.stringify([c.cohort,c.major_code,c.program_track,c.curriculum_id,c.curriculum_version]) : ''
@@ -33,25 +74,46 @@ export function candidateStatus(c: PlanCandidatePayload) {
 }
 export const coverageLabel = { VERIFIED:'已核验', PARTIAL:'部分核验', PENDING:'待核验' }
 export const planLabel = { OK:'候选已生成', INSUFFICIENT_CANDIDATES:'候选不足', UNSAT:'当前条件无解', UNKNOWN:'数据不足，待核实', INVALID:'输入条件无效' }
+export function memoryContentLabel(content:string) {
+  try {
+    const memory = JSON.parse(content)
+    const credits = memory?.params?.value
+    if (memory?.key === 'target_credits' && typeof credits === 'number' && credits > 0 && credits <= 40) {
+      return `每学期希望修读约 ${credits} 学分`
+    }
+  } catch { /* Older entries can be plain text. */ }
+  return content
+}
 export function safeExternalUrl(value?: string | null) {
   try { const u=new URL(value || ''); return ['https:','http:'].includes(u.protocol) ? u.href : null } catch { return null }
 }
 
 export function splitAnswer(text: string) {
-  const sections = text.trimEnd().split(/\r?\n\r?\n/)
+  const sections = text.replace(/\r\n/g, '\n').trimEnd().split(/\r?\n\r?\n/)
   const sources = sections.at(-1)?.match(/^官方来源\r?\n([\s\S]+)$/)?.[1].split(/\r?\n/) ?? []
   if (sources.length && sources.every(line => /^\[\d+\] .+ · 第 \d+ 页$/.test(line))) sections.pop()
   else sources.length = 0
 
-  const rows = sections.at(-1)?.match(/^相关课程\r?\n([\s\S]+)$/)?.[1].split(/\r?\n/) ?? []
-  const courses = rows.every(line => /^.+（[A-Za-z0-9_-]+）(?: · .+)?$/.test(line))
-    ? rows.map(line => {
-        const [title, ...details] = line.split(' · ')
-        return {title, details: details.join(' · ')}
-      })
-    : []
-  if (courses.length) sections.pop()
-  return {body: sections.join('\n\n'), sources, courses}
+  function take(label: string) {
+    const last = sections.at(-1)
+    const prefix = label + '\n'
+    if (!last?.startsWith(prefix)) return []
+    sections.pop()
+    return last.slice(prefix.length).split(/\r?\n/)
+  }
+  function courseRows(label: string) {
+    return take(label).flatMap(line => {
+      const match = line.match(/^(.+)（([A-Za-z0-9_-]+)）(?: · (.+))?$/)
+      return match ? [{title: match[1] + '（' + match[2] + '）', details: match[3] || ''}] : []
+    })
+  }
+  const tools = take('工具调用')
+  const planCourses = courseRows('规划课程')
+  const courses = courseRows('相关课程')
+  const remaining = sections.join('\n\n')
+  const details = remaining.match(/(?:^|\n\n)### 规划求解说明\r?\n([\s\S]*?)(?:\r?\n<!-- \/planning-details -->|$)/)
+  const body = details ? remaining.replace(details[0], '').trim() : remaining
+  return {body, sources, courses, planCourses, tools, calculation: details?.[1] || ''}
 }
 
 export function eligibleCandidate(candidate: PlanCandidatePayload) {

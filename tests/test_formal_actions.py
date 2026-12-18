@@ -38,7 +38,7 @@ def fixture_candidate(code, request_id, *, verified=True, simulated=False):
     ]})
 
 
-def test_http_formal_confirmation_rollback_and_switch(tmp_path, monkeypatch):
+def test_http_formal_confirmation_rollback_and_switch(tmp_path, monkeypatch, native_json):
     database = tmp_path / "formal.sqlite"
     initialize_dev(database, phase2=True)
     for suffix, value in {"DEV_DB": str(database), "DEV_TOKEN": "x" * 32, "IDENTITY_MODE": "isolated-dev",
@@ -66,6 +66,7 @@ def test_http_formal_confirmation_rollback_and_switch(tmp_path, monkeypatch):
                                   business_action=action, requires_confirmation=True)
 
     monkeypatch.setattr(QwenProvider, "chat_tools", provider)
+    monkeypatch.setattr(QwenProvider, "chat_json", native_json())
     monkeypatch.setattr(IntentGateway, "__call__", parse)
     with TestClient(app, headers={"Authorization": "Bearer " + "x" * 32}) as client:
         session = client.post("/sessions").json()["session_id"]

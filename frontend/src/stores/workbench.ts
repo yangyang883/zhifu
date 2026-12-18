@@ -5,7 +5,9 @@ import { curricula as demoCurricula, makeResponse } from '../mocks/chat'
 import { ApiError, chatTurn, getCurricula, getSession, readSession, type SessionState } from '../api/client'
 
 export function createWorkbench() {
-  const mode=ref<Mode>(import.meta.env.VITE_API_MODE==='mock'?'mock':'api')
+  const stage=ref(''), streamingText=ref('')
+  const queryMode=new URLSearchParams(window.location.search).get('mode')
+  const mode=ref<Mode>(queryMode==='mock'||queryMode==='api'?queryMode:(import.meta.env.VITE_API_MODE==='mock'?'mock':'api'))
   const curricula=ref<CurriculumKey[]>(mode.value==='mock'?[...demoCurricula]:[])
   const selected=ref<CurriculumKey|null>(curricula.value[0] || null)
   const messages=ref<Message[]>([]), response=ref<ChatTurnResponse|null>(selected.value?makeResponse(selected.value,'',0,true):null)
@@ -15,8 +17,8 @@ export function createWorkbench() {
   const viewedSnapshot=ref<string|null>(null)
   let generation=0, turn=0
   let sessionId:string|undefined
-  const sessionKey = 'pathpilot-current-session'
-  const savedPlanKey = 'pathpilot-previous-planner-result'
+  const sessionKey = 'pathpilot-current-session'+(sessionStorage.getItem('local-workspace')||'')
+  const savedPlanKey = 'pathpilot-previous-planner-result'+(sessionStorage.getItem('local-workspace')||'')
   const getToken = () => sessionStorage.getItem('pathpilot-dev-token')
   let activeToken = getToken()
   const memories = ref<Memory[]>([])
@@ -147,6 +149,7 @@ export function createWorkbench() {
     const confirmation = value===authorization.value ? proposalVersion : undefined
     const planRequest = /^申请确认规划 [A-Za-z0-9:_-]{1,180}$/.test(value)
     const wasCurrent = canConfirm.value
+    stage.value='正在连接学业顾问';streamingText.value=''
     pending.value=true;error.value='';notice.value='';scenario.value=null;viewedSnapshot.value=null
     const authorizedSwitch=authorizationType.value==='switch' && value===authorization.value
     authorization.value=undefined
@@ -155,7 +158,7 @@ export function createWorkbench() {
     const token = activeToken
     messages.value.push({id:uid(),role:'user',text:isAuthorization?'授权本次操作':value})
     try {
-      let result:ChatTurnResponse
+      let result:ChatTurnResponse & {cards?:import("../domain").TurnCards;sheetStatus?:import("../api/client").PersonalStatus;courseDraft?:import("../api/client").CourseDraftRow[]}
       if(local) {
         await new Promise(resolve=>setTimeout(resolve,450))
         const memoryPreview=preview && /请记住/.test(value)
@@ -175,7 +178,11 @@ export function createWorkbench() {
         proposalVersion = session.state_version
         sessionId=session.session_id
         sessionStorage.setItem(sessionKey,JSON.stringify({id:sessionId,curriculum}))
-        result=await chatTurn({message:value,curriculum,session_id:sessionId},session.state_version,authorizedSwitch)
+        result=await chatTurn({message:value,curriculum,session_id:sessionId},session.state_version,authorizedSwitch,(label,text)=>{
+          if(ticket!==generation || token!==getToken())return
+          stage.value=label
+          streamingText.value=text
+        },!!messages.value.at(-2)?.openSheet)
       }
       if(ticket!==generation || (!local && !syncIdentity()))return
       if(authorizedSwitch && result.status==='ok' && result.source==='system' && result.curriculum && result.session_id &&
@@ -190,6 +197,7 @@ export function createWorkbench() {
         messages.value.push({id:uid(),role:'assistant',text:result.message,source:result.source,requestId:result.request_id})
         return
       }
+      streamingText.value=''
       if(!acceptsResponse(result,curriculum,ticket,generation))throw new ApiError('返回结果与当前培养方案不一致，已阻止显示。',result.request_id,'CURRICULUM_MISMATCH')
       const action = result.intent?.business_action?.action
       const proposal = result.message.match(/^请回复「(确认 [a-f0-9]{32})」授权本次(正式|记忆)操作。$/)
@@ -198,7 +206,13 @@ export function createWorkbench() {
       authorization.value = !local && result.status==='ok' && proposal && (memoryAction || formalAction || result.source==='system') ? proposal[1] : undefined
       authorizationType.value = authorization.value
         ? (memoryAction ? 'memory' : action==='SWITCH_CURRICULUM' ? 'switch' : 'formal') : undefined
-      messages.value.push({id:uid(),role:'assistant',text:authorization.value?(memoryAction?'请授权本次记忆操作。':'请授权本次正式操作。'):result.clarification || result.message,status:result.status,plan:result.source==='system' && result.status==='ok' ? result.plan : null,issues:result.issues,requestId:result.request_id,source:result.source})
+      const prior=messages.value.at(-2)
+      if(result.sheetStatus && prior?.openSheet)prior.sheetStatus=result.sheetStatus
+      if(result.courseDraft?.length && prior?.draft?.length && prior.draft.every(old=>
+        result.courseDraft?.some(row=>row.course===old.course))){
+        prior.replaced=true
+      }
+      messages.value.push({id:uid(),role:'assistant',cards:authorization.value?undefined:result.cards,draft:authorization.value?undefined:result.courseDraft,text:authorization.value?(memoryAction?'请授权本次记忆操作。':'请授权本次正式操作。'):result.clarification || result.message,status:result.status,plan:result.source==='system' && result.status==='ok' ? result.plan : null,issues:result.issues,planning:authorization.value?null:result.planning,requestId:result.request_id,source:result.source})
       if(result.status!=='error' && result.planning?.scenario_diff) scenario.value=result
       if(local) {
         if(result.planning && !scenario.value) {
@@ -257,5 +271,16 @@ export function createWorkbench() {
       return
     }
     notice.value='已开始新会话。确认过的本机演示偏好仍可在记忆卡中查看。'}
-  return {needsDevToken,connectWithToken,syncIdentity,board,audit,auditBoard,revision,canConfirm,currentVersion,historical,memories,authorization,authorizationType,mode,curricula,selected,messages,response,scenario,pending,loading,error,notice,preferences,snapshots,activeCandidate,viewedSnapshot,shown,candidates,candidate,rules,select,setMode,send,confirmPreference,removePreference,saveSnapshot,openSnapshot,newChat}
+  async function refreshWorkspaceState() {
+    const id=sessionId, curriculum=selected.value, ticket=generation
+    if (!id || !curriculum || !syncIdentity()) return
+    try {
+      const session=await readSession(id,curriculum)
+      if(ticket===generation && syncIdentity()) applySession(session)
+    } catch(e) {
+      if(ticket===generation) error.value=e instanceof Error ? e.message : '会话刷新失败'
+    }
+  }
+  const getSessionId=()=>sessionId
+  return {stage,streamingText,refreshWorkspaceState,getSessionId,needsDevToken,connectWithToken,syncIdentity,board,audit,auditBoard,revision,canConfirm,currentVersion,historical,memories,authorization,authorizationType,mode,curricula,selected,messages,response,scenario,pending,loading,error,notice,preferences,snapshots,activeCandidate,viewedSnapshot,shown,candidates,candidate,rules,select,setMode,send,confirmPreference,removePreference,saveSnapshot,openSnapshot,newChat}
 }

@@ -1,0 +1,77 @@
+[
+  {
+    "trial": "core.2",
+    "codes": [
+      "CMP355",
+      "BDT214",
+      "CMP302",
+      "BDT209",
+      "CMP330",
+      "CMP338"
+    ],
+    "key": {
+      "cohort": 2024,
+      "major_code": "080910T",
+      "program_track": "none",
+      "curriculum_id": "uibe-2024-080910T-none",
+      "curriculum_version": "1"
+    }
+  },
+  {
+    "trial": "core.4",
+    "codes": [
+      "CMP355",
+      "BDT214",
+      "CMP302",
+      "BDT201"
+    ],
+    "key": {
+      "cohort": 2024,
+      "major_code": "080910T",
+      "program_track": "none",
+      "curriculum_id": "uibe-2024-080910T-none",
+      "curriculum_version": "1"
+    }
+  },
+  {
+    "trial": "goals.1",
+    "codes": [
+      "CMP245"
+    ],
+    "key": {
+      "cohort": 2024,
+      "major_code": "080910T",
+      "program_track": "none",
+      "curriculum_id": "uibe-2024-080910T-none",
+      "curriculum_version": "1"
+    }
+  },
+  {
+    "trial": "goals.2",
+    "codes": [
+      "CMP302"
+    ],
+    "key": {
+      "cohort": 2024,
+      "major_code": "080910T",
+      "program_track": "none",
+      "curriculum_id": "uibe-2024-080910T-none",
+      "curriculum_version": "1"
+    }
+  },
+  {
+    "trial": "follow.1",
+    "codes": [
+      "BDT209",
+      "CMP330",
+      "CMP338"
+    ],
+    "key": {
+      "cohort": 2024,
+      "major_code": "080910T",
+      "program_track": "none",
+      "curriculum_id": "uibe-2024-080910T-none",
+      "curriculum_version": "1"
+    }
+  }
+]

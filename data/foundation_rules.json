@@ -1,0 +1,278 @@
+[
+  {
+    "key": {
+      "cohort": 2024,
+      "major_code": "080910T",
+      "program_track": "none",
+      "curriculum_id": "uibe-2024-080910T-none",
+      "curriculum_version": "1"
+    },
+    "rules": [
+      {
+        "rule_id": "cat-学科基础课程-2024-080910T-none",
+        "description": "学科基础课程学分要求：44 学分",
+        "evidence": {
+          "file": "2024/09_信息学院本科培养方案.pdf",
+          "page": 6,
+          "excerpt": "学科基础课程",
+          "extraction": "extracted",
+          "verification": "verified"
+        }
+      }
+    ],
+    "sha256": "4a22225275f0a5d5d06000723291ee25494f39beb3478cff7ffa058dab3c210b"
+  },
+  {
+    "key": {
+      "cohort": 2024,
+      "major_code": "080910T",
+      "program_track": "数字贸易实验班",
+      "curriculum_id": "uibe-2024-080910T-数字贸易实验班",
+      "curriculum_version": "1"
+    },
+    "rules": [
+      {
+        "rule_id": "cat-学科基础课程-2024-080910T-数字贸易实验班",
+        "description": "学科基础课程学分要求：33 学分",
+        "evidence": {
+          "file": "2024/09_信息学院本科培养方案.pdf",
+          "page": 6,
+          "excerpt": "学科基础课程",
+          "extraction": "extracted",
+          "verification": "verified"
+        }
+      }
+    ],
+    "sha256": "4a22225275f0a5d5d06000723291ee25494f39beb3478cff7ffa058dab3c210b"
+  },
+  {
+    "key": {
+      "cohort": 2024,
+      "major_code": "080717T",
+      "program_track": "none",
+      "curriculum_id": "uibe-2024-080717T-none",
+      "curriculum_version": "1"
+    },
+    "rules": [
+      {
+        "rule_id": "cat-学科基础课程-2024-080717T-none",
+        "description": "学科基础课程学分要求：42 学分",
+        "evidence": {
+          "file": "2024/09_信息学院本科培养方案.pdf",
+          "page": 23,
+          "excerpt": "学科基础课程",
+          "extraction": "extracted",
+          "verification": "verified"
+        }
+      }
+    ],
+    "sha256": "4a22225275f0a5d5d06000723291ee25494f39beb3478cff7ffa058dab3c210b"
+  },
+  {
+    "key": {
+      "cohort": 2024,
+      "major_code": "110209W",
+      "program_track": "none",
+      "curriculum_id": "uibe-2024-110209W-none",
+      "curriculum_version": "1"
+    },
+    "rules": [
+      {
+        "rule_id": "cat-学科基础课程-2024-110209W-none",
+        "description": "学科基础课程学分要求：43 学分",
+        "evidence": {
+          "file": "2024/09_信息学院本科培养方案.pdf",
+          "page": 34,
+          "excerpt": "学科基础课程",
+          "extraction": "extracted",
+          "verification": "verified"
+        }
+      }
+    ],
+    "sha256": "4a22225275f0a5d5d06000723291ee25494f39beb3478cff7ffa058dab3c210b"
+  },
+  {
+    "key": {
+      "cohort": 2024,
+      "major_code": "120102",
+      "program_track": "none",
+      "curriculum_id": "uibe-2024-120102-none",
+      "curriculum_version": "1"
+    },
+    "rules": [
+      {
+        "rule_id": "cat-学科基础课程-2024-120102-none",
+        "description": "学科基础课程学分要求：45 学分",
+        "evidence": {
+          "file": "2024/09_信息学院本科培养方案.pdf",
+          "page": 42,
+          "excerpt": "学科基础课程",
+          "extraction": "extracted",
+          "verification": "verified"
+        }
+      }
+    ],
+    "sha256": "4a22225275f0a5d5d06000723291ee25494f39beb3478cff7ffa058dab3c210b"
+  },
+  {
+    "key": {
+      "cohort": 2025,
+      "major_code": "120102",
+      "program_track": "none",
+      "curriculum_id": "uibe-2025-120102-none",
+      "curriculum_version": "1"
+    },
+    "rules": [
+      {
+        "rule_id": "cat-学科基础课程-2025-120102-none",
+        "description": "学科基础课程学分要求：45 学分",
+        "evidence": {
+          "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+          "page": 9,
+          "excerpt": "学科基础课程",
+          "extraction": "extracted",
+          "verification": "verified"
+        }
+      }
+    ],
+    "sha256": "b331fd5678401a20bbfb914c7123b653c2cac94b79a7fa4b492d1033988d931e"
+  },
+  {
+    "key": {
+      "cohort": 2025,
+      "major_code": "080910T",
+      "program_track": "none",
+      "curriculum_id": "uibe-2025-080910T-none",
+      "curriculum_version": "1"
+    },
+    "rules": [
+      {
+        "rule_id": "cat-学科基础课程-2025-080910T-none",
+        "description": "学科基础课程学分要求：52 学分",
+        "evidence": {
+          "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+          "page": 17,
+          "excerpt": "学科基础课程",
+          "extraction": "extracted",
+          "verification": "verified"
+        }
+      }
+    ],
+    "sha256": "b331fd5678401a20bbfb914c7123b653c2cac94b79a7fa4b492d1033988d931e"
+  },
+  {
+    "key": {
+      "cohort": 2025,
+      "major_code": "080717T",
+      "program_track": "none",
+      "curriculum_id": "uibe-2025-080717T-none",
+      "curriculum_version": "1"
+    },
+    "rules": [
+      {
+        "rule_id": "cat-学科基础课程-2025-080717T-none",
+        "description": "学科基础课程学分要求：41 学分",
+        "evidence": {
+          "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+          "page": 48,
+          "excerpt": "学科基础课程",
+          "extraction": "extracted",
+          "verification": "verified"
+        }
+      }
+    ],
+    "sha256": "b331fd5678401a20bbfb914c7123b653c2cac94b79a7fa4b492d1033988d931e"
+  },
+  {
+    "key": {
+      "cohort": 2025,
+      "major_code": "080907T",
+      "program_track": "none",
+      "curriculum_id": "uibe-2025-080907T-none",
+      "curriculum_version": "1"
+    },
+    "rules": [
+      {
+        "rule_id": "cat-学科基础课程-2025-080907T-none",
+        "description": "学科基础课程学分要求：52 学分",
+        "evidence": {
+          "file": "2025/09_人工智能与数据科学学院本科培养方案.pdf",
+          "page": 56,
+          "excerpt": "学科基础课程",
+          "extraction": "extracted",
+          "verification": "verified"
+        }
+      }
+    ],
+    "sha256": "b331fd5678401a20bbfb914c7123b653c2cac94b79a7fa4b492d1033988d931e"
+  },
+  {
+    "key": {
+      "cohort": 2024,
+      "major_code": "030101T+080910T",
+      "program_track": "none",
+      "curriculum_id": "uibe-2024-030101T+080910T-none",
+      "curriculum_version": "1"
+    },
+    "rules": [
+      {
+        "rule_id": "cat-学科基础课程-2024-030101T-080910T-none",
+        "description": "学科基础课程学分要求：47 学分",
+        "evidence": {
+          "file": "2024/19_双学士学位项目教学计划.pdf",
+          "page": 14,
+          "excerpt": "学科基础课程",
+          "extraction": "extracted",
+          "verification": "verified"
+        }
+      }
+    ],
+    "sha256": "5382764499ec22e6caa519daca1a1bc9b9fff60624da5927da8e2032ccc4ff9b"
+  },
+  {
+    "key": {
+      "cohort": 2024,
+      "major_code": "080910T+020303",
+      "program_track": "none",
+      "curriculum_id": "uibe-2024-080910T+020303-none",
+      "curriculum_version": "1"
+    },
+    "rules": [
+      {
+        "rule_id": "cat-学科基础课程-2024-080910T-020303-none",
+        "description": "学科基础课程学分要求：70 学分",
+        "evidence": {
+          "file": "2024/19_双学士学位项目教学计划.pdf",
+          "page": 59,
+          "excerpt": "学科基础课程",
+          "extraction": "extracted",
+          "verification": "verified"
+        }
+      }
+    ],
+    "sha256": "5382764499ec22e6caa519daca1a1bc9b9fff60624da5927da8e2032ccc4ff9b"
+  },
+  {
+    "key": {
+      "cohort": 2025,
+      "major_code": "030101T+080910T",
+      "program_track": "none",
+      "curriculum_id": "uibe-2025-030101T+080910T-none",
+      "curriculum_version": "1"
+    },
+    "rules": [
+      {
+        "rule_id": "cat-学科基础课程-2025-030101T-080910T-none",
+        "description": "学科基础课程学分要求：46 学分",
+        "evidence": {
+          "file": "2025/20_双学士学位项目培养方案.pdf",
+          "page": 229,
+          "excerpt": "学科基础课程",
+          "extraction": "extracted",
+          "verification": "verified"
+        }
+      }
+    ],
+    "sha256": "b966719dc659b6ca97afb8aabd366a2fa618d293738a009a1f48da9935392c29"
+  }
+]

@@ -26,7 +26,7 @@ def _client(tmp_path, monkeypatch):
     return TestClient(app, headers={"Authorization": "Bearer " + "x" * 32, "X-State-Version": "0"})
 
 
-def test_native_turn_passes_declared_profile_and_labels_advice(tmp_path, monkeypatch):
+def test_native_turn_passes_declared_profile_and_labels_advice(tmp_path, monkeypatch, native_json):
     seen = {}
 
     def model(self, messages, *, tools, evidence_ids, request_id, **kwargs):
@@ -45,7 +45,7 @@ def test_native_turn_passes_declared_profile_and_labels_advice(tmp_path, monkeyp
                              request_id, "fixture", "qwen", "")
 
     monkeypatch.setattr(QwenProvider, "chat_tools", model)
-    monkeypatch.setattr(QwenProvider, "chat_json", review)
+    monkeypatch.setattr(QwenProvider, "chat_json", native_json(review))
     with _client(tmp_path, monkeypatch) as client:
         session = client.post("/sessions").json()["session_id"]
         body = client.post("/chat/turn", json={
@@ -67,7 +67,7 @@ def test_native_turn_passes_declared_profile_and_labels_advice(tmp_path, monkeyp
     assert body["planning"] is None
 
 
-def test_native_goal_change_is_reported_as_change_not_new_plan(tmp_path, monkeypatch):
+def test_native_goal_change_is_reported_as_change_not_new_plan(tmp_path, monkeypatch, native_json):
     prompts = []
 
     def model(self, messages, *, tools, evidence_ids, request_id, **kwargs):
@@ -82,7 +82,7 @@ def test_native_goal_change_is_reported_as_change_not_new_plan(tmp_path, monkeyp
                              request_id, "fixture", "qwen", "")
 
     monkeypatch.setattr(QwenProvider, "chat_tools", model)
-    monkeypatch.setattr(QwenProvider, "chat_json", review)
+    monkeypatch.setattr(QwenProvider, "chat_json", native_json(review))
     with _client(tmp_path, monkeypatch) as client:
         session = client.post("/sessions").json()["session_id"]
         client.post("/chat/turn", json={"session_id": session, "message": "我想保研，方向偏数据库。"})

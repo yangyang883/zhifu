@@ -42,7 +42,7 @@ async def validation_error(request: Request, exc: RequestValidationError):
 
 @app.exception_handler(AIError)
 async def ai_error_response(request: Request, exc: AIError):
-    status, response = public_failure(exc.code, getattr(request.state, "request_id", None) or uuid4().hex)
+    status, response = public_failure(exc.code, getattr(request.state, "request_id", None) or uuid4().hex, exc.detail)
     return JSONResponse(status_code=status, content=response.model_dump(mode="json"))
 
 

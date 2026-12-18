@@ -1,0 +1,2890 @@
+{
+  "schema_version": 1,
+  "kind": "analytical-course-capability",
+  "note": "目标学院核心专业课程的通用语义关联补充件，不属于 ImportBundle。所有关联均为基于官方课程名称/代码的 ANALYTICAL_INFERENCE（分析性推断），不是官方教学大纲、教学内容或考核事实；与经核验的课程事实严格分开。每条记录 basis 标明归类依据；应用领域为通用学科/行业领域，不绑定特定职业。",
+  "evidence_nature": "ANALYTICAL_INFERENCE",
+  "scope": {
+    "core_code_prefixes": [
+      "BDT",
+      "CMP",
+      "AIT",
+      "EBU"
+    ],
+    "course_count": 125
+  },
+  "courses": [
+    {
+      "code": "AIT101",
+      "name": "人工智能创新项目",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "人工智能导论",
+          "计算社会科学"
+        ],
+        "capabilities": [
+          "跨学科建模",
+          "计算思维"
+        ],
+        "application_domains": [
+          "社会计算",
+          "智能应用"
+        ],
+        "study_stage": "综合实践",
+        "theory_practice": "偏实践",
+        "basis": "由官方课程名称《人工智能创新项目》中的关键词“人工智能”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "AIT102",
+      "name": "企业人工智能项目",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "人工智能导论",
+          "计算社会科学"
+        ],
+        "capabilities": [
+          "跨学科建模",
+          "计算思维"
+        ],
+        "application_domains": [
+          "社会计算",
+          "智能应用"
+        ],
+        "study_stage": "综合实践",
+        "theory_practice": "偏实践",
+        "basis": "由官方课程名称《企业人工智能项目》中的关键词“人工智能”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "AIT201",
+      "name": "数字图像处理",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "计算机视觉",
+          "数字图像处理"
+        ],
+        "capabilities": [
+          "视觉感知",
+          "图像分析"
+        ],
+        "application_domains": [
+          "智能识别",
+          "视觉系统"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《数字图像处理》中的关键词“数字图像”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "AIT202",
+      "name": "人工智能伦理与数据治理",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "科技伦理",
+          "数据治理"
+        ],
+        "capabilities": [
+          "伦理分析",
+          "合规判断"
+        ],
+        "application_domains": [
+          "智能治理",
+          "社会影响评估"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "偏理论",
+        "basis": "由官方课程名称《人工智能伦理与数据治理》中的关键词“人工智能伦理”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "AIT203",
+      "name": "知识表示与推理",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "知识图谱",
+          "知识表示与推理"
+        ],
+        "capabilities": [
+          "知识建模",
+          "关系推理"
+        ],
+        "application_domains": [
+          "智能问答",
+          "语义网络"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《知识表示与推理》中的关键词“知识表示”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "AIT206",
+      "name": "人工智能伦理",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "科技伦理",
+          "数据治理"
+        ],
+        "capabilities": [
+          "伦理分析",
+          "合规判断"
+        ],
+        "application_domains": [
+          "智能治理",
+          "社会影响评估"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "偏理论",
+        "basis": "由官方课程名称《人工智能伦理》中的关键词“人工智能伦理”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "AIT207",
+      "name": "信号与系统",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "智能控制",
+          "信号处理"
+        ],
+        "capabilities": [
+          "系统建模",
+          "控制编程"
+        ],
+        "application_domains": [
+          "智能系统",
+          "自动化"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《信号与系统》中的关键词“信号与系统”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "AIT208",
+      "name": "机器人智能编程",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "智能控制",
+          "信号处理"
+        ],
+        "capabilities": [
+          "系统建模",
+          "控制编程"
+        ],
+        "application_domains": [
+          "智能系统",
+          "自动化"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《机器人智能编程》中的关键词“机器人”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "AIT209",
+      "name": "机器学习与项目实践",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "机器学习",
+          "统计学习"
+        ],
+        "capabilities": [
+          "模型训练",
+          "预测建模"
+        ],
+        "application_domains": [
+          "智能系统",
+          "数据建模"
+        ],
+        "study_stage": "综合实践",
+        "theory_practice": "偏实践",
+        "basis": "由官方课程名称《机器学习与项目实践》中的关键词“机器学习”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "AIT210",
+      "name": "系统设计与实施",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "专业课程"
+        ],
+        "capabilities": [
+          "专业学习"
+        ],
+        "application_domains": [
+          "学科应用"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由课程代码前缀“AIT”与课程名称《系统设计与实施》作保守的通用学科归类；无关键词命中，未推断教学内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "AIT301",
+      "name": "知识图谱",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "知识图谱",
+          "知识表示与推理"
+        ],
+        "capabilities": [
+          "知识建模",
+          "关系推理"
+        ],
+        "application_domains": [
+          "智能问答",
+          "语义网络"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《知识图谱》中的关键词“知识图谱”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "AIT303",
+      "name": "强化学习",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "机器学习",
+          "统计学习"
+        ],
+        "capabilities": [
+          "模型训练",
+          "预测建模"
+        ],
+        "application_domains": [
+          "智能系统",
+          "数据建模"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《强化学习》中的关键词“强化学习”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "AIT304",
+      "name": "高级 AI 应用全栈开发",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "专业课程"
+        ],
+        "capabilities": [
+          "专业学习"
+        ],
+        "application_domains": [
+          "学科应用"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由课程代码前缀“AIT”与课程名称《高级 AI 应用全栈开发》作保守的通用学科归类；无关键词命中，未推断教学内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "AIT305",
+      "name": "人工智能系统实践",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "人工智能导论",
+          "计算社会科学"
+        ],
+        "capabilities": [
+          "跨学科建模",
+          "计算思维"
+        ],
+        "application_domains": [
+          "社会计算",
+          "智能应用"
+        ],
+        "study_stage": "综合实践",
+        "theory_practice": "偏实践",
+        "basis": "由官方课程名称《人工智能系统实践》中的关键词“人工智能”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT102",
+      "name": "计算机组成原理",
+      "capability": {
+        "discipline": "计算机科学",
+        "knowledge_topics": [
+          "计算机组成与系统",
+          "计算机网络"
+        ],
+        "capabilities": [
+          "系统思维",
+          "网络工程"
+        ],
+        "application_domains": [
+          "系统开发",
+          "基础设施"
+        ],
+        "study_stage": "入门基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《计算机组成原理》中的关键词“计算机组成”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT105",
+      "name": "计算科学",
+      "capability": {
+        "discipline": "计算机科学",
+        "knowledge_topics": [
+          "数据结构与算法",
+          "数学基础"
+        ],
+        "capabilities": [
+          "算法设计",
+          "抽象建模",
+          "逻辑推理"
+        ],
+        "application_domains": [
+          "软件开发",
+          "科学计算"
+        ],
+        "study_stage": "入门基础",
+        "theory_practice": "偏理论",
+        "basis": "由官方课程名称《计算科学》中的关键词“计算科学”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT106",
+      "name": "计算与数据科学导论",
+      "capability": {
+        "discipline": "数据科学",
+        "knowledge_topics": [
+          "数据库系统",
+          "数据处理与分析"
+        ],
+        "capabilities": [
+          "数据建模",
+          "数据治理",
+          "可视化分析"
+        ],
+        "application_domains": [
+          "数据工程",
+          "商业分析"
+        ],
+        "study_stage": "入门基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《计算与数据科学导论》中的关键词“数据科学”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT108",
+      "name": "英语强化写作I",
+      "capability": {
+        "discipline": "数据科学",
+        "knowledge_topics": [
+          "专业课程"
+        ],
+        "capabilities": [
+          "专业学习"
+        ],
+        "application_domains": [
+          "学科应用"
+        ],
+        "study_stage": "入门基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由课程代码前缀“BDT”与课程名称《英语强化写作I》作保守的通用学科归类；无关键词命中，未推断教学内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT201",
+      "name": "操作系统原理",
+      "capability": {
+        "discipline": "计算机科学",
+        "knowledge_topics": [
+          "计算机组成与系统",
+          "计算机网络"
+        ],
+        "capabilities": [
+          "系统思维",
+          "网络工程"
+        ],
+        "application_domains": [
+          "系统开发",
+          "基础设施"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《操作系统原理》中的关键词“操作系统”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT202",
+      "name": "数据库系统原理",
+      "capability": {
+        "discipline": "数据科学",
+        "knowledge_topics": [
+          "数据库系统",
+          "事务与索引",
+          "数据建模"
+        ],
+        "capabilities": [
+          "数据库设计",
+          "查询优化",
+          "事务管理"
+        ],
+        "application_domains": [
+          "数据库系统开发",
+          "数据工程"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《数据库系统原理》中的关键词“数据库系统”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT203",
+      "name": "最优化原理",
+      "capability": {
+        "discipline": "计算机科学",
+        "knowledge_topics": [
+          "数据结构与算法",
+          "数学基础"
+        ],
+        "capabilities": [
+          "算法设计",
+          "抽象建模",
+          "逻辑推理"
+        ],
+        "application_domains": [
+          "软件开发",
+          "科学计算"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "偏理论",
+        "basis": "由官方课程名称《最优化原理》中的关键词“最优化”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT205",
+      "name": "机器视觉",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "计算机视觉",
+          "数字图像处理"
+        ],
+        "capabilities": [
+          "视觉感知",
+          "图像分析"
+        ],
+        "application_domains": [
+          "智能识别",
+          "视觉系统"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《机器视觉》中的关键词“机器视觉”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT206",
+      "name": "金融大数据分析",
+      "capability": {
+        "discipline": "数据科学",
+        "knowledge_topics": [
+          "数据库系统",
+          "数据处理与分析"
+        ],
+        "capabilities": [
+          "数据建模",
+          "数据治理",
+          "可视化分析"
+        ],
+        "application_domains": [
+          "数据工程",
+          "商业分析"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《金融大数据分析》中的关键词“大数据”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT208",
+      "name": "深度学习理论与实践",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "机器学习",
+          "统计学习"
+        ],
+        "capabilities": [
+          "模型训练",
+          "预测建模"
+        ],
+        "application_domains": [
+          "智能系统",
+          "数据建模"
+        ],
+        "study_stage": "综合实践",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《深度学习理论与实践》中的关键词“深度学习”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT209",
+      "name": "数据结构与算法分析",
+      "capability": {
+        "discipline": "计算机科学",
+        "knowledge_topics": [
+          "数据结构与算法",
+          "数学基础"
+        ],
+        "capabilities": [
+          "算法设计",
+          "抽象建模",
+          "逻辑推理"
+        ],
+        "application_domains": [
+          "软件开发",
+          "科学计算"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "偏理论",
+        "basis": "由官方课程名称《数据结构与算法分析》中的关键词“数据结构”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT210",
+      "name": "机器学习",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "机器学习",
+          "统计学习"
+        ],
+        "capabilities": [
+          "模型训练",
+          "预测建模"
+        ],
+        "application_domains": [
+          "智能系统",
+          "数据建模"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《机器学习》中的关键词“机器学习”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT211",
+      "name": "大数据分析技术基础",
+      "capability": {
+        "discipline": "数据科学",
+        "knowledge_topics": [
+          "数据库系统",
+          "数据处理与分析"
+        ],
+        "capabilities": [
+          "数据建模",
+          "数据治理",
+          "可视化分析"
+        ],
+        "application_domains": [
+          "数据工程",
+          "商业分析"
+        ],
+        "study_stage": "入门基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《大数据分析技术基础》中的关键词“大数据”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT212",
+      "name": "机器学习实践",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "机器学习",
+          "统计学习"
+        ],
+        "capabilities": [
+          "模型训练",
+          "预测建模"
+        ],
+        "application_domains": [
+          "智能系统",
+          "数据建模"
+        ],
+        "study_stage": "综合实践",
+        "theory_practice": "偏实践",
+        "basis": "由官方课程名称《机器学习实践》中的关键词“机器学习”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT213",
+      "name": "数据科学与人工智能导论",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "人工智能导论",
+          "计算社会科学"
+        ],
+        "capabilities": [
+          "跨学科建模",
+          "计算思维"
+        ],
+        "application_domains": [
+          "社会计算",
+          "智能应用"
+        ],
+        "study_stage": "入门基础",
+        "theory_practice": "偏理论",
+        "basis": "由官方课程名称《数据科学与人工智能导论》中的关键词“人工智能”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT214",
+      "name": "数据库系统与前沿技术",
+      "capability": {
+        "discipline": "数据科学",
+        "knowledge_topics": [
+          "数据库系统",
+          "事务与索引",
+          "数据建模"
+        ],
+        "capabilities": [
+          "数据库设计",
+          "查询优化",
+          "事务管理"
+        ],
+        "application_domains": [
+          "数据库系统开发",
+          "数据工程"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《数据库系统与前沿技术》中的关键词“数据库系统”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT215",
+      "name": "应用工程数学",
+      "capability": {
+        "discipline": "计算机科学",
+        "knowledge_topics": [
+          "数据结构与算法",
+          "数学基础"
+        ],
+        "capabilities": [
+          "算法设计",
+          "抽象建模",
+          "逻辑推理"
+        ],
+        "application_domains": [
+          "软件开发",
+          "科学计算"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "偏理论",
+        "basis": "由官方课程名称《应用工程数学》中的关键词“应用工程数学”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT216",
+      "name": "计算社会学",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "人工智能导论",
+          "计算社会科学"
+        ],
+        "capabilities": [
+          "跨学科建模",
+          "计算思维"
+        ],
+        "application_domains": [
+          "社会计算",
+          "智能应用"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "偏理论",
+        "basis": "由官方课程名称《计算社会学》中的关键词“计算社会”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT217",
+      "name": "文本分析",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "自然语言处理",
+          "文本挖掘"
+        ],
+        "capabilities": [
+          "语言建模",
+          "文本分析"
+        ],
+        "application_domains": [
+          "智能问答",
+          "舆情分析"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《文本分析》中的关键词“文本分析”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT218",
+      "name": "大数据营销",
+      "capability": {
+        "discipline": "数据科学",
+        "knowledge_topics": [
+          "数据库系统",
+          "数据处理与分析"
+        ],
+        "capabilities": [
+          "数据建模",
+          "数据治理",
+          "可视化分析"
+        ],
+        "application_domains": [
+          "数据工程",
+          "商业分析"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《大数据营销》中的关键词“大数据”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT220",
+      "name": "软件体系结构与设计模式",
+      "capability": {
+        "discipline": "软件工程",
+        "knowledge_topics": [
+          "程序设计",
+          "软件工程"
+        ],
+        "capabilities": [
+          "编程实现",
+          "模块设计",
+          "工程开发"
+        ],
+        "application_domains": [
+          "软件开发",
+          "应用系统"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "偏实践",
+        "basis": "由官方课程名称《软件体系结构与设计模式》中的关键词“软件体系结构”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT221",
+      "name": "社会科学中的计算思维",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "人工智能导论",
+          "计算社会科学"
+        ],
+        "capabilities": [
+          "跨学科建模",
+          "计算思维"
+        ],
+        "application_domains": [
+          "社会计算",
+          "智能应用"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "偏理论",
+        "basis": "由官方课程名称《社会科学中的计算思维》中的关键词“计算思维”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT222",
+      "name": "科学编程导论",
+      "capability": {
+        "discipline": "软件工程",
+        "knowledge_topics": [
+          "程序设计",
+          "软件工程"
+        ],
+        "capabilities": [
+          "编程实现",
+          "模块设计",
+          "工程开发"
+        ],
+        "application_domains": [
+          "软件开发",
+          "应用系统"
+        ],
+        "study_stage": "入门基础",
+        "theory_practice": "偏实践",
+        "basis": "由官方课程名称《科学编程导论》中的关键词“编程”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT223",
+      "name": "建模与仿真I",
+      "capability": {
+        "discipline": "计算机科学",
+        "knowledge_topics": [
+          "数据结构与算法",
+          "数学基础"
+        ],
+        "capabilities": [
+          "算法设计",
+          "抽象建模",
+          "逻辑推理"
+        ],
+        "application_domains": [
+          "软件开发",
+          "科学计算"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "偏理论",
+        "basis": "由官方课程名称《建模与仿真I》中的关键词“建模与仿真”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT224",
+      "name": "数据科学与数据库",
+      "capability": {
+        "discipline": "数据科学",
+        "knowledge_topics": [
+          "数据库系统",
+          "数据处理与分析"
+        ],
+        "capabilities": [
+          "数据建模",
+          "数据治理",
+          "可视化分析"
+        ],
+        "application_domains": [
+          "数据工程",
+          "商业分析"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《数据科学与数据库》中的关键词“数据科学”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT225",
+      "name": "科学信息和数据可视化",
+      "capability": {
+        "discipline": "数据科学",
+        "knowledge_topics": [
+          "数据库系统",
+          "数据处理与分析"
+        ],
+        "capabilities": [
+          "数据建模",
+          "数据治理",
+          "可视化分析"
+        ],
+        "application_domains": [
+          "数据工程",
+          "商业分析"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《科学信息和数据可视化》中的关键词“科学信息”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT226",
+      "name": "社会网络分析导论",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "人工智能导论",
+          "计算社会科学"
+        ],
+        "capabilities": [
+          "跨学科建模",
+          "计算思维"
+        ],
+        "application_domains": [
+          "社会计算",
+          "智能应用"
+        ],
+        "study_stage": "入门基础",
+        "theory_practice": "偏理论",
+        "basis": "由官方课程名称《社会网络分析导论》中的关键词“社会网络”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT227",
+      "name": "计算社会科学导论",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "人工智能导论",
+          "计算社会科学"
+        ],
+        "capabilities": [
+          "跨学科建模",
+          "计算思维"
+        ],
+        "application_domains": [
+          "社会计算",
+          "智能应用"
+        ],
+        "study_stage": "入门基础",
+        "theory_practice": "偏理论",
+        "basis": "由官方课程名称《计算社会科学导论》中的关键词“计算社会”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT228",
+      "name": "高性能计算基础要素",
+      "capability": {
+        "discipline": "计算机科学",
+        "knowledge_topics": [
+          "数据结构与算法",
+          "数学基础"
+        ],
+        "capabilities": [
+          "算法设计",
+          "抽象建模",
+          "逻辑推理"
+        ],
+        "application_domains": [
+          "软件开发",
+          "科学计算"
+        ],
+        "study_stage": "入门基础",
+        "theory_practice": "偏理论",
+        "basis": "由官方课程名称《高性能计算基础要素》中的关键词“高性能计算”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT229",
+      "name": "计算与数据科学专题",
+      "capability": {
+        "discipline": "数据科学",
+        "knowledge_topics": [
+          "数据库系统",
+          "数据处理与分析"
+        ],
+        "capabilities": [
+          "数据建模",
+          "数据治理",
+          "可视化分析"
+        ],
+        "application_domains": [
+          "数据工程",
+          "商业分析"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《计算与数据科学专题》中的关键词“数据科学”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT230",
+      "name": "英语强化写作II",
+      "capability": {
+        "discipline": "数据科学",
+        "knowledge_topics": [
+          "专业课程"
+        ],
+        "capabilities": [
+          "专业学习"
+        ],
+        "application_domains": [
+          "学科应用"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由课程代码前缀“BDT”与课程名称《英语强化写作II》作保守的通用学科归类；无关键词命中，未推断教学内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT305",
+      "name": "推荐系统原理",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "推荐系统",
+          "信息检索"
+        ],
+        "capabilities": [
+          "用户建模",
+          "排序与评估"
+        ],
+        "application_domains": [
+          "个性化服务",
+          "电子商务"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《推荐系统原理》中的关键词“推荐系统”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT307",
+      "name": "统计学习理论",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "机器学习",
+          "统计学习"
+        ],
+        "capabilities": [
+          "模型训练",
+          "预测建模"
+        ],
+        "application_domains": [
+          "智能系统",
+          "数据建模"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《统计学习理论》中的关键词“统计学习”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT308",
+      "name": "数据可视化原理及应用",
+      "capability": {
+        "discipline": "数据科学",
+        "knowledge_topics": [
+          "数据库系统",
+          "数据处理与分析"
+        ],
+        "capabilities": [
+          "数据建模",
+          "数据治理",
+          "可视化分析"
+        ],
+        "application_domains": [
+          "数据工程",
+          "商业分析"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《数据可视化原理及应用》中的关键词“数据可视”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT3087",
+      "name": "数据可视化原理及应用",
+      "capability": {
+        "discipline": "数据科学",
+        "knowledge_topics": [
+          "数据库系统",
+          "数据处理与分析"
+        ],
+        "capabilities": [
+          "数据建模",
+          "数据治理",
+          "可视化分析"
+        ],
+        "application_domains": [
+          "数据工程",
+          "商业分析"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《数据可视化原理及应用》中的关键词“数据可视”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT310",
+      "name": "大数据分析技术基础",
+      "capability": {
+        "discipline": "数据科学",
+        "knowledge_topics": [
+          "数据库系统",
+          "数据处理与分析"
+        ],
+        "capabilities": [
+          "数据建模",
+          "数据治理",
+          "可视化分析"
+        ],
+        "application_domains": [
+          "数据工程",
+          "商业分析"
+        ],
+        "study_stage": "入门基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《大数据分析技术基础》中的关键词“大数据”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT311",
+      "name": "自然语言处理",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "自然语言处理",
+          "文本挖掘"
+        ],
+        "capabilities": [
+          "语言建模",
+          "文本分析"
+        ],
+        "application_domains": [
+          "智能问答",
+          "舆情分析"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《自然语言处理》中的关键词“自然语言处理”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT313",
+      "name": "科学数据挖掘",
+      "capability": {
+        "discipline": "数据科学",
+        "knowledge_topics": [
+          "数据库系统",
+          "数据处理与分析"
+        ],
+        "capabilities": [
+          "数据建模",
+          "数据治理",
+          "可视化分析"
+        ],
+        "application_domains": [
+          "数据工程",
+          "商业分析"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《科学数据挖掘》中的关键词“数据挖掘”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT315",
+      "name": "计算数据科学",
+      "capability": {
+        "discipline": "数据科学",
+        "knowledge_topics": [
+          "数据库系统",
+          "数据处理与分析"
+        ],
+        "capabilities": [
+          "数据建模",
+          "数据治理",
+          "可视化分析"
+        ],
+        "application_domains": [
+          "数据工程",
+          "商业分析"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《计算数据科学》中的关键词“数据科学”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT317",
+      "name": "交互性人群建模",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "人工智能导论",
+          "计算社会科学"
+        ],
+        "capabilities": [
+          "跨学科建模",
+          "计算思维"
+        ],
+        "application_domains": [
+          "社会计算",
+          "智能应用"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "偏理论",
+        "basis": "由官方课程名称《交互性人群建模》中的关键词“人群建模”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT318",
+      "name": "图像运算与处理",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "计算机视觉",
+          "数字图像处理"
+        ],
+        "capabilities": [
+          "视觉感知",
+          "图像分析"
+        ],
+        "application_domains": [
+          "智能识别",
+          "视觉系统"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《图像运算与处理》中的关键词“图像运算”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT320",
+      "name": "自然语言处理要素",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "自然语言处理",
+          "文本挖掘"
+        ],
+        "capabilities": [
+          "语言建模",
+          "文本分析"
+        ],
+        "application_domains": [
+          "智能问答",
+          "舆情分析"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《自然语言处理要素》中的关键词“自然语言处理”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT321",
+      "name": "计算与数据科学高级专题",
+      "capability": {
+        "discipline": "数据科学",
+        "knowledge_topics": [
+          "数据库系统",
+          "数据处理与分析"
+        ],
+        "capabilities": [
+          "数据建模",
+          "数据治理",
+          "可视化分析"
+        ],
+        "application_domains": [
+          "数据工程",
+          "商业分析"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《计算与数据科学高级专题》中的关键词“数据科学”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT322",
+      "name": "大数据处理系统",
+      "capability": {
+        "discipline": "数据科学",
+        "knowledge_topics": [
+          "数据库系统",
+          "数据处理与分析"
+        ],
+        "capabilities": [
+          "数据建模",
+          "数据治理",
+          "可视化分析"
+        ],
+        "application_domains": [
+          "数据工程",
+          "商业分析"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《大数据处理系统》中的关键词“大数据”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "BDT401",
+      "name": "大数据分析实践",
+      "capability": {
+        "discipline": "数据科学",
+        "knowledge_topics": [
+          "数据库系统",
+          "数据处理与分析"
+        ],
+        "capabilities": [
+          "数据建模",
+          "数据治理",
+          "可视化分析"
+        ],
+        "application_domains": [
+          "数据工程",
+          "商业分析"
+        ],
+        "study_stage": "综合实践",
+        "theory_practice": "偏实践",
+        "basis": "由官方课程名称《大数据分析实践》中的关键词“大数据”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP104",
+      "name": "线性代数",
+      "capability": {
+        "discipline": "计算机科学",
+        "knowledge_topics": [
+          "专业课程"
+        ],
+        "capabilities": [
+          "专业学习"
+        ],
+        "application_domains": [
+          "学科应用"
+        ],
+        "study_stage": "入门基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由课程代码前缀“CMP”与课程名称《线性代数》作保守的通用学科归类；无关键词命中，未推断教学内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP122",
+      "name": "计算机应用基础",
+      "capability": {
+        "discipline": "计算机科学",
+        "knowledge_topics": [
+          "专业课程"
+        ],
+        "capabilities": [
+          "专业学习"
+        ],
+        "application_domains": [
+          "学科应用"
+        ],
+        "study_stage": "入门基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由课程代码前缀“CMP”与课程名称《计算机应用基础》作保守的通用学科归类；无关键词命中，未推断教学内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP126",
+      "name": "信息管理概论",
+      "capability": {
+        "discipline": "信息管理与信息系统",
+        "knowledge_topics": [
+          "信息管理与决策",
+          "研究方法"
+        ],
+        "capabilities": [
+          "需求分析",
+          "管理决策"
+        ],
+        "application_domains": [
+          "信息管理",
+          "服务管理"
+        ],
+        "study_stage": "入门基础",
+        "theory_practice": "偏理论",
+        "basis": "由官方课程名称《信息管理概论》中的关键词“信息管理”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP131",
+      "name": "经济应用软件",
+      "capability": {
+        "discipline": "计算机科学",
+        "knowledge_topics": [
+          "专业课程"
+        ],
+        "capabilities": [
+          "专业学习"
+        ],
+        "application_domains": [
+          "学科应用"
+        ],
+        "study_stage": "入门基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由课程代码前缀“CMP”与课程名称《经济应用软件》作保守的通用学科归类；无关键词命中，未推断教学内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP135",
+      "name": "商务数据处理与分析",
+      "capability": {
+        "discipline": "数据科学",
+        "knowledge_topics": [
+          "数据库系统",
+          "数据处理与分析"
+        ],
+        "capabilities": [
+          "数据建模",
+          "数据治理",
+          "可视化分析"
+        ],
+        "application_domains": [
+          "数据工程",
+          "商业分析"
+        ],
+        "study_stage": "入门基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《商务数据处理与分析》中的关键词“数据处理”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP138",
+      "name": "微信小程序与云开发",
+      "capability": {
+        "discipline": "软件工程",
+        "knowledge_topics": [
+          "程序设计",
+          "软件工程"
+        ],
+        "capabilities": [
+          "编程实现",
+          "模块设计",
+          "工程开发"
+        ],
+        "application_domains": [
+          "软件开发",
+          "应用系统"
+        ],
+        "study_stage": "入门基础",
+        "theory_practice": "偏实践",
+        "basis": "由官方课程名称《微信小程序与云开发》中的关键词“小程序”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP141",
+      "name": "Python 与网络爬虫",
+      "capability": {
+        "discipline": "软件工程",
+        "knowledge_topics": [
+          "程序设计",
+          "软件工程"
+        ],
+        "capabilities": [
+          "编程实现",
+          "模块设计",
+          "工程开发"
+        ],
+        "application_domains": [
+          "软件开发",
+          "应用系统"
+        ],
+        "study_stage": "入门基础",
+        "theory_practice": "偏实践",
+        "basis": "由官方课程名称《Python 与网络爬虫》中的关键词“Python”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP142",
+      "name": "数字政务",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "电子商务",
+          "运营与供应链"
+        ],
+        "capabilities": [
+          "商业分析",
+          "项目组织"
+        ],
+        "application_domains": [
+          "数字贸易",
+          "企业运营"
+        ],
+        "study_stage": "入门基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《数字政务》中的关键词“数字政务”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP143",
+      "name": "信息检索和问答系统",
+      "capability": {
+        "discipline": "计算机科学",
+        "knowledge_topics": [
+          "专业课程"
+        ],
+        "capabilities": [
+          "专业学习"
+        ],
+        "application_domains": [
+          "学科应用"
+        ],
+        "study_stage": "入门基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由课程代码前缀“CMP”与课程名称《信息检索和问答系统》作保守的通用学科归类；无关键词命中，未推断教学内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP144",
+      "name": "Python 编程与项目开发",
+      "capability": {
+        "discipline": "软件工程",
+        "knowledge_topics": [
+          "程序设计",
+          "软件工程"
+        ],
+        "capabilities": [
+          "编程实现",
+          "模块设计",
+          "工程开发"
+        ],
+        "application_domains": [
+          "软件开发",
+          "应用系统"
+        ],
+        "study_stage": "综合实践",
+        "theory_practice": "偏实践",
+        "basis": "由官方课程名称《Python 编程与项目开发》中的关键词“Python”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP203",
+      "name": "计算机系统",
+      "capability": {
+        "discipline": "计算机科学",
+        "knowledge_topics": [
+          "计算机组成与系统",
+          "计算机网络"
+        ],
+        "capabilities": [
+          "系统思维",
+          "网络工程"
+        ],
+        "application_domains": [
+          "系统开发",
+          "基础设施"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《计算机系统》中的关键词“计算机系统”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP205",
+      "name": "离散数学",
+      "capability": {
+        "discipline": "计算机科学",
+        "knowledge_topics": [
+          "数据结构与算法",
+          "数学基础"
+        ],
+        "capabilities": [
+          "算法设计",
+          "抽象建模",
+          "逻辑推理"
+        ],
+        "application_domains": [
+          "软件开发",
+          "科学计算"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "偏理论",
+        "basis": "由官方课程名称《离散数学》中的关键词“离散数学”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP206",
+      "name": "概率论与数理统计",
+      "capability": {
+        "discipline": "计算机科学",
+        "knowledge_topics": [
+          "专业课程"
+        ],
+        "capabilities": [
+          "专业学习"
+        ],
+        "application_domains": [
+          "学科应用"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由课程代码前缀“CMP”与课程名称《概率论与数理统计》作保守的通用学科归类；无关键词命中，未推断教学内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP226",
+      "name": "随机过程",
+      "capability": {
+        "discipline": "计算机科学",
+        "knowledge_topics": [
+          "专业课程"
+        ],
+        "capabilities": [
+          "专业学习"
+        ],
+        "application_domains": [
+          "学科应用"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由课程代码前缀“CMP”与课程名称《随机过程》作保守的通用学科归类；无关键词命中，未推断教学内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP244",
+      "name": "R 语言",
+      "capability": {
+        "discipline": "软件工程",
+        "knowledge_topics": [
+          "程序设计",
+          "软件工程"
+        ],
+        "capabilities": [
+          "编程实现",
+          "模块设计",
+          "工程开发"
+        ],
+        "application_domains": [
+          "软件开发",
+          "应用系统"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "偏实践",
+        "basis": "由官方课程名称《R 语言》中的关键词“R 语言”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP245",
+      "name": "Python 与大数据分析",
+      "capability": {
+        "discipline": "数据科学",
+        "knowledge_topics": [
+          "数据库系统",
+          "数据处理与分析"
+        ],
+        "capabilities": [
+          "数据建模",
+          "数据治理",
+          "可视化分析"
+        ],
+        "application_domains": [
+          "数据工程",
+          "商业分析"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《Python 与大数据分析》中的关键词“大数据”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP247",
+      "name": "运筹学",
+      "capability": {
+        "discipline": "计算机科学",
+        "knowledge_topics": [
+          "数据结构与算法",
+          "数学基础"
+        ],
+        "capabilities": [
+          "算法设计",
+          "抽象建模",
+          "逻辑推理"
+        ],
+        "application_domains": [
+          "软件开发",
+          "科学计算"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "偏理论",
+        "basis": "由官方课程名称《运筹学》中的关键词“运筹”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP250",
+      "name": "数字素养与技能",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "电子商务",
+          "运营与供应链"
+        ],
+        "capabilities": [
+          "商业分析",
+          "项目组织"
+        ],
+        "application_domains": [
+          "数字贸易",
+          "企业运营"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《数字素养与技能》中的关键词“数字素养”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP251",
+      "name": "数理逻辑",
+      "capability": {
+        "discipline": "计算机科学",
+        "knowledge_topics": [
+          "数据结构与算法",
+          "数学基础"
+        ],
+        "capabilities": [
+          "算法设计",
+          "抽象建模",
+          "逻辑推理"
+        ],
+        "application_domains": [
+          "软件开发",
+          "科学计算"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "偏理论",
+        "basis": "由官方课程名称《数理逻辑》中的关键词“数理逻辑”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP252",
+      "name": "数据库系统",
+      "capability": {
+        "discipline": "数据科学",
+        "knowledge_topics": [
+          "数据库系统",
+          "事务与索引",
+          "数据建模"
+        ],
+        "capabilities": [
+          "数据库设计",
+          "查询优化",
+          "事务管理"
+        ],
+        "application_domains": [
+          "数据库系统开发",
+          "数据工程"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《数据库系统》中的关键词“数据库系统”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP302",
+      "name": "计算机网络",
+      "capability": {
+        "discipline": "计算机科学",
+        "knowledge_topics": [
+          "计算机组成与系统",
+          "计算机网络"
+        ],
+        "capabilities": [
+          "系统思维",
+          "网络工程"
+        ],
+        "application_domains": [
+          "系统开发",
+          "基础设施"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《计算机网络》中的关键词“计算机网络”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP306",
+      "name": "软件开发工具",
+      "capability": {
+        "discipline": "软件工程",
+        "knowledge_topics": [
+          "程序设计",
+          "软件工程"
+        ],
+        "capabilities": [
+          "编程实现",
+          "模块设计",
+          "工程开发"
+        ],
+        "application_domains": [
+          "软件开发",
+          "应用系统"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "偏实践",
+        "basis": "由官方课程名称《软件开发工具》中的关键词“软件开发工具”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP328",
+      "name": "IT 项目管理",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "电子商务",
+          "运营与供应链"
+        ],
+        "capabilities": [
+          "商业分析",
+          "项目组织"
+        ],
+        "application_domains": [
+          "数字贸易",
+          "企业运营"
+        ],
+        "study_stage": "综合实践",
+        "theory_practice": "偏实践",
+        "basis": "由官方课程名称《IT 项目管理》中的关键词“项目管理”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP330",
+      "name": "程序设计基础",
+      "capability": {
+        "discipline": "软件工程",
+        "knowledge_topics": [
+          "程序设计",
+          "软件工程"
+        ],
+        "capabilities": [
+          "编程实现",
+          "模块设计",
+          "工程开发"
+        ],
+        "application_domains": [
+          "软件开发",
+          "应用系统"
+        ],
+        "study_stage": "入门基础",
+        "theory_practice": "偏实践",
+        "basis": "由官方课程名称《程序设计基础》中的关键词“程序设计”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP334",
+      "name": "电子商务基础",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "电子商务",
+          "运营与供应链"
+        ],
+        "capabilities": [
+          "商业分析",
+          "项目组织"
+        ],
+        "application_domains": [
+          "数字贸易",
+          "企业运营"
+        ],
+        "study_stage": "入门基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《电子商务基础》中的关键词“电子商务”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP338",
+      "name": "Web 应用程序设计",
+      "capability": {
+        "discipline": "软件工程",
+        "knowledge_topics": [
+          "程序设计",
+          "软件工程"
+        ],
+        "capabilities": [
+          "编程实现",
+          "模块设计",
+          "工程开发"
+        ],
+        "application_domains": [
+          "软件开发",
+          "应用系统"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "偏实践",
+        "basis": "由官方课程名称《Web 应用程序设计》中的关键词“Web”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP339",
+      "name": "数据库设计与实践",
+      "capability": {
+        "discipline": "数据科学",
+        "knowledge_topics": [
+          "数据库系统",
+          "数据处理与分析"
+        ],
+        "capabilities": [
+          "数据建模",
+          "数据治理",
+          "可视化分析"
+        ],
+        "application_domains": [
+          "数据工程",
+          "商业分析"
+        ],
+        "study_stage": "综合实践",
+        "theory_practice": "偏实践",
+        "basis": "由官方课程名称《数据库设计与实践》中的关键词“数据库”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP340",
+      "name": "网络实用技术应用",
+      "capability": {
+        "discipline": "计算机科学",
+        "knowledge_topics": [
+          "计算机组成与系统",
+          "计算机网络"
+        ],
+        "capabilities": [
+          "系统思维",
+          "网络工程"
+        ],
+        "application_domains": [
+          "系统开发",
+          "基础设施"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《网络实用技术应用》中的关键词“网络实用”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP343",
+      "name": "物联网服务与管理",
+      "capability": {
+        "discipline": "计算机科学",
+        "knowledge_topics": [
+          "计算机组成与系统",
+          "计算机网络"
+        ],
+        "capabilities": [
+          "系统思维",
+          "网络工程"
+        ],
+        "application_domains": [
+          "系统开发",
+          "基础设施"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《物联网服务与管理》中的关键词“物联网”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP346",
+      "name": "科学计算与Matlab 应用",
+      "capability": {
+        "discipline": "计算机科学",
+        "knowledge_topics": [
+          "专业课程"
+        ],
+        "capabilities": [
+          "专业学习"
+        ],
+        "application_domains": [
+          "学科应用"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由课程代码前缀“CMP”与课程名称《科学计算与Matlab 应用》作保守的通用学科归类；无关键词命中，未推断教学内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP349",
+      "name": "供应链管理与实践",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "电子商务",
+          "运营与供应链"
+        ],
+        "capabilities": [
+          "商业分析",
+          "项目组织"
+        ],
+        "application_domains": [
+          "数字贸易",
+          "企业运营"
+        ],
+        "study_stage": "综合实践",
+        "theory_practice": "偏实践",
+        "basis": "由官方课程名称《供应链管理与实践》中的关键词“供应链管理”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP350",
+      "name": "机器学习与数据挖掘",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "机器学习",
+          "统计学习"
+        ],
+        "capabilities": [
+          "模型训练",
+          "预测建模"
+        ],
+        "application_domains": [
+          "智能系统",
+          "数据建模"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《机器学习与数据挖掘》中的关键词“机器学习”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP353",
+      "name": "现代服务业综合实训",
+      "capability": {
+        "discipline": "信息管理与信息系统",
+        "knowledge_topics": [
+          "信息管理与决策",
+          "研究方法"
+        ],
+        "capabilities": [
+          "需求分析",
+          "管理决策"
+        ],
+        "application_domains": [
+          "信息管理",
+          "服务管理"
+        ],
+        "study_stage": "综合实践",
+        "theory_practice": "偏实践",
+        "basis": "由官方课程名称《现代服务业综合实训》中的关键词“现代服务”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP354",
+      "name": "文本挖掘与自然语言理解",
+      "capability": {
+        "discipline": "人工智能",
+        "knowledge_topics": [
+          "自然语言处理",
+          "文本挖掘"
+        ],
+        "capabilities": [
+          "语言建模",
+          "文本分析"
+        ],
+        "application_domains": [
+          "智能问答",
+          "舆情分析"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《文本挖掘与自然语言理解》中的关键词“文本挖掘”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP355",
+      "name": "JAVA 程序设计",
+      "capability": {
+        "discipline": "软件工程",
+        "knowledge_topics": [
+          "程序设计",
+          "软件工程"
+        ],
+        "capabilities": [
+          "编程实现",
+          "模块设计",
+          "工程开发"
+        ],
+        "application_domains": [
+          "软件开发",
+          "应用系统"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "偏实践",
+        "basis": "由官方课程名称《JAVA 程序设计》中的关键词“JAVA”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP356",
+      "name": "云计算及其应用",
+      "capability": {
+        "discipline": "计算机科学",
+        "knowledge_topics": [
+          "计算机组成与系统",
+          "计算机网络"
+        ],
+        "capabilities": [
+          "系统思维",
+          "网络工程"
+        ],
+        "application_domains": [
+          "系统开发",
+          "基础设施"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《云计算及其应用》中的关键词“云计算”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP357",
+      "name": "管理决策理论与方法",
+      "capability": {
+        "discipline": "信息管理与信息系统",
+        "knowledge_topics": [
+          "信息管理与决策",
+          "研究方法"
+        ],
+        "capabilities": [
+          "需求分析",
+          "管理决策"
+        ],
+        "application_domains": [
+          "信息管理",
+          "服务管理"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "偏理论",
+        "basis": "由官方课程名称《管理决策理论与方法》中的关键词“管理决策”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP358",
+      "name": "质性方法与数据分析",
+      "capability": {
+        "discipline": "数据科学",
+        "knowledge_topics": [
+          "数据库系统",
+          "数据处理与分析"
+        ],
+        "capabilities": [
+          "数据建模",
+          "数据治理",
+          "可视化分析"
+        ],
+        "application_domains": [
+          "数据工程",
+          "商业分析"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《质性方法与数据分析》中的关键词“数据分析”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP402",
+      "name": "系统分析与设计",
+      "capability": {
+        "discipline": "软件工程",
+        "knowledge_topics": [
+          "程序设计",
+          "软件工程"
+        ],
+        "capabilities": [
+          "编程实现",
+          "模块设计",
+          "工程开发"
+        ],
+        "application_domains": [
+          "软件开发",
+          "应用系统"
+        ],
+        "study_stage": "综合实践",
+        "theory_practice": "偏实践",
+        "basis": "由官方课程名称《系统分析与设计》中的关键词“系统分析与设计”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP405",
+      "name": "会计信息系统",
+      "capability": {
+        "discipline": "信息管理与信息系统",
+        "knowledge_topics": [
+          "信息管理与决策",
+          "研究方法"
+        ],
+        "capabilities": [
+          "需求分析",
+          "管理决策"
+        ],
+        "application_domains": [
+          "信息管理",
+          "服务管理"
+        ],
+        "study_stage": "综合实践",
+        "theory_practice": "偏理论",
+        "basis": "由官方课程名称《会计信息系统》中的关键词“会计信息”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP410",
+      "name": "管理信息系统",
+      "capability": {
+        "discipline": "信息管理与信息系统",
+        "knowledge_topics": [
+          "信息管理与决策",
+          "研究方法"
+        ],
+        "capabilities": [
+          "需求分析",
+          "管理决策"
+        ],
+        "application_domains": [
+          "信息管理",
+          "服务管理"
+        ],
+        "study_stage": "综合实践",
+        "theory_practice": "偏理论",
+        "basis": "由官方课程名称《管理信息系统》中的关键词“管理信息”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "CMP426",
+      "name": "信息技术与电子商务专题",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "电子商务",
+          "运营与供应链"
+        ],
+        "capabilities": [
+          "商业分析",
+          "项目组织"
+        ],
+        "application_domains": [
+          "数字贸易",
+          "企业运营"
+        ],
+        "study_stage": "综合实践",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《信息技术与电子商务专题》中的关键词“电子商务”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "EBU102",
+      "name": "电子商务与信息管理专业导论",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "电子商务",
+          "运营与供应链"
+        ],
+        "capabilities": [
+          "商业分析",
+          "项目组织"
+        ],
+        "application_domains": [
+          "数字贸易",
+          "企业运营"
+        ],
+        "study_stage": "入门基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《电子商务与信息管理专业导论》中的关键词“电子商务”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "EBU201",
+      "name": "电子商务",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "电子商务",
+          "运营与供应链"
+        ],
+        "capabilities": [
+          "商业分析",
+          "项目组织"
+        ],
+        "application_domains": [
+          "数字贸易",
+          "企业运营"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《电子商务》中的关键词“电子商务”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "EBU206",
+      "name": "国际服务贸易",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "专业课程"
+        ],
+        "capabilities": [
+          "专业学习"
+        ],
+        "application_domains": [
+          "学科应用"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由课程代码前缀“EBU”与课程名称《国际服务贸易》作保守的通用学科归类；无关键词命中，未推断教学内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "EBU207",
+      "name": "互联网金融",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "专业课程"
+        ],
+        "capabilities": [
+          "专业学习"
+        ],
+        "application_domains": [
+          "学科应用"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由课程代码前缀“EBU”与课程名称《互联网金融》作保守的通用学科归类；无关键词命中，未推断教学内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "EBU208",
+      "name": "数据统计与分析",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "专业课程"
+        ],
+        "capabilities": [
+          "专业学习"
+        ],
+        "application_domains": [
+          "学科应用"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由课程代码前缀“EBU”与课程名称《数据统计与分析》作保守的通用学科归类；无关键词命中，未推断教学内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "EBU209",
+      "name": "数字贸易",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "电子商务",
+          "运营与供应链"
+        ],
+        "capabilities": [
+          "商业分析",
+          "项目组织"
+        ],
+        "application_domains": [
+          "数字贸易",
+          "企业运营"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《数字贸易》中的关键词“数字贸易”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "EBU210",
+      "name": "客户关系管理",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "电子商务",
+          "运营与供应链"
+        ],
+        "capabilities": [
+          "商业分析",
+          "项目组织"
+        ],
+        "application_domains": [
+          "数字贸易",
+          "企业运营"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《客户关系管理》中的关键词“客户关系”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "EBU211",
+      "name": "大数据营销",
+      "capability": {
+        "discipline": "数据科学",
+        "knowledge_topics": [
+          "数据库系统",
+          "数据处理与分析"
+        ],
+        "capabilities": [
+          "数据建模",
+          "数据治理",
+          "可视化分析"
+        ],
+        "application_domains": [
+          "数据工程",
+          "商业分析"
+        ],
+        "study_stage": "专业基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《大数据营销》中的关键词“大数据”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "EBU304",
+      "name": "电子商务项目管理",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "电子商务",
+          "运营与供应链"
+        ],
+        "capabilities": [
+          "商业分析",
+          "项目组织"
+        ],
+        "application_domains": [
+          "数字贸易",
+          "企业运营"
+        ],
+        "study_stage": "综合实践",
+        "theory_practice": "偏实践",
+        "basis": "由官方课程名称《电子商务项目管理》中的关键词“电子商务”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "EBU306",
+      "name": "电子金融",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "专业课程"
+        ],
+        "capabilities": [
+          "专业学习"
+        ],
+        "application_domains": [
+          "学科应用"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由课程代码前缀“EBU”与课程名称《电子金融》作保守的通用学科归类；无关键词命中，未推断教学内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "EBU308",
+      "name": "网络营销",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "电子商务",
+          "运营与供应链"
+        ],
+        "capabilities": [
+          "商业分析",
+          "项目组织"
+        ],
+        "application_domains": [
+          "数字贸易",
+          "企业运营"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《网络营销》中的关键词“网络营销”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "EBU309",
+      "name": "供应链管理与ERP",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "电子商务",
+          "运营与供应链"
+        ],
+        "capabilities": [
+          "商业分析",
+          "项目组织"
+        ],
+        "application_domains": [
+          "数字贸易",
+          "企业运营"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《供应链管理与ERP》中的关键词“供应链管理”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "EBU312",
+      "name": "电子商务系统建设与实施",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "电子商务",
+          "运营与供应链"
+        ],
+        "capabilities": [
+          "商业分析",
+          "项目组织"
+        ],
+        "application_domains": [
+          "数字贸易",
+          "企业运营"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《电子商务系统建设与实施》中的关键词“电子商务”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "EBU313",
+      "name": "电子商务规划与管理",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "电子商务",
+          "运营与供应链"
+        ],
+        "capabilities": [
+          "商业分析",
+          "项目组织"
+        ],
+        "application_domains": [
+          "数字贸易",
+          "企业运营"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《电子商务规划与管理》中的关键词“电子商务”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "EBU330",
+      "name": "IT 战略与企业竞争优势",
+      "capability": {
+        "discipline": "信息管理与信息系统",
+        "knowledge_topics": [
+          "信息管理与决策",
+          "研究方法"
+        ],
+        "capabilities": [
+          "需求分析",
+          "管理决策"
+        ],
+        "application_domains": [
+          "信息管理",
+          "服务管理"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "偏理论",
+        "basis": "由官方课程名称《IT 战略与企业竞争优势》中的关键词“IT 战略”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "EBU334",
+      "name": "跨境电商模式运营",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "电子商务",
+          "运营与供应链"
+        ],
+        "capabilities": [
+          "商业分析",
+          "项目组织"
+        ],
+        "application_domains": [
+          "数字贸易",
+          "企业运营"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《跨境电商模式运营》中的关键词“跨境”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "EBU335",
+      "name": "区块链技术基础",
+      "capability": {
+        "discipline": "新兴技术",
+        "knowledge_topics": [
+          "区块链技术",
+          "分布式账本"
+        ],
+        "capabilities": [
+          "系统理解",
+          "技术评估"
+        ],
+        "application_domains": [
+          "金融科技",
+          "可信系统"
+        ],
+        "study_stage": "入门基础",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《区块链技术基础》中的关键词“区块链”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "EBU336",
+      "name": "运营管理",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "电子商务",
+          "运营与供应链"
+        ],
+        "capabilities": [
+          "商业分析",
+          "项目组织"
+        ],
+        "application_domains": [
+          "数字贸易",
+          "企业运营"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《运营管理》中的关键词“运营管理”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "EBU337",
+      "name": "数字经济学",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "电子商务",
+          "运营与供应链"
+        ],
+        "capabilities": [
+          "商业分析",
+          "项目组织"
+        ],
+        "application_domains": [
+          "数字贸易",
+          "企业运营"
+        ],
+        "study_stage": "专业核心",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《数字经济学》中的关键词“数字经济学”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "EBU402",
+      "name": "电子商务安全与管理",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "电子商务",
+          "运营与供应链"
+        ],
+        "capabilities": [
+          "商业分析",
+          "项目组织"
+        ],
+        "application_domains": [
+          "数字贸易",
+          "企业运营"
+        ],
+        "study_stage": "综合实践",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《电子商务安全与管理》中的关键词“电子商务”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "EBU408",
+      "name": "现代服务",
+      "capability": {
+        "discipline": "信息管理与信息系统",
+        "knowledge_topics": [
+          "信息管理与决策",
+          "研究方法"
+        ],
+        "capabilities": [
+          "需求分析",
+          "管理决策"
+        ],
+        "application_domains": [
+          "信息管理",
+          "服务管理"
+        ],
+        "study_stage": "综合实践",
+        "theory_practice": "偏理论",
+        "basis": "由官方课程名称《现代服务》中的关键词“现代服务”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "EBU409",
+      "name": "电子商务与贸易案例分析",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "电子商务",
+          "运营与供应链"
+        ],
+        "capabilities": [
+          "商业分析",
+          "项目组织"
+        ],
+        "application_domains": [
+          "数字贸易",
+          "企业运营"
+        ],
+        "study_stage": "综合实践",
+        "theory_practice": "偏实践",
+        "basis": "由官方课程名称《电子商务与贸易案例分析》中的关键词“电子商务”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "EBU410",
+      "name": "国际物流管理",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "电子商务",
+          "运营与供应链"
+        ],
+        "capabilities": [
+          "商业分析",
+          "项目组织"
+        ],
+        "application_domains": [
+          "数字贸易",
+          "企业运营"
+        ],
+        "study_stage": "综合实践",
+        "theory_practice": "理论与实践结合",
+        "basis": "由官方课程名称《国际物流管理》中的关键词“物流”作通用学科语义归类；非教学大纲内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    },
+    {
+      "code": "EBU414",
+      "name": "网络创业",
+      "capability": {
+        "discipline": "数字经济",
+        "knowledge_topics": [
+          "专业课程"
+        ],
+        "capabilities": [
+          "专业学习"
+        ],
+        "application_domains": [
+          "学科应用"
+        ],
+        "study_stage": "综合实践",
+        "theory_practice": "理论与实践结合",
+        "basis": "由课程代码前缀“EBU”与课程名称《网络创业》作保守的通用学科归类；无关键词命中，未推断教学内容",
+        "evidence_nature": "ANALYTICAL_INFERENCE"
+      }
+    }
+  ]
+}

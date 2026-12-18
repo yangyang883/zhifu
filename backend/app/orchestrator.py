@@ -23,6 +23,7 @@ from .db.repository import CurriculumRepository, SessionRepository
 from .db.transactions import transaction
 from .memory.classifier import classify_memory
 from .memory.service import MemoryService
+from .intent_gateway import credit_preference_intent
 from .memory.lifecycle import ACTIONS as MEMORY_ACTIONS, MemoryLifecycle
 from .formal_actions import FormalActions, OPERATIONS as FORMAL_ACTIONS
 from .plan_candidates import candidates_enabled, check_confirmation, create_draft_plan, store_candidates
@@ -209,7 +210,11 @@ class AgentOrchestrator:
         elif academic and not academic.action:
             native, intent = None, academic.intent
         else:
-            parsed = self.parse(message, context)
+            parsed = None
+            if academic and academic.action == "MEMORY_CANDIDATE" and academic.intent.source == "qwen":
+                parsed = credit_preference_intent(message, context, academic.intent)
+            if parsed is None:
+                parsed = self.parse(message, context)
             native, intent = parsed if isinstance(parsed, tuple) else (None, parsed)
             intent = IntentResult.model_validate(intent)
             if academic:
@@ -308,10 +313,16 @@ class AgentOrchestrator:
         if response.status == "ok" and academic and (academic.audit or academic.planning):
             payload = academic.planning
             if payload is not None and candidates_enabled(self.db):
+                from .turn_stream import turn_cards
+                ids = {c.candidate_id: f"{context.request_id}:{c.candidate_id}" for c in payload.plan_candidates}
                 payload = payload.model_copy(update={"plan_candidates": [
-                    candidate.model_copy(update={"candidate_id": f"{context.request_id}:{candidate.candidate_id}"})
-                    for candidate in payload.plan_candidates
+                    c.model_copy(update={"candidate_id": ids[c.candidate_id]}) for c in payload.plan_candidates
                 ]})
+                cards = turn_cards.get()
+                if cards and cards.get("request")==context.request_id and cards.get("basis"):
+                    basis = cards["basis"]
+                    basis["candidates"] = [{**row, "id":ids[row["id"]]} for row in basis.get("candidates", [])
+                                           if row.get("id") in ids]
             response = ChatTurnResponse.model_validate(response.model_dump() | {
                 "planning": payload, "audit": academic.audit,
                 "coverage": academic.audit.coverage if academic.audit else "PENDING",
@@ -393,18 +404,60 @@ class AgentOrchestrator:
                                 context.request_id, getattr(exc, "code", type(exc).__name__))
                 else:
                     text = response.message
-                    split = text.find("\n\n相关课程\n")
-                    if split < 0:
-                        split = text.find("\n\n官方来源\n")
-                    if split < 0:
-                        split = len(text)
+                    # Keep RC4 wire fields stable while giving the presentation an explicit boundary.
+                    split = min((index for heading in ("相关课程", "规划课程", "工具调用", "官方来源")
+                                 if (index := text.find(f"\n\n{heading}\n")) >= 0), default=len(text))
                     response = response.model_copy(update={
-                        "message": text[:split] + "\n\n### 规划求解说明\n" + explanation.text + text[split:],
+                        "message": text[:split] + "\n\n### 规划求解说明\n" + explanation.text + "\n<!-- /planning-details -->" + text[split:],
                     })
             if self.save_board and (response.audit or response.planning) and not (
                 response.planning and response.planning.scenario_diff
             ) and not (academic and academic.action):
                 self.save_board(self.db, key_id, response, context.state_version + bool(deltas), revision + 1)
+            if academic and getattr(academic,"memory_update",None) and response.status=="ok" and not academic.action:
+                from .academic_memory import apply
+                from .turn_stream import turn_cards
+                m = academic.memory_update
+                apply(self.db,trusted_student_id,key_id,m["revision"],m["changes"],context.request_id)
+                if turn_cards.get() is not None:
+                    turn_cards.get()["memoryChanges"] = list(m["changes"])
+            if academic and getattr(academic, "scenario_snapshot", None) is not None and response.status == "ok" and not academic.action:
+                updated = dict(updated)
+                if academic.scenario_snapshot:
+                    updated["advice.scenario"] = academic.scenario_snapshot
+                else:
+                    updated.pop("advice.scenario", None)
+            if academic and getattr(academic, "skill_snapshot", None) is not None and response.status == "ok" and not academic.action:
+                updated = dict(updated)
+                if academic.skill_snapshot:
+                    updated["advice.skills"] = academic.skill_snapshot
+                else:
+                    updated.pop("advice.skills", None)
+            if academic and getattr(academic, "advice_snapshot", None) is not None and response.status == "ok" and not academic.action:
+                updated = dict(updated)
+                if academic.advice_snapshot:
+                    updated["advice.last_recommendation"] = academic.advice_snapshot
+                else:
+                    updated.pop("advice.last_recommendation", None)
+            # The bounded "most recently discussed object" is bound to the same
+            # student/session/version/curriculum as the recommendation snapshot.
+            if academic and getattr(academic, "focus_snapshot", None) is not None and response.status == "ok" and not academic.action:
+                updated = dict(updated)
+                updated["advice.focus"] = academic.focus_snapshot
+            if academic and academic.session_bounds is not None and response.status == "ok" and not academic.action:
+                updated = dict(updated)
+                if academic.session_bounds:
+                    updated["advice.session_bounds"] = academic.session_bounds
+                else:
+                    updated.pop("advice.session_bounds", None)
+            # Self-reported facts accumulate independently of business actions: a
+            # preference-proposal turn has an action but still states durable facts.
+            if academic and getattr(academic, "self_report", None) is not None and response.status == "ok":
+                updated = dict(updated)
+                if academic.self_report:
+                    updated["advice.self_report"] = academic.self_report
+                else:
+                    updated.pop("advice.self_report", None)
             self.conversations.save(trusted_student_id, session_id, key_id, revision, updated, history,
                                     prior_pending if read_only_agent else pending)
         return response

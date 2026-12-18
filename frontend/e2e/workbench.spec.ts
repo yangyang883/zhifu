@@ -1,14 +1,18 @@
 import { test, expect, type Page } from '@playwright/test'
 async function openDemo(page:Page) {
- await page.goto('/')
- await page.getByRole('combobox',{name:'数据连接模式'}).selectOption('mock')
+ await page.goto('/?mode=mock')
 }
 test('planning, memory confirmation and curriculum isolation',async({page})=>{
- await openDemo(page);await expect(page.getByRole('heading',{name:'每一步， 都朝着你的方向。'})).toBeVisible()
- await page.getByRole('button',{name:'规划下学期课程'}).click();await expect(page.locator('.message.assistant')).toHaveCount(1)
+ await openDemo(page);await expect(page.getByRole('heading',{name:'你好，今天想聊聊你的学业吗？'})).toBeVisible()
+ await expect(page.locator('.results-pane')).toBeHidden()
+ await page.getByRole('button',{name:/制定学期规划/}).click();await expect(page.locator('.message.assistant')).toHaveCount(1)
+ await page.getByRole('button',{name:'我的规划看板',exact:true}).click();await expect(page.locator('.plan-overview')).toBeVisible()
  await page.getByRole('button',{name:'对比',exact:true}).click();await expect(page.getByRole('dialog')).toBeVisible();await page.getByRole('button',{name:'关闭弹窗'}).click()
+ await expect(page.locator('.results-pane')).toBeVisible()
  await page.getByRole('button',{name:'试存演示偏好'}).click();await page.getByRole('button',{name:'保存到本机',exact:true}).click();await expect(page.getByText('已保存在本机演示区',{exact:true})).toBeVisible()
  await page.getByRole('combobox',{name:'培养方案',exact:true}).selectOption({index:2});await expect(page.locator('.message')).toHaveCount(0);await expect(page.locator('.plan-overview')).toHaveCount(0)
+ await expect(page.locator('.chat-pane')).toBeVisible()
+ await page.getByRole('button',{name:'我的规划看板',exact:true}).click()
  await page.getByRole('button',{name:/删除偏好/}).click();await expect(page.locator('.memory-item')).toHaveCount(0)
 })
 test('mobile has no horizontal overflow and supports results tab',async({page})=>{
@@ -18,7 +22,7 @@ test('mobile has no horizontal overflow and supports results tab',async({page})=
  await page.screenshot({path:'test-results/mobile.png',fullPage:true})
 })
 test('backend failure is visible without demo fallback',async({page})=>{
- await page.route('**/api/curricula',r=>r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({message:'服务暂不可用'})}));await page.goto('/');await expect(page.getByRole('combobox',{name:'数据连接模式'})).toHaveValue('api');await expect(page.getByRole('alert')).toContainText('服务暂不可用');await expect(page.locator('.plan-overview')).toHaveCount(0)
+ await page.route('**/api/curricula',r=>r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({message:'服务暂不可用'})}));await page.goto('/');await expect(page.getByRole('combobox',{name:'数据连接模式'})).toHaveCount(0);await expect(page.getByRole('alert')).toContainText('服务暂不可用');await expect(page.locator('.plan-overview')).toHaveCount(0)
 })
 test('free-form questions in demo leave the existing sample plan intact',async({page})=>{
  await openDemo(page)
@@ -33,8 +37,9 @@ test('ultrawide workspace fills available width and college logo loads',async({p
  await page.setViewportSize({width:2560,height:1440});await page.goto('/')
  const logo=page.getByRole('img',{name:/人工智能与数据科学学院院徽/});await expect(logo).toBeVisible()
  await expect.poll(()=>logo.evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0)
- const board=await page.locator('.results-pane').boundingBox();expect(board!.x+board!.width).toBeGreaterThan(2535)
  const workspace=await page.locator('.workspace').boundingBox();const sidebar=await page.locator('.sidebar').boundingBox();expect(Math.abs(workspace!.x-sidebar!.width)).toBeLessThan(2)
+ await page.getByRole('button',{name:'我的规划看板',exact:true}).click()
+ const board=await page.locator('.results-pane').boundingBox();expect(board!.x+board!.width).toBeGreaterThan(2500)
  await page.screenshot({path:'test-results/ultrawide.png',fullPage:true})
 })
 
@@ -116,13 +121,13 @@ test('default mode recovers from missing token and sends open consultation to HT
      state_delta:[],memory_candidates:[],planning:null,audit:null}})
  })
  await page.goto('/')
- await expect(page.getByRole('combobox',{name:'数据连接模式'})).toHaveValue('api')
+ await expect(page.getByRole('combobox',{name:'数据连接模式'})).toHaveCount(0)
  await page.getByLabel('开发访问令牌').fill('fixture-token')
  await page.getByRole('button',{name:'连接业务后端'}).click()
  await expect(page.getByRole('combobox',{name:'培养方案',exact:true}).locator('option:checked')).toContainText('080910T')
  await page.locator('#chat-input').fill('想兼顾学业和科研，从哪里开始？')
  await page.getByRole('button',{name:'发送消息'}).click()
- await expect(page.locator('.message.assistant')).toContainText('Qwen 回复')
+ await expect(page.locator('.message.assistant')).toContainText('智能回答')
  await expect(page.locator('.plan-overview')).toHaveCount(0)
  await page.locator('#chat-input').fill('如果时间有限呢？')
  await page.getByRole('button',{name:'发送消息'}).click()
@@ -133,7 +138,8 @@ test('default mode recovers from missing token and sends open consultation to HT
  await page.getByRole('button',{name:'发送消息'}).click()
  await expect(page.getByRole('alert')).toContainText('网关等待后端超时')
  await expect(page.locator('.message.assistant')).toHaveCount(1)
- await expect(page.getByRole('combobox',{name:'数据连接模式'})).toHaveValue('api')
+ await expect(page.getByRole('combobox',{name:'数据连接模式'})).toHaveCount(0)
+ await expect(page.getByRole('button',{name:'我的规划看板',exact:true})).toBeVisible()
 })
 
 test('RC4 answer renders Markdown and evidence with raw HTML and unsafe links disabled', async ({page}) => {
@@ -159,4 +165,24 @@ test('RC4 answer renders Markdown and evidence with raw HTML and unsafe links di
  await expect(answer.getByText('[1] 培养方案.pdf · 第 12 页')).toBeVisible()
  await expect(answer.locator('img, script, a[href^="javascript:"]')).toHaveCount(0)
  await expect(page.locator('.plan-overview')).toHaveCount(0)
+})
+
+test('sidebar can be hidden and board is a separate view opened from the sidebar', async ({page}) => {
+ await page.setViewportSize({width:1440,height:900});await openDemo(page)
+ await expect(page.locator('.results-pane')).toBeHidden()
+ await expect(page.locator('.chat-pane')).toBeVisible()
+ await page.getByRole('button',{name:'隐藏侧边栏',exact:true}).click()
+ await expect(page.locator('.sidebar')).toBeHidden()
+ await page.reload()
+ await expect(page.locator('.sidebar')).toBeHidden()
+ await expect(page.getByRole('button',{name:'显示侧边栏',exact:true})).toBeVisible()
+ await page.getByRole('button',{name:'显示侧边栏',exact:true}).click()
+ await expect(page.locator('.sidebar')).toBeVisible()
+ await page.getByRole('button',{name:'我的规划看板',exact:true}).click()
+ await expect(page.locator('.results-pane')).toBeVisible()
+ await expect(page.getByRole('heading',{name:'我的规划看板'})).toBeVisible()
+ await expect(page.locator('.chat-pane')).toBeHidden()
+ await page.getByRole('button',{name:'规划对话',exact:true}).click()
+ await expect(page.locator('.chat-pane')).toBeVisible()
+ await expect(page.locator('.results-pane')).toBeHidden()
 })

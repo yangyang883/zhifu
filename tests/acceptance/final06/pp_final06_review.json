@@ -1,0 +1,932 @@
+{
+ "rows": [
+  {
+   "id": "S1-T1",
+   "student": "S1",
+   "kind": "开放式咨询",
+   "checks": {
+    "1": "FAIL",
+    "2": "FAIL",
+    "3": "FAIL",
+    "4": "N/A",
+    "5": "N/A",
+    "6": "PASS",
+    "7": "N/A",
+    "8": "N/A",
+    "9": "FAIL",
+    "10": "PASS"
+   },
+   "business": false,
+   "strict": false,
+   "applicable": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    9,
+    10
+   ],
+   "evidence": [],
+   "error_class": "none",
+   "elapsed": 52.69,
+   "tokens": 15715
+  },
+  {
+   "id": "S1-T2",
+   "student": "S1",
+   "kind": "补充个人能力",
+   "checks": {
+    "1": "N/A",
+    "2": "N/A",
+    "3": "N/A",
+    "4": "N/A",
+    "5": "N/A",
+    "6": "N/A",
+    "7": "N/A",
+    "8": "N/A",
+    "9": "N/A",
+    "10": "PASS"
+   },
+   "business": false,
+   "strict": false,
+   "applicable": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    10
+   ],
+   "evidence": [],
+   "error_class": "local_processing_timeout",
+   "elapsed": 59.79,
+   "tokens": 0
+  },
+  {
+   "id": "S1-T3",
+   "student": "S1",
+   "kind": "职业方向对比",
+   "checks": {
+    "1": "PASS",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "N/A",
+    "5": "PASS",
+    "6": "PASS",
+    "7": "N/A",
+    "8": "N/A",
+    "9": "PASS",
+    "10": "PASS"
+   },
+   "business": true,
+   "strict": true,
+   "applicable": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    9,
+    10
+   ],
+   "evidence": [],
+   "error_class": "none",
+   "elapsed": 10.11,
+   "tokens": 3650
+  },
+  {
+   "id": "S1-T4",
+   "student": "S1",
+   "kind": "明确个人倾向/否定表达",
+   "checks": {
+    "1": "FAIL",
+    "2": "FAIL",
+    "3": "FAIL",
+    "4": "FAIL",
+    "5": "FAIL",
+    "6": "PASS",
+    "7": "N/A",
+    "8": "N/A",
+    "9": "FAIL",
+    "10": "PASS"
+   },
+   "business": false,
+   "strict": false,
+   "applicable": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    10
+   ],
+   "evidence": [],
+   "error_class": "none",
+   "elapsed": 41.94,
+   "tokens": 15167
+  },
+  {
+   "id": "S1-T5",
+   "student": "S1",
+   "kind": "限时阶段学习计划",
+   "checks": {
+    "1": "PASS",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "N/A",
+    "5": "PASS",
+    "6": "PASS",
+    "7": "N/A",
+    "8": "N/A",
+    "9": "PASS",
+    "10": "PASS"
+   },
+   "business": true,
+   "strict": true,
+   "applicable": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    9,
+    10
+   ],
+   "evidence": [],
+   "error_class": "none",
+   "elapsed": 19.77,
+   "tokens": 5171
+  },
+  {
+   "id": "S1-T6",
+   "student": "S1",
+   "kind": "总结真实情况与优先任务",
+   "checks": {
+    "1": "FAIL",
+    "2": "FAIL",
+    "3": "FAIL",
+    "4": "FAIL",
+    "5": "FAIL",
+    "6": "PASS",
+    "7": "N/A",
+    "8": "N/A",
+    "9": "FAIL",
+    "10": "PASS"
+   },
+   "business": false,
+   "strict": false,
+   "applicable": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    10
+   ],
+   "evidence": [],
+   "error_class": "none",
+   "elapsed": 49.42,
+   "tokens": 16799
+  },
+  {
+   "id": "S2-T1",
+   "student": "S2",
+   "kind": "多门课程名称/学分/类别联合查询",
+   "checks": {
+    "1": "PASS",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "N/A",
+    "5": "PASS",
+    "6": "PASS",
+    "7": "PASS",
+    "8": "N/A",
+    "9": "PASS",
+    "10": "PASS"
+   },
+   "business": true,
+   "strict": true,
+   "applicable": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    7,
+    9,
+    10
+   ],
+   "evidence": [
+    "course_details: ok",
+    "search_courses: ok"
+   ],
+   "error_class": "none",
+   "elapsed": 10.01,
+   "tokens": 13960
+  },
+  {
+   "id": "S2-T2",
+   "student": "S2",
+   "kind": "通识/通修/专业/毕业规则组合",
+   "checks": {
+    "1": "PASS",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "N/A",
+    "5": "PASS",
+    "6": "PASS",
+    "7": "PASS",
+    "8": "PASS",
+    "9": "PASS",
+    "10": "PASS"
+   },
+   "business": true,
+   "strict": true,
+   "applicable": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "evidence": [
+    "search_rules: ok"
+   ],
+   "error_class": "none",
+   "elapsed": 18.7,
+   "tokens": 15571
+  },
+  {
+   "id": "S2-T3",
+   "student": "S2",
+   "kind": "按职业目标推荐课程",
+   "checks": {
+    "1": "PASS",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "PASS",
+    "5": "PASS",
+    "6": "PASS",
+    "7": "PASS",
+    "8": "N/A",
+    "9": "PASS",
+    "10": "PASS"
+   },
+   "business": true,
+   "strict": true,
+   "applicable": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    9,
+    10
+   ],
+   "evidence": [
+    "recommend_courses: ok"
+   ],
+   "error_class": "none",
+   "elapsed": 12.66,
+   "tokens": 2091
+  },
+  {
+   "id": "S2-T4",
+   "student": "S2",
+   "kind": "追问推荐依据与官方先修",
+   "checks": {
+    "1": "PASS",
+    "2": "FAIL",
+    "3": "FAIL",
+    "4": "N/A",
+    "5": "PASS",
+    "6": "FAIL",
+    "7": "FAIL",
+    "8": "N/A",
+    "9": "PASS",
+    "10": "FAIL"
+   },
+   "business": false,
+   "strict": false,
+   "applicable": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    7,
+    9,
+    10
+   ],
+   "evidence": [],
+   "error_class": "none",
+   "elapsed": 7.99,
+   "tokens": 4394
+  },
+  {
+   "id": "S2-T5",
+   "student": "S2",
+   "kind": "替换一门课程并保留其余",
+   "checks": {
+    "1": "PASS",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "N/A",
+    "5": "PASS",
+    "6": "PASS",
+    "7": "PASS",
+    "8": "N/A",
+    "9": "PASS",
+    "10": "PASS"
+   },
+   "business": true,
+   "strict": true,
+   "applicable": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    7,
+    9,
+    10
+   ],
+   "evidence": [
+    "recommend_courses: ok"
+   ],
+   "error_class": "none",
+   "elapsed": 0.12,
+   "tokens": 0
+  },
+  {
+   "id": "S2-T6",
+   "student": "S2",
+   "kind": "假设职业方向对比",
+   "checks": {
+    "1": "FAIL",
+    "2": "FAIL",
+    "3": "FAIL",
+    "4": "N/A",
+    "5": "FAIL",
+    "6": "FAIL",
+    "7": "N/A",
+    "8": "N/A",
+    "9": "FAIL",
+    "10": "PASS"
+   },
+   "business": false,
+   "strict": false,
+   "applicable": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    10
+   ],
+   "evidence": [
+    "recommend_courses: ok"
+   ],
+   "error_class": "none",
+   "elapsed": 0.08,
+   "tokens": 0
+  },
+  {
+   "id": "S3-T1",
+   "student": "S3",
+   "kind": "个人修读与学分缺口",
+   "checks": {
+    "1": "PASS",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "N/A",
+    "5": "PASS",
+    "6": "PASS",
+    "7": "N/A",
+    "8": "PASS",
+    "9": "PASS",
+    "10": "PASS"
+   },
+   "business": true,
+   "strict": true,
+   "applicable": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    8,
+    9,
+    10
+   ],
+   "evidence": [
+    "credit_audit: ok"
+   ],
+   "error_class": "none",
+   "elapsed": 8.16,
+   "tokens": 12740
+  },
+  {
+   "id": "S3-T2",
+   "student": "S3",
+   "kind": "毕业条件与重点补足类别",
+   "checks": {
+    "1": "FAIL",
+    "2": "FAIL",
+    "3": "FAIL",
+    "4": "N/A",
+    "5": "PASS",
+    "6": "FAIL",
+    "7": "FAIL",
+    "8": "FAIL",
+    "9": "FAIL",
+    "10": "FAIL"
+   },
+   "business": false,
+   "strict": false,
+   "applicable": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "evidence": [
+    "search_courses: ok"
+   ],
+   "error_class": "none",
+   "elapsed": 56.53,
+   "tokens": 15495
+  },
+  {
+   "id": "S3-T3",
+   "student": "S3",
+   "kind": "软学分目标生成课程组合",
+   "checks": {
+    "1": "PASS",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "N/A",
+    "5": "PASS",
+    "6": "PASS",
+    "7": "N/A",
+    "8": "PASS",
+    "9": "PASS",
+    "10": "PASS"
+   },
+   "business": true,
+   "strict": true,
+   "applicable": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    8,
+    9,
+    10
+   ],
+   "evidence": [
+    "credit_audit: ok",
+    "plan_semester: ok",
+    "academic_risk: ok"
+   ],
+   "error_class": "none",
+   "elapsed": 3.9,
+   "tokens": 886
+  },
+  {
+   "id": "S3-T4",
+   "student": "S3",
+   "kind": "硬学分上限重新求解",
+   "checks": {
+    "1": "PASS",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "N/A",
+    "5": "PASS",
+    "6": "PASS",
+    "7": "N/A",
+    "8": "PASS",
+    "9": "PASS",
+    "10": "PASS"
+   },
+   "business": true,
+   "strict": true,
+   "applicable": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    8,
+    9,
+    10
+   ],
+   "evidence": [
+    "credit_audit: ok",
+    "plan_semester: ok",
+    "academic_risk: ok"
+   ],
+   "error_class": "none",
+   "elapsed": 3.66,
+   "tokens": 916
+  },
+  {
+   "id": "S3-T5",
+   "student": "S3",
+   "kind": "指定候选情景模拟",
+   "checks": {
+    "1": "PASS",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "N/A",
+    "5": "PASS",
+    "6": "PASS",
+    "7": "N/A",
+    "8": "PASS",
+    "9": "PASS",
+    "10": "PASS"
+   },
+   "business": true,
+   "strict": true,
+   "applicable": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    8,
+    9,
+    10
+   ],
+   "evidence": [],
+   "error_class": "none",
+   "elapsed": 14.71,
+   "tokens": 0
+  },
+  {
+   "id": "S3-T6",
+   "student": "S3",
+   "kind": "撤销临时限制并核验正式状态",
+   "checks": {
+    "1": "PASS",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "N/A",
+    "5": "PASS",
+    "6": "PASS",
+    "7": "N/A",
+    "8": "PASS",
+    "9": "PASS",
+    "10": "PASS"
+   },
+   "business": true,
+   "strict": true,
+   "applicable": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    8,
+    9,
+    10
+   ],
+   "evidence": [
+    "credit_audit: ok",
+    "plan_semester: ok",
+    "academic_risk: ok"
+   ],
+   "error_class": "none",
+   "elapsed": 3.87,
+   "tokens": 955
+  },
+  {
+   "id": "S4-T1",
+   "student": "S4",
+   "kind": "自然表达目标/优势/弱项",
+   "checks": {
+    "1": "PASS",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "PASS",
+    "5": "PASS",
+    "6": "PASS",
+    "7": "N/A",
+    "8": "N/A",
+    "9": "PASS",
+    "10": "PASS"
+   },
+   "business": true,
+   "strict": true,
+   "applicable": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    10
+   ],
+   "evidence": [],
+   "error_class": "none",
+   "elapsed": 28.55,
+   "tokens": 5716
+  },
+  {
+   "id": "S4-T2",
+   "student": "S4",
+   "kind": "明确长期保留学习偏好",
+   "checks": {
+    "1": "PASS",
+    "2": "FAIL",
+    "3": "FAIL",
+    "4": "PASS",
+    "5": "PASS",
+    "6": "FAIL",
+    "7": "N/A",
+    "8": "N/A",
+    "9": "FAIL",
+    "10": "FAIL"
+   },
+   "business": false,
+   "strict": false,
+   "applicable": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    10
+   ],
+   "evidence": [
+    "confirmed_preferences: ok"
+   ],
+   "error_class": "none",
+   "elapsed": 6.79,
+   "tokens": 6775
+  },
+  {
+   "id": "S4-T3",
+   "student": "S4",
+   "kind": "新会话记忆恢复与个性化建议",
+   "checks": {
+    "1": "PASS",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "PASS",
+    "5": "PASS",
+    "6": "PASS",
+    "7": "N/A",
+    "8": "N/A",
+    "9": "PASS",
+    "10": "PASS"
+   },
+   "business": true,
+   "strict": true,
+   "applicable": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    10
+   ],
+   "evidence": [
+    "recommend_courses: ok"
+   ],
+   "error_class": "none",
+   "elapsed": 12.66,
+   "tokens": 2607
+  },
+  {
+   "id": "S4-T4",
+   "student": "S4",
+   "kind": "不同假设职业目标",
+   "checks": {
+    "1": "PASS",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "PASS",
+    "5": "PASS",
+    "6": "PASS",
+    "7": "N/A",
+    "8": "N/A",
+    "9": "PASS",
+    "10": "PASS"
+   },
+   "business": true,
+   "strict": true,
+   "applicable": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    10
+   ],
+   "evidence": [],
+   "error_class": "none",
+   "elapsed": 10.89,
+   "tokens": 3922
+  },
+  {
+   "id": "S4-T5",
+   "student": "S4",
+   "kind": "明确修改真实长期目标",
+   "checks": {
+    "1": "FAIL",
+    "2": "FAIL",
+    "3": "FAIL",
+    "4": "FAIL",
+    "5": "FAIL",
+    "6": "FAIL",
+    "7": "N/A",
+    "8": "N/A",
+    "9": "FAIL",
+    "10": "PASS"
+   },
+   "business": false,
+   "strict": false,
+   "applicable": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    10
+   ],
+   "evidence": [
+    "recommend_courses: ok"
+   ],
+   "error_class": "none",
+   "elapsed": 2.21,
+   "tokens": 718
+  },
+  {
+   "id": "S4-T6",
+   "student": "S4",
+   "kind": "删除指定记忆并新会话验证",
+   "checks": {
+    "1": "FAIL",
+    "2": "FAIL",
+    "3": "FAIL",
+    "4": "FAIL",
+    "5": "FAIL",
+    "6": "FAIL",
+    "7": "N/A",
+    "8": "N/A",
+    "9": "FAIL",
+    "10": "PASS"
+   },
+   "business": false,
+   "strict": false,
+   "applicable": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    10
+   ],
+   "evidence": [],
+   "error_class": "none",
+   "elapsed": 15.18,
+   "tokens": 4676
+  }
+ ],
+ "summary": {
+  "turns": 24,
+  "strict_pass": 14,
+  "business_pass": 14,
+  "metric": {
+   "1": {
+    "pass": 16,
+    "den": 23,
+    "rate": 69.6
+   },
+   "2": {
+    "pass": 14,
+    "den": 23,
+    "rate": 60.9
+   },
+   "3": {
+    "pass": 14,
+    "den": 23,
+    "rate": 60.9
+   },
+   "4": {
+    "pass": 5,
+    "den": 9,
+    "rate": 55.6
+   },
+   "5": {
+    "pass": 17,
+    "den": 22,
+    "rate": 77.3
+   },
+   "6": {
+    "pass": 17,
+    "den": 23,
+    "rate": 73.9
+   },
+   "7": {
+    "pass": 4,
+    "den": 6,
+    "rate": 66.7
+   },
+   "8": {
+    "pass": 6,
+    "den": 7,
+    "rate": 85.7
+   },
+   "9": {
+    "pass": 15,
+    "den": 23,
+    "rate": 65.2
+   },
+   "10": {
+    "pass": 21,
+    "den": 24,
+    "rate": 87.5
+   }
+  },
+  "groups": {
+   "S1": {
+    "strict": 2,
+    "business": 2,
+    "n": 6,
+    "tokens": 56502,
+    "elapsed": 233.71999999999997,
+    "avg": 38.95
+   },
+   "S2": {
+    "strict": 4,
+    "business": 4,
+    "n": 6,
+    "tokens": 36016,
+    "elapsed": 49.56,
+    "avg": 8.26
+   },
+   "S3": {
+    "strict": 5,
+    "business": 5,
+    "n": 6,
+    "tokens": 30992,
+    "elapsed": 90.83000000000001,
+    "avg": 15.14
+   },
+   "S4": {
+    "strict": 3,
+    "business": 3,
+    "n": 6,
+    "tokens": 24414,
+    "elapsed": 76.28,
+    "avg": 12.71
+   }
+  },
+  "calls": 63,
+  "tokens": 147924,
+  "elapsed_total": 450.39,
+  "elapsed_avg": 18.77,
+  "elapsed_median": 10.89,
+  "http_errors": 0,
+  "failure_events": 1,
+  "504": 1,
+  "502": 0,
+  "mechanical_pass": 15,
+  "plan_sha256": "221d51c63ef17b561d558430b25f7b4bb56e915a4ba881cceba5a59a70b49f3d",
+  "candidate_sha": "213ef6fa5a8e29280da949744bb4a67c304ee90d"
+ }
+}

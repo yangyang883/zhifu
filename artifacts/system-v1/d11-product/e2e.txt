@@ -1,0 +1,66 @@
+[WebServer] (node:17844) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 10 tests using 1 worker
+
+(node:16332) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 11:02:18 AM [vite] http proxy error: /curricula
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8020
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:2083:16)
+  ok  1 e2e\workbench.spec.ts:6:1 › planning, memory confirmation and curriculum isolation (2.4s)
+[WebServer] 11:02:20 AM [vite] http proxy error: /curricula
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8020
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:2083:16)
+  ok  2 e2e\workbench.spec.ts:14:1 › mobile has no horizontal overflow and supports results tab (544ms)
+  ok  3 e2e\workbench.spec.ts:20:1 › backend failure is visible without demo fallback (580ms)
+[WebServer] 11:02:22 AM [vite] http proxy error: /curricula
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8020
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:2083:16)
+  ok  4 e2e\workbench.spec.ts:23:1 › free-form questions in demo leave the existing sample plan intact (1.4s)
+[WebServer] 11:02:23 AM [vite] http proxy error: /curricula
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8020
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:2083:16)
+  ok  5 e2e\workbench.spec.ts:31:1 › desktop preview (697ms)
+[WebServer] 11:02:24 AM [vite] http proxy error: /curricula
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8020
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:2083:16)
+  ok  6 e2e\workbench.spec.ts:32:1 › ultrawide workspace fills available width and college logo loads (897ms)
+  ok  7 e2e\workbench.spec.ts:41:1 › a delayed response cannot populate a different curriculum (627ms)
+  ok  8 e2e\workbench.spec.ts:68:1 › trusted switch receipt replaces the old session after authorization (680ms)
+  ok  9 e2e\workbench.spec.ts:101:1 › default mode recovers from missing token and sends open consultation to HTTP (926ms)
+  ok 10 e2e\workbench.spec.ts:139:1 › RC4 answer renders Markdown and evidence with raw HTML and unsafe links disabled (659ms)
+
+  10 passed (44.8s)
+
+
+INFO:     Started server process [35596]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8009 (Press CTRL+C to quit)
+[WebServer] (node:2700) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:10516) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 e2e\business-http.spec.ts:5:1 › real workspace rejects a backend explicitly configured with mock AI (3.7s)
+
+  1 passed (8.4s)
+
+
+INFO:     Started server process [17304]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8009 (Press CTRL+C to quit)
+[WebServer] (node:14292) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:13164) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 e2e\business-http.spec.ts:17:1 › Qwen configuration failure stays visible without demo fallback (573ms)
+
+  1 passed (4.7s)

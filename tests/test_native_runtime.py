@@ -10,7 +10,7 @@ from ai.provider import ModelResponse, ProviderConfig, QwenProvider
 from backend.app.business_http import app, initialize_dev
 
 
-def test_native_batches_bind_call_ids_and_return_partial_after_timeout(tmp_path, monkeypatch, caplog):
+def test_native_batches_bind_call_ids_and_return_partial_after_timeout(tmp_path, monkeypatch, caplog, native_json):
     from ai import errors
 
     path = tmp_path / "runtime.sqlite"
@@ -40,6 +40,7 @@ def test_native_batches_bind_call_ids_and_return_partial_after_timeout(tmp_path,
         raise errors.AIError(errors.REQUEST_TIMEOUT, "injected timeout")
 
     monkeypatch.setattr(QwenProvider, "chat_tools", model)
+    monkeypatch.setattr(QwenProvider, "chat_json", native_json())
     with TestClient(app, headers={"Authorization": "Bearer " + "x" * 32, "X-State-Version": "0"}) as client:
         session = client.post("/sessions").json()["session_id"]
         result = client.post("/chat/turn", json={"session_id": session, "message": "我们的数据库课程？"})
@@ -50,7 +51,7 @@ def test_native_batches_bind_call_ids_and_return_partial_after_timeout(tmp_path,
         assert client.get(f"/sessions/{session}").json()["state_version"] == 0
 
 
-def test_native_no_tool_answer_is_reviewed(tmp_path, monkeypatch):
+def test_native_no_tool_answer_is_reviewed(tmp_path, monkeypatch, native_json):
     path = tmp_path / "runtime.sqlite"
     initialize_dev(path, phase2=True)
     for suffix, value in {"DEV_DB": str(path), "DEV_TOKEN": "x" * 32,
@@ -70,14 +71,14 @@ def test_native_no_tool_answer_is_reviewed(tmp_path, monkeypatch):
         return ModelResponse('{"keep":[0]}', request_id, "fixture", "qwen", "")
 
     monkeypatch.setattr(QwenProvider, "chat_tools", model)
-    monkeypatch.setattr(QwenProvider, "chat_json", review)
+    monkeypatch.setattr(QwenProvider, "chat_json", native_json(review))
     with TestClient(app, headers={"Authorization": "Bearer " + "x" * 32, "X-State-Version": "0"}) as client:
         session = client.post("/sessions").json()["session_id"]
         result = client.post("/chat/turn", json={"session_id": session, "message": "缓存是什么？"})
         assert result.json()["message"] == "缓存可以降低重复查询。"
         assert result.json()["planning"] is None
 
-def test_native_evidence_scope_and_explanation(tmp_path, monkeypatch):
+def test_native_evidence_scope_and_explanation(tmp_path, monkeypatch, native_json):
     from ai import errors
     from ai.agent_protocol import parse_agent_message
 
@@ -136,7 +137,7 @@ def test_native_evidence_scope_and_explanation(tmp_path, monkeypatch):
         return ModelResponse(json.dumps({"keep": keep}), request_id, "fixture", "qwen", "")
 
     monkeypatch.setattr(QwenProvider, "chat_tools", model)
-    monkeypatch.setattr(QwenProvider, "chat_json", review)
+    monkeypatch.setattr(QwenProvider, "chat_json", native_json(review))
     with TestClient(app, headers={"Authorization": "Bearer " + "x" * 32, "X-State-Version": "0"}) as client:
         session = client.post("/sessions").json()["session_id"]
 
@@ -158,7 +159,7 @@ def test_native_evidence_scope_and_explanation(tmp_path, monkeypatch):
         assert combined["message"].index("规划求解说明") < combined["message"].index("官方来源")
         assert client.get(f"/sessions/{session}").json()["state_version"] == 0
 
-def test_native_reads_confirmed_preference_without_creating_another_candidate(tmp_path, monkeypatch):
+def test_native_reads_confirmed_preference_without_creating_another_candidate(tmp_path, monkeypatch, native_json):
     import re
 
     from backend.app.db.connection import connect
@@ -201,7 +202,7 @@ def test_native_reads_confirmed_preference_without_creating_another_candidate(tm
         return ModelResponse(json.dumps(reply, ensure_ascii=False), request_id, "fixture", "qwen", "")
 
     monkeypatch.setattr(QwenProvider, "chat_tools", model)
-    monkeypatch.setattr(QwenProvider, "chat_json", structured)
+    monkeypatch.setattr(QwenProvider, "chat_json", native_json(structured))
     with TestClient(app, headers={"Authorization": "Bearer " + "x" * 32}) as client:
         session = client.post("/sessions").json()["session_id"]
 
