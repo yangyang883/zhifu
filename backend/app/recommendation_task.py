@@ -327,7 +327,11 @@ def semantic_terms(obj):
                 if term not in strongest or FACTORS[level] > FACTORS[strongest[term]]:
                     strongest[term] = level
                 # Only remove generic activity suffixes, never arbitrary character n-grams.
-                root = re.sub(r"(?:开发能力|应用能力|设计能力|开发实践|设计实践|编程实践|基础知识|基本原理|操作|管理能力|基础|实践|能力|应用|设计|开发)$", "", term)
+                # Keep a discipline-defining stem (e.g. 数据库系统原理 -> 数据库系统)
+                # so a core capability name can match a course whose name shares that
+                # concept but appends a qualifier (数据库系统与前沿技术). The stem
+                # must stay specific: broad discipline words are filtered below.
+                root = re.sub(r"(?:开发能力|应用能力|设计能力|开发实践|设计实践|编程实践|基础知识|基本原理|操作|管理能力|基础|实践|能力|应用|设计|开发|原理|机制|内核|方法|技术|理论|导论|概论)$", "", term)
                 if root != term and len(root) >= 3 and root not in BROAD:
                     strongest.setdefault(root, "domain" if level == "domain" else "capability")
                 # Mixed terms such as "Java 8+", "JVM原理" or "Web后端架构" carry
@@ -420,7 +424,14 @@ def match_skills(scope, catalog, records, objectives, *, retrieval=None):
                 relation = "explore" if relation != "direct" else "direct"
             factor = FACTORS[level] * (0.5 if key in ANALYTICAL_FIELDS else 1)
             relevance = round((WEIGHT_BASE.get(obj.weight, 16) - min(order, 6)) * factor, 1)
-            parts = {"semantic_rank": relevance, "gap":{"build":25,"extend":18,"explore":8}[obj.gap],
+            # A补弱/拓展 contribution must follow how strongly this course is tied
+            # to the ability. A wide discipline-domain hit (e.g. 计算机科学) is not
+            # evidence that the course builds the core ability, so it must not take
+            # the same补弱 bonus as a direct/近义/核心能力 hit. This keeps a broad
+            # field from outranking a genuinely relevant core course.
+            gap_scale = {"direct":1.0, "synonym":1.0, "capability":0.8, "domain":0.3}[level]
+            parts = {"semantic_rank": relevance,
+                     "gap":round({"build":25,"extend":18,"explore":8}[obj.gap] * gap_scale, 1),
                      "requirement":20 if any(r.startswith("cat-"+category+"-") for r in mandatory) else 0,
                      "foundation":-15 if records.get(code)=="FAILED" else {"ready":15,"prepare":-5,"unknown":0}[obj.foundation],
                      "preference":10 if category and (category in prefs or category == scope.saved_profile.get("category")) else 0}
@@ -468,6 +479,15 @@ def match_skills(scope, catalog, records, objectives, *, retrieval=None):
                                         -scope.contributions[x.code]["semantic_rank"], x.code))[:MAX_RECOMMENDATIONS]
 
 
+def category_is_excluded(category, excluded):
+    """Whether a course category matches any explicit exclusion term."""
+    for term in excluded or ():
+        stem = term.rstrip("类课程课")
+        if stem and (stem in (category or "") or (category or "") in stem):
+            return True
+    return False
+
+
 def validate_publication(scope, data, args):
     """Check the actual tool receipt before it reaches either the model or the UI."""
     from .academic_advice import recommendation_catalog
@@ -492,6 +512,9 @@ def validate_publication(scope, data, args):
         if code in seen or code not in matched or code not in catalog:
             return "unmatched_course"
         seen.add(code)
+        # Publication-time category boundary must agree with the candidate filter.
+        if category_is_excluded(course.get("category"), getattr(scope, "excluded_categories", None)):
+            return "category_excluded"
         source = catalog[code]
         evidence = source["evidence"]
         if (any(course.get(k) != source.get(k) for k in ("name", "credits", "category", "evidence"))

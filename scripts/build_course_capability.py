@@ -42,6 +42,13 @@ RULES = [
      ["伦理分析", "合规判断"], ["智能治理", "社会影响评估"], "偏理论"),
     (r"人工智能|计算社会|社会网络|人群建模|计算思维", "人工智能", ["人工智能导论", "计算社会科学"],
      ["跨学科建模", "计算思维"], ["社会计算", "智能应用"], "偏理论"),
+    # A database-system course name names a specific professional concept beyond a
+    # generic "data" association. Give it database-system capability terms so the
+    # core skill 数据库系统原理 can match it as more than a broad data-science field.
+    # Still an analytical name-based inference, never official teaching content.
+    (r"数据库系统|数据库原理|数据库技术|数据库应用", "数据科学",
+     ["数据库系统", "事务与索引", "数据建模"], ["数据库设计", "查询优化", "事务管理"],
+     ["数据库系统开发", "数据工程"], "理论与实践结合"),
     (r"数据库|数据科学|数据挖掘|数据分析|大数据|数据处理|数据可视|科学信息", "数据科学",
      ["数据库系统", "数据处理与分析"], ["数据建模", "数据治理", "可视化分析"],
      ["数据工程", "商业分析"], "理论与实践结合"),

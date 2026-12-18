@@ -107,7 +107,14 @@ def recommendations(tools, args, rank):
     declared = {row.course_code for row in records if row.source_type == "USER_DECLARED"
                 and row.completion_status in {"PASSED", "IN_PROGRESS"}}
     occupied = occupied_codes(records)
-    available = [row for row in catalog.values() if row["code"] not in occupied]
+    # Server-side category boundary: an explicit "只看专业课程/不要通识" in this
+    # turn must filter the candidate pool, not merely change the reason wording.
+    from .recommendation_task import category_is_excluded
+    excluded = getattr(tools, "excluded_categories", None) or set()
+    def allowed_category(row):
+        return not category_is_excluded(row.get("category"), excluded)
+    available = [row for row in catalog.values()
+                 if row["code"] not in occupied and allowed_category(row)]
     # Keep the user's current subject as the candidate boundary. Profile matches only
     # reorder relevant courses and never change official prerequisite eligibility.
     saved = getattr(tools, "saved_profile", {})
@@ -203,17 +210,28 @@ def recommendations(tools, args, rank):
         parts = scores.get(code, {})
         if match and link:
             weight_label = {"core":"核心","foundation":"基础","support":"辅助","advanced":"进阶"}.get(link.get("weight"),"辅助")
+            relation = link.get("relation")
             relation_label = link.get("relation_label") or {"direct":"直接相关","supporting":"基础支持",
-                "indirect":"间接相关","explore":"探索拓展"}.get(link.get("relation"),"相关")
+                "indirect":"间接相关","explore":"探索拓展"}.get(relation,"相关")
             level = {"direct":"直接术语","synonym":"近义术语","capability":"通用能力","domain":"学科领域"}.get(link.get("level"), "目录文字")
             official = link.get("field") in {"name","course_note","description","learning_objectives","syllabus"}
-            lead = (f"按{link['source']}中的「{link['term']}」匹配" if official
-                    else f"按分析性能力标签（{link['source']}）中的「{link['term']}」推断")
-            reason = (f"{lead}，这门课与「{match.skill}」属于{relation_label}，"
-                      f"在目标中对应{weight_label}能力（{level}层面）。这是分析性关联，官方教学内容和具体工具尚未核实。")
-            value = {"build":"能针对性补你在意的薄弱基础", "extend":"可把已有基础向目标能力拓展",
-                     "explore":"适合作为低成本了解该方向的入口"}.get(match.gap, "可作为该能力的候选")
-            reason += f"对你当前的作用：{value}。"
+            lead = (f"课名/目录中的「{link['term']}」" if official
+                    else f"分析性能力标签（{link['source']}）中的「{link['term']}」")
+            # Say what the course is likely to build for the stated direction, not
+            # just "按技能标签匹配". Keep it to a couple of sentences and vary the
+            # wording by relation/gap so different courses read differently.
+            role = {"direct":"直接支撑", "supporting":"打基础", "indirect":"提供背景支撑",
+                    "explore":"作为了解入口"}.get(relation, "关联")
+            reason = f"对「{match.skill}」，这门课{role}{weight_label}能力。"
+            if match.gap == "build":
+                reason += "你提过这一方向基础偏弱，可以把它作为优先补强的一项。"
+            elif match.gap == "extend":
+                reason += "它能把你已有的基础往目标能力上延伸。"
+            elif match.gap == "explore":
+                reason += "可作为低成本了解该方向的入口，先试再决定是否深入。"
+            else:
+                reason += "可作为该能力的候选。"
+            reason += f"关联依据是{lead}（分析性推断，具体教学内容待核实）。"
             cap = row.get("capability") if isinstance(row.get("capability"), dict) else {}
             stage = (cap.get("study_stage") or "").strip()
             term = row.get("suggested_term")

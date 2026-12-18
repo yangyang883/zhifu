@@ -749,6 +749,30 @@ _RETURN_TO_OBJECT = re.compile(
     r"回到|再回到|接着(?:刚才|前面|上面)|(?:刚才|前面|上面|之前|上一轮|上轮).{0,8}(?:门|课|清单|建议|顺序|方向)")
 
 
+def excluded_course_categories(message):
+    """Explicit course-category limits in the current turn, as a server-side boundary.
+
+    Only concrete exclusion/limit expressions are honoured; a soft preference
+    ("优先考虑实践") is not a hard filter. Returns category names to exclude.
+    Generic and category-driven, never tied to a course code or a career.
+    """
+    if not message:
+        return set()
+    text = message or ""
+    excluded = set()
+    # "只看专业课程 / 只要专业课 / 从专业课程里选" -> keep only 专业*, drop shared/general.
+    if re.search(r"(?:只|仅|只要|只看|限定|限于).{0,4}专业(?:课程|课)|(?:从|在).{0,4}专业(?:培养方案|课程).{0,6}(?:里|中|内).{0,4}(?:选|推荐|挑)", text):
+        excluded.update({"通识课程", "通修课程"})
+    # Explicit exclusion of shared/general categories.
+    if re.search(r"(?:不要|排除|去掉|剔除|不考虑|暂不考虑|别|不用|不推荐|不想要).{0,6}(?:通识|通修|公共课)", text):
+        excluded.update({"通识课程", "通修课程"})
+    # Excluding a subject area named as a course category (e.g. 数学类课程).
+    # Capture the full subject (optionally ending in 类) immediately before 课程/课.
+    for subject in re.findall(r"(?:不要|排除|去掉|剔除|不考虑|暂不考虑|别|不用)([\u4e00-\u9fff]{2,4}类?)(?:课程|课)", text):
+        excluded.add(subject)
+    return excluded
+
+
 def object_comparison(text):
     """真正作用于业务对象的比较；程度/负担描述里的「比较」不是比较操作。"""
     if not text:
@@ -3127,6 +3151,8 @@ class NativeAcademicAgent(AcademicAgent):
                     if explicit is not None:
                         call = replace(call, arguments={**call.arguments, "limit":min(explicit, MAX_RECOMMENDATIONS)})
                     scope.requested_count = explicit
+                    # Server-side course-category boundary from the current turn.
+                    scope.excluded_categories = excluded_course_categories(message)
                     trace["userCount"] = explicit
                     limit = call.arguments.get("limit", 4)
                     trace.update(attempted=True, operation=scope.operation,
