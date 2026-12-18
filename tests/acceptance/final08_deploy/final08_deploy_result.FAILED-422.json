@@ -1,0 +1,202 @@
+{
+ "host": "a3b1c9ed9abe7d052.app.workbuddy.host",
+ "sharecode": "6GG6BTBUXS",
+ "workspace": "73bc9c89cd30bc7a",
+ "session_id": "d0a84dfa41894306a43f91c349e87813",
+ "curriculum": {
+  "cohort": 2025,
+  "major_code": "080910T",
+  "program_track": "none",
+  "curriculum_id": "uibe-2025-080910T-none",
+  "curriculum_version": "1"
+ },
+ "protocol": "native",
+ "model": "qwen-plus",
+ "via_public_url": true,
+ "turns": [
+  {
+   "id": "T1",
+   "message": "想做数据库系统开发，Python写得还可以，但概率统计比较吃力。从专业课程里选3门最值得先学的，不要通识和通修，分别说说理由。",
+   "http": 422,
+   "first_event_ms": 276,
+   "first_text_ms": null,
+   "full_ms": 276,
+   "elapsed": 0.276,
+   "model_calls": 0,
+   "tokens": 0,
+   "model_ms": 0,
+   "stages": null,
+   "build": null,
+   "protocol": null,
+   "pid": null,
+   "result": {
+    "status": null,
+    "source": null,
+    "coverage": null,
+    "error": null
+   },
+   "intent": {
+    "intent_type": null,
+    "business_action": null,
+    "state_delta": null
+   },
+   "trace": {
+    "task": null,
+    "deliverable": null,
+    "decision": null,
+    "decisionBasis": null,
+    "targetScope": null,
+    "goalSource": null,
+    "operation": null,
+    "execution": null,
+    "extraction": null,
+    "matching": null
+   },
+   "tools": null,
+   "sources": null,
+   "basis": null,
+   "cards": {},
+   "failures": [],
+   "parse_errors": [],
+   "answer": ""
+  },
+  {
+   "id": "T2",
+   "message": "我的培养方案里有《数据库系统与前沿技术》吗？如果有，请告诉我学分、类别、先修要求和出处，再解释为什么它没进刚才的前三。",
+   "http": 422,
+   "first_event_ms": 448,
+   "first_text_ms": null,
+   "full_ms": 448,
+   "elapsed": 0.448,
+   "model_calls": 0,
+   "tokens": 0,
+   "model_ms": 0,
+   "stages": null,
+   "build": null,
+   "protocol": null,
+   "pid": null,
+   "result": {
+    "status": null,
+    "source": null,
+    "coverage": null,
+    "error": null
+   },
+   "intent": {
+    "intent_type": null,
+    "business_action": null,
+    "state_delta": null
+   },
+   "trace": {
+    "task": null,
+    "deliverable": null,
+    "decision": null,
+    "decisionBasis": null,
+    "targetScope": null,
+    "goalSource": null,
+    "operation": null,
+    "execution": null,
+    "extraction": null,
+    "matching": null
+   },
+   "tools": null,
+   "sources": null,
+   "basis": null,
+   "cards": {},
+   "failures": [],
+   "parse_errors": [],
+   "answer": ""
+  },
+  {
+   "id": "T3",
+   "message": "只查BDT214的中文课名、课程类别、学分和官方页码。",
+   "http": 422,
+   "first_event_ms": 256,
+   "first_text_ms": null,
+   "full_ms": 256,
+   "elapsed": 0.256,
+   "model_calls": 0,
+   "tokens": 0,
+   "model_ms": 0,
+   "stages": null,
+   "build": null,
+   "protocol": null,
+   "pid": null,
+   "result": {
+    "status": null,
+    "source": null,
+    "coverage": null,
+    "error": null
+   },
+   "intent": {
+    "intent_type": null,
+    "business_action": null,
+    "state_delta": null
+   },
+   "trace": {
+    "task": null,
+    "deliverable": null,
+    "decision": null,
+    "decisionBasis": null,
+    "targetScope": null,
+    "goalSource": null,
+    "operation": null,
+    "execution": null,
+    "extraction": null,
+    "matching": null
+   },
+   "tools": null,
+   "sources": null,
+   "basis": null,
+   "cards": {},
+   "failures": [],
+   "parse_errors": [],
+   "answer": ""
+  },
+  {
+   "id": "T4",
+   "message": "我只想比较数据库系统开发和算法研究这两个职业方向，结合我刚才说的基础，哪个更适合我先尝试？暂时不要推荐课程。",
+   "http": 422,
+   "first_event_ms": 271,
+   "first_text_ms": null,
+   "full_ms": 271,
+   "elapsed": 0.271,
+   "model_calls": 0,
+   "tokens": 0,
+   "model_ms": 0,
+   "stages": null,
+   "build": null,
+   "protocol": null,
+   "pid": null,
+   "result": {
+    "status": null,
+    "source": null,
+    "coverage": null,
+    "error": null
+   },
+   "intent": {
+    "intent_type": null,
+    "business_action": null,
+    "state_delta": null
+   },
+   "trace": {
+    "task": null,
+    "deliverable": null,
+    "decision": null,
+    "decisionBasis": null,
+    "targetScope": null,
+    "goalSource": null,
+    "operation": null,
+    "execution": null,
+    "extraction": null,
+    "matching": null
+   },
+   "tools": null,
+   "sources": null,
+   "basis": null,
+   "cards": {},
+   "failures": [],
+   "parse_errors": [],
+   "answer": ""
+  }
+ ]
+}
