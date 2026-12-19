@@ -17,8 +17,10 @@ export function createWorkbench() {
   const viewedSnapshot=ref<string|null>(null)
   let generation=0, turn=0
   let sessionId:string|undefined
-  const sessionKey = 'pathpilot-current-session'+(sessionStorage.getItem('local-workspace')||'')
-  const savedPlanKey = 'pathpilot-previous-planner-result'+(sessionStorage.getItem('local-workspace')||'')
+  const storageScope=sessionStorage.getItem('pathpilot-account-scope') || sessionStorage.getItem('local-workspace') || ''
+  const sessionKey = 'pathpilot-current-session'+storageScope
+  const savedPlanKey = 'pathpilot-previous-planner-result'+storageScope
+  const uiKey='pathpilot-ui-v1'+storageScope
   const getToken = () => sessionStorage.getItem('pathpilot-dev-token')
   let activeToken = getToken()
   const memories = ref<Memory[]>([])
@@ -72,11 +74,11 @@ export function createWorkbench() {
   }
   const uid=()=>crypto.randomUUID()
   try {
-    const stored=JSON.parse(localStorage.getItem('pathpilot-ui-v1') || '{}')
+    const stored=JSON.parse(localStorage.getItem(uiKey) || '{}')
     if(Array.isArray(stored.preferences))preferences.value=stored.preferences.filter((x:LocalPreference)=>typeof x.id==='string' && typeof x.content==='string' && ['long_term','current_plan'].includes(x.scope) && ['pending','confirmed'].includes(x.status))
     if(Array.isArray(stored.snapshots))snapshots.value=stored.snapshots.filter((x:Snapshot)=>x.curriculum && x.response && typeof x.id==='string').slice(0,20)
   } catch {notice.value='本机存储无法读取，已使用新的工作区。'}
-  watch([preferences,snapshots],()=>{try{localStorage.setItem('pathpilot-ui-v1',JSON.stringify({preferences:preferences.value,snapshots:snapshots.value}))}catch{notice.value='浏览器存储不可用，本次修改未保存到本机。'}},{deep:true})
+  watch([preferences,snapshots],()=>{try{localStorage.setItem(uiKey,JSON.stringify({preferences:preferences.value,snapshots:snapshots.value}))}catch{notice.value='浏览器存储不可用，本次修改未保存到本机。'}},{deep:true})
   const shown=computed(()=>scenario.value || response.value)
   const candidates=computed(()=>shown.value?.planning?.plan_candidates || [])
   const candidate=computed(()=>candidates.value[activeCandidate.value] || candidates.value[0])

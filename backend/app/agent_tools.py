@@ -194,8 +194,9 @@ def pdf_backend():
 
 @lru_cache(maxsize=1)
 def general_by_cohort():
+    from .student_catalog import expanded_common
     data = json.loads((DATA / "general_requirements.json").read_bytes())
-    return {row["cohort"]: row for row in data["cohorts"]}
+    return {row["cohort"]: expanded_common(row["cohort"]) or row for row in data["cohorts"]}
 
 
 def _cap_name(value):
@@ -649,6 +650,13 @@ class AcademicTools:
         if result is None:
             return {"available": False}
         data = result.model_dump(mode="json", exclude={"curriculum", "rule_issues"})
+        if self.context.student_id.startswith('student-'):
+            from .student_records import progress_report
+            report = progress_report(self.db, self.context.student_id)
+            return {"available": True, "basis": "当前账号的课程自查", "summary": report["summary"],
+                    "modules": report["modules"], "notes": report["notes"], "earned": report["earned"],
+                    "course_required": report["course_required"], "practice_required": report["practice_required"],
+                    "graduation_required": report["graduation_required"], "record_status": report["completeness"]}
         issues = []
         staged_evidence = {entry["rule_id"]: entry
                            for key in ("rules", "prerequisites") for entry in self.staged.get(key, [])}

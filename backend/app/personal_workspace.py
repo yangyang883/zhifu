@@ -73,7 +73,7 @@ class DeclaredCourse(CourseFields):
 
 class RecordBatch(Versioned):
     curriculum: CurriculumKey
-    records: list[DeclaredCourse] = Field(min_length=1, max_length=40)
+    records: list[DeclaredCourse] = Field(min_length=1, max_length=200)
 
 
 class ProfileEdit(Versioned):
@@ -217,12 +217,13 @@ def _code(raw):
 
 
 def record_catalog(key, staged):
-    catalog = {course["code"]: course for course in staged.get("courses", [])}
+    from .student_catalog import enrich_catalog, program_metadata
+    catalog = {course["code"]: course for course in (program_metadata(key).get("courses") or staged.get("courses", []))}
     common = general_by_cohort().get(key.cohort) if staged else None
     if common and verified_pdf(common["source"]["file"], common["source"]["sha256"]):
         for code, course in general_courses(common).items():
             catalog.setdefault(code, course)
-    return catalog
+    return enrich_catalog(key, catalog)
 
 
 def _workspace(db, student):
@@ -431,6 +432,8 @@ def personal_router(identity, options=None):
                         raise HTTPException(409, "已核验记录不能通过自报修改")
                     if edit.status == "IN_PROGRESS" and edit.grade is not None:
                         raise HTTPException(422, "在修课程不能录入最终成绩")
+                    if edit.grade is not None and ((edit.grade >= 60) != (edit.status == "PASSED")):
+                        raise HTTPException(422, "百分制成绩与修读状态不一致，请核对后保存")
                     grade = edit.grade
                     if "grade" not in edit.model_fields_set and edit.status != "IN_PROGRESS":
                         existing = db.execute("""SELECT grade FROM personal_course_records WHERE student_id=?

@@ -2,7 +2,25 @@
 
 面向 2024、2025 级的学业规划助手。工作台默认连接业务 API，业务 API 默认启用 Qwen 原生 Agent。
 
-## 本地启动
+## 学生工作台
+
+首页支持注册、登录、上传课表或成绩单截图、核对课程和按模块查看学分。收录 2024 级信息学院、2025 级人工智能与数据科学学院及相关双学士项目，共 15 套专业与方向方案。首次启动自动初始化 SQLite 数据库。账号、课程和规划会话按学生与方案隔离。
+
+Windows PowerShell 在仓库根目录运行以下命令（已在 Python 3.12 验证）。
+
+```powershell
+py -3.12 -m venv .venv
+& .venv/Scripts/python.exe -m pip install -r requirements.txt
+& .venv/Scripts/python.exe -m uvicorn backend.app.student_http:app --host 127.0.0.1 --port 8000
+```
+
+另开终端运行 `cd frontend`、`npm ci`、`npm run dev`，打开终端打印的网址并注册。默认数据库是仓库根目录的 `pathpilot-students.sqlite`，可用 `PATHPILOT_DEV_DB` 指定持久化路径。正式部署请通过同源 HTTPS 代理 `/api`，设置 `PATHPILOT_SECURE_COOKIES=1`，并备份数据库。
+
+没有模型密钥时，截图使用随依赖安装的 RapidOCR 在后端本机识别。勾选并确认已通过的课程后才计入学分。可设置 `PATHPILOT_OCR_MODE=local` 固定使用本地识别。需要云端视觉识别和规划对话时，将 `.env.example` 复制为 `.env` 并填写相应 Qwen 配置。云端视觉接口使用 `QWEN_VISION_MODEL`，可复用文本模型服务的密钥和地址。
+
+环图展示课程学分。模块明细链接到本专业、本届的 PDF 页码。各子模块在所属大类内统计，实践教学、课程替代及分层要求需结合原文另行核对。补充目录可用 `python scripts/build_student_catalog.py` 从随库 PDF 重建。
+
+## 历史开发工作台
 
 仓库根目录使用 Python 3.13。第一次运行先把 `.env.example` 复制为本地 `.env`，填写 `QWEN_BASE_URL`、`QWEN_MODEL` 和 `QWEN_API_KEY`。
 

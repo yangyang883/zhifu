@@ -40,12 +40,15 @@ async function request(path:string,init:RequestInit={},progress?:Progress) {
     const token=sessionStorage.getItem('pathpilot-dev-token')
     const workspace=sessionStorage.getItem("local-workspace")
     const auth=token ? {Authorization:'Bearer '+token} : undefined
-    const r=await fetch(base+path,{...init,signal:controller.signal,headers:{'Content-Type':'application/json',...(workspace?{'X-Local-Workspace':workspace}:{}),...auth,...init.headers}})
+    const r=await fetch(base+path,{...init,signal:controller.signal,credentials:'same-origin',headers:{'Content-Type':'application/json','X-PathPilot-Request':'student-app','X-PathPilot-Account-Scope':sessionStorage.getItem('pathpilot-account-scope')||'',...(workspace?{'X-Local-Workspace':workspace}:{}),...auth,...init.headers}})
     if(progress && r.ok && r.headers.get('content-type')?.startsWith('application/x-ndjson')){
       return await readTurnStream(r,progress)
     }
     const body=await r.json().catch(()=>null)
-    if (r.status===401) throw new ApiError('请输入后端启动时设置的开发访问令牌。','','DEV_AUTH_REQUIRED')
+    if (r.status===401) {
+      if(sessionStorage.getItem('pathpilot-account-scope')){window.dispatchEvent(new Event('pathpilot-session-expired'));throw new ApiError('登录已过期，请重新登录。','','AUTH_REQUIRED')}
+      throw new ApiError('请输入后端启动时设置的开发访问令牌。','','DEV_AUTH_REQUIRED')
+    }
     if (r.status===404) throw new ApiError('后端没有此接口。请确认 8000 端口启动的是 backend.app.business_http:app。','','API_ENTRYPOINT')
     if (!body && (r.status===502 || r.status===504)) {
       throw new ApiError(r.status===504 ? '网关等待后端超时。可刷新查看会话状态。' : '网关暂时无法连接业务后端。', '', `HTTP_${r.status}`)

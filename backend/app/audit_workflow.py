@@ -138,7 +138,22 @@ def audit_workflow(db, context, intent, *, personal_review=False):
     common_verified = hashlib.sha256(pdf.read_bytes()).hexdigest() == source["sha256"]
     records = CourseRecordRepository(db).review_records(context.student_id, key, personal=personal_review)
     completed = {r.course_code for r in records if r.completion_status == "PASSED"}
-    result = audit_credit(staged, sorted(completed), simulated=intent.source == "mock" or
+    # The student's course catalog includes same-cohort general education. The old
+    # major-only catalog treated these saved courses as unknown and omitted credits.
+    from .personal_workspace import record_catalog
+    from .student_catalog import program_metadata
+    catalog = record_catalog(key, staged)
+    metadata = program_metadata(key)
+    amended_rules = []
+    for rule in staged["rules"]:
+        category = _rule_kind(rule).removeprefix("category:")
+        replacement = metadata.get("categories", {}).get(category)
+        if replacement:
+            rule = dict(rule, description=f"{category}学分要求：{replacement['required']:g} 学分",
+                        evidence=rule["evidence"] | replacement["evidence"])
+        amended_rules.append(rule)
+    audit_input = dict(staged, courses=list(catalog.values()), rules=amended_rules)
+    result = audit_credit(audit_input, sorted(completed), simulated=intent.source == "mock" or
                           intent.intent_type == "SCENARIO_SIMULATION")
     missing = {f"supplement-{rule_id}": "审核补充件与培养方案证据数值不一致。"
                for rule_id in conflicts}

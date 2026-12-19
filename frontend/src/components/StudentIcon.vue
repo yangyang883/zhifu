@@ -1,0 +1,79 @@
+<script setup lang="ts">
+import {
+  Compass,
+  Plus,
+  BookOpen,
+  GraduationCap,
+  Sparkles,
+  Check,
+  X,
+  ChevronDown,
+  ChevronUp,
+  CircleAlert,
+  ExternalLink,
+  Trash2,
+  Menu,
+  FileText,
+  Download,
+  Search,
+  ArrowRight,
+  ArrowLeft,
+  ArrowUpRight,
+  Settings,
+  RefreshCw,
+  CheckCircle2,
+  Sprout,
+  Info,
+  ImagePlus,
+  ScanLine,
+  Upload,
+  LogOut,
+  ChartPie,
+  Files,
+  Globe2,
+  BrainCircuit,
+} from "lucide-vue-next";
+const icons = {
+  Compass,
+  Plus,
+  BookOpen,
+  GraduationCap,
+  Sparkles,
+  Check,
+  X,
+  ChevronDown,
+  ChevronUp,
+  CircleAlert,
+  ExternalLink,
+  Trash2,
+  Menu,
+  FileText,
+  Download,
+  Search,
+  ArrowRight,
+  ArrowLeft,
+  ArrowUpRight,
+  Settings,
+  RefreshCw,
+  CheckCircle2,
+  Sprout,
+  Info,
+  ImagePlus,
+  ScanLine,
+  Upload,
+  LogOut,
+  ChartPie,
+  Files,
+  Globe2,
+  BrainCircuit,
+};
+defineProps<{ name: string; size?: number }>();
+</script>
+<template>
+  <component
+    :is="icons[name as keyof typeof icons] || Compass"
+    :size="size || 18"
+    :stroke-width="1.7"
+    aria-hidden="true"
+  />
+</template>
