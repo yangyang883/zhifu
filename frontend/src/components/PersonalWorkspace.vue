@@ -287,18 +287,20 @@ onMounted(initialize)
             <span class="section-count">共 {{data.records.length}} 条</span>
           </div>
           <form class="course-form record-fields" @submit.prevent="saveRecord">
-            <label>课程代码
+            <label>修读课程
               <div class="course-code-input-wrap">
-                <input v-model="code" maxlength="60" required placeholder="输入代码或点击右侧选课"/>
-                <button type="button" class="small-button picker-trigger" :disabled="busy" @click="openCoursePicker">选择课程</button>
+                <div class="course-code-field" :class="{'has-preview':!!selectedCourseOption}">
+                  <input v-model="code" class="course-code-input" maxlength="60" required placeholder="输入代码或点击右侧检索课程"/>
+                  <span v-if="selectedCourseOption" class="picked-course-inline" :title="selectedCourseOption.name + (selectedCourseOption.credits!=null?' · '+selectedCourseOption.credits+'学分':'') + (selectedCourseOption.category?' · '+selectedCourseOption.category:'')">{{selectedCourseOption.name}}<template v-if="selectedCourseOption.credits!=null"> · {{selectedCourseOption.credits}}学分</template><template v-if="selectedCourseOption.category"> · {{selectedCourseOption.category}}</template></span>
+                </div>
+                <button type="button" class="small-button picker-trigger" :disabled="busy" @click="openCoursePicker">检索课程</button>
               </div>
-              <small v-if="selectedCourseOption" class="picked-course-hint">{{selectedCourseOption.name}}<template v-if="selectedCourseOption.credits!=null"> · {{selectedCourseOption.credits}} 学分</template><template v-if="selectedCourseOption.category"> · {{selectedCourseOption.category}}</template></small>
             </label>
             <label>修读状态<select aria-label="修读状态" v-model="status"><option value="PASSED">已通过</option><option value="FAILED">未通过</option><option value="IN_PROGRESS">在修</option></select></label>
             <label>自报成绩（选填）<input type="number" min="0" max="100" step="any" v-model="grade" :disabled="status==='IN_PROGRESS'" placeholder="百分制"/></label>
             <button class="small-button primary" :disabled="busy">保存自报记录</button>
           </form>
-          <p v-if="!data.records.length" class="empty-inline">尚无修读记录，可在上方搜索课程代码添加。</p>
+          <p v-if="!data.records.length" class="empty-inline">尚无修读记录，可在上方输入或检索课程添加。</p>
           <div v-else class="record-list">
             <div v-for="record in data.records" :key="record.code" class="history-option record-row">
               <div class="record-main">
@@ -358,14 +360,6 @@ onMounted(initialize)
             <label>发展目标<input v-model="goal" maxlength="240" placeholder="例如：数据工程 / 研究生深造"/></label>
             <label>能力自述<input v-model="strengths" maxlength="240" placeholder="例如：Python、统计建模较顺手"/></label>
             <label>学习困难<input v-model="difficulties" maxlength="240" placeholder="例如：高数推导、英语写作偏弱"/></label>
-            <details v-if="summaryDraft" class="summary-preview">
-              <summary>查看根据档案生成的学习小结草稿</summary>
-              <p>{{summaryDraft}}</p>
-              <div class="summary-actions">
-                <button type="button" class="text-button" @click="adoptSummary" :disabled="busy || studyNote===summaryDraft">用这份草稿编辑</button>
-                <button v-if="previousNote!==null" type="button" class="text-button" @click="studyNote=previousNote;previousNote=null">撤销替换</button>
-              </div>
-            </details>
             <label class="full-span">给下次咨询的学习小结
               <textarea v-model="studyNote" maxlength="800" rows="3" placeholder="写下最近学到哪里、遇到的困难，以及下次想继续讨论的问题。"/>
             </label>
@@ -373,6 +367,14 @@ onMounted(initialize)
               <button class="small-button primary" :disabled="busy">保存个人资料</button>
             </div>
           </form>
+          <details v-if="summaryDraft" class="summary-preview">
+            <summary>查看根据档案生成的学习小结草稿</summary>
+            <p>{{summaryDraft}}</p>
+            <div class="summary-actions">
+              <button type="button" class="text-button" @click="adoptSummary" :disabled="busy || studyNote===summaryDraft">用这份草稿编辑</button>
+              <button v-if="previousNote!==null" type="button" class="text-button" @click="studyNote=previousNote;previousNote=null">撤销替换</button>
+            </div>
+          </details>
         </section>
 
         <section class="profile-card">
@@ -393,7 +395,7 @@ onMounted(initialize)
           <header>
             <div>
               <span class="eyebrow">培养方案与通识通修目录</span>
-              <h2 id="course-picker-title">选择课程</h2>
+              <h2 id="course-picker-title">检索课程</h2>
             </div>
             <button type="button" class="icon-button" aria-label="关闭选课弹窗" @click="closeCoursePicker">✕</button>
           </header>
@@ -511,14 +513,20 @@ onMounted(initialize)
 .course-form{margin-top:0}
 .course-form textarea{display:block;width:100%;border:1px solid #cddce1;border-radius:8px;padding:10px 12px;line-height:1.6;resize:vertical;margin-top:6px;background:#fff}
 .profile-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.record-fields{grid-template-columns:1.6fr 1fr 1fr auto;gap:12px}
+.record-fields{grid-template-columns:2.2fr 1fr 1fr auto;gap:12px;align-items:end}
+.record-fields>label{display:flex;flex-direction:column;min-width:0}
+.record-fields input:not(.course-code-input),.record-fields select{height:38px;margin-top:6px;box-sizing:border-box}
+.record-fields .small-button{height:38px;box-sizing:border-box}
 .route-fields{grid-template-columns:1fr}
 .route-actions{display:flex;justify-content:flex-start}
 .route-actions .small-button{width:auto;min-width:88px;justify-content:center}
 .course-code-input-wrap{display:flex;gap:8px;align-items:center;margin-top:6px}
-.course-code-input-wrap input{margin-top:0;flex:1;min-width:0}
+.course-code-field{flex:1;min-width:0;height:38px;display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid var(--border);border-radius:6px;background:#fff;transition:border-color .15s,box-shadow .15s}
+.course-code-field:focus-within{border-color:#0095b6;box-shadow:0 0 0 3px rgba(0,149,182,.12)}
+.course-code-input{border:0!important;padding:0!important;margin:0!important;height:100%!important;outline:none!important;background:transparent;font-size:14px;color:#1f3844;flex:1;min-width:72px}
+.course-code-field.has-preview .course-code-input{flex:0 1 92px;min-width:68px;font-weight:500}
+.picked-course-inline{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:#0e748a;background:#edf7f9;padding:3px 8px;border-radius:5px;line-height:1.35;text-align:left}
 .picker-trigger{flex-shrink:0;white-space:nowrap}
-.picked-course-hint{display:block;margin-top:4px;font-size:12px;color:#0e748a;font-weight:400}
 .course-picker-modal{width:640px;max-width:100%;max-height:82vh;display:flex;flex-direction:column}
 .picker-toolbar{display:grid;gap:10px;margin-top:12px}
 .picker-search-input{width:100%;font-size:14.5px;border:1px solid #cddce1;border-radius:9px;padding:9px 12px;background:#fff;color:#1f3844}

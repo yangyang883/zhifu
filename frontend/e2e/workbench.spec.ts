@@ -313,17 +313,27 @@ test('record edit opens a modal dialog without filling top form and intake adapt
  await expect(modal).toHaveCount(0)
  await expect(page.getByText('95 分')).toBeVisible()
 
- // Issue 003 (Round 4): course picker modal searches and selects courses cleanly without native datalist
+ // Issue 003 (Round 4) & Issue 004 (Round 5): course picker modal + unified inline preview & aligned row
  await expect(page.locator('#profile-courses')).toHaveCount(0)
- await page.getByRole('button',{name:'选择课程',exact:true}).click()
- const picker=page.getByRole('dialog',{name:'选择课程'})
+ await expect(page.locator('.record-fields label').first()).toContainText('修读课程')
+ await page.getByRole('button',{name:'检索课程',exact:true}).click()
+ const picker=page.getByRole('dialog',{name:'检索课程'})
  await expect(picker).toBeVisible()
  await picker.getByRole('button',{name:'通识课程',exact:true}).click()
  await expect(picker.locator('.picker-item')).toHaveCount(1)
  await picker.locator('.picker-item',{hasText:'GED200'}).click()
  await expect(picker).toHaveCount(0)
- await expect(page.locator('.record-fields .course-code-input-wrap input')).toHaveValue('GED200')
- await expect(page.locator('.picked-course-hint')).toContainText('国家安全教育')
+ await expect(page.locator('.record-fields .course-code-input')).toHaveValue('GED200')
+ await expect(page.locator('.record-fields .picked-course-inline')).toContainText('国家安全教育')
+ const codeFieldBox=await page.locator('.record-fields .course-code-field').boundingBox()
+ const statusSelectBox=await page.locator('.record-fields select').boundingBox()
+ expect(Math.abs(codeFieldBox!.y - statusSelectBox!.y)).toBeLessThan(3)
+ expect(Math.abs(codeFieldBox!.height - statusSelectBox!.height)).toBeLessThan(3)
+
+ // Issue 001 (Round 5): summary draft details is placed at the bottom of the profile card (after save button)
+ const saveProfileBox=await page.getByRole('button',{name:'保存个人资料'}).boundingBox()
+ const summaryPreviewBox=await page.locator('.summary-preview').boundingBox()
+ expect(summaryPreviewBox!.y).toBeGreaterThan(saveProfileBox!.y)
 
  // Issue 001 (Round 4): pathway save button is compact and labeled "保存"
  await page.locator('.nav-list button',{hasText:'长期发展路线'}).click()
@@ -332,8 +342,14 @@ test('record edit opens a modal dialog without filling top form and intake adapt
  const routeSaveBox=await routeSaveBtn.boundingBox()
  expect(routeSaveBox!.width).toBeLessThan(200)
 
- // Issue 002, 008, 009, 010, 011 (Round 3 & 4): board rules exclude pseudo-rule, hide empty unknown_reason on FAIL, show verify guide on UNKNOWN
+ // Issue 002, 003 (Round 5) & Round 4: board subtitle under title, unified rules card title, pseudo-rule filtered
  await page.getByRole('button',{name:'我的规划看板',exact:true}).click()
+ const boardTitleBox=await page.locator('.results-heading h2').boundingBox()
+ const boardSubBox=await page.locator('.results-heading .results-subtitle').boundingBox()
+ expect(boardSubBox!.y).toBeGreaterThan(boardTitleBox!.y)
+ expect(Math.abs(boardSubBox!.x - boardTitleBox!.x)).toBeLessThan(4)
+ await expect(page.locator('.rules-card .card-title h3')).toHaveText('规则检查')
+ await expect(page.locator('.rules-card .card-title .badge')).toHaveText('2 项')
  await expect(page.locator('.rules-estimate-note')).toHaveText('仅按已录入记录估算，实际缺口可能更小或为零')
  const ruleRows=page.locator('.rules-card .rule-row')
  await expect(ruleRows).toHaveCount(2)
