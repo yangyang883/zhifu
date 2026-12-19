@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { getPersonalWorkspace, editPersonalWorkspace, type PersonalWorkspace, type PersonalStatus, type PersonalDraft } from '../api/client'
 import { memoryContentLabel, sameCurriculum, splitAnswer } from '../domain'
 import type { CurriculumKey } from '../types/contracts'
@@ -10,6 +10,81 @@ const emit = defineEmits<{ changed:[]; continueDraft:[codes:string[]] }>()
 const data=ref<PersonalWorkspace|null>(null), busy=ref(false), error=ref(''), notice=ref('')
 const grade=ref<number|''>('')
 const code=ref(''), status=ref<PersonalStatus>('PASSED')
+type CourseOption = NonNullable<PersonalWorkspace['course_options']>[number]
+const pickerOpen=ref(false)
+const pickerQuery=ref('')
+const pickerCategory=ref('全部')
+const pickerSearchEl=ref<HTMLInputElement|null>(null)
+const pickerCategories=computed(()=>{
+  const cats=new Set<string>()
+  for(const item of data.value?.course_options || []){
+    if(item.category) cats.add(item.category)
+  }
+  return ['全部',...Array.from(cats)]
+})
+const filteredCourseOptions=computed<CourseOption[]>(()=>{
+  const list=data.value?.course_options || []
+  const q=pickerQuery.value.trim().toLowerCase()
+  return list.filter(item=>{
+    if(pickerCategory.value!=='全部' && item.category!==pickerCategory.value) return false
+    if(!q) return true
+    return item.code.toLowerCase().includes(q)
+      || item.name.toLowerCase().includes(q)
+      || (item.group || '').toLowerCase().includes(q)
+      || (item.category || '').toLowerCase().includes(q)
+  })
+})
+const selectedCourseOption=computed(()=>{
+  const target=code.value.trim().toUpperCase()
+  if(!target) return null
+  return (data.value?.course_options || []).find(item=>item.code.toUpperCase()===target) || null
+})
+function openCoursePicker(){
+  pickerQuery.value=code.value.trim()
+  pickerCategory.value='全部'
+  pickerOpen.value=true
+  setTimeout(()=>pickerSearchEl.value?.focus(), 0)
+}
+function closeCoursePicker(){
+  pickerOpen.value=false
+}
+function chooseCourseOption(item:CourseOption){
+  code.value=item.code
+  pickerOpen.value=false
+}
+type WorkspaceRecord = PersonalWorkspace['records'][number]
+const editingRecord=ref<WorkspaceRecord|null>(null)
+const editStatus=ref<PersonalStatus>('PASSED')
+const editGrade=ref<number|''>('')
+const editError=ref('')
+watch(editStatus, value => { if (value === 'IN_PROGRESS') editGrade.value = '' })
+function openEditRecord(record:WorkspaceRecord){
+  editingRecord.value=record
+  editStatus.value=record.status
+  editGrade.value=record.grade ?? ''
+  editError.value=''
+}
+function closeEditRecord(){
+  editingRecord.value=null
+  editError.value=''
+}
+async function submitEditRecord(){
+  if(!editingRecord.value || busy.value)return
+  const target=editingRecord.value
+  busy.value=true;editError.value='';error.value='';notice.value=''
+  try{
+    const parsedGrade = editStatus.value==='IN_PROGRESS' || editGrade.value==='' ? null : Number(editGrade.value)
+    if(parsedGrade!==null && (!Number.isFinite(parsedGrade) || parsedGrade<0 || parsedGrade>100)){
+      editError.value='自报成绩需在 0 到 100 之间。'
+      return
+    }
+    await edit('/records/'+encodeURIComponent(target.code), 'PUT', {status:editStatus.value, grade:parsedGrade})
+    editingRecord.value=null
+    notice.value='自报修读记录已更新。'
+  }catch(e){
+    editError.value=e instanceof Error?e.message:'保存修改失败'
+  }finally{busy.value=false}
+}
 const studyNote=ref('')
 const goal=ref(''), strengths=ref(''), difficulties=ref('')
 const summaryDraft=computed(()=>{
@@ -178,7 +253,9 @@ onMounted(initialize)
       <form class="course-form route-fields" @submit.prevent="saveRoute">
         <label>发展目标<input v-model="routeGoal" maxlength="1000" required/></label>
         <label>阶段目标或实践任务，每行一项<textarea v-model="routeStages" rows="5" required/></label>
-        <button class="small-button primary" :disabled="busy">保存为个人路线新版本</button>
+        <div class="route-actions">
+          <button class="small-button primary" :disabled="busy">保存</button>
+        </div>
       </form>
       <section v-for="(route,i) in data.pathways" :key="route.version">
         <h3>版本 {{route.version}} · {{route.goal}}</h3>
@@ -191,59 +268,191 @@ onMounted(initialize)
       </section>
     </template>
     <template v-else-if="tab==='profile'">
-      <p class="field-note">目录{{data.catalog.activated ? '已激活' : '未激活'}} · {{data.catalog.coverage==='VERIFIED'?'已核验':data.catalog.coverage==='PARTIAL'?'部分核验':'待核验'}}</p>
-      <p v-if="data.catalog.file" class="field-note">目录来源 {{data.catalog.file}}</p>
-      <p class="field-note">当前为隔离开发身份。个人录入用于自查与推荐，学分取自当前培养方案目录。</p>
-      <form class="course-form record-fields" @submit.prevent="saveRecord">
-        <label>课程代码<input v-model="code" list="profile-courses" maxlength="60" required placeholder="按名称或代码搜索"/></label>
-        <datalist id="profile-courses"><option v-for="c in data.course_options" :key="c.code" :value="c.code">{{c.name}}</option></datalist>
-        <label>修读状态<select aria-label="修读状态" v-model="status"><option value="PASSED">已通过</option><option value="FAILED">未通过</option><option value="IN_PROGRESS">在修</option></select></label>
-        <label>自报成绩（选填）<input type="number" min="0" max="100" step="any" v-model="grade" :disabled="status==='IN_PROGRESS'" placeholder="百分制"/></label>
-        <button class="small-button primary" :disabled="busy">保存自报记录</button>
-      </form>
-      <p v-if="!data.records.length" class="field-note">尚无修读记录。</p>
-      <div v-for="record in data.records" :key="record.code" class="history-option">
-        <span>{{record.name || record.code}} · {{record.code}} · {{statusText[record.status]}}{{record.grade!=null?" · "+record.grade+" 分":""}} · {{record.credits ?? '未知'}} 学分 · {{record.source_type==='VERIFIED'?'已核验':'个人自报'}}</span>
-        <span v-if="record.source_type==='USER_DECLARED'">
-          <button class="text-button" :disabled="busy" @click="code=record.code;status=record.status;grade=record.grade??''">修改</button>
-          <button class="text-button" :disabled="busy" @click="removeRecord(record.code)">删除 {{record.code}}</button>
-        </span>
+      <div class="profile-layout">
+        <section class="profile-card profile-meta-card">
+          <div class="profile-meta-chips">
+            <span class="meta-pill" :class="data.catalog.activated ? 'pill-ok' : 'pill-warn'">目录{{data.catalog.activated ? '已激活' : '未激活'}}</span>
+            <span class="meta-pill pill-neutral">{{data.catalog.coverage==='VERIFIED'?'已核验':data.catalog.coverage==='PARTIAL'?'部分核验':'待核验'}}</span>
+            <span v-if="data.catalog.file" class="meta-pill pill-file">来源：{{data.catalog.file}}</span>
+          </div>
+          <p class="section-desc">当前为隔离开发身份。个人录入的已修/在修课程与自报成绩将同步用于学业诊断、个性化对话与课程推荐，学分取自培养方案及同届通识通修目录。</p>
+        </section>
+
+        <section class="profile-card">
+          <div class="profile-section-head">
+            <div>
+              <h3>自报修读记录</h3>
+              <p class="section-desc">录入已通过、在修或未通过的课程及百分制自报成绩；点击记录右侧「修改」可在弹窗中调整。</p>
+            </div>
+            <span class="section-count">共 {{data.records.length}} 条</span>
+          </div>
+          <form class="course-form record-fields" @submit.prevent="saveRecord">
+            <label>修读课程
+              <div class="course-code-input-wrap">
+                <div class="course-code-field" :class="{'has-preview':!!selectedCourseOption}">
+                  <input v-model="code" class="course-code-input" maxlength="60" required placeholder="输入代码或点击右侧检索课程"/>
+                  <span v-if="selectedCourseOption" class="picked-course-inline" :title="selectedCourseOption.name + (selectedCourseOption.credits!=null?' · '+selectedCourseOption.credits+'学分':'') + (selectedCourseOption.category?' · '+selectedCourseOption.category:'')">{{selectedCourseOption.name}}<template v-if="selectedCourseOption.credits!=null"> · {{selectedCourseOption.credits}}学分</template><template v-if="selectedCourseOption.category"> · {{selectedCourseOption.category}}</template></span>
+                </div>
+                <button type="button" class="small-button picker-trigger" :disabled="busy" @click="openCoursePicker">检索课程</button>
+              </div>
+            </label>
+            <label>修读状态<select aria-label="修读状态" v-model="status"><option value="PASSED">已通过</option><option value="FAILED">未通过</option><option value="IN_PROGRESS">在修</option></select></label>
+            <label>自报成绩（选填）<input type="number" min="0" max="100" step="any" v-model="grade" :disabled="status==='IN_PROGRESS'" placeholder="百分制"/></label>
+            <button class="small-button primary" :disabled="busy">保存自报记录</button>
+          </form>
+          <p v-if="!data.records.length" class="empty-inline">尚无修读记录，可在上方输入或检索课程添加。</p>
+          <div v-else class="record-list">
+            <div v-for="record in data.records" :key="record.code" class="history-option record-row">
+              <div class="record-main">
+                <div class="record-title-line">
+                  <strong class="record-name">{{record.name || record.code}}</strong>
+                  <span class="record-code">{{record.code}}</span>
+                </div>
+                <div class="record-meta-line">
+                  <span class="meta-pill" :class="record.status==='PASSED'?'pill-ok':record.status==='FAILED'?'pill-danger':'pill-warn'">{{statusText[record.status]}}</span>
+                  <span v-if="record.grade!=null" class="meta-pill pill-score">{{record.grade}} 分</span>
+                  <span class="meta-pill pill-neutral">{{record.credits ?? '未知'}} 学分</span>
+                  <span class="record-source">{{record.source_type==='VERIFIED'?'已核验':'个人自报'}}</span>
+                </div>
+              </div>
+              <div v-if="record.source_type==='USER_DECLARED'" class="record-actions">
+                <button type="button" class="small-button" :disabled="busy" @click="openEditRecord(record)">修改</button>
+                <button type="button" class="text-button danger-link" :aria-label="'删除 ' + record.code" :disabled="busy" @click="removeRecord(record.code)">删除</button>
+              </div>
+            </div>
+          </div>
+          <div v-if="data.diagnosis.record_status && data.diagnosis.record_status!=='VERIFIED_COMPLETE'" class="completeness-bar">
+            <span class="completeness-text">修读记录完整性：<strong>{{data.diagnosis.record_status==='NO_PASSES'?'自报尚未通过任何课程':data.diagnosis.record_status==='DECLARED_COMPLETE'?'自报已录全':data.records.length?'暂按部分记录自查':'尚未提供记录'}}</strong></span>
+            <div class="completeness-actions">
+              <button v-if="data.records.length && data.diagnosis.record_status==='PARTIAL'" class="small-button" :disabled="busy" @click="declareRecords('DECLARED_COMPLETE')">我已录全修读记录</button>
+              <button v-if="!data.records.some(r=>r.status==='PASSED') && data.diagnosis.record_status!=='NO_PASSES'" class="small-button" :disabled="busy" @click="declareRecords('NO_PASSES')">我确认尚未通过任何课程</button>
+              <button v-if="['DECLARED_COMPLETE','NO_PASSES'].includes(data.diagnosis.record_status)" class="small-button" :disabled="busy" @click="declareRecords('RESET')">撤回声明</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="profile-card">
+          <div class="profile-section-head">
+            <div>
+              <h3>自动学业记忆</h3>
+              <p class="section-desc">开启后，从聊天中自动整理你自述的长期目标、学习基础和偏好供后续咨询使用；关闭仅暂停记录，不删除已有数据。</p>
+            </div>
+            <button class="small-button" :disabled="busy" @click="memoryEdit()">{{data.memory?.enabled?'关闭自动记忆':'开启自动记忆'}}</button>
+          </div>
+          <div v-if="data.memory?.enabled && data.memory.items.length" class="memory-edit-list">
+            <div v-for="item in data.memory.items" :key="item.kind" class="memory-edit-row">
+              <label><span>{{labels[item.kind]}}</span><input v-model="item.value" maxlength="72"/></label>
+              <button class="small-button" :disabled="busy||!item.value" @click="memoryEdit(item.kind,item.value)">更新</button>
+              <button class="text-button danger-link" :disabled="busy" @click="memoryEdit(item.kind)">删除</button>
+            </div>
+          </div>
+          <p v-else-if="data.memory?.enabled" class="empty-inline">已开启自动记忆，当前暂无已整理的长期自述条目。</p>
+        </section>
+
+        <section class="profile-card">
+          <div class="profile-section-head">
+            <div>
+              <h3>个人目标与学习小结</h3>
+              <p class="section-desc">保存后，顾问会在当前培养方案的新会话中参考这些背景；清空后保存即可删除。</p>
+            </div>
+          </div>
+          <form class="course-form profile-fields" @submit.prevent="saveProfile">
+            <label>发展目标<input v-model="goal" maxlength="240" placeholder="例如：数据工程 / 研究生深造"/></label>
+            <label>能力自述<input v-model="strengths" maxlength="240" placeholder="例如：Python、统计建模较顺手"/></label>
+            <label>学习困难<input v-model="difficulties" maxlength="240" placeholder="例如：高数推导、英语写作偏弱"/></label>
+            <label class="full-span">给下次咨询的学习小结
+              <textarea v-model="studyNote" maxlength="800" rows="3" placeholder="写下最近学到哪里、遇到的困难，以及下次想继续讨论的问题。"/>
+            </label>
+            <div class="form-footer-row full-span">
+              <button class="small-button primary" :disabled="busy">保存个人资料</button>
+            </div>
+          </form>
+          <details v-if="summaryDraft" class="summary-preview">
+            <summary>查看根据档案生成的学习小结草稿</summary>
+            <p>{{summaryDraft}}</p>
+            <div class="summary-actions">
+              <button type="button" class="text-button" @click="adoptSummary" :disabled="busy || studyNote===summaryDraft">用这份草稿编辑</button>
+              <button v-if="previousNote!==null" type="button" class="text-button" @click="studyNote=previousNote;previousNote=null">撤销替换</button>
+            </div>
+          </details>
+        </section>
+
+        <section class="profile-card">
+          <div class="profile-section-head">
+            <div>
+              <h3>已确认的长期偏好</h3>
+              <p class="section-desc">通过对话正式授权确认的长期选课/学分偏好会列在这里。</p>
+            </div>
+          </div>
+          <p v-if="!data.confirmed_preferences.length" class="empty-inline">暂无已确认的长期偏好。</p>
+          <ul v-else class="confirmed-pref-list">
+            <li v-for="item in data.confirmed_preferences" :key="item.memory_id">{{memoryContentLabel(item.content)}}</li>
+          </ul>
+        </section>
       </div>
-      <section v-if="data.diagnosis.record_status && data.diagnosis.record_status!=='VERIFIED_COMPLETE'">
-        <p>修读记录完整性 · {{data.diagnosis.record_status==='NO_PASSES'?'自报尚未通过任何课程':data.diagnosis.record_status==='DECLARED_COMPLETE'?'自报已录全':data.records.length?'暂按部分记录自查':'尚未提供记录'}}</p>
-        <button v-if="data.records.length && data.diagnosis.record_status==='PARTIAL'" :disabled="busy" @click="declareRecords('DECLARED_COMPLETE')">我已录全修读记录</button>
-        <button v-if="!data.records.some(r=>r.status==='PASSED') && data.diagnosis.record_status!=='NO_PASSES'" :disabled="busy" @click="declareRecords('NO_PASSES')">我确认尚未通过任何课程</button>
-        <button v-if="['DECLARED_COMPLETE','NO_PASSES'].includes(data.diagnosis.record_status)" :disabled="busy" @click="declareRecords('RESET')">撤回声明</button>
-      </section>
-      <section class="profile-fields">
-        <h3>自动学业记忆</h3>
-        <p>开启后，从聊天中保存你自述的长期目标、学习基础和偏好，供本方案后续咨询使用。关闭会暂停记录和使用，不删除原有数据。手动档案和已授权偏好单独管理。</p>
-        <button class="small-button" :disabled="busy" @click="memoryEdit()">{{data.memory?.enabled?'关闭自动记忆':'开启自动记忆'}}</button>
-        <div v-if="data.memory?.enabled" v-for="item in data.memory.items" :key="item.kind">
-          <label>{{labels[item.kind]}}<input v-model="item.value" maxlength="72"/></label>
-          <button :disabled="busy||!item.value" @click="memoryEdit(item.kind,item.value)">更新</button>
-          <button :disabled="busy" @click="memoryEdit(item.kind)">删除</button>
+      <div v-if="pickerOpen" class="modal-backdrop" @click.self="closeCoursePicker" @keydown.esc="closeCoursePicker">
+        <div class="modal course-picker-modal" role="dialog" aria-modal="true" aria-labelledby="course-picker-title">
+          <header>
+            <div>
+              <span class="eyebrow">培养方案与通识通修目录</span>
+              <h2 id="course-picker-title">检索课程</h2>
+            </div>
+            <button type="button" class="icon-button" aria-label="关闭选课弹窗" @click="closeCoursePicker">✕</button>
+          </header>
+          <div class="picker-toolbar">
+            <input ref="pickerSearchEl" v-model="pickerQuery" class="picker-search-input" aria-label="搜索课程名称或代码" placeholder="输入课程名称、代码或分组关键词筛选…"/>
+            <div v-if="pickerCategories.length > 2" class="picker-cats" role="tablist" aria-label="按课程类别筛选">
+              <button v-for="cat in pickerCategories" :key="cat" type="button" class="picker-cat-btn" :class="{active:pickerCategory===cat}" @click="pickerCategory=cat">{{cat}}</button>
+            </div>
+          </div>
+          <p class="picker-count">共找到 {{filteredCourseOptions.length}} 门课程</p>
+          <div v-if="filteredCourseOptions.length" class="picker-list">
+            <button v-for="item in filteredCourseOptions.slice(0, 120)" :key="item.code" type="button" class="picker-item" :class="{selected:code.trim().toUpperCase()===item.code.toUpperCase()}" @click="chooseCourseOption(item)">
+              <div class="picker-item-main">
+                <strong>{{item.name}}</strong>
+                <span class="record-code">{{item.code}}</span>
+              </div>
+              <div class="picker-item-meta">
+                <span v-if="item.category" class="meta-pill pill-neutral">{{item.category}}</span>
+                <span v-if="item.attribute" class="meta-pill pill-score">{{item.attribute}}</span>
+                <span v-if="item.credits!=null" class="meta-pill pill-ok">{{item.credits}} 学分</span>
+                <span v-if="item.group" class="picker-item-group">{{item.group}}</span>
+              </div>
+            </button>
+            <p v-if="filteredCourseOptions.length > 120" class="picker-more-hint">结果较多，仅展示前 120 门；请输入更精确的关键词缩小范围。</p>
+          </div>
+          <p v-else class="empty-inline">没有匹配的课程，可清空关键词或切换分类查看。</p>
         </div>
-      </section>
-      <form class="course-form profile-fields" @submit.prevent="saveProfile">
-        <label>发展目标<input v-model="goal" maxlength="240"/></label>
-        <label>能力自述<input v-model="strengths" maxlength="240"/></label>
-        <label>学习困难<input v-model="difficulties" maxlength="240"/></label>
-        <details v-if="summaryDraft" class="summary-preview">
-          <summary>查看根据档案生成的学习小结</summary>
-          <p>{{summaryDraft}}</p>
-          <button type="button" class="text-button" @click="adoptSummary" :disabled="busy || studyNote===summaryDraft">用这份草稿编辑</button>
-          <button v-if="previousNote!==null" type="button" class="text-button" @click="studyNote=previousNote;previousNote=null">撤销替换</button>
-        </details>
-        <label style="grid-column:1/-1">给下次咨询的学习小结
-          <textarea v-model="studyNote" maxlength="800" rows="3" style="width:100%;display:block" placeholder="写下最近学到哪里、遇到的困难，以及下次想继续讨论的问题。"/>
-        </label>
-        <p class="field-note" style="grid-column:1/-1">保存后，顾问可在当前培养方案的新会话中参考这份自述。清空后保存即可删除。</p>
-        <button class="small-button" :disabled="busy">保存个人资料</button>
-      </form>
-      <h3>已确认的长期偏好</h3>
-      <p v-if="!data.confirmed_preferences.length">暂无</p>
-      <p v-for="item in data.confirmed_preferences" :key="item.memory_id">{{memoryContentLabel(item.content)}}</p>
+      </div>
+      <div v-if="editingRecord" class="modal-backdrop" @click.self="closeEditRecord" @keydown.esc="closeEditRecord">
+        <div class="modal record-edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-record-title">
+          <header>
+            <div>
+              <span class="eyebrow">修改自报修读记录</span>
+              <h2 id="edit-record-title">{{editingRecord.name || editingRecord.code}}</h2>
+            </div>
+            <button type="button" class="icon-button" aria-label="关闭弹窗" @click="closeEditRecord">✕</button>
+          </header>
+          <p class="field-note" style="margin-top:0">课程代码：<strong>{{editingRecord.code}}</strong> · 学分：{{editingRecord.credits ?? '未知'}} · 个人自报</p>
+          <form class="edit-record-form" @submit.prevent="submitEditRecord">
+            <label>修读状态
+              <select aria-label="修改修读状态" v-model="editStatus">
+                <option value="PASSED">已通过</option>
+                <option value="FAILED">未通过</option>
+                <option value="IN_PROGRESS">在修</option>
+              </select>
+            </label>
+            <label>自报成绩（选填，百分制）
+              <input type="number" min="0" max="100" step="any" v-model="editGrade" :disabled="editStatus==='IN_PROGRESS'" placeholder="留空表示暂不填写"/>
+            </label>
+            <p v-if="editError" class="edit-record-error" role="alert">{{editError}}</p>
+            <div class="edit-record-actions">
+              <button type="button" class="small-button" :disabled="busy" @click="closeEditRecord">取消</button>
+              <button type="submit" class="small-button primary" :disabled="busy">保存修改</button>
+            </div>
+          </form>
+        </div>
+      </div>
     </template>
     <template v-else-if="tab==='diagnosis'">
       <p>{{data.diagnosis.limitations}}</p>
@@ -286,13 +495,88 @@ onMounted(initialize)
 </template>
 
 <style scoped>
-.course-form textarea{display:block;width:100%;border:1px solid #bccdd3;border-radius:8px;padding:10px;line-height:1.5;resize:vertical}
-.profile-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
-.record-fields{grid-template-columns:1.5fr 1fr 1fr auto}
+.profile-layout{display:grid;gap:18px;margin-top:14px}
+.profile-card{background:#fbfdfd;border:1px solid #e3ecef;border-radius:14px;padding:20px 22px;display:grid;gap:14px}
+.profile-meta-card{background:#f4fafb;border-color:#d7eaef;padding:16px 20px;gap:10px}
+.profile-meta-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.profile-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.profile-section-head h3{margin:0 0 4px;font-size:16px;font-weight:650;color:#1f3844;line-height:1.4}
+.section-desc{margin:0;font-size:13.5px;line-height:1.65;color:#5f7580}
+.section-count{font-size:12.5px;color:#007e98;background:#e5f4f7;border-radius:999px;padding:3px 10px;font-weight:500;white-space:nowrap}
+.meta-pill{display:inline-flex;align-items:center;font-size:12.5px;line-height:1.3;padding:3px 9px;border-radius:999px;font-weight:500}
+.pill-ok{background:#e6f6ee;color:#197149}
+.pill-warn{background:#fbf4e2;color:#8a681e}
+.pill-danger{background:#fcecec;color:#b24a4a}
+.pill-score{background:#e7f5f8;color:#007791}
+.pill-neutral{background:#edf3f5;color:#556d78}
+.pill-file{background:#fff;border:1px solid #d9e7eb;color:#4a6571;font-weight:400}
+.course-form{margin-top:0}
+.course-form textarea{display:block;width:100%;border:1px solid #cddce1;border-radius:8px;padding:10px 12px;line-height:1.6;resize:vertical;margin-top:6px;background:#fff}
+.profile-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.record-fields{grid-template-columns:2.2fr 1fr 1fr auto;gap:12px;align-items:end}
+.record-fields>label{display:flex;flex-direction:column;min-width:0}
+.record-fields input:not(.course-code-input),.record-fields select{height:38px;margin-top:6px;box-sizing:border-box}
+.record-fields .small-button{height:38px;box-sizing:border-box}
 .route-fields{grid-template-columns:1fr}
-.history-option .text-button+.text-button,.summary-preview button+button{margin-left:14px}
-@media(max-width:650px){.profile-fields,.record-fields{grid-template-columns:1fr}.history-option{flex-wrap:wrap}}
-.summary-preview{grid-column:1/-1;padding:12px 16px;background:#f2f8f8;border-radius:10px}
-.summary-preview summary{cursor:pointer;color:#146a75}
-.summary-preview p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+.route-actions{display:flex;justify-content:flex-start}
+.route-actions .small-button{width:auto;min-width:88px;justify-content:center}
+.course-code-input-wrap{display:flex;gap:8px;align-items:center;margin-top:6px}
+.course-code-field{flex:1;min-width:0;height:38px;display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid var(--border);border-radius:6px;background:#fff;transition:border-color .15s,box-shadow .15s}
+.course-code-field:focus-within{border-color:#0095b6;box-shadow:0 0 0 3px rgba(0,149,182,.12)}
+.course-code-input{border:0!important;padding:0!important;margin:0!important;height:100%!important;outline:none!important;background:transparent;font-size:14px;color:#1f3844;flex:1;min-width:72px}
+.course-code-field.has-preview .course-code-input{flex:0 1 92px;min-width:68px;font-weight:500}
+.picked-course-inline{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:#0e748a;background:#edf7f9;padding:3px 8px;border-radius:5px;line-height:1.35;text-align:left}
+.picker-trigger{flex-shrink:0;white-space:nowrap}
+.course-picker-modal{width:640px;max-width:100%;max-height:82vh;display:flex;flex-direction:column}
+.picker-toolbar{display:grid;gap:10px;margin-top:12px}
+.picker-search-input{width:100%;font-size:14.5px;border:1px solid #cddce1;border-radius:9px;padding:9px 12px;background:#fff;color:#1f3844}
+.picker-search-input:focus{outline:none;border-color:#007e98;box-shadow:0 0 0 3px rgba(0,126,152,.12)}
+.picker-cats{display:flex;flex-wrap:wrap;gap:6px}
+.picker-cat-btn{border:1px solid #d5e3e7;background:#f7fafb;color:#4a6571;border-radius:999px;padding:4px 11px;font-size:12.5px;cursor:pointer;transition:all .15s}
+.picker-cat-btn:hover{border-color:#9fc5d0;color:#1f3844}
+.picker-cat-btn.active{background:#007e98;border-color:#007e98;color:#fff;font-weight:500}
+.picker-count{margin:10px 0 8px;font-size:12.5px;color:#68808b}
+.picker-list{display:grid;gap:8px;overflow-y:auto;padding-right:4px;max-height:46vh}
+.picker-item{text-align:left;background:#fff;border:1px solid #e1ebee;border-radius:10px;padding:11px 14px;display:grid;gap:6px;cursor:pointer;transition:border-color .15s,background .15s}
+.picker-item:hover{border-color:#007e98;background:#f4fafb}
+.picker-item.selected{border-color:#007e98;background:#eaf6f9}
+.picker-item-main{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.picker-item-main strong{font-size:14.5px;font-weight:600;color:#1f3844}
+.picker-item-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.picker-item-group{font-size:12px;color:#748a94}
+.picker-more-hint{margin:4px 0 0;font-size:12.5px;color:#68808b;text-align:center}
+.full-span{grid-column:1/-1}
+.form-footer-row{display:flex;justify-content:flex-end}
+.record-list{display:grid;gap:10px}
+.record-row{margin:0;padding:13px 16px;background:#fff;border:1px solid #e1ebee;border-radius:11px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.record-main{min-width:0;display:grid;gap:7px}
+.record-title-line{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.record-name{font-size:15px;font-weight:600;color:#1f3844;display:inline}
+.record-code{font-size:12.5px;color:#68808b;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#f1f6f8;padding:1px 6px;border-radius:5px}
+.record-meta-line{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.record-source{font-size:12.5px;color:#7a909a}
+.record-actions{display:grid;grid-template-columns:56px 44px;gap:10px;align-items:center;justify-items:center;flex-shrink:0}
+.record-actions .small-button{width:100%;justify-content:center}
+.record-actions .text-button{width:100%;justify-content:center}
+.danger-link{color:#b55151}
+.completeness-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:12px;border-top:1px dashed #dde8ec}
+.completeness-text{font-size:13.5px;color:#526b77}
+.completeness-actions{display:flex;gap:8px;flex-wrap:wrap}
+.memory-edit-list{display:grid;gap:10px}
+.memory-edit-row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:end}
+.memory-edit-row label{display:grid;gap:5px;font-size:13.5px;color:#526b77}
+.memory-edit-row input{border:1px solid #d5e3e7;border-radius:7px;padding:7px 10px;background:#fff;font-size:14px}
+.empty-inline{margin:0;padding:12px 14px;border-radius:10px;background:#f3f7f8;color:#738892;font-size:13.5px;line-height:1.6}
+.confirmed-pref-list{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px;color:#3b5560;line-height:1.65}
+.summary-preview{grid-column:1/-1;padding:13px 16px;background:#eef7f8;border:1px solid #d5e9ed;border-radius:10px}
+.summary-preview summary{cursor:pointer;color:#146a75;font-size:13.5px;font-weight:500}
+.summary-preview p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;margin:10px 0 8px;font-size:13.5px;color:#37515c}
+.summary-actions{display:flex;gap:14px;flex-wrap:wrap}
+.record-edit-modal{width:460px;max-width:100%}
+.edit-record-form{display:grid;gap:14px;margin-top:14px}
+.edit-record-form label{display:grid;gap:6px;font-size:14px;color:#526b77}
+.edit-record-form input,.edit-record-form select{width:100%;font-size:15px;border:1px solid #d5e3e7;border-radius:8px;padding:9px 10px;background:#fff}
+.edit-record-error{margin:0;padding:8px 10px;border-radius:8px;background:#fff3f2;border:1px solid #f2d7d4;color:#a95757;font-size:13px}
+.edit-record-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
+@media(max-width:760px){.profile-fields,.record-fields{grid-template-columns:1fr}.record-row{flex-direction:column;align-items:flex-start}.memory-edit-row{grid-template-columns:1fr auto auto}}
 </style>

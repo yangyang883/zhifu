@@ -296,13 +296,19 @@ def enrich_recommendation(scope, provider, call, message, deadline):
         else:
             info["mode"] = "new"
             info["call"] = "pending"
+            grades = scope.declared_grades
+            recorded_courses = [
+                ([scope.lookup_courses[c]["name"], status, f"自报{grades[c]:g}分"]
+                 if c in grades else [scope.lookup_courses[c]["name"], status])
+                for c, status in completed.items() if c in scope.lookup_courses
+            ]
             try:
                 response = provider.chat_json([
                     {"role":"system","content":OBJECTIVE_PROMPT},
                     {"role":"user","content":wire({"question":message, "goal":goal, "self_report":scope.saved_profile,
                         "user_statements":scope.discussion, "isolated":getattr(scope,"isolated",False),
                         "study_record_coverage":scope.record_coverage, "disciplines":disciplines,
-                        "recorded_courses":[[available[c]["name"],status] for c,status in completed.items() if c in available]})}
+                        "recorded_courses":recorded_courses})}
                 ],request_id=scope.context.request_id, timeout=min(32,deadline-monotonic()-3),max_tokens=1500,stage="objective_analysis")
             except errors.AIError as exc:
                 empty = exc.code == errors.EMPTY_RESPONSE
@@ -332,11 +338,16 @@ def enrich_recommendation(scope, provider, call, message, deadline):
                                      "能力分析结果未能解析为有效技能，尚未完成课程匹配。")
                 return call
         # One enrichment budget for missing domains OR a vocabulary gap. No model selection of courses.
-        from .recommendation_task import recall, add_catalog_domains
-        retrieval = recall(available,objectives)
+        from .recommendation_task import recall, add_catalog_domains, category_is_excluded
+        excluded = getattr(scope, "excluded_categories", None) or set()
+        scoped_available = {
+            c: r for c, r in available.items()
+            if not category_is_excluded(r.get("category"), excluded)
+        }
+        retrieval = recall(scoped_available, objectives)
         hits, _ = retrieval
         missing = [o.skill for o in objectives if not hits or (not o.domains and (o.weight=="core" or not o.capabilities))]
-        titles = sorted({available[code]["name"] for code in scope.courses if code in available})[:96] if not hits else []
+        titles = sorted({row["name"] for row in scoped_available.values() if row.get("name")})[:120] if not hits else []
         if missing and not scope.supplemented and deadline-monotonic()>12:
             scope.supplemented = True
             try:
@@ -358,7 +369,7 @@ def enrich_recommendation(scope, provider, call, message, deadline):
                 info["mode"] += "+direct_only"
         info["layered"] = sum(bool(o.capabilities or o.domains or o.synonyms) for o in objectives)
         scope.skill_rows = objectives
-        matches = match_skills(scope, available, completed, objectives, retrieval=retrieval)
+        matches = match_skills(scope, scoped_available, completed, objectives, retrieval=retrieval)
         return replace(call,arguments=call.arguments | {"skill_matches":[m.model_dump() for m in matches]})
 
 
@@ -820,6 +831,18 @@ def excluded_course_categories(message):
     # "只看专业课程 / 只要专业课 / 从专业课程里选" -> keep only 专业*, drop shared/general.
     if re.search(r"(?:只|仅|只要|只看|限定|限于).{0,4}专业(?:课程|课)|(?:从|在).{0,4}专业(?:培养方案|课程).{0,6}(?:里|中|内).{0,4}(?:选|推荐|挑)", text):
         excluded.update({"通识课程", "通修课程"})
+    # Symmetric category scoping for explicit 通识/通修 selection requests.
+    wants_major = bool(re.search(r"专业(?:课程|课|培养方案)", text))
+    wants_tongshi = bool(re.search(r"(?:只|仅|只要|只看|推荐|挑|选|从|在).{0,8}通识(?:必修|选修|核心)?(?:课程|课)", text))
+    wants_tongxiu = bool(re.search(r"(?:只|仅|只要|只看|推荐|挑|选|从|在).{0,8}通修(?:必修|选修)?(?:课程|课)", text))
+    if not wants_major and (wants_tongshi or wants_tongxiu) and not re.search(
+            r"(?:不要|排除|去掉|剔除|不考虑|暂不考虑|别|不用|不推荐|不想要).{0,6}(?:通识|通修)", text):
+        if wants_tongshi and wants_tongxiu:
+            excluded.add("专业课程")
+        elif wants_tongshi:
+            excluded.update({"专业课程", "通修课程"})
+        elif wants_tongxiu:
+            excluded.update({"专业课程", "通识课程"})
     # Explicit exclusion of shared/general categories.
     if re.search(r"(?:不要|排除|去掉|剔除|不考虑|暂不考虑|别|不用|不推荐|不想要).{0,6}(?:通识|通修|公共课)", text):
         excluded.update({"通识课程", "通修课程"})
@@ -1677,6 +1700,26 @@ def semantic_need(message, history, prior=None):
     if course and not re.search("推荐|规划|替换|对比",message) and _catalog_attribute:
         return EvidenceNeed(requires_workspace=True, deliverable="catalog",first_tool="search_courses",
                             queries=[(course[1] or course[0])[:60]])
+    if re.search(
+            r"(?:有哪些|有什么|有啥|还有什么|还有啥|还要修|还要学|要修|要学|差哪些|缺哪些|没修|列出|列一下|查一下|查一查|看看|看下|哪几门|哪些).{0,10}"
+            r"(?:通识|通修|荣誉|公共)(?:必修|选修|核心)?(?:课程|课)"
+            r"|(?:通识|通修|荣誉|公共)(?:通识|通修)?(?:必修|选修|核心)?(?:课程|课).{0,8}"
+            r"(?:有哪些|有什么|有啥|还要修|还要学|要修啥|要修什么|要学啥|要学什么|能选啥|能选什么|可选哪些|差哪些|缺哪些|没修|列表|清单|目录|包括哪些|都有什么)",
+            message) and not re.search(r"推荐|挑选|规划|方案|学分要求|多少学分|几学分|修够|修满|毕业最低", message):
+        attr = "必修" if "必修" in message else "选修" if "选修" in message else ""
+        queries = []
+        if "核心通识" in message:
+            queries.append("核心通识" + attr)
+        elif "通识" in message:
+            queries.append("通识" + (attr or "课程"))
+        if "通修" in message:
+            queries.append("通修" + (attr or "课程"))
+        if "荣誉" in message:
+            queries.append("荣誉课程")
+        if not queries:
+            queries = ["通识课程", "通修课程"]
+        return EvidenceNeed(requires_workspace=True, deliverable="catalog", first_tool="search_courses",
+                            queries=queries[:3])
     if re.search(r"(?:我|本人).{0,10}(?:已修|还差|还缺|已获|修了).{0,8}学分|学分自查", message):
         return EvidenceNeed(requires_workspace=True,deliverable="audit",first_tool="credit_audit")
     if re.search("模拟|假设|如果",message) and re.search("改为|改成|调整到|模拟|只修",message):
@@ -1691,7 +1734,7 @@ def semantic_need(message, history, prior=None):
     if prior and re.search("这几门|刚才推荐|这些课",message) and re.search("顺序|先学|排序",message):
         return EvidenceNeed(requires_workspace=True,first_tool="recommend_courses",reuse=True,
                             recommendation="sequence",limit=len(prior["items"]))
-    if re.search(r"(?:推荐|挑选).{0,10}(?:门课|课程|选修课)",message) and not re.search("不要|别|不用|之前|刚才",message):
+    if re.search(r"(?:推荐|挑选).{0,10}(?:门课|课程|选修课|必修课|通识课|通修课|专业课)",message) and not re.search("不要|别|不用|之前|刚才",message):
         return EvidenceNeed(requires_workspace=True,first_tool="recommend_courses",recommendation="new",
                             limit=min(requested_count(message) or 4,MAX_RECOMMENDATIONS))
     if re.search(r"(?:怎么|如何|怎样).{0,6}(?:读写|读取|打开|写入|解析)文件|学.{1,16}(?:好办法|学习方法)",message):
@@ -1987,7 +2030,7 @@ CONSULTATION = """你是智辅学业顾问。理解当前话在前文中的意�
 # 就被当成不同性质的事实（绑定档案被写成自述、推断被写成经历等）。
 SOURCE_SEMANTICS = """输入数据中每一类信息的来源必须严格区分，回答时不得混用语气：
 1. 用户明确自述：对话历史中用户本人的原话，以及 saved_personal_profile 里用户主动写下的内容。只有这一类可以表述为「你说过/你提到/你的情况」；用户原话里没出现过的措辞不得说成亲口说的。
-2. 系统绑定档案：bound_curriculum、major_name、cohort、program_track、record_summary、active_constraints 等服务端数据。它们不是用户亲口告知，不得写进「你明确说过/你亲口提供/你告诉我的」一类表述，也不得用来补写或覆盖用户没说过的专业、年级、经历和能力；与用户原话冲突时一律以用户原话为准。仅在回答本校培养方案、课程、学分等官方事实时作为检索范围。
+2. 系统绑定档案：bound_curriculum、major_name、cohort、program_track、active_constraints 等服务端数据。它们不是用户亲口告知，不得写进「你明确说过/你亲口提供/你告诉我的」一类表述，也不得用来补写或覆盖用户没说过的专业、年级、经历和能力；与用户原话冲突时一律以用户原话为准。仅在回答本校培养方案、课程、学分等官方事实时作为检索范围。用户在学业档案里主动录入的课程修读记录与自报成绩（record_summary、saved_course_records）可用于个性化分析与建议，提及时表述为「按你学业档案录入的记录/自报成绩」，不得写成教务已核验成绩或正式学籍，也不得编造未录入的课程或分数。
 3. 系统分析推断与归纳标签：user_profile 中由词表归纳的兴趣、强项、弱项标签，以及 advisory_skills、current_goal、self_report 等由对话分析、抽取或累积得出的字段，都是待验证的推测，只能作为建议与回顾依据，不能写成用户已确认、亲口写入或亲口确认的能力、目标、兴趣与经历；情绪表达、迷茫、兴趣不等于已确定的长期发展目标。
 4. 助手历史建议：对话历史中助手此前的推测、举例、练习建议与举例项目都不是用户事实，不得复述成用户的经历、项目、习惯或能力。
 5. 假设性条件：只在明确设立假设的轮次生效，不修改真实目标、自述事实与长期画像，也不代表用户已具备该方向的能力。
@@ -2011,7 +2054,7 @@ SYSTEM = """你是智辅 PathPilot 学业助手。用用户的语言回答当前
 学生学业事实须用本轮工具验证。课程名不能证明大纲、工作量、技术栈、难度、先修、排课。
 专题政策超出检索范围时，明确说明该政策未核实，再提供标记为一般建议的帮助。仅将检索命中当作与其原文直接对应的证据。
 问学籍、学位、考试或论文管理办法等校级政策时用 search_policies；类别总量与最低学分规则用 search_rules；单门课程的课号、类别和学分用 course_details 或 search_courses。政策的原文定位与版本由服务端呈现，根据摘录和正文片段用白话回答实际问题，明确版本和适用范围。摘要不等于原文，历史文件不能说明当前资格，禁止补写缺失条款或联系方式。年级不等于毕业届别。
-查询学分要求时把不同课程类别拆为独立短词。类别最低学分以绑定专业规则为准；同届公共目录只支持文件所载课程与分类。
+查询学分要求时把不同课程类别拆为独立短词。类别最低学分以绑定专业规则为准；同届公共目录（通识课程、通修课程、荣誉课程）均已收录在课程目录中，查询通识/通修课程「有哪些/还要修啥/可选什么」、必修选修或单门课程信息时必须直接调用 search_courses（如 queries=["通识课程","通修课程"]）或 course_details，并结合 record_summary 区分已通过与待修课程，切勿未查目录就说「没有查询具体开课目录」；仅在询问学分要求时调用 search_rules；引用同届公共目录课程时说明其专业计入关系以培养方案为准。
 专业课程总学分不能替代专业必修小计。没有按课程性质分解的证据时，明确说明不能核验必修小计。
 咨询和选课建议不要求指定课程名。查具体事实用目录，结合个人目标挑课或判断原推荐依据必须使用 recommend_courses，目录查询不能代替推荐。仅在明确要求完整学期安排时才调用规划工具。
 仅在有证据时陈述官方事实，未知标为待核验，一般学科建议及推论要显式区分。
@@ -2026,7 +2069,7 @@ saved_personal_profile.study_note 是学生主动保存的学习小结，作为�
 仅回顾已有路线时直接引用 saved_personal_pathway 的目标、已保存阶段和进度，不要生成新路线。推荐数量按用户要求填写 limit。规划时不要把推测的偏好、目标课程写成用户指定的硬约束。
 saved_personal_pathway 是用户保存的路线，阶段进度是用户自报。修改路线时承接已保存内容，以当前目标为准；未获授权不得保存。
 catalog_lookup_hints 仅为本轮提到的课程线索，确认学校事实可调用 course_details，不能用作推荐排序，不能直接把提示当作证据。询问本人档案不是要求补录成绩。
-绑定的 cohort、major_name、program_track 与 bound_curriculum 都是服务端绑定学业档案，不是用户亲口告知：仅在需要本校事实时作为检索范围，不得当作用户自述，也不得覆盖用户原话。修读摘要仅含已录入记录，不能推断成绩、能力或就读学期，精确学分查审核工具。
+绑定的 cohort、major_name、program_track 与 bound_curriculum 都是服务端绑定学业档案，不是用户亲口告知：仅在需要本校事实时作为检索范围，不得当作用户自述，也不得覆盖用户原话。修读摘要（record_summary）包含用户在学业档案中已录入的课程、修读状态及已填写的自报成绩（declared_grade）；当摘要非空时，应主动结合其中具体的已修课程与自报分数给出个性化分析与学习/选课建议，并表述为「按你学业档案录入的记录/自报成绩」（非学校教务核验）；不得编造未填写的成绩、不得把自报记录写成教务已核验，也不能据此推断未录入课程或当前就读学期，精确学分查审核工具。
 user_profile 为空只表示用户本轮没有自述，不构成追问理由；bound_curriculum 是服务端的绑定方案，仅当需要本校事实时在该方案内检索。
 目标相对历史发生变化时，按新目标重新检索并重排候选与阶段，旧阶段只能作为历史说明。
 按用户的问题展开理由和取舍。多问分项答。目录不能证明某课是方向核心课或具体教学大纲。个人修读组合有未知条件时不得声称可行或保证开课。政策数字逐项对应原文，区分用途。\n回答里要让读者分得清官方事实、本轮计算结果与一般知识/建议，不要用同一语气混写。
@@ -2373,6 +2416,63 @@ class ToolExecutor:
         return answer
 
 
+def saved_record_summary(scope):
+    """Build compact saved course records (with catalog names and self-reported grades)."""
+    if not scope.key or not scope.personal_records:
+        return []
+    grades = scope.declared_grades
+    catalog = scope.lookup_courses
+    rows = []
+    for record in scope.personal_records[:40]:
+        item = {
+            "course": record.course_code,
+            "status": record.completion_status,
+            "source": record.source_type,
+        }
+        course = catalog.get(record.course_code)
+        if course:
+            if course.get("name"):
+                item["name"] = course["name"]
+            if course.get("credits") is not None:
+                item["credits"] = course["credits"]
+        if record.source_type == "USER_DECLARED" and record.course_code in grades:
+            item["declared_grade"] = grades[record.course_code]
+        rows.append(item)
+    return rows
+
+
+def saved_records_receipt(scope):
+    """Read-only student_records snapshot from the persisted personal archive."""
+    if not scope.key or not scope.personal_records:
+        return None
+    grades = scope.declared_grades
+    catalog = scope.lookup_courses
+    rows = []
+    for record in scope.personal_records[:40]:
+        row = record.model_dump(mode="json", exclude={"student_id", "curriculum"})
+        if row["source_type"] == "USER_DECLARED" and row["course_code"] in grades:
+            row["declared_grade"] = grades[row["course_code"]]
+        course = catalog.get(row["course_code"])
+        if course:
+            if course.get("name"):
+                row["catalog_name"] = course["name"]
+            if course.get("credits") is not None:
+                row["catalog_credits"] = course["credits"]
+        rows.append(row)
+    return {
+        "tool": "student_records",
+        "status": "ok",
+        "data": {
+            "records": rows,
+            "record_status": scope.record_coverage,
+            "total": len(scope.personal_records),
+            "next_offset": 40 if len(scope.personal_records) > 40 else None,
+        },
+        "curriculum": scope.key.model_dump(mode="json"),
+        "evidence_ids": [],
+    }
+
+
 def self_report_delta(context, scope, report, persist):
     """Snapshot accumulated self-reported facts for any successful return path.
 
@@ -2590,9 +2690,10 @@ class NativeAcademicAgent(AcademicAgent):
         # These scoped identifiers are lookup hints only. Official claims still need a tool receipt.
         catalog_hints = {}
         if scope.key and course_draft.get() is not None:
-            catalog_hints = {code:row["name"] for code,row in scope.courses.items()
+            catalog_hints = {code:row["name"] for code,row in scope.lookup_courses.items()
                              if code.casefold() in message.casefold() or (row.get("name") and row["name"] in message)}
             catalog_hints = dict(list(catalog_hints.items())[:8])
+        saved_records = saved_record_summary(scope)
         messages = [
             {"role": "system", "content": SYSTEM},
             {"role": "user", "content": wire({
@@ -2603,8 +2704,7 @@ class NativeAcademicAgent(AcademicAgent):
                 "student_state_version": context.state_version,
                 "record_coverage": scope.record_coverage if scope.key and turn_cards.get() is not None else None,
                 "catalog_lookup_hints":catalog_hints,
-                "record_summary": [{"course":r.course_code,"status":r.completion_status,"source":r.source_type}
-                    for r in scope.personal_records[:40]] if scope.key and course_draft.get() is not None else [],
+                "record_summary": saved_records,
                 "effective_confirmed_preferences": [item.model_dump(mode="json") for item in context.effective_state
                                                     if item.scope == "long_term"],
                 "saved_personal_pathway": saved_pathway(self.db, context.student_id, context.curriculum)
@@ -2656,7 +2756,10 @@ class NativeAcademicAgent(AcademicAgent):
         deadline = started + seconds
         results = []
         context_results = []
-        if scope.key and history and history[-1]["role"] == "assistant" and history[-1]["text"] == DRAFT_NOTICE:
+        from_draft_turn = bool(
+            scope.key and history and history[-1]["role"] == "assistant" and history[-1]["text"] == DRAFT_NOTICE
+        )
+        if from_draft_turn:
             # The student can edit, save or discard a card outside the transcript.
             report_tool("student_records")
             current = scope.student_records(Records())
@@ -2671,6 +2774,10 @@ class NativeAcademicAgent(AcademicAgent):
             model_history[-1]["text"] = "课程清单已展示。当前个人档案以最新查询为准。"
             messages[1]["content"] = wire({**json.loads(messages[1]["content"]), "history": model_history,
                                            "current_records": current, "record_source": "已保存的个人档案（非学校核验）"})
+        elif saved_records:
+            archive_receipt = saved_records_receipt(scope)
+            if archive_receipt is not None:
+                context_results.append(archive_receipt)
         refs = set()
         course_codes = set()
         used = 0
@@ -2679,7 +2786,7 @@ class NativeAcademicAgent(AcademicAgent):
         recheck_memory = False
         memory_proposal = None
         plain_list = bare_list(message, mentions)
-        if sheet_edit.get() is not None and scope.key and context_results:
+        if sheet_edit.get() is not None and scope.key and from_draft_turn:
             # A presentation hint from the browser permits editing only the open
             # form. No student records or database actions are exposed here.
             reply = self.provider.chat_json([
@@ -3007,13 +3114,24 @@ class NativeAcademicAgent(AcademicAgent):
                 background["self_report"] = self_report
             if current_discussion:
                 background["current_discussion"] = current_discussion
+            if saved_records:
+                background["saved_course_records"] = saved_records
             background["history"] = [
                 {**t,"text":t["text"].split("\n\n工具调用\n")[0]} for t in background["history"]]
             focus_hint = (" current_discussion是最近一轮讨论的助手建议对象及原序号，只用于理解指代和承接追问："
                           "它不是官方课程事实、不是用户自述，也不是用户经历；不要据此新增、替换或改换课程，不要编造课程代码、学分或教学内容。"
                           "用户要细化或问原因时，围绕该对象解释取舍、能力关联与顺序理由；不确定指代哪个对象时只问一个最小澄清问题。"
                           if current_discussion else "")
-            messages = [{"role":"system", "content":CONSULTATION + " " + SOURCE_SEMANTICS +" 本轮背景不提供学校课程、政策、学籍或专业档案，用户没说的专业、年级、经历与能力不得推断或补写。user_profile与self_report是系统归纳的标签、不是用户逐字原话，只有用户原话中出现过的表述才能列进「你亲口说的」。请围绕advisory_skills中的核心及辅助能力解释，掌握情况以本人原话为准，未知不能断言不会。current_goal是系统依据对话整理的当前目标（可能含分析推断），与用户原话冲突时以原话为准，总结或回顾时如实列出但不得说成用户亲口确认，不得说没有目标。self_report是系统从用户原话累积的强项、弱项、兴趣与长期每学期软学分目标，总结或回顾时按内容如实列出，不得说未提供，不得写成「你在某字段中写入/等同于亲口确认」。active_constraints中的advice.session_bounds是本会话当前学期硬边界，优先于长期每学期软目标，空表示没有该临时限制；两者同时存在时要分别说明长期倾向与当前硬上限，不要只提其中一个。以当前状态为准，假设不改变真实目标。不要提内部字段名，也不要叙述输入数据本身。只分析约束或学习节奏时不列举选课组合、学分分配，不把自学项目计入学分。" + focus_hint},
+            scope_boundary = (
+                " 本轮背景不提供学校培养方案、政策、官方学籍或专业档案，用户没说的专业、年级、经历与能力不得推断或补写。"
+                "但背景中的 saved_course_records 是用户在左侧学业档案主动录入的已修/在修课程与自报成绩（非学校教务核验）："
+                "回答个人基础、强弱项分析、学习重点或发展建议时，应主动结合其中具体的课程名称、修读状态与自报分数给出个性化建议，"
+                "提及时须明确表述为「按你学业档案录入的记录/自报成绩」；不得写成教务已核验成绩或正式学籍，"
+                "不得编造未填写的成绩、学分、先修或官方规则，未录入课程不代表没学过。"
+                if saved_records else
+                " 本轮背景不提供学校课程、政策、学籍或专业档案，用户没说的专业、年级、经历与能力不得推断或补写。"
+            )
+            messages = [{"role":"system", "content":CONSULTATION + " " + SOURCE_SEMANTICS + scope_boundary + "user_profile与self_report是系统归纳的标签、不是用户逐字原话，只有用户原话中出现过的表述才能列进「你亲口说的」。请围绕advisory_skills中的核心及辅助能力解释，掌握情况以本人原话为准，未知不能断言不会。current_goal是系统依据对话整理的当前目标（可能含分析推断），与用户原话冲突时以原话为准，总结或回顾时如实列出但不得说成用户亲口确认，不得说没有目标。self_report是系统从用户原话累积的强项、弱项、兴趣与长期每学期软学分目标，总结或回顾时按内容如实列出，不得说未提供，不得写成「你在某字段中写入/等同于亲口确认」。active_constraints中的advice.session_bounds是本会话当前学期硬边界，优先于长期每学期软目标，空表示没有该临时限制；两者同时存在时要分别说明长期倾向与当前硬上限，不要只提其中一个。以当前状态为准，假设不改变真实目标。不要提内部字段名，也不要叙述输入数据本身。只分析约束或学习节奏时不列举选课组合、学分分配，不把自学项目计入学分。" + focus_hint},
                         {"role":"user", "content":wire(background)}]
             if compound and _STRUCTURED_PLAN_TERMS.search(message):
                 # A compound turn can also ask for one bound-curriculum fact.
@@ -3031,13 +3149,26 @@ class NativeAcademicAgent(AcademicAgent):
                 recalled = data.get("saved_personal_pathway")
                 messages[0]["content"] += "\n回顾已保存路线。服务端会显示阶段、目标和完成进度。你只补充下一步的建议，不要复述进度，不输出字段名。"
             elif scope.key:
-                from .academic_advice import scoped_courses
-                data["pathway_catalog"] = [[code,row["name"]] for code,row in scoped_courses(scope).items()
-                                           if not any(r.course_code==code and r.completion_status in {"PASSED","IN_PROGRESS"}
-                                                      for r in scope.personal_records)]
+                from .academic_advice import scoped_courses, recommendation_catalog
+                occupied_set = {r.course_code for r in scope.personal_records
+                                if r.completion_status in {"PASSED", "IN_PROGRESS"}}
+                major_rows = [[code, row["name"]] for code, row in scoped_courses(scope).items()
+                              if code not in occupied_set]
+                shared_pool = [
+                    row for code, row in recommendation_catalog(scope).items()
+                    if code not in scope.courses and code not in occupied_set
+                ]
+                shared_pool.sort(key=lambda r: (
+                    0 if (r.get("name") and r["name"] in message) or r["code"].casefold() in message.casefold() else 1,
+                    0 if r.get("attribute") == "必修" else 1,
+                    r.get("suggested_term") if isinstance(r.get("suggested_term"), int) else 99,
+                    r["code"],
+                ))
+                shared_rows = [[row["code"], row["name"]] for row in shared_pool[:40]]
+                data["pathway_catalog"] = major_rows + shared_rows
                 messages[1]["content"] = wire(data)
                 messages[0]["content"] += ("\n请直接调用academic_pathway生成2至3个阶段，courses只填pathway_catalog内课程代码。"
-                    "结合实际目标与学习基础，仅推荐确有联系的课程，实践任务属于个人建议。gaps只列待自查的能力名词，未录入不代表没学过。")
+                    "结合实际目标、学习基础及已录入的修读课程与自报成绩（如有），仅推荐确有联系的课程，实践任务属于个人建议。gaps只列待自查的能力名词，未录入不代表没学过。")
         for index in range(MAX_DECISIONS):
             remaining = deadline - monotonic()
             if remaining <= 0:
@@ -3123,7 +3254,7 @@ class NativeAcademicAgent(AcademicAgent):
                 trace.update(task="recommend_courses",required=True,operation=scope.operation)
             if consultation and need.deliverable != "advice" and index == 0 and scope.key and not reply.tool_calls:
                 # A draft can reveal a dependency missed by the initial model decision.
-                codes = prior_course_references(model_history, scope.courses, reply.content)
+                codes = prior_course_references(model_history, scope.lookup_courses, reply.content)
                 if codes and deadline - monotonic() > 12:
                     messages = workspace_messages
                     consultation = final_only = False
@@ -3202,9 +3333,22 @@ class NativeAcademicAgent(AcademicAgent):
                 if lookup and lookup.tool in existing_names:
                     lookup = None
                 if lookup and lookup.tool=="academic_pathway" and deadline-monotonic()>10:
-                    from .academic_advice import scoped_courses, records_for
-                    catalog = scoped_courses(scope)
+                    from .academic_advice import scoped_courses, recommendation_catalog, records_for
+                    catalog = recommendation_catalog(scope) | scoped_courses(scope)
                     record_map = {r.course_code:r.completion_status for r in records_for(scope)}
+                    major_cat = {c: r["name"] for c, r in scoped_courses(scope).items()
+                                 if record_map.get(c) not in {"PASSED", "IN_PROGRESS"}}
+                    shared_items = [
+                        r for c, r in catalog.items()
+                        if c not in scope.courses and record_map.get(c) not in {"PASSED", "IN_PROGRESS"}
+                    ]
+                    shared_items.sort(key=lambda r: (
+                        0 if (r.get("name") and r["name"] in message) or r["code"].casefold() in message.casefold() else 1,
+                        0 if r.get("attribute") == "必修" else 1,
+                        r.get("suggested_term") if isinstance(r.get("suggested_term"), int) else 99,
+                        r["code"],
+                    ))
+                    pathway_cat = major_cat | {r["code"]: r["name"] for r in shared_items[:40]}
                     plan = self.provider.chat_json([
                         {"role":"system","content":(
                             '生成 JSON 个人学习路线。仅用候选代码。每个字段用简短中文，不含换行、方括号或尖括号。每个数组最多3条，每个文本不超过80字。每阶段尽量含候选课程，课程只能填代码。'
@@ -3212,8 +3356,8 @@ class NativeAcademicAgent(AcademicAgent):
                             '"stages":[{"title":"阶段名","objective":"目标","skills":["技能"],'
                             '"practice":"实践任务","courses":["代码"]}],"advisory_risks":["风险"]}。给2至3个阶段。')},
                         {"role":"user","content":wire({"input":json.loads(messages[1]["content"]),
-                         "records":record_map,"catalog":{c:r["name"] for c,r in catalog.items()
-                         if record_map.get(c) not in {"PASSED","IN_PROGRESS"}}})}
+                         "records":record_map, **({"record_details": saved_records} if saved_records else {}),
+                         "catalog":pathway_cat})}
                     ],request_id=context.request_id,timeout=min(24,deadline-monotonic()),max_tokens=1050, stage="pathway_generation")
                     try:
                         route = AcademicPathway.model_validate_json(plan.content)
@@ -3993,15 +4137,22 @@ class NativeAcademicAgent(AcademicAgent):
             if re.search(r"已通过|已获课程学分|缺口上限|毕业资格|学分自查|自查结果", public_text):
                 break
             parts = [f"按已录入记录（含自报），已通过 {credits['PASSED']:g} 学分、在修 {credits['IN_PROGRESS']:g} 学分。"]
+            estimate_prefix = "仅按已录入记录估算，实际缺口可能更小或为零。"
             if data.get("record_status") == "PARTIAL":
-                estimates = [r["message"] for r in data["rule_issues"]
-                             if r.get("unknown_reason") == "INCOMPLETE_RECORDS"]
-                parts.append("档案尚不完整，实际缺口需以学校核验结果为准。")
-                parts.extend(estimates[:2])
+                estimates = [
+                    r["message"].replace(estimate_prefix, "").strip()
+                    for r in data["rule_issues"]
+                    if r.get("unknown_reason") == "INCOMPLETE_RECORDS"
+                ]
+                if estimates:
+                    parts.append("；".join(estimates[:2]) + "。")
             gaps = [rule["message"] for rule in data["rule_issues"] if rule["status"] == "FAIL"]
             if gaps:
-                parts.append("按已录入记录计算：" + "；".join(gaps[:3]))
-            parts.append("未录入的课程不等于未通过，毕业资格需以学校核验为准。")
+                parts.append("按已录入记录计算：" + "；".join(gaps[:3]) + "。")
+            if data.get("record_status") == "PARTIAL":
+                parts.append("以上仅按已录入记录估算，未录入课程不等于未通过，实际缺口与毕业资格需以学校教务核验为准。")
+            else:
+                parts.append("未录入的课程不等于未通过，毕业资格需以学校核验为准。")
             notes.append(" ".join(parts))
             break
         if not notes and any(row["tool"]=="academic_pathway" and row["status"]=="ok" for row in results):

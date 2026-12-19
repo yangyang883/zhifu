@@ -138,7 +138,17 @@ def audit_workflow(db, context, intent, *, personal_review=False):
     common_verified = hashlib.sha256(pdf.read_bytes()).hexdigest() == source["sha256"]
     records = CourseRecordRepository(db).review_records(context.student_id, key, personal=personal_review)
     completed = {r.course_code for r in records if r.completion_status == "PASSED"}
-    result = audit_credit(staged, sorted(completed), simulated=intent.source == "mock" or
+    audit_staged = staged
+    if personal_review and common_verified:
+        existing_codes = {c.get("code") for c in staged.get("courses", [])}
+        shared_rows = [
+            row for row in common.get("courses", [])
+            if row.get("code") not in existing_codes
+            and row.get("category") != "来华留学生公共基础课程"
+        ]
+        if shared_rows:
+            audit_staged = staged | {"courses": [*staged.get("courses", []), *shared_rows]}
+    result = audit_credit(audit_staged, sorted(completed), simulated=intent.source == "mock" or
                           intent.intent_type == "SCENARIO_SIMULATION")
     missing = {f"supplement-{rule_id}": "审核补充件与培养方案证据数值不一致。"
                for rule_id in conflicts}
@@ -159,14 +169,14 @@ def audit_workflow(db, context, intent, *, personal_review=False):
                 issue.unknown_reason = "INCOMPLETE_RECORDS"
                 issue.message = EMPTY_NOTICE if not records else (
                     "仅按已录入记录估算，实际缺口可能更小或为零。" + issue.message.replace("尚差", "缺口上限为"))
-        missing["personal-review"] = "这是个人自查；学生自报修读记录未经教务核验。"
-    if missing:
+    personal_notice = "这是个人自查；学生自报修读记录未经教务核验。" if personal_review else None
+    if missing or personal_notice:
         issues = [RuleIssue(rule_id=f"audit-gap-{name}", status="UNKNOWN", message=reason,
                             unknown_reason=reason, curriculum=key, evidence_level="UNKNOWN")
                   for name, reason in missing.items()]
         result = CreditAuditResult.model_validate(result.model_dump() | {
             "coverage": "PARTIAL", "rule_issues": [*result.rule_issues, *issues],
-            "unknown_reason": result.unknown_reason or next(iter(missing.values())),
+            "unknown_reason": result.unknown_reason or next(iter(missing.values()), personal_notice),
         })
     if intent.source == "mock":
         # RC4 requires PENDING response coverage for Mock turns.

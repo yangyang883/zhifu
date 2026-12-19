@@ -29,6 +29,17 @@ _PLAN_RESULT = re.compile(r"(?:这|该|以上)(?:个|组|些)?(?:组合|方案|�
 _PLAN_ASSURANCE = re.compile(r"(?:合规|可行|满足全部条件)(?:的)?(?:候选|方案|组合)")
 _RECORDS = {"PASSED": ("已通过", "已修完", "已经修完", "已完成", "已经完成", "修过", "已修", "已获得", "自述通过", "自报通过", "本人通过"),
             "FAILED": ("未通过", "不及格", "挂科"), "IN_PROGRESS": ("正在修", "在修")}
+_DECLARED_MARKERS = (
+    "自报", "自述", "你说", "你录入", "你刚录入", "你自己录入", "自行录入",
+    "已录入", "你目前录入", "目前录入", "当前录入", "你的记录", "个人记录",
+    "学业档案", "个人档案", "档案录入", "档案中", "档案记录", "录入的记录", "录入记录",
+)
+_OFFICIAL_RECORD_MARKERS = (
+    "已核验", "已核实", "教务确认", "教务已核验", "教务记录",
+    "官方确认", "官方记录", "正式学籍", "学校学籍",
+)
+_GRADE_TOKEN = re.compile(r"(?<![\d.])(\d{1,3}(?:\.\d+)?)\s*分(?![钟别类析配享段层阶解]|以上|以下|左右|上下|及格|以内)")
+_GRADE_PREFIX = re.compile(r"(?:满分|满|低于|高于|超过|达到|至少|不少于|不低于|不高于|扣|加|占|约|大约)\s*$")
 _CATEGORIES = ("必修", "任选", "限选", "选修")
 # Course catalog metadata does not establish teaching content, assessment or difficulty.
 _SYLLABUS_CLAIM = re.compile(
@@ -53,6 +64,18 @@ def _name(value):
 
 def _numbers(text):
     return {float(value) for value in _CREDITS.findall(text)}
+
+
+def _grade_numbers(text):
+    found = set()
+    for match in _GRADE_TOKEN.finditer(text):
+        prefix = text[max(0, match.start() - 4):match.start()]
+        if _GRADE_PREFIX.search(prefix):
+            continue
+        value = float(match.group(1))
+        if 0 <= value <= 100:
+            found.add(value)
+    return found
 
 
 class NativeFacts:
@@ -127,7 +150,10 @@ class NativeFacts:
             answer, verified_codes=[row["code"] for row in verified], reported_codes=reported,
             verified_names=[row["name"] for row in self.courses] +
                            [row.get("course_name") for row in self.relations],
-            mentionable_codes=course_codes(quoted), mentionable_names=course_titles(quoted),
+            mentionable_codes=course_codes(quoted),
+            mentionable_names=course_titles(quoted) | {
+                row["catalog_name"] for row in self.records if row.get("catalog_name")
+            },
             current_curriculum=curriculum_id,
         )
         withheld = 0
@@ -141,28 +167,43 @@ class NativeFacts:
             r"|(?:关于|讲过的)[「《“]?([^，。？！；、」》”]{2,28})[」》”]?的(?:课堂笔记|教材|课件|讲义|PPT)", re.I)
         named_material = re.compile(r"[「《“]([^」》”]{1,60})[」》”]")
         section_reference = re.compile(r"(?:小节|章节|课件|教材|课堂笔记|讲义|课程资料|PPT)", re.I)
+        declared_context = False
         for index in range(0, len(parts), 2):
-            topics = [first or second for first, second in topic_in_material.findall(parts[index])]
-            if section_reference.search(parts[index]) and not CITATION.search(parts[index]):
+            part = parts[index]
+            if any(word in part for word in _DECLARED_MARKERS) and not any(
+                word in part for word in _OFFICIAL_RECORD_MARKERS
+            ):
+                declared_context = True
+            topics = [first or second for first, second in topic_in_material.findall(part)]
+            if section_reference.search(part) and not CITATION.search(part):
                 # A quoted concept before an example is not a title in materials
                 # mentioned only inside the example. Preserve lists of section names.
-                for clause in re.split(r"[，,]|——", parts[index]):
+                for clause in re.split(r"[，,]|——", part):
                     if not section_reference.search(clause):
                         continue
                     heading, separator, example = clause.partition("：")
                     linked = example if separator and not section_reference.search(heading) else clause
                     topics.extend(named_material.findall(linked))
-            locators = material.findall(parts[index])
-            if (all(value in user_text for value in locators + topics) and self.supports(parts[index])
-                    and not unproved_domain(parts[index], self.evidenced)):
-                output.append(parts[index])
+            locators = material.findall(part)
+            missing_domain = unproved_domain(part, self.evidenced)
+            if (missing_domain == "course" and "record" in self.evidenced
+                    and not any(w in part for w in _CATEGORIES + _UNSUPPORTED)):
+                part_codes = course_codes(CITATION.sub("", part))
+                rec_with_credits = {_code(r["course_code"]) for r in self.records
+                                    if r.get("course_code") and r.get("catalog_credits") is not None}
+                if part_codes and part_codes <= rec_with_credits:
+                    missing_domain = None
+            if (all(value in user_text for value in locators + topics)
+                    and self.supports(part, declared_context=declared_context)
+                    and not missing_domain):
+                output.append(part)
                 if index + 1 < len(parts):
                     output.append(parts[index + 1])
             else:
                 withheld += 1
         return "".join(output).strip(), checked.withheld_blocks + withheld, bool(checked.caveat or withheld)
 
-    def supports(self, sentence):
+    def supports(self, sentence, *, declared_context=False):
         if re.search(r"无(?:需任何)?先修(?:课|要求|门槛|限制)|没有(?:任何)?先修|不设先修|保证开课|保证无冲突|时间无冲突|不存在时间冲突", sentence):
             return False
         refs = set(CITATION.findall(sentence))
@@ -177,6 +218,9 @@ class NativeFacts:
             names = {}
             for row in official_rows:
                 names.setdefault(_name(row["name"]), set()).add(_code(row["code"]))
+            for row in self.records:
+                if row.get("catalog_name") and row.get("course_code"):
+                    names.setdefault(_name(row["catalog_name"]), set()).add(_code(row["course_code"]))
             compact = _name(text).upper()
             for name in sorted(names, key=len, reverse=True):
                 if not name:
@@ -190,8 +234,11 @@ class NativeFacts:
                 compact = compact.replace(name.upper(), " ")
             if len(codes) == 1 and titles and not all(names.get(t, set()) & codes for t in titles):
                 return False
-        identity = codes or {_code(row["code"]) for row in self.courses
-                             if _name(row["name"]) in _name(text)}
+        identity = codes or (
+            {_code(row["code"]) for row in self.courses if _name(row["name"]) in _name(text)}
+            | {_code(row["course_code"]) for row in self.records
+               if row.get("catalog_name") and _name(row["catalog_name"]) in _name(text)}
+        )
         resolved = [row for row in official_rows if _code(row["code"]) in identity]
         if refs and not identity:
             scoped = [row for row in official_rows if row["reference"] in refs]
@@ -223,19 +270,35 @@ class NativeFacts:
 
         # A grade or completion is supported only by the matching explicit student record.
         statuses = {status for status, words in _RECORDS.items() if any(word in text for word in words)}
-        if identity and statuses:
-            proven = self.record_statuses(identity, text)
-            return (not refs and all((code, status) in proven for code in identity for status in statuses)
-                    and (not values or (len(identity) == 1 and values <= {row.get("credits") for row in resolved})))
+        scores = _grade_numbers(text)
+        if identity and (statuses or scores):
+            if statuses:
+                proven = self.record_statuses(identity, text, declared_context=declared_context)
+                if len(identity) == 1:
+                    status_ok = all((code, status) in proven for code in identity for status in statuses)
+                else:
+                    status_ok = (all(any((code, status) in proven for status in statuses) for code in identity)
+                                 and all(any((code, status) in proven for code in identity) for status in statuses))
+            else:
+                status_ok = True
+            if scores:
+                proven_grades = self.record_grades(identity, text, declared_context=declared_context)
+                grade_ok = bool(proven_grades) and scores <= proven_grades
+            else:
+                grade_ok = True
+            refs_ok = (not refs) or (bool(resolved) and refs <= {row["reference"] for row in resolved})
+            credit_pool = {row.get("credits") for row in resolved if row.get("credits") is not None} | {
+                row.get("catalog_credits") for row in self.records
+                if _code(row.get("course_code")) in identity and row.get("catalog_credits") is not None
+            }
+            return (refs_ok and status_ok and grade_ok
+                    and (not values or (len(identity) == 1 and values <= credit_pool)))
 
         earned = re.search(r"已获(?:得)?|已取得|累计获得", text)
         if not identity and values and earned:
             if refs:
                 return False
-            return any(values == {float(match[1])} and (
-                "模拟" in text or "情景" in text if simulated else "核验记录" in text or "审核" in text
-            ) for rule, simulated in self.audits
-                if (match := re.search(r"已获(?:课程学分)?\s*(\d+(?:\.\d+)?)", rule)))
+            return self.supports_audit_summary(text, values)
         if statuses and not identity and titles:
             return False
 
@@ -252,7 +315,11 @@ class NativeFacts:
             supporting = {row.get("rule_topic"): row.get("reference") for row in self.requirements
                           if row.get("rule_topic") in labels and values == {row.get("rule_credits")}
                           and _verified(row)}
-            return labels <= supporting.keys() and refs <= set(supporting.values())
+            if labels <= supporting.keys() and refs <= set(supporting.values()):
+                return True
+            if not refs and self.supports_audit_summary(text, values, labels=labels):
+                return True
+            return False
 
         if _TOTAL.search(text) and values:
             return not refs and any(values == {candidate["total_credits"]}
@@ -266,17 +333,26 @@ class NativeFacts:
             return self.supports_prerequisites(text, identity, refs, resolved)
 
         matches = [row for row in resolved if not titles or _name(row["name"]) in titles]
-        if identity and titles and len(identity) == 1 and not matches:
+        record_matches = [row for row in self.records
+                          if _code(row.get("course_code")) in identity
+                          and (not titles or _name(row.get("catalog_name")) in titles)]
+        if identity and titles and len(identity) == 1 and not matches and not record_matches:
             return False
         categories = {kind for kind in _CATEGORIES if kind in text}
         if categories and (identity or titles or refs) and not all(
-            any(kind in (row.get("category") or "") for row in matches) for kind in categories
+            any(kind in ((row.get("category") or "") + (row.get("attribute") or "")) for row in matches)
+            for kind in categories
         ):
             return False
         if values and (identity or refs or titles or "这门课" in text or "该课程" in text):
-            if len({_code(row["code"]) for row in matches}) != 1 or not all(
-                value in {row.get("credits") for row in matches} for value in values
-            ):
+            if len({_code(row["code"]) for row in matches}) == 1:
+                if not all(value in {row.get("credits") for row in matches} for value in values):
+                    return False
+            elif not refs and len({_code(row.get("course_code")) for row in record_matches}) == 1:
+                rec_credits = {row.get("catalog_credits") for row in record_matches if row.get("catalog_credits") is not None}
+                if not rec_credits or not all(value in rec_credits for value in values):
+                    return False
+            else:
                 return False
         if refs:
             if matches:
@@ -321,14 +397,59 @@ class NativeFacts:
         # An estimate that mixes in-progress credits into earned credits has no
         # authoritative source; CreditAudit owns every published credit number.
         if self.audits and _ESTIMATE.search(text) and not re.search(r"^仅按已录入记录估算", text):
-            allowed = self._result_credits() | {float(v) for rule, _ in self.audits
-                                                for v in _CREDITS.findall(rule)}
+            allowed = self._result_credits() | {
+                float(v) for rule, _ in self.audits
+                for v in re.findall(r"(?<![\d.])\d+(?:\.\d+)?", rule)
+            }
             if not values <= allowed:
                 return False
         return None
 
-    def record_statuses(self, identity, text):
+    def supports_audit_summary(self, text, values, *, labels=None):
+        """Verify credit-audit summary lines (earned / required / gap) against CreditAudit receipts."""
+        if not self.audits or not values:
+            return False
+        earned_text = re.search(r"(?:已获(?:课程学分|得)?|已取得|累计获得)\s*(\d+(?:\.\d+)?)", text)
+        req_text = re.search(r"要求\s*(\d+(?:\.\d+)?)", text)
+        gap_text = re.search(r"(?:尚差|缺口上限为?|还差|缺少|缺口)\s*(\d+(?:\.\d+)?)", text)
+        topic_labels = labels
+        if topic_labels is None:
+            mentions = _RULE_TOPIC.findall(text)
+            topic_labels = {"专业必修" if label.startswith("专业") and "必修" in label else
+                            label[:2] + "课程" if label.startswith(("通识", "通修")) else label
+                            for label in mentions} if mentions else set()
+        for rule, simulated in self.audits:
+            if simulated and not ("模拟" in text or "情景" in text):
+                continue
+            rule_nums = {float(m) for m in re.findall(r"(?<![\d.])\d+(?:\.\d+)?", rule)}
+            if not values <= rule_nums:
+                continue
+            if topic_labels and not all(label in rule for label in topic_labels):
+                continue
+            if not topic_labels:
+                if "实践" in text and "实践" not in rule:
+                    continue
+                if not any(word in text for word in (
+                    "核验记录", "审核", "自查", "已录入", "自报", "要求", "缺口", "尚差", "还差", "课程学分", "总学分"
+                )):
+                    continue
+            rule_earned = re.search(r"已获(?:课程学分)?\s*(\d+(?:\.\d+)?)", rule)
+            if earned_text and rule_earned and float(earned_text.group(1)) != float(rule_earned.group(1)):
+                continue
+            rule_req = re.search(r"要求\s*(\d+(?:\.\d+)?)", rule)
+            if req_text and rule_req and float(req_text.group(1)) != float(rule_req.group(1)):
+                continue
+            rule_gap = re.search(r"(?:尚差|缺口上限为?)\s*(\d+(?:\.\d+)?)", rule)
+            if gap_text and rule_gap and float(gap_text.group(1)) != float(rule_gap.group(1)):
+                continue
+            return True
+        return False
+
+    def record_statuses(self, identity, text, *, declared_context=False):
         results = set()
+        declared_ok = (declared_context or any(word in text for word in _DECLARED_MARKERS)) and not any(
+            word in text for word in _OFFICIAL_RECORD_MARKERS
+        )
         for row in self.records:
             source = row.get("source_type")
             code = _code(row.get("course_code"))
@@ -336,13 +457,25 @@ class NativeFacts:
                 continue
             if source == "VERIFIED" and row.get("confirmed"):
                 results.add((code, row["completion_status"]))
-            elif source == "USER_DECLARED" and any(word in text for word in ("自报", "自述", "你说", "你录入", "你刚录入", "你自己录入", "自行录入")) and not any(
-                word in text for word in ("已核验", "已核实", "教务确认", "官方确认", "正式学籍")
-            ):
+            elif source == "USER_DECLARED" and declared_ok:
                 results.add((code, row["completion_status"]))
             elif source == "SIMULATED" and any(word in text for word in ("模拟", "假设")):
                 results.add((code, row["completion_status"]))
         return results
+
+    def record_grades(self, identity, text, *, declared_context=False):
+        grades = set()
+        declared_ok = (declared_context or any(word in text for word in _DECLARED_MARKERS)) and not any(
+            word in text for word in _OFFICIAL_RECORD_MARKERS
+        )
+        for row in self.records:
+            code = _code(row.get("course_code"))
+            grade = row.get("declared_grade")
+            if code not in identity or grade is None:
+                continue
+            if row.get("source_type") == "USER_DECLARED" and declared_ok:
+                grades.add(float(grade))
+        return grades
 
     def supports_requirement(self, text, values, refs):
         supporting = set()

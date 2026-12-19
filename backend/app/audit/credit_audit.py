@@ -127,7 +127,7 @@ def audit_credit(
                 key, rid, "PASS" if ok else "FAIL",
                 f"已获课程学分 {total_credits:g}，要求 {target:g}"
                 + ("" if ok else f"，尚差 {target - total_credits:g}"),
-                level="SOURCE_BACKED", source_ref=ref,
+                courses=known, level="SOURCE_BACKED", source_ref=ref,
             ))
         elif kind == "practice":
             if practice_credits is None:
@@ -179,11 +179,12 @@ def audit_credit(
                 # 不能因「没修过任何一门」就误报目录不完整（UNKNOWN）。
                 got = cat_sum(cat)
                 ok = got + 1e-9 >= target
+                cat_courses = [c for c in known if courses[c].get("category") == cat]
                 issues.append(_issue(
                     key, rid, "PASS" if ok else "FAIL",
                     f"{cat}已获 {got:g} 学分，要求 {target:g}"
                     + ("" if ok else f"，尚差 {target - got:g}"),
-                    level="SOURCE_BACKED", source_ref=ref,
+                    courses=cat_courses, level="SOURCE_BACKED", source_ref=ref,
                 ))
             else:
                 issues.append(_issue(

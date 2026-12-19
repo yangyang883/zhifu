@@ -350,7 +350,7 @@ def recommendations(tools, args, rank):
 
 
 def pathway(tools, args):
-    catalog = scoped_courses(tools)
+    catalog = recommendation_catalog(tools) | scoped_courses(tools)
     signals = profile_of(tools)
     codes = {code for stage in args.stages for code in stage.courses}
     excluded_count = len(codes - catalog.keys())

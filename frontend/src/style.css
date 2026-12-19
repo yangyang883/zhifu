@@ -81,25 +81,25 @@ body{color:var(--ink)}
 .chat-pane{height:100%;min-height:0;position:static}
 .chat-heading{height:46px;min-height:46px}
 .demo-strip{padding:6px 26px;line-height:1.4}
-.chat-scroll{overflow:auto;overscroll-behavior:contain;flex:1;min-height:0;padding:16px 28px}
-.chat-scroll>.message{max-width:900px;width:100%;margin:0 auto 20px}
-.composer-area{padding:12px 28px 10px;border-top:1px solid var(--line);background:#fff}
-.composer-area .composer{max-width:900px;margin:0 auto}
-.composer-caption{max-width:900px;margin:8px auto 0}
+.chat-scroll{overflow:auto;overscroll-behavior:contain;flex:1;min-height:0;padding:20px clamp(20px,3vw,48px)}
+.chat-scroll>.message{max-width:100%;width:100%;margin:0 auto 20px}
+.composer-area{padding:12px clamp(20px,3vw,48px) 10px;border-top:1px solid var(--line);background:#fff}
+.composer-area .composer{max-width:100%;width:100%;margin:0 auto}
+.composer-caption{max-width:100%;margin:8px auto 0}
 
-/* Home empty state: hero + 2x2 shortcuts using the full reading column */
-.welcome{max-width:820px;margin:2vh auto 0;padding:2px 4px 16px;width:100%}
+/* Home empty state: hero + 2x2 shortcuts adapting fluidly to browser width */
+.welcome{max-width:100%;margin:1.5vh auto 0;padding:4px 0 20px;width:100%}
 .welcome-mark{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;color:#fff;background:#008da8;margin-bottom:12px}
 .welcome-mark svg{width:25px;height:25px}
 .welcome h1{font-size:27px;line-height:1.4;font-weight:650;letter-spacing:-.01em;color:var(--ink);margin:0 0 7px}
-.welcome-sub{font-size:14px;color:var(--sub);line-height:1.55;margin:0 0 10px;max-width:620px}
-.welcome .active-student{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:#54707c;background:#f2f7f8;border:1px solid var(--line);border-radius:999px;padding:4px 11px;margin:0 0 13px}
-.suggestions{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.suggestions button{display:flex;align-items:center;gap:11px;padding:10px 13px;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:left;transition:border-color .16s,background .16s,transform .16s}
+.welcome-sub{font-size:14.5px;color:var(--sub);line-height:1.6;margin:0 0 12px;max-width:none}
+.welcome .active-student{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:#54707c;background:#f2f7f8;border:1px solid var(--line);border-radius:999px;padding:4px 11px;margin:0 0 14px}
+.suggestions{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.suggestions button{display:flex;align-items:center;gap:12px;padding:13px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:left;transition:border-color .16s,background .16s,transform .16s}
 .suggestions button:hover{border-color:#9fd3dd;background:#f7fbfc;transform:translateY(-1px)}
 .suggestions button>span:nth-child(2){display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
 .suggestions strong{font-size:14.5px;font-weight:600;color:var(--ink)}
-.suggestions small{font-size:12px;color:var(--sub);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.suggestions small{font-size:12.5px;color:var(--sub);line-height:1.45;white-space:normal}
 .suggest-icon{width:34px;height:34px;border-radius:9px;background:#eaf6f8;color:#00819b;display:grid;place-items:center;flex:none}
 .suggest-arrow{color:#b3c3ca;transform:rotate(45deg);flex:none}
 .welcome-more{margin-top:12px;font-size:12.5px;color:var(--sub)}
@@ -152,4 +152,92 @@ body{color:var(--ink)}
   .suggestions{grid-template-columns:minmax(0,1fr)}
   .rec-row{grid-template-columns:1fr;gap:3px}
   .rec-label{font-size:12px}
+}
+
+/* ===== Standalone Login Page & Full-Page Workspace Views ===== */
+.login-shell{min-height:100dvh;display:grid;place-items:center;padding:28px 24px;background:radial-gradient(circle at 12% 14%,#e3f5f8 0%,transparent 42%),radial-gradient(circle at 88% 82%,#edf6f8 0%,transparent 45%),#f6f9fa}
+.login-layout{width:min(100%,1020px);display:grid;grid-template-columns:1.1fr .92fr;background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 24px 64px rgba(24,57,71,.09)}
+.login-brand-panel{padding:40px 42px 34px;background:linear-gradient(155deg,#f1f9fb 0%,#f8fbfc 52%,#ffffff 100%);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:26px}
+.login-college{display:flex;align-items:center;gap:12px}
+.login-college img{width:46px;height:46px;object-fit:contain;flex-shrink:0}
+.login-college strong{display:block;font-size:15px;font-weight:650;color:var(--ink)}
+.login-college small{display:block;font-size:12.5px;color:var(--sub);margin-top:3px}
+.login-logo-row{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.login-eyebrow{display:block;font-size:11.5px;font-weight:650;letter-spacing:.14em;color:#008da8;margin-bottom:4px}
+.login-hero h1{font-size:26px;font-weight:700;line-height:1.3;color:var(--ink);margin:0;letter-spacing:-.01em}
+.login-lead{font-size:14.5px;line-height:1.75;color:var(--ink-2);margin:0}
+.login-highlights{list-style:none;padding:0;margin:0;display:grid;gap:14px}
+.login-highlights li{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:12px;background:#fff;border:1px solid #e7eff2}
+.highlight-icon{width:34px;height:34px;border-radius:9px;background:#eaf6f8;color:#008da8;display:grid;place-items:center;flex-shrink:0}
+.login-highlights strong{display:block;font-size:14px;font-weight:600;color:var(--ink);margin-bottom:2px}
+.login-highlights small{display:block;font-size:12.5px;line-height:1.55;color:var(--sub)}
+.login-footnote{margin:auto 0 0;display:flex;align-items:center;gap:7px;font-size:12px;line-height:1.55;color:#738892;padding-top:10px;border-top:1px solid #e9f0f2}
+.login-card-panel{padding:40px 38px;display:flex;align-items:center;justify-content:center;background:#fff}
+.login-card{width:100%;max-width:360px}
+.login-card-head{margin-bottom:24px}
+.login-card-head .eyebrow{font-size:12px;letter-spacing:.12em;color:#008da8;font-weight:600;margin-bottom:6px}
+.login-card-head h2{font-size:23px;font-weight:650;color:var(--ink);margin:0 0 6px}
+.login-card-head p{font-size:13.5px;line-height:1.6;color:var(--sub);margin:0}
+.login-page-form{display:grid;gap:15px}
+.login-field{display:grid;gap:6px}
+.login-field>span{font-size:13px;font-weight:500;color:var(--ink-2)}
+.login-field>span em{font-style:normal;color:#8a9ca5;font-weight:400;margin-left:2px}
+.login-input-wrap{display:flex;align-items:center;gap:9px;padding:0 12px;border:1px solid #d5e3e7;border-radius:10px;background:#fbfdfe;color:#7e959f;transition:border-color .16s,box-shadow .16s,background .16s}
+.login-input-wrap:focus-within{border-color:#0095b6;background:#fff;box-shadow:0 0 0 3px rgba(0,149,182,.12);color:#008da8}
+.login-input-wrap input{flex:1;min-width:0;border:0;outline:none;background:transparent;padding:10px 0;font-size:14.5px;color:var(--ink)}
+.login-input-wrap input::placeholder{color:#9db0b8}
+.login-input-wrap .password-toggle{padding:5px;color:#7f959f}
+.login-error{display:flex;align-items:center;gap:7px;margin:0;padding:9px 12px;border-radius:9px;background:#fff3f2;border:1px solid #f2d7d4;color:#a95757;font-size:13px;line-height:1.45}
+.login-submit-btn{width:100%;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border-radius:10px;background:#0095b6;color:#fff;font-size:15px;font-weight:600;box-shadow:0 6px 16px rgba(0,149,182,.22);margin-top:4px}
+.login-submit-btn:hover{background:#007f9b}
+.login-divider{display:flex;align-items:center;gap:12px;margin:20px 0 14px;color:#93a5ae;font-size:12.5px}
+.login-divider:before,.login-divider:after{content:'';flex:1;height:1px;background:#e6eef0}
+.login-demo-btn{width:100%;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-radius:10px;border:1px solid #cde5eb;background:#f0f9fb;color:#007b96;font-size:14.5px;font-weight:600}
+.login-demo-btn:hover{background:#e2f3f7;border-color:#9cd1de}
+.login-tip{margin:18px 0 0;font-size:12px;line-height:1.6;color:#8397a0;text-align:center}
+
+/* Dedicated full-page workspace views (replacing modal popups for sidebar items) */
+.workspace-page{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:24px clamp(20px,3vw,48px) 44px;background:#f7f9fa}
+.workspace-page-inner{max-width:100%;width:100%;margin:0 auto}
+.workspace-page-header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+.workspace-page-header h2{font-size:23px;font-weight:650;color:var(--ink);margin:4px 0 0}
+.workspace-page-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px 28px;box-shadow:0 4px 16px rgba(33,59,67,.03)}
+.workspace-page-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid #edf2f4;flex-wrap:wrap}
+
+/* Sidebar bottom logged-in user card & resizable edge */
+.user-card{padding:14px 4px 16px;gap:10px}
+.user-info{min-width:0;flex:1}
+.user-info strong,.user-info small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.avatar.logged{background:#e2f3f6;color:#00849d;font-weight:600;flex-shrink:0}
+.user-logout-btn{margin-left:auto;color:#708892}
+.user-logout-btn:hover{background:#eaf2f4;color:#1f3844}
+.sidebar-resizer{position:absolute;top:0;right:-4px;bottom:0;width:8px;cursor:col-resize;z-index:25;touch-action:none}
+.sidebar-resizer:after{content:'';position:absolute;top:0;bottom:0;left:3px;width:2px;background:transparent;transition:background .15s}
+.sidebar-resizer:hover:after,.app-shell.resizing .sidebar-resizer:after{background:#0095b6}
+.app-shell.resizing{user-select:none;cursor:col-resize}
+.results-heading{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-bottom:15px}
+.results-heading .results-subtitle{font-size:12.5px;color:#8a9ca5;line-height:1.4}
+.rules-summary{cursor:pointer;list-style:none;user-select:none}
+.rules-summary::-webkit-details-marker{display:none}
+.rules-card:not([open]) .rules-summary{margin-bottom:0}
+.rules-chevron{color:#8ea1ab;transition:transform .16s ease;flex-shrink:0}
+.rules-card:not([open]) .rules-chevron{transform:rotate(-90deg)}
+.rules-estimate-note{margin:-6px 0 10px;font-size:12.5px;color:#7e939d;line-height:1.5}
+.rules-card .rule-row{border-top:1px solid #f0f4f5;padding:10px 0}
+.rules-card .rule-row:first-of-type{border-top:0;padding-top:4px}
+@media(max-width:960px){.app-shell{--sidebar:0px!important}.sidebar-resizer{display:none}}
+
+@media(max-width:860px){
+  .login-layout{grid-template-columns:1fr;max-width:480px}
+  .login-brand-panel{padding:26px 24px 22px;border-right:0;border-bottom:1px solid var(--line);gap:18px}
+  .login-highlights{display:none}
+  .login-card-panel{padding:26px 24px 28px}
+}
+.badge.fail-badge{background:#fcecec;color:#b24a4a}
+@media(max-width:700px){
+  .login-shell{padding:14px}
+  .login-hero h1{font-size:22px}
+  .workspace-page{padding:16px 14px 32px}
+  .workspace-page-card{padding:18px 16px;border-radius:12px}
+  .workspace-page-header h2{font-size:20px}
 }

@@ -310,7 +310,7 @@ def professional_subtotals(file, digest, page, total):
 def general_courses(common):
     return {
         row["code"]: {field: row.get(field) for field in (
-            "code", "name", "category", "group", "credits", "suggested_term", "evidence",
+            "code", "name", "category", "attribute", "group", "credits", "suggested_term", "evidence",
         )} | {"scope": "同届通识通修目录，课程组与专业计入关系以专业培养方案为准"}
         for row in (common or {}).get("courses", [])
         if row["category"] != "来华留学生公共基础课程"
@@ -422,7 +422,8 @@ class AcademicTools:
 
         def catalog_text(row):
             return " ".join([row["code"], row["name"], row["category"] or "",
-                             row.get("group") or "", row.get("course_note") or ""])
+                             row.get("attribute") or "", row.get("group") or "",
+                             row.get("course_note") or ""])
 
         def capability_text(row):
             # Analytical labels only (discipline/skill_tags added by with_capability).
@@ -434,21 +435,86 @@ class AcademicTools:
             haystack = normalized(catalog_text(row))
             return any(normalized(q) in haystack for q in args.queries)
 
+        def category_query_matches(query):
+            """Handle category-level queries (通识/通修/荣誉/公共课) without single-title shadowing."""
+            q = normalized(query)
+            cats = set()
+            if "通识" in q:
+                cats.add("通识课程")
+            if "通修" in q:
+                cats.add("通修课程")
+            if "荣誉" in q:
+                cats.add("荣誉课程")
+            if not cats and ("公共课" in q or "公共基础" in q):
+                cats.update({"通识课程", "通修课程"})
+            if not cats:
+                return None
+            attr = "必修" if "必修" in q else "选修" if "选修" in q else None
+            remainder = re.sub(r"通识|通修|荣誉|公共基础|公共|必修|选修|课程|课|有哪些|有什么|列表|清单|目录|类", "", q)
+            pool = [row for row in self.lookup_courses.values() if row.get("category") in cats]
+            if attr:
+                pool = [row for row in pool if row.get("attribute") == attr or attr in (row.get("category") or "")]
+            if remainder:
+                narrowed = [row for row in pool if remainder in normalized(catalog_text(row))]
+                if narrowed:
+                    pool = narrowed
+                else:
+                    ranked_rem = rank(pool, [remainder], catalog_text, 12)
+                    if ranked_rem:
+                        pool = ranked_rem
+            if not pool:
+                return [], 0, []
+            # Prioritize courses not yet passed/in-progress, then mandatory courses, then diversify across groups.
+            occupied = occupied_codes(self.personal_records) if getattr(self.context, "student_id", None) and self.key else set()
+            pool.sort(key=lambda r: (
+                1 if r.get("code") in occupied else 0,
+                0 if r.get("attribute") == "必修" else 1,
+                r.get("suggested_term") if isinstance(r.get("suggested_term"), int) else 99,
+                r.get("group") or "",
+                r.get("code") or "",
+            ))
+            groups_seen = list(dict.fromkeys(r.get("group") for r in pool if r.get("group")))
+            picked, overflow, per_group = [], [], {}
+            for row in pool:
+                grp = row.get("group") or row.get("category") or ""
+                cap = 4 if row.get("attribute") == "必修" else 2
+                if per_group.get(grp, 0) < cap:
+                    picked.append(row)
+                    per_group[grp] = per_group.get(grp, 0) + 1
+                else:
+                    overflow.append(row)
+            return (picked + overflow)[:10], len(pool), groups_seen[:8]
+
         matches = []
-        for query in args.queries:
-            exact = [row for row in self.lookup_courses.values()
-                     if normalized(query) in {normalized(row["code"]), normalized(row["name"])}]
-            contained = [r for r in self.lookup_courses.values() if normalized(query) in normalized(r["name"])]
-            ranked = exact or contained
-            if not ranked:
-                # Official catalog fields first; fall back to analytical capability
-                # semantics so "数据可视化"/"机器学习方向" style queries can find
-                # courses whose names do not literally contain the query.
-                ranked = rank(self.lookup_courses.values(), [query], catalog_text, 6)
-            if not ranked:
-                ranked = rank(self.lookup_courses.values(), [query], capability_text, 6)
+        total_category_matches = 0
+        category_totals = {}
+        matched_groups = []
+        cat_hits = [(q, category_query_matches(q)) for q in args.queries]
+        cat_count = sum(1 for _, hit in cat_hits if hit is not None)
+        per_cat_limit = max(4, 10 // cat_count) if cat_count else 10
+        for query, cat_hit in cat_hits:
+            if cat_hit is not None:
+                ranked, total_hits, group_names = cat_hit
+                ranked = ranked[:per_cat_limit]
+                total_category_matches += total_hits
+                category_totals[query] = total_hits
+                for g in group_names:
+                    if g not in matched_groups:
+                        matched_groups.append(g)
+            else:
+                exact = [row for row in self.lookup_courses.values()
+                         if normalized(query) in {normalized(row["code"]), normalized(row["name"])}]
+                contained = [r for r in self.lookup_courses.values() if normalized(query) in normalized(r["name"])]
+                ranked = exact or contained
+                if not ranked:
+                    # Official catalog fields first; fall back to analytical capability
+                    # semantics so "数据可视化"/"机器学习方向" style queries can find
+                    # courses whose names do not literally contain the query.
+                    ranked = rank(self.lookup_courses.values(), [query], catalog_text, 6)
+                if not ranked:
+                    ranked = rank(self.lookup_courses.values(), [query], capability_text, 6)
             matches.extend(row for row in ranked if row not in matches)
-        matches = matches[:12]
+        matches = matches[:10 if total_category_matches else 12]
         rows = []
         for row in matches:
             out = self.course(row)
@@ -457,10 +523,18 @@ class AcademicTools:
                 # capability match as an official name/code/credit claim.
                 out = out | {"match_kind": "ANALYTICAL_CAPABILITY"}
             rows.append(out)
+        extra = {}
+        if total_category_matches > len(rows):
+            extra["total_matches"] = total_category_matches
+        if len(category_totals) > 1:
+            extra["category_totals"] = category_totals
+        if matched_groups:
+            extra["matched_groups"] = matched_groups[:8]
         return {"matches": rows,
                 "groups": sorted({row["category"] for row in self.lookup_courses.values() if row["category"]}),
                 "coverage": self.staged.get("coverage", "PENDING"),
-                "limitation": "学科领域/能力关联标签为分析性推断（ANALYTICAL_INFERENCE），仅用于缩小检索范围，不是官方教学内容、正式先修或毕业要求；课程事实以课号、课名及官方证据为准。"}
+                "limitation": "学科领域/能力关联标签为分析性推断（ANALYTICAL_INFERENCE），仅用于缩小检索范围，不是官方教学内容、正式先修或毕业要求；课程事实以课号、课名及官方证据为准。",
+                **extra}
 
     def course_details(self, args):
         all_rules = self.repo.prerequisites(self.key)

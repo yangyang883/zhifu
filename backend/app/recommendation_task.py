@@ -49,7 +49,7 @@ OBJECTIVE_PROMPT = SKILL_FORMAT + """只提取能力，不选课。将目标动�
 明确的已有技能、学习困难分别列出，附用户原文quote及掌握程度，入门技能不能代表整个领域。未提及的能力用unknown及explore。
 当前提问优先，其次有效会话目标、记忆和档案。历史假设、比较对象、专业名不能当作目标。
 仅输出JSON，可选synonyms为近义词数组。不要用课程代码或泛词。
-gap为build补弱、extend拓展或explore未知。foundation为ready、prepare或unknown；用户只明确说过的基础才可标ready或prepare，未提及一律unknown，不得把模型推测当作用户已具备。
+gap为build补弱、extend拓展或explore未知。foundation为ready、prepare或unknown；用户明确说过的基础，或recorded_courses中对应领域已通过且带有自报高分/低分的课程记录可作为参考（高分倾向ready、低分或未通过倾向prepare），未提及一律unknown，不得把模型推测当作用户已具备。
 可选mastery为beginner/working/proficient/unknown，severity为small/medium/large/unknown，仅依本人自述。
 practice可省略或写极短的个人练习，不断言课堂内容。不能从没有修读记录推断基础。仅在没有任何方向、兴趣或能力依据时返回空数组。
 格式 {"objectives":[{"skill":"能力名","terms":["技能短词"],"capabilities":["通用能力"],"domains":["学科名"],"weight":"core","gap":"explore","foundation":"unknown"}]}"""
