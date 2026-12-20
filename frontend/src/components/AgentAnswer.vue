@@ -64,6 +64,18 @@ const auditBasis = computed(() => {
 const creditProgress = computed(() => props.cards?.credit_audit?.progress ?? null)
 const mainCreditModules = computed(() => (creditProgress.value?.modules ?? []).filter(m => !m.nested))
 const nestedCreditModules = computed(() => (creditProgress.value?.modules ?? []).filter(m => m.nested))
+const creditProgressPercent = computed(() => {
+  const p = creditProgress.value
+  if (!p || !p.course_required) return 0
+  return Math.min(100, Math.round((p.earned / p.course_required) * 100))
+})
+const creditDonutStyle = computed(() => ({
+  background: `conic-gradient(#008da8 0 ${creditProgressPercent.value}%, #e4edf0 ${creditProgressPercent.value}% 100%)`,
+}))
+function creditBarPct(earnedVal: number, requiredVal: number | null) {
+  if (!requiredVal) return 0
+  return Math.min(100, Math.round((earnedVal / requiredVal) * 100))
+}
 function progressStatusLabel(status: string) {
   if (status === 'met') return '已达标'
   if (status === 'estimate') return '估算缺口'
@@ -139,42 +151,40 @@ function courseLabel(code: string) {
       <strong>培养方案学分进度</strong>
       <span class="credit-audit-badge">{{creditProgress.completeness==='DECLARED_COMPLETE' || creditProgress.completeness==='VERIFIED_COMPLETE' ? '按已确认记录' : '按已录入记录估算'}}</span>
     </div>
-    <p class="credit-audit-totals">
-      课程学分已修 <strong>{{creditProgress.earned}}</strong>
-      <template v-if="creditProgress.course_required!=null"> / 要求 {{creditProgress.course_required}} 学分（差额 {{creditProgress.remaining ?? 0}} 学分）</template>
-      <template v-if="creditProgress.in_progress"> · 在修 {{creditProgress.in_progress}} 学分</template>
-    </p>
-    <table class="credit-audit-table">
-      <thead>
-        <tr><th>课程模块</th><th>要求</th><th>已修</th><th>在修</th><th>缺口</th><th>状态</th></tr>
-      </thead>
-      <tbody>
-        <tr v-for="m in mainCreditModules" :key="m.name">
-          <td>{{m.name}}</td>
-          <td>{{m.required ?? '待核实'}}</td>
-          <td>{{m.earned}}</td>
-          <td>{{m.in_progress}}</td>
-          <td>{{m.remaining ?? '待核实'}}</td>
-          <td><span class="audit-status-chip" :class="'st-'+m.status">{{progressStatusLabel(m.status)}}</span></td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="chat-credit-visual">
+      <div class="chat-credit-donut" :style="creditDonutStyle" role="img" :aria-label="`课程学分已完成${creditProgressPercent}%`">
+        <div>
+          <strong>{{creditProgress.course_required ? creditProgressPercent + '%' : '—'}}</strong>
+          <span>已完成</span>
+        </div>
+      </div>
+      <div class="chat-credit-metrics">
+        <p><span class="legend-dot dot-earned"></span>已通过 <strong>{{creditProgress.earned}}</strong> 学分</p>
+        <p><span class="legend-dot dot-inprog"></span>正在修读 <strong>{{creditProgress.in_progress}}</strong> 学分</p>
+        <p><span class="legend-dot dot-target"></span>课程要求 <strong>{{creditProgress.course_required ?? '待核实'}}</strong><template v-if="creditProgress.course_required!=null"> 学分（差额 {{creditProgress.remaining ?? 0}} 学分）</template></p>
+      </div>
+    </div>
+    <div class="chat-module-bars">
+      <div v-for="(m, idx) in mainCreditModules" :key="m.name" class="chat-module-row">
+        <div class="chat-module-top">
+          <strong>{{m.name}}</strong>
+          <span>{{m.earned}} / {{m.required ?? '待核实'}} 学分<template v-if="m.in_progress"> · 在修 {{m.in_progress}}</template><template v-if="m.remaining"> · 差 {{m.remaining}}</template></span>
+          <span class="audit-status-chip" :class="'st-'+m.status">{{progressStatusLabel(m.status)}}</span>
+        </div>
+        <div class="chat-progress-track" role="progressbar" :aria-label="m.name" :aria-valuenow="m.earned" :aria-valuemax="m.required || 100" aria-valuemin="0">
+          <span :class="'bar-tone-'+idx" :style="{width: creditBarPct(m.earned, m.required) + '%'}"></span>
+        </div>
+      </div>
+    </div>
     <details v-if="nestedCreditModules.length" class="credit-submodules">
       <summary>查看细分模块进度（{{nestedCreditModules.length}} 项）</summary>
-      <table class="credit-audit-table compact">
-        <thead>
-          <tr><th>细分模块</th><th>所属大类</th><th>要求</th><th>已修</th><th>缺口</th></tr>
-        </thead>
-        <tbody>
-          <tr v-for="m in nestedCreditModules" :key="m.category + ':' + m.name">
-            <td>{{m.name}}</td>
-            <td>{{m.category}}</td>
-            <td>{{m.required ?? '待核实'}}</td>
-            <td>{{m.earned}}</td>
-            <td>{{m.remaining ?? '待核实'}}</td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="chat-sub-bars">
+        <div v-for="m in nestedCreditModules" :key="m.category + ':' + m.name" class="chat-sub-row">
+          <span class="chat-sub-name">{{m.name}}<small>{{m.category}}</small></span>
+          <div class="chat-progress-track compact"><span :style="{width: creditBarPct(m.earned, m.required) + '%'}"></span></div>
+          <strong>{{m.earned}} / {{m.required ?? '—'}}</strong>
+        </div>
+      </div>
     </details>
     <p v-if="creditProgress.practice_required!=null || creditProgress.graduation_required!=null" class="credit-audit-unknown">
       <template v-if="creditProgress.practice_required!=null">实践教学要求 {{creditProgress.practice_required}} 学分（未录入，待核实）</template>
@@ -237,11 +247,29 @@ function courseLabel(code: string) {
 .credit-audit-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
 .credit-audit-head strong { font-size: 14.5px; color: #1f3844; }
 .credit-audit-badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #e6f4f7; color: #007791; }
-.credit-audit-totals { margin: 0 0 10px; font-size: 13.5px; color: #3b5560; }
-.credit-audit-table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; border-radius: 8px; overflow: hidden; }
-.credit-audit-table th, .credit-audit-table td { padding: 7px 9px; border: 1px solid #e1ecef; text-align: left; }
-.credit-audit-table th { background: #f2f8fa; color: #4d6773; font-weight: 600; }
-.credit-audit-table.compact th, .credit-audit-table.compact td { padding: 5px 8px; font-size: 12.5px; }
+.chat-credit-visual { display: flex; align-items: center; gap: 18px; margin: 10px 0 12px; flex-wrap: wrap; }
+.chat-credit-donut { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; }
+.chat-credit-donut > div { width: 64px; height: 64px; border-radius: 50%; background: #f8fcfd; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; }
+.chat-credit-donut strong { font-size: 17px; color: #1f3844; }
+.chat-credit-donut span { font-size: 11px; color: #6c8490; margin-top: 2px; }
+.chat-credit-metrics { display: grid; gap: 5px; font-size: 13px; color: #47616d; }
+.chat-credit-metrics p { margin: 0; display: flex; align-items: center; gap: 6px; }
+.chat-credit-metrics strong { color: #1f3844; }
+.chat-module-bars { display: grid; gap: 10px; margin-top: 4px; }
+.chat-module-row { display: grid; gap: 5px; padding: 9px 11px; background: #fff; border: 1px solid #e2edf0; border-radius: 9px; }
+.chat-module-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: #546e7a; }
+.chat-module-top strong { color: #1f3844; font-size: 13.5px; }
+.chat-module-top .audit-status-chip { margin-left: auto; }
+.chat-progress-track { height: 7px; background: #eaf1f4; border-radius: 999px; overflow: hidden; }
+.chat-progress-track > span { display: block; height: 100%; border-radius: 999px; background: #008da8; transition: width .25s ease; }
+.chat-progress-track > span.bar-tone-0 { background: #1d9a7c; }
+.chat-progress-track > span.bar-tone-1 { background: #008da8; }
+.chat-progress-track > span.bar-tone-2 { background: #7068b8; }
+.chat-progress-track.compact { height: 5px; }
+.chat-sub-bars { display: grid; gap: 7px; margin-top: 6px; padding: 8px 10px; background: #fff; border: 1px solid #e2edf0; border-radius: 8px; }
+.chat-sub-row { display: grid; grid-template-columns: minmax(90px, 1.3fr) 1.5fr auto; align-items: center; gap: 10px; font-size: 12.5px; }
+.chat-sub-name { color: #36505c; display: flex; align-items: baseline; gap: 5px; flex-wrap: wrap; }
+.chat-sub-name small { color: #8499a3; font-size: 11px; }
 .audit-status-chip { display: inline-block; font-size: 11.5px; padding: 1px 7px; border-radius: 999px; }
 .audit-status-chip.st-met { background: #e6f6ee; color: #197149; }
 .audit-status-chip.st-estimate { background: #fbf4e2; color: #8a681e; }

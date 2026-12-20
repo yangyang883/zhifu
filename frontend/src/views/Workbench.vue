@@ -114,6 +114,27 @@ watch(activeView,(value,old)=>{ if(old==='profile' && value!=='profile') void re
 watch(()=>vm.pending,(busy,wasBusy)=>{ if(wasBusy && !busy) void refreshDiagnosis() })
 const hintLabels:Record<string,string>={goal:'发展目标',strengths:'能力',difficulties:'学习困难',interest:'兴趣',method:'学习方法',category:'课程偏好',credits:'每学期软目标'}
 const diagnosis=computed(()=>personal.value?.diagnosis)
+const boardProgress=computed(()=>diagnosis.value?.progress ?? null)
+const boardProgressPercent=computed(()=>{
+  const p=boardProgress.value
+  if(!p || !p.course_required) return 0
+  return Math.min(100, Math.round((p.earned / p.course_required) * 100))
+})
+const boardDonutStyle=computed(()=>({
+  background: `conic-gradient(#008da8 0 ${boardProgressPercent.value}%, #e6eef1 ${boardProgressPercent.value}% 100%)`,
+}))
+const boardPrimaryModules=computed(()=>(boardProgress.value?.modules ?? []).filter(m=>!m.nested))
+const expandedBoardModule=ref('')
+function modulePercent(earnedVal:number, requiredVal:number|null){
+  if(!requiredVal) return 0
+  return Math.min(100, Math.round((earnedVal / requiredVal) * 100))
+}
+function boardModuleStatusText(m:{required:number|null;status:string}){
+  if(m.required===null) return '要求待核验'
+  if(m.status==='met') return '数量已满足'
+  if(m.status==='gap') return '尚未修满'
+  return '待完成 · 估算'
+}
 const nextStep=computed(()=>{
   const failed=personal.value?.records.filter(r=>r.status==='FAILED') || []
   if(failed.length)return '先核对'+failed.map(r=>r.name || r.code).slice(0,2).join('、')+'的重修要求。'
@@ -392,10 +413,56 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
             <details v-if="vm.shown?.planning?.relaxations?.length"><summary>查看条件调整建议</summary><p v-for="r in vm.shown.planning.relaxations" :key="r.suggestion_id">{{r.description}}</p></details>
           </section>
           <section class="result-card"><div class="card-title"><span class="card-icon violet"><Icon name="BarChart3"/></span><h3>学分进度</h3><span class="badge neutral">{{creditRows.length?'模拟数据':diagnosis && !vm.scenario?'个人自查':vm.audit?.simulated?'模拟修读依据':vm.audit?coverageLabel[vm.audit.coverage]:'待审核'}}</span></div><template v-if="creditRows.length"><div class="credit-overview"><div class="credit-ring" :style="{'--progress':`${progress}%`}"><span>{{progress}}<small>%</small></span></div><div><p><strong>{{earned}}</strong><span> / {{total}} 学分</span></p><small>已完成 · 还需 {{total-earned}} 学分</small></div></div><div v-for="r in creditRows" :key="r.name" class="credit-row"><div><span>{{r.name}}</span><small>{{r.earned}} / {{r.required}}</small></div><div class="progress-track" role="progressbar" :aria-label="r.name" :aria-valuenow="r.earned" :aria-valuemax="r.required" aria-valuemin="0"><span :style="{width:`${r.earned/r.required*100}%`}"></span></div></div></template><div v-else-if="diagnosis && !vm.scenario" class="personal-progress">
-            <p>个人自查 · 含自报记录</p>
-            <strong v-if="diagnosis.record_status==='MISSING'">尚未提供修读记录，暂时无法计算实际学分缺口。</strong>
-            <strong v-else>按已录入记录，已通过 {{diagnosis.credits.PASSED}} 学分 · 在修 {{diagnosis.credits.IN_PROGRESS}} 学分</strong>
-            <p>{{nextStep}}</p>
+            <div v-if="boardProgress" class="credit-visual-hero">
+              <div class="credit-donut" :style="boardDonutStyle" role="img" :aria-label="`课程学分已完成${boardProgressPercent}%`">
+                <div>
+                  <strong>{{boardProgress.course_required ? boardProgressPercent + '%' : '—'}}</strong>
+                  <span>课程学分</span>
+                </div>
+              </div>
+              <div class="credit-legend-list">
+                <p><span class="legend-dot dot-earned"></span>已通过<strong>{{boardProgress.earned}}<small> 学分</small></strong></p>
+                <p><span class="legend-dot dot-inprog"></span>正在修读<strong>{{boardProgress.in_progress}}<small> 学分</small></strong></p>
+                <p><span class="legend-dot dot-target"></span>课程要求<strong>{{boardProgress.course_required ?? '待核验'}}<small v-if="boardProgress.course_required"> 学分</small></strong></p>
+              </div>
+            </div>
+            <p v-if="boardProgress" class="credit-chart-footnote">只统计确认通过的课程；在修与实践学分不计入环图。各模块超修学分不自动抵扣其他模块。</p>
+            <div v-if="boardPrimaryModules.length" class="credit-module-grid">
+              <article v-for="(m, idx) in boardPrimaryModules" :key="m.name" class="credit-module-card">
+                <div class="credit-module-head">
+                  <span class="credit-module-icon" :class="'tone-'+idx"><Icon :name="idx===0?'Compass':idx===1?'BookOpen':'Brain'" :size="16"/></span>
+                  <span class="credit-module-title">{{m.name}}</span>
+                  <span class="credit-module-chip" :class="{'is-met':m.status==='met'}">{{boardModuleStatusText(m)}}</span>
+                </div>
+                <div class="credit-module-score">
+                  <strong>{{m.earned}}</strong><span> / {{m.required ?? '—'}} 学分</span>
+                </div>
+                <div class="credit-module-bar" role="progressbar" :aria-label="m.name" :aria-valuenow="m.earned" :aria-valuemax="m.required || 100" aria-valuemin="0">
+                  <span :class="'bar-tone-'+idx" :style="{width: modulePercent(m.earned, m.required) + '%'}"></span>
+                </div>
+                <p class="credit-module-meta">
+                  {{m.remaining===null?'请结合培养方案核对':m.remaining?'还需 '+m.remaining+' 学分':'已达数量要求'}}<span v-if="m.in_progress"> · 在修 {{m.in_progress}}</span>
+                </p>
+                <button v-if="(boardProgress?.modules || []).some(sub=>sub.nested && sub.category===m.name)" type="button" class="text-button credit-module-toggle" @click="expandedBoardModule = expandedBoardModule===m.name ? '' : m.name">
+                  {{expandedBoardModule===m.name ? '收起细分' : '查看细分'}}
+                  <Icon :name="expandedBoardModule===m.name ? 'ChevronDown' : 'ChevronRight'" :size="13"/>
+                </button>
+              </article>
+            </div>
+            <div v-if="expandedBoardModule && boardProgress" class="credit-submodule-box">
+              <h4>{{expandedBoardModule}} · 细分模块进度</h4>
+              <div v-for="sub in boardProgress.modules.filter(x=>x.nested && x.category===expandedBoardModule)" :key="sub.name" class="credit-sub-row">
+                <span class="credit-sub-name">{{sub.name}}</span>
+                <div class="credit-module-bar compact"><span :style="{width: modulePercent(sub.earned, sub.required) + '%'}"></span></div>
+                <strong>{{sub.earned}} / {{sub.required ?? '—'}}</strong>
+              </div>
+            </div>
+            <div v-if="!boardProgress">
+              <p>个人自查 · 含自报记录</p>
+              <strong v-if="diagnosis.record_status==='MISSING'">尚未提供修读记录，暂时无法计算实际学分缺口。</strong>
+              <strong v-else>按已录入记录，已通过 {{diagnosis.credits.PASSED}} 学分 · 在修 {{diagnosis.credits.IN_PROGRESS}} 学分</strong>
+            </div>
+            <p class="credit-next-step">{{nextStep}}</p>
             <button class="text-button" @click="focusRulesCard">查看下方规则检查</button>
           </div><div v-else class="empty-state compact"><p>{{vm.audit?.unknown_reason || '当前接口尚未返回可核验的学分数值。'}}</p><small v-if="vm.auditBoard">{{vm.auditBoard.turn===vm.revision && !vm.pending?'本轮审核':'历史审核'}} · 第 {{vm.auditBoard.turn}} 轮 · 状态版本 {{vm.auditBoard.state_version}} · {{vm.audit && coverageLabel[vm.audit.coverage]}}</small>
           <details v-if="vm.audit?.evidence_refs?.length"><summary>查看审核依据</summary><ul><li v-for="source in vm.audit.evidence_refs" :key="source">{{source}}</li></ul></details></div><button class="text-button credit-link" @click="openView('profile')">查看学业档案<Icon name="ChevronRight" :size="14"/></button></section>

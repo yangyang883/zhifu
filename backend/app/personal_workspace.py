@@ -241,6 +241,15 @@ def _workspace(db, student):
     audit = audit_workflow(db, SimpleNamespace(student_id=student, curriculum=key),
                            SimpleNamespace(source="system", intent_type="CREDIT_AUDIT"),
                            personal_review=True) if active else None
+    progress = None
+    if active:
+        try:
+            from .student_records import progress_report
+            raw_progress = progress_report(db, student)
+            if isinstance(raw_progress, dict):
+                progress = {k: v for k, v in raw_progress.items() if k != "curriculum"}
+        except Exception:
+            progress = None
     drafts = []
     for row in db.execute("""SELECT draft_id,version,title,candidate,created_at FROM personal_plan_drafts
         WHERE student_id=? AND curriculum_fk=? ORDER BY rowid DESC LIMIT 60""", (student, key_id)):
@@ -275,7 +284,7 @@ def _workspace(db, student):
         "confirmed_preferences": [dict(row) for row in MemoryRepository(db).confirmed_for_scope(student, key)],
         "catalog": {"activated": active, "coverage": staged.get("coverage", "PENDING"),
                     "file": (staged.get("evidence") or {}).get("file")},
-        "diagnosis": {"record_status": record_status(db, student, key, records), "purpose": "PERSONAL_REVIEW", "credits": totals, "audit": audit,
+        "diagnosis": {"record_status": record_status(db, student, key, records), "purpose": "PERSONAL_REVIEW", "credits": totals, "audit": audit, "progress": progress,
                       "mandatory_known": bool(mandatory), "unknown_credits": sorted(unknown_credits),
                       "mandatory_missing": [row["code"] for row in mandatory
                                             if not (row["code"] in applicable and

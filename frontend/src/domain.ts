@@ -5,6 +5,19 @@ export type RouteSuggestion={goal:string;current_stage:string;gaps:string[];limi
   title:string;semester?:string;objective:string;courses:CatalogCourse[];skills:string[];practice:string;
   deferred:{course:CatalogCourse;needed:string[]}[]
 }[]}
+export type CreditProgressModule={name:string;category:string;required:number|null;earned:number;in_progress:number;remaining:number|null;status:string;nested?:boolean;course_codes?:string[]}
+export type CreditProgressReport={
+  completeness?:string
+  course_required:number|null
+  earned:number
+  in_progress:number
+  remaining:number|null
+  practice_required:number|null
+  graduation_required:number|null
+  summary?:string
+  notes?:string[]
+  modules:CreditProgressModule[]
+}
 export type TurnCards={
   metrics?:{calls:number;measured:number;tokens:number;with_tokens:number;model_ms:number}
   recommendationTrace?:{
@@ -41,18 +54,7 @@ export type TurnCards={
   credit_audit?:{
     record_status?:string
     rule_issues:{rule_id:string;status:string;message:string;course_codes?:string[];unknown_reason?:string|null}[]
-    progress?:{
-      completeness?:string
-      course_required:number|null
-      earned:number
-      in_progress:number
-      remaining:number|null
-      practice_required:number|null
-      graduation_required:number|null
-      summary?:string
-      notes?:string[]
-      modules:{name:string;category:string;required:number|null;earned:number;in_progress:number;remaining:number|null;status:string;nested?:boolean;course_codes?:string[]}[]
-    }|null
+    progress?:CreditProgressReport|null
   }
   academic_risk?:{record_status?:string;summary?:{checked_rules:number;satisfied:number;shortfall:number;insufficient_evidence:number};rules:{rule_id:string;assessment:string;message:string}[];limitations:string}
 }

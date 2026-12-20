@@ -234,6 +234,48 @@ body{color:var(--ink)}
   .login-card-panel{padding:26px 24px 28px}
 }
 .badge.fail-badge{background:#fcecec;color:#b24a4a}
+/* Credit progress visual donut chart & module bars */
+.credit-visual-hero{display:flex;align-items:center;gap:20px;margin:4px 0 10px;flex-wrap:wrap}
+.credit-donut{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;flex-shrink:0}
+.credit-donut>div{width:74px;height:74px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
+.credit-donut strong{font-size:20px;font-weight:700;color:#1f3844}
+.credit-donut span{font-size:11.5px;color:#6c8490;margin-top:2px}
+.credit-legend-list{display:grid;gap:7px;font-size:13.5px;color:#516a76}
+.credit-legend-list p{margin:0;display:flex;align-items:center;gap:7px}
+.credit-legend-list strong{color:#1f3844;font-size:15px;margin-left:4px}
+.credit-legend-list small{font-size:12px;font-weight:400;color:#7a909a}
+.legend-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
+.legend-dot.dot-earned{background:#008da8}
+.legend-dot.dot-inprog{background:#d7a03c}
+.legend-dot.dot-target{background:#cdd9de}
+.credit-chart-footnote{margin:0 0 14px;font-size:12px;color:#7d929c;line-height:1.5}
+.credit-module-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.credit-module-card{background:#f9fcfd;border:1px solid #e2edf0;border-radius:11px;padding:12px 13px;display:grid;gap:7px}
+.credit-module-head{display:flex;align-items:center;gap:7px}
+.credit-module-icon{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;flex-shrink:0}
+.credit-module-icon.tone-0{background:#e7f6f1;color:#1d9a7c}
+.credit-module-icon.tone-1{background:#e6f4f8;color:#008da8}
+.credit-module-icon.tone-2{background:#efedfa;color:#7068b8}
+.credit-module-title{font-size:14px;font-weight:600;color:#1f3844}
+.credit-module-chip{margin-left:auto;font-size:11px;padding:2px 7px;border-radius:999px;background:#fbf4e2;color:#8a681e;white-space:nowrap}
+.credit-module-chip.is-met{background:#e6f6ee;color:#197149}
+.credit-module-score{display:flex;align-items:baseline;gap:3px}
+.credit-module-score strong{font-size:21px;font-weight:700;color:#1f3844}
+.credit-module-score span{font-size:12.5px;color:#6c8490}
+.credit-module-bar{height:7px;background:#e8f0f3;border-radius:999px;overflow:hidden}
+.credit-module-bar>span{display:block;height:100%;border-radius:999px;background:#008da8;transition:width .25s ease}
+.credit-module-bar>span.bar-tone-0{background:#1d9a7c}
+.credit-module-bar>span.bar-tone-1{background:#008da8}
+.credit-module-bar>span.bar-tone-2{background:#7068b8}
+.credit-module-bar.compact{height:5px}
+.credit-module-meta{margin:0;font-size:12.5px;color:#627b87;line-height:1.4}
+.credit-module-toggle{justify-self:start;font-size:12.5px;padding:2px 0}
+.credit-submodule-box{margin:0 0 12px;padding:12px 14px;background:#f8fbfc;border:1px solid #dfeaee;border-radius:10px;display:grid;gap:8px}
+.credit-submodule-box h4{margin:0;font-size:13.5px;font-weight:600;color:#1f3844}
+.credit-sub-row{display:grid;grid-template-columns:minmax(90px,1.2fr) 1.5fr auto;align-items:center;gap:10px;font-size:12.5px;color:#4a6571}
+.credit-sub-name{overflow-wrap:anywhere}
+.credit-next-step{margin:6px 0 8px;font-size:13.5px;color:#546e7a}
+@media(max-width:760px){.credit-module-grid{grid-template-columns:1fr}}
 @media(max-width:700px){
   .login-shell{padding:14px}
   .login-hero h1{font-size:22px}

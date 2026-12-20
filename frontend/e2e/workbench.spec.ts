@@ -265,7 +265,14 @@ test('record edit opens a modal dialog without filling top form and intake adapt
      {code:'GED200',name:'国家安全教育',category:'通识课程',attribute:'必修',credits:1,group:'公共必修'},
    ],
    profile:{goal:'',strengths:'',difficulties:'',study_note:''},
-   diagnosis:{record_status:'PARTIAL',credits:{PASSED:4,IN_PROGRESS:0},mandatory_known:true,unknown_credits:[],mandatory_missing:[],limitations:'',audit:{coverage:'PARTIAL',rule_issues:[
+   diagnosis:{record_status:'PARTIAL',credits:{PASSED:4,IN_PROGRESS:0},mandatory_known:true,unknown_credits:[],mandatory_missing:[],limitations:'',progress:{
+     completeness:'PARTIAL',course_required:142,earned:11,in_progress:2,remaining:131,practice_required:10,graduation_required:152,
+     modules:[
+       {name:'通识课程',category:'通识课程',required:14,earned:0,in_progress:0,remaining:14,status:'estimate',nested:false},
+       {name:'通修课程',category:'通修课程',required:70,earned:6,in_progress:2,remaining:64,status:'estimate',nested:false},
+       {name:'专业课程',category:'专业课程',required:58,earned:5,in_progress:0,remaining:53,status:'estimate',nested:false},
+     ],
+   },audit:{coverage:'PARTIAL',rule_issues:[
      {rule_id:'cat-专业课程',status:'UNKNOWN',message:'仅按已录入记录估算，实际缺口可能更小或为零。专业课程已获 5 学分，要求 58，缺口上限为 53',unknown_reason:'INCOMPLETE_RECORDS',course_codes:['CMP330']},
      {rule_id:'cat-通修课程',status:'FAIL',message:'通修课程已获 6 学分，要求 70，尚差 64',course_codes:['MAT109'],evidence_level:'SOURCE_BACKED',source_ref:'demo.pdf'},
      {rule_id:'audit-gap-personal-review',status:'UNKNOWN',message:'这是个人自查；学生自报修读记录未经教务核验。',unknown_reason:'这是个人自查；学生自报修读记录未经教务核验。'},
@@ -368,6 +375,11 @@ test('record edit opens a modal dialog without filling top form and intake adapt
 
  // Issue 002, 003 (Round 5) & Round 4: board subtitle under title, unified rules card title, pseudo-rule filtered
  await page.getByRole('button',{name:'我的规划看板',exact:true}).click()
+ // Visual credit donut chart & 3 module progress bars on board
+ await expect(page.locator('.credit-donut')).toBeVisible()
+ await expect(page.locator('.credit-donut')).toContainText('8%')
+ await expect(page.locator('.credit-module-card')).toHaveCount(3)
+ await expect(page.locator('.credit-module-bar')).toHaveCount(3)
  const boardTitleBox=await page.locator('.results-heading h2').boundingBox()
  const boardSubBox=await page.locator('.results-heading .results-subtitle').boundingBox()
  expect(boardSubBox!.y).toBeGreaterThan(boardTitleBox!.y)
