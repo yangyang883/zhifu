@@ -126,6 +126,7 @@ def recommendations(tools, args, rank):
                    and row.course_code in covered | declared]
     current_load = {row.course_code for row in in_progress}
     semantic = {s.code:s for s in getattr(args, "skill_matches", [])}
+    credit_order = {code:i for i,code in enumerate(semantic)} if getattr(tools, "credit_selection", False) else {}
     replay = getattr(tools, "replay_codes", None)
     if replay is not None:
         relevant = [row for row in available if row["code"] in replay]
@@ -149,6 +150,8 @@ def recommendations(tools, args, rank):
         code = row["code"]
         if replay is not None:
             return (replay.index(code),)
+        if credit_order:
+            return (credit_order[code],)
         return (-sum(getattr(tools, "contributions", {}).get(code, {}).values()),
                 list(semantic).index(code) if code in semantic else len(semantic),
                 not any(q.casefold() in row["name"].casefold() for q in args.queries),
@@ -208,7 +211,9 @@ def recommendations(tools, args, rank):
                   if match else "；".join(reasons) + "。")
         link = basis.get(code) or {}
         parts = scores.get(code, {})
-        if match and link:
+        if link.get("credit_reason"):
+            reason = link["credit_reason"]
+        elif match and link:
             weight_label = {"core":"核心","foundation":"基础","support":"辅助","advanced":"进阶"}.get(link.get("weight"),"辅助")
             relation = link.get("relation")
             relation_label = link.get("relation_label") or {"direct":"直接相关","supporting":"基础支持",
@@ -224,7 +229,7 @@ def recommendations(tools, args, rank):
                     "explore":"作为了解入口"}.get(relation, "关联")
             reason = f"对「{match.skill}」，这门课{role}{weight_label}能力。"
             if match.gap == "build":
-                reason += "你提过这一方向基础偏弱，可以把它作为优先补强的一项。"
+                reason += "如果想加强这项能力，可以先核对课程大纲。"
             elif match.gap == "extend":
                 reason += "它能把你已有的基础往目标能力上延伸。"
             elif match.gap == "explore":
@@ -285,7 +290,7 @@ def recommendations(tools, args, rank):
             warnings.append("尚缺核验通过记录的先修课：" + "、".join(missing) + "。")
         results.append({"course": row, "priority":len(results)+1,
                         "previous_priority": previous_rank.get(code), "match_basis": link,
-                        "career_score": parts.get("semantic_rank"),
+                        "career_score": None if link.get("credit_reason") else parts.get("semantic_rank"),
                         "score": sum(parts.values()) if parts else None,
                         "practice": match.practice if match else None,
                         "gap": match.gap if match else None,
@@ -304,7 +309,7 @@ def recommendations(tools, args, rank):
                         "records": [item.model_dump(mode="json", include={"completion_status", "source_type", "confirmed"})
                                     for item in records if item.course_code == code]})
     notes = list(signals.advisory_notes()) if signals else []
-    if results and goal_label and not getattr(tools, "isolated", False):
+    if results and goal_label and not credit_order and not getattr(tools, "isolated", False):
         notes.append(f"参考方向为「{goal_label}」。课程关联是学习建议，不是官方要求。")
     if current_load:
         notes.append(f"档案中有 {len(current_load)} 门在修课。加课前先对照现有作业和考试安排估算每周可用时间。")

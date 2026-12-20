@@ -179,6 +179,28 @@ def grounded_pathway(data, facts, message, history, curriculum_id):
     return route
 
 
+_DONE_ELECTIVES = re.compile(
+    r"(?:选修通识|通识选修)(?:课(?:程)?)?(?:学分)?(?:都|已|已经|全部|全都|早就|我){0,4}"
+    r"(?:修读完毕|修完|修满|修够|达标|够了)(?!了?[吗么？?])了?"
+)
+
+
+def progress_selection(message):
+    """Recognise a generic selection clause, including a preceding progress question."""
+    text = re.sub(r"\s", "", _DONE_ELECTIVES.sub("", message))
+    if re.search(r"目标|方向|职业|想(?:做|从事|往|学)|面向|为了|就业|求职|岗位|假设|如果|换掉|保留第", text):
+        return False
+    if re.search(r"(?:下个?学期|这学期|本学期).{0,10}(?:选|上|学|修|报|挑|推荐)(?:修|读)?(?:点|一些)?(?:什么|哪些|哪几门|啥|几门)课", text):
+        return True
+    if re.search(r"选修过|以往选修|之前选修|修过的课|已修课程", text) and re.search(r"推荐|选什么|选哪些", text):
+        return True
+    text = re.sub(r"[，。！？、,.!?]", "", text)
+    if re.search(r"按(?:照)?(?:我的)?(?:培养方案|学分缺口|毕业要求)|补(?:齐|足)学分", text):
+        return True
+    text = re.sub(r"下个?学期|下学年|这学期|本学期|你觉得|我的?|请问|请|帮|给|建议|适合|应该|可以|还|再|在|优先|比较好|呢|啊|吗|呀", "", text)
+    return bool(re.fullmatch(r"(?:推荐|选修?|修读?|学|上|挑选?|报|怎么选)(?:什么|哪些|哪几门|几门|[一二三四五六七八两0-9]+门)?(?:课程?|课表)?(?:好|合适)?", text))
+
+
 def enrich_recommendation(scope, provider, call, message, deadline):
     from .academic_advice import records_for, recommendation_catalog
     # Only this server-side review can supply semantic matches to the ranking tool.
@@ -277,13 +299,37 @@ def enrich_recommendation(scope, provider, call, message, deadline):
                                      excludedCurrent=sum(completed.get(c)=="IN_PROGRESS" for c in available))
             scope.match_error = "目录候选均已通过或在修，不重复推荐。"
             return call
+        from .recommendation_task import category_is_excluded, graduation_fallback_matches
+        excluded = getattr(scope, "excluded_categories", None) or set()
+        scoped_available = {c:r for c,r in available.items() if not category_is_excluded(r.get("category"), excluded)}
+        if _DONE_ELECTIVES.search(message):
+            # Treat a statement of completion as a turn-local exclusion, never a transcript edit.
+            scoped_available = {c:r for c,r in scoped_available.items()
+                                if scope.credit_modules.get(c, {}).get("name") not in {"其他选修通识", "美育"}
+                                and "选修通识" not in (r.get("group") or "")}
+        info = scope.extraction
+        goal = getattr(scope, "goal_input", None) or scope.saved_profile.get("goal")
+
+        def by_progress():
+            from datetime import date
+            from .recommendation_task import estimated_next_term
+            term = estimated_next_term(scope.key.cohort, date.today()) if re.search("下个?学期", message) else None
+            matches = graduation_fallback_matches(scope, scoped_available, completed,
+                                                  next_term=term, history_catalog=available)
+            info.update(mode="graduation_progress", stage="ready", error=None)
+            scope.credit_selection = True
+            scope.empty_reason = None if matches else "no_credit_gap"
+            scope.match_error = None if matches else "按现有记录，未找到能对应未满足模块的可推荐课程。请核对课程归属、修读记录及当期开课情况。"
+            return replace(call, arguments=call.arguments | {"skill_matches": [m.model_dump() for m in matches]})
+
+        # A plain next-term request must not acquire a career goal from generated objectives.
+        if progress_selection(message) and not getattr(scope, "isolated", False) and call.call_id != "plan-match":
+            return by_progress()
         if deadline - monotonic() < 6:
             scope.extraction.update(stage="budget", error="insufficient_time")
             scope.empty_reason = "budget"
             scope.match_error = "本轮剩余时间不足，未完成目标能力分析。"
             return call
-        info = scope.extraction
-        goal = getattr(scope, "goal_input", None) or scope.saved_profile.get("goal")
         info["goalProvided"] = bool(goal)
         disciplines = sorted({r["discipline"] for r in available.values()
                               if isinstance(r.get("discipline"),str) and 1<len(r["discipline"])<=20})[:24]
@@ -331,32 +377,14 @@ def enrich_recommendation(scope, provider, call, message, deadline):
                 restore_layers(objectives,scope.skill_rows)
             if not objectives:
                 if info["stage"] in {"empty", "goal_missing"} and not goal:
-                    from .recommendation_task import category_is_excluded, graduation_fallback_matches
-                    excluded = getattr(scope, "excluded_categories", None) or set()
-                    scoped_available = {
-                        c: r for c, r in available.items()
-                        if not category_is_excluded(r.get("category"), excluded)
-                    }
-                    fallback = graduation_fallback_matches(scope, scoped_available, completed)
-                    if fallback:
-                        info.update(mode="graduation_fallback", stage="ready", error=None)
-                        scope.empty_reason = None
-                        scope.match_error = None
-                        scope.goal_source = "graduation_progress"
-                        return replace(call, arguments=call.arguments | {"skill_matches": [m.model_dump() for m in fallback]})
-                    info.update(stage="goal_missing", error="no_goal_or_objectives")
+                    return by_progress()
                 scope.empty_reason = "objective_" + info["stage"]
                 scope.match_error = ("暂时无法确定目标能力，可以补充想发展的方向或希望掌握的技能。"
                                      if info["stage"] in {"empty","goal_missing"} else
                                      "能力分析结果未能解析为有效技能，尚未完成课程匹配。")
                 return call
         # One enrichment budget for missing domains OR a vocabulary gap. No model selection of courses.
-        from .recommendation_task import recall, add_catalog_domains, category_is_excluded
-        excluded = getattr(scope, "excluded_categories", None) or set()
-        scoped_available = {
-            c: r for c, r in available.items()
-            if not category_is_excluded(r.get("category"), excluded)
-        }
+        from .recommendation_task import recall, add_catalog_domains
         retrieval = recall(scoped_available, objectives)
         hits, _ = retrieval
         missing = [o.skill for o in objectives if not hits or (not o.domains and (o.weight=="core" or not o.capabilities))]
@@ -751,7 +779,7 @@ def stated_goal(value, message, history):
     from .decision_state import exploration
     from .academic_memory import safe_value
     if not value or not safe_value("goal",value) or re.search(
-            r"[。！？?!；;，,]|不确定|不知道|不清楚|是否|还没决定|没想好|没方向|迷茫|纠结|困惑|随便|无所谓|看情况|不再|不想", value):
+            r"[。！？?!；;，,]|不确定|不知道|不清楚|是否|还没决定|没想好|没方向|迷茫|纠结|困惑|随便|无所谓|看情况|不再|不想|做什么|选什么|学什么|怎么选|选哪些", value):
         return None
     for text, source in [(message,"current")] + [(s,"session") for s in reversed(history)]:
         if value in text and not exploration(text):
@@ -2559,7 +2587,12 @@ class NativeAcademicAgent(AcademicAgent):
         # 本轮新提出的假设方向建立独立作用域，优先于「沿用上轮正式推荐对象」；
         # 否则对象复用会把假设轮降级为对正式清单的替换/比较。
         scenario_opening = opens_scenario(message)
-        fresh_direction = bool(scenario_opening or reoperation(message) or re.search(
+        semester_selection = bool(
+            re.search(r"下个?学期|本学期|这学期", message) and progress_selection(message)
+            and not explicit_plan_request(message)
+            and not re.search(r"方案|模拟|学分上限|先修|保存|记住|不要|排除|只看|这几门|上面|上一轮|刚才|第[一二三四五六七八\d]门", message)
+        )
+        fresh_direction = bool(semester_selection or scenario_opening or reoperation(message) or re.search(
             r"重新推荐|重新选|重新挑|换一批|换个方向|重新规划|换专业|转专业|想转|想学|想从事|打算|目标是|改为|改成", message))
         # 已有推荐快照只提供上下文；明确要求新建对象的轮次不得强制复用它。
         conditional_follow = bool(follow_op_pre) and not fresh_direction and not new_object_request(message)
@@ -2677,7 +2710,9 @@ class NativeAcademicAgent(AcademicAgent):
             except ValueError:
                 scope.skill_rows = []
             restored = saved_skills.get("goal")
-            if restored and stated_goal(restored, restored, [restored]):
+            if restored and not stated_goal(restored, restored, [restored]):
+                scope.skill_rows = []
+            elif restored:
                 scope.goal_input = restored
                 source = saved_skills.get("source", "session")
                 scope.goal_source = "session" if source == "current" else source
@@ -2847,7 +2882,7 @@ class NativeAcademicAgent(AcademicAgent):
                 items=[[i, item.get("name"), item.get("skill")] for i, item in
                        enumerate((prior_advice or {}).get("items", [])[:8], 1)],
                 last_operation=(focus or {}).get("operation") if isinstance(focus, dict) else None)
-        ambiguous_object = bool(prior_advice and elliptical_followup(message)
+        ambiguous_object = bool(prior_advice and not semester_selection and elliptical_followup(message)
                                 and ambiguous_reference(message, prior_advice, focus)
                                 and not contextual_answer and not memory_gated)
         follow_detail_codes = []
@@ -2919,6 +2954,14 @@ class NativeAcademicAgent(AcademicAgent):
                         scope.sequence_within_filter = True
                     if follow_op == "sequence" and re.search(r"数学|理论|基础弱|零基础|基础不好", message):
                         condition = "数学基础较弱" if "数学" in message else message[:40]
+            elif semester_selection and not hypothetical and not memory_gated:
+                # A new semester selection takes precedence over an inferred session topic.
+                need = EvidenceNeed(requires_workspace=True, deliverable="selection",
+                                    first_tool="recommend_courses", recommendation="new",
+                                    limit=min(requested_count(message) or 4, MAX_RECOMMENDATIONS))
+                decision = _NoModelDecision(self.provider)
+                trace.update(decision="new", deliverable="selection", targetScope="actual",
+                             decisionBasis="按学期选课请求核对个人修读进度")
             else:
                 need, decision = evidence_decision(self.provider, message, model_history, context.request_id, deadline,
                                                    decision_profile, prior_advice, trace=trace)
@@ -4043,7 +4086,15 @@ class NativeAcademicAgent(AcademicAgent):
                     final = "".join(line for line in re.split(r"(?<=[。！？\n])", final)
                                     if not re.search(r"(?:第|共|这|前|后|推荐|选出)?\s*[零一二三四五六七八九十两\d]+\s*(?:门|项|款)"
                                                      r"|^\s*(?:[-*#>]|[一二三四五六七八九十\d]+[.、)])|[①-⑩]", line))
-                    final = f"本轮按目标能力匹配到 {trace['returned']} 门课程。" + final.strip()
+                    if getattr(scope, "credit_selection", False):
+                        first = recommendation["recommendations"][0]
+                        head = first["match_basis"].get("unstarted")
+                        lead = (f"建议先看{first['skill']}。这个模块还没有通过或在修记录。"
+                                if head else "建议先核对仍有学分缺口的模块。")
+                        final = (lead + f"按已录入的记录筛出 {trace['returned']} 门候选课，优先覆盖不同模块。"
+                                 "如果有已修课程尚未录入，可以先补录。实际开课以教务通知为准。")
+                    else:
+                        final = f"本轮按目标能力匹配到 {trace['returned']} 门课程。" + final.strip()
         elif blocks_unreceipted_selection(message, need, trace, results, final, native_only,
                                           bool(scope.plan), bool(scope.scenario)):
             trace.update(publication="blocked", reason=trace["reason"] or ("missing_receipt" if native_only else "lookup_only"))
@@ -4061,7 +4112,8 @@ class NativeAcademicAgent(AcademicAgent):
             trace["reason"] = "not_selected" if trace["task"] != "undetermined" else "no_task_decision"
         if hasattr(scope,"extraction"):
             trace["extraction"] = scope.extraction
-            trace["goalSource"] = "hypothetical" if hypothetical else scope.goal_source
+            trace["goalSource"] = ("graduation_progress" if getattr(scope, "credit_selection", False)
+                                   else "hypothetical" if hypothetical else scope.goal_source)
         if (stale_object and returns_to_selection(message) and not recommendation
                 and trace["publication"] not in {"published", "partial"}):
             final += "\n\n之前讨论的课程清单已因培养方案或会话状态变化失效，需要按当前绑定方案重新推荐。"
@@ -4344,7 +4396,7 @@ class NativeAcademicAgent(AcademicAgent):
             # Keep private goal and extracted skills out of the process log and the provider receipt.
             if trace["attempted"] or hasattr(scope,"extraction") or scope.goal_input or hypothetical:
                 trace["matching"] = {**getattr(scope, "match_debug", {}),
-                    "goalSource":"hypothetical" if hypothetical else scope.goal_source, "extraction":getattr(scope,"extraction",None),
+                    "goalSource":trace.get("goalSource", scope.goal_source), "extraction":getattr(scope,"extraction",None),
                     "goal":None if hypothetical else scope.goal_input,
                     "trimmed":max(0, min(trace["candidates"], MAX_RECOMMENDATIONS)-trace["returned"])
                               if trace["status"] == "ok" else None}

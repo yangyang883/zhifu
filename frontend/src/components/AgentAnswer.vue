@@ -2,10 +2,12 @@
 import { computed } from 'vue'
 import MarkdownIt from 'markdown-it'
 import Icon from './AppIcon.vue'
+import MajorCredits from './MajorCredits.vue'
 import type { ChatTurnResponse } from '../types/contracts'
 import { splitAnswer,type TurnCards } from '../domain'
 
 const props = defineProps<{ text: string; cards?:TurnCards; planning?: ChatTurnResponse["planning"] }>()
+const byCredits=computed(()=>props.cards?.recommend_courses?.recommendations.some(r=>r.match_basis?.credit_reason))
 const markdown = new MarkdownIt({html: false, breaks: true}).disable('image')
 const gapLabel={build:'补基础',extend:'拓展已有能力',explore:'探索方向'}
 const fitLabel={ready:'可从已有基础衔接',prepare:'建议先做基础练习',unknown:'基础适配待了解'}
@@ -15,7 +17,7 @@ const recommendationTitle=computed(()=>{
   const result=props.cards?.recommend_courses
   if(!result)return '相关课程'
   if(result.sequence_conflict)return '顺序待核实'
-  return viewTitles[result.operation || ''] || '按推荐优先级排列'
+  return viewTitles[result.operation || ''] || (byCredits.value ? '按培养方案缺口推荐' : '按推荐优先级排列')
 })
 type CourseRow={title:string;code:string;credits:number|null;category:string;reason:string;caution:string;prerequisite:string;reference:string;skill:string;details?:string}
 const blankCourse=(title:string,details=''):CourseRow=>({title,code:'',credits:null,category:'',reason:'',caution:'',prerequisite:'',reference:'',skill:'',details})
@@ -63,7 +65,7 @@ const auditBasis = computed(() => {
 })
 const creditProgress = computed(() => props.cards?.credit_audit?.progress ?? null)
 const mainCreditModules = computed(() => (creditProgress.value?.modules ?? []).filter(m => !m.nested))
-const nestedCreditModules = computed(() => (creditProgress.value?.modules ?? []).filter(m => m.nested))
+const nestedCreditModules = computed(() => (creditProgress.value?.modules ?? []).filter(m => m.nested && m.category !== '专业课程'))
 const creditProgressPercent = computed(() => {
   const p = creditProgress.value
   if (!p || !p.course_required) return 0
@@ -77,7 +79,7 @@ function creditBarPct(earnedVal: number, requiredVal: number | null) {
   return Math.min(100, Math.round((earnedVal / requiredVal) * 100))
 }
 function progressStatusLabel(status: string) {
-  if (status === 'met') return '已达标'
+  if (status === 'met') return '总量已满足'
   if (status === 'estimate') return '估算缺口'
   if (status === 'gap') return '有缺口'
   return '待核实'
@@ -110,8 +112,8 @@ function courseLabel(code: string) {
       </div>
       <div class="rec-body">
         <div class="rec-row"><span class="rec-label">推荐理由</span><p>{{course.reason}}</p></div>
-        <div class="rec-row" v-if="course.skill"><span class="rec-label">关联能力</span><p class="rec-tags"><span class="skill-tag">{{course.skill}}</span></p></div>
-        <div class="rec-row" v-if="course.prerequisite || course.caution"><span class="rec-label">修读提醒</span><p class="rec-caution"><Icon name="CircleAlert" :size="14"/>{{course.prerequisite || course.caution}}</p></div>
+        <div class="rec-row" v-if="course.skill"><span class="rec-label">{{byCredits ? '培养模块' : '关联能力'}}</span><p class="rec-tags"><span class="skill-tag">{{course.skill}}</span></p></div>
+        <div class="rec-row" v-if="course.prerequisite || course.caution"><span class="rec-label">修读提醒</span><p class="rec-caution"><Icon name="CircleAlert" :size="14"/>{{[course.prerequisite,course.caution].filter(Boolean).join('。')}}</p></div>
       </div>
     </article>
   </section>
@@ -124,7 +126,7 @@ function courseLabel(code: string) {
       {{r.course.name}} · {{r.skill || '能力关联待核实'}}
       <template v-if="r.career_score!=null"> · 目标相关分 {{r.career_score}} / 30 · 综合排序分 {{r.score}}</template>
     </p>
-    <small>分数用于本次相对比较，不代表成绩、课程质量或修读资格。</small>
+    <small v-if="!byCredits">分数用于本次相对比较，不代表成绩、课程质量或修读资格。</small>
   </details>
   <section v-if="cards?.academic_pathway" class="answer-courses" aria-label="学习路线">
     <h4>{{cards.academic_pathway.goal}}</h4>
@@ -176,8 +178,9 @@ function courseLabel(code: string) {
         </div>
       </div>
     </div>
+    <MajorCredits :modules="creditProgress.modules"/>
     <details v-if="nestedCreditModules.length" class="credit-submodules">
-      <summary>查看细分模块进度（{{nestedCreditModules.length}} 项）</summary>
+      <summary>查看通识、通修细分进度（{{nestedCreditModules.length}} 项）</summary>
       <div class="chat-sub-bars">
         <div v-for="m in nestedCreditModules" :key="m.category + ':' + m.name" class="chat-sub-row">
           <span class="chat-sub-name">{{m.name}}<small>{{m.category}}</small></span>

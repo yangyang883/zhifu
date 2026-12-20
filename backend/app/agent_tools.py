@@ -326,6 +326,13 @@ def personal_totals(records, catalog):
 
 
 class AcademicTools:
+    @cached_property
+    def credit_modules(self):
+        from .student_records import progress_report
+        index = {}
+        report = progress_report(self.db, self.context.student_id, module_index=index)
+        return index if report["curriculum"] == self.key else {}
+
     @property
     def personal_records(self):
         if not hasattr(self, "_personal_records"):

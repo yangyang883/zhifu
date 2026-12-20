@@ -5,7 +5,7 @@ export type RouteSuggestion={goal:string;current_stage:string;gaps:string[];limi
   title:string;semester?:string;objective:string;courses:CatalogCourse[];skills:string[];practice:string;
   deferred:{course:CatalogCourse;needed:string[]}[]
 }[]}
-export type CreditProgressModule={name:string;category:string;required:number|null;earned:number;in_progress:number;remaining:number|null;status:string;nested?:boolean;course_codes?:string[]}
+export type CreditProgressModule={name:string;category:string;required:number|null;earned:number;in_progress:number;remaining:number|null;status:string;nested?:boolean;mapped_courses?:number;course_codes?:string[]}
 export type CreditProgressReport={
   completeness?:string
   course_required:number|null
@@ -49,7 +49,7 @@ export type TurnCards={
   recommend_courses?:{previous_request?:string|null;operation?:string;sequence_conflict?:boolean;
     coverage_info?:{status?:string;imported?:number;verified?:number;cohort_shared?:number;cohort_electives?:number;coverage?:string};
     recommendations:{course:CatalogCourse;priority?:number;previous_priority?:number|null;skill?:string|null;
-    career_score?:number|null;score?:number|null;match_basis?:{source?:string;term?:string;weight?:string;level?:string;factor?:number;applicability?:string};
+    career_score?:number|null;score?:number|null;match_basis?:{source?:string;term?:string;weight?:string;level?:string;factor?:number;applicability?:string;credit_reason?:string};
     gap?:'build'|'extend'|'explore'|null;foundation?:'ready'|'prepare'|'unknown';reason:string;caution?:string;prerequisite_status:string}[];limitations:string}
   credit_audit?:{
     record_status?:string

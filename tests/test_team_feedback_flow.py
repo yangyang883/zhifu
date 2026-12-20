@@ -132,8 +132,7 @@ def test_graduation_oriented_recommendation_works_without_career_goal(tmp_path, 
         if stage == "task_decision":
             return ModelResponse(json.dumps({"operation": "recommend_courses", "count": 4}), request_id, "fixture", "qwen", "")
         if stage == "objective_analysis":
-            # Simulate no career goal -> model returns empty objectives array.
-            return ModelResponse(json.dumps({"objectives": []}), request_id, "fixture", "qwen", "")
+            raise AssertionError("Generic semester selection must not invent a career objective")
         if stage == "answer_review":
             return ModelResponse(json.dumps({"keep": list(range(len(data["paragraphs"])))}), request_id, "fixture", "qwen", "")
         return ModelResponse("{}", request_id, "fixture", "qwen", "")
@@ -156,7 +155,7 @@ def test_graduation_oriented_recommendation_works_without_career_goal(tmp_path, 
 
         res = client.post(
             "/chat/turn",
-            json={"session_id": sid, "message": "你觉得我下个学期应该选什么课程呢"},
+            json={"session_id": sid, "message": "我下学期应该在选什么课呢"},
             headers={"X-State-Version": str(v1), "accept": "application/x-ndjson"},
         )
         assert res.status_code == 200, res.text
@@ -166,7 +165,70 @@ def test_graduation_oriented_recommendation_works_without_career_goal(tmp_path, 
         rec_codes = {item["course"]["code"] for item in recs}
         # Passed course CMP330 is excluded from recommendations.
         assert "CMP330" not in rec_codes
+        assert all("学分" in r["reason"] and "基础偏弱" not in r["reason"] for r in recs)
+        assert "按目标能力" not in final_event["cards"]["answer"]
+        assert final_event["cards"]["recommendationTrace"]["matching"]["goalSource"] == "graduation_progress"
         assert final_event["cards"]["recommendationTrace"]["publication"] in {"published", "partial"}
+        # The student follows a prior recommendation with two clauses, with no new career goal.
+        retry = client.post(
+            "/chat/turn",
+            json={"session_id": sid, "message": "我还有什么课程学，下学期应该选什么课程呢"},
+            headers={"X-State-Version": str(v1), "accept": "application/x-ndjson"},
+        )
+        assert retry.status_code == 200
+        cards = json.loads(retry.text.strip().splitlines()[-1])["cards"]
+        assert cards["recommendationTrace"]["matching"]["goalSource"] == "graduation_progress"
+        assert "按目标能力" not in cards["answer"]
+        assert len({item["skill"] for item in cards["recommend_courses"]["recommendations"]}) == 4
+
+
+def test_unstarted_module_and_passed_electives_guide_semester_choices():
+    from types import SimpleNamespace
+    from backend.app.native_runtime import progress_selection, stated_goal
+    from backend.app.recommendation_task import graduation_fallback_matches
+    assert stated_goal("我下一步可以做什么呀", "我下一步可以做什么呀", []) is None
+    assert progress_selection("我还有什么课程学，下学期应该选什么课程呢")
+    assert not progress_selection("我想走游戏开发方向，下学期应该选什么课程呢")
+    def course(name, attribute="选修"):
+        return dict(name=name, category="通识课程", credits=2, attribute=attribute)
+    catalog = {"A101":course("油画基础"), "A102":course("创造性思维与表达"),
+               "H101":course("演讲与表达"), "H102":course("绘画基础","必修"),
+               "P201":dict(name="云计算",category="专业课程",attribute="必修",credits=3,suggested_term=6)}
+    art = dict(category="通识课程",name="美育",earned=0,in_progress=0,remaining=2,required=2)
+    major = dict(category="专业课程",name="方向必修",earned=7,in_progress=0,remaining=3,required=10)
+    scope = SimpleNamespace(context=SimpleNamespace(effective_state=[]),saved_profile={},courses={"P201":catalog["P201"]},
+                            credit_modules={"A101":art,"A102":art,"P201":major})
+    records = {"H101":"PASSED","H102":"PASSED"}
+    picks = graduation_fallback_matches(scope,catalog,records,next_term=6)
+    assert [item.code for item in picks] == ["A102","P201"]
+    assert "《演讲与表达》" in scope.match_basis["A102"]["credit_reason"]
+    records["H101"]="IN_PROGRESS"
+    picks = graduation_fallback_matches(scope,catalog,records,next_term=6)
+    assert picks[0].code == "A101"
+    assert "感兴趣" not in scope.match_basis["A101"]["credit_reason"]
+    art["in_progress"]=2
+    assert [m.code for m in graduation_fallback_matches(scope,catalog,records)] == ["P201"]
+
+
+def test_graduation_respects_independent_module_gaps():
+    from types import SimpleNamespace
+    from backend.app.recommendation_task import graduation_fallback_matches
+    from backend.app.native_runtime import progress_selection
+    assert progress_selection("我下学期应该在选什么课呢")
+    assert progress_selection("我的选修通识已经修读完毕了，下学期选哪些课？")
+    assert not progress_selection("我想走AI工程方向，下学期选哪些课？")
+    catalog = {code:dict(category=category, credits=2) for code,category in [
+        ("GE101","通识课程"),("AI101","专业课程"),("AI102","专业课程"),("AI103","专业课程")]}
+    def module(name,required,earned):
+        return dict(name=name,category="通识课程" if "通识" in name else "专业课程",
+                    required=required,earned=earned,remaining=required-earned,in_progress=0)
+    scope = SimpleNamespace(context=SimpleNamespace(effective_state=[]),saved_profile={},courses=catalog,
+        credit_modules={"GE101":module("其他选修通识",8,8),"AI101":module("学科基础课程选修课",8,8),
+                        "AI102":module("专业方向课程必修课",26,19),"AI103":module("学科基础课程必修课",34,28)})
+    matches = graduation_fallback_matches(scope,catalog,{"AI103":"IN_PROGRESS"})
+    assert [m.code for m in matches] == ["AI102"]
+    assert "还差 7 学分" in scope.match_basis["AI102"]["credit_reason"]
+    assert not graduation_fallback_matches(scope,catalog,{"AI103":"PASSED","AI102":"IN_PROGRESS"})
 
 
 def test_student_signin_auto_registers_isolates_and_restores_archive(tmp_path, monkeypatch):

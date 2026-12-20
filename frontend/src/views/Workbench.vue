@@ -6,6 +6,7 @@ import MajorPicker from "../components/MajorPicker.vue"
 import CourseIntake from '../components/CourseIntake.vue'
 import PersonalWorkspace from '../components/PersonalWorkspace.vue'
 import AgentAnswer from '../components/AgentAnswer.vue'
+import MajorCredits from '../components/MajorCredits.vue'
 import Icon from '../components/AppIcon.vue'
 import { createWorkbench } from '../stores/workbench'
 import { courses, demoCredits, majorName } from '../mocks/chat'
@@ -354,8 +355,9 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
                 <template v-if="m.cards.recommendationTrace.matching">
                   <div v-for="stats in [m.cards.recommendationTrace.matching]" :key="m.requestId">
                     <div>用户明确数量 {{m.cards?.recommendationTrace?.userCount ?? '未识别唯一数量'}} · 生效上限 {{m.cards?.recommendationTrace?.requested ?? '未知'}}</div>
-                    <div>目标来源 {{stats.goalSource || '未知'}} · {{stats.goal || '未提取独立目标，参考本人对话'}}</div>
-                    <template v-if="stats.extraction">
+                    <div v-if="stats.goalSource==='graduation_progress'">按培养方案细分学分与个人修读记录筛选</div>
+                    <div v-else>目标来源 {{stats.goalSource || '未知'}} · {{stats.goal || '未提取独立目标，参考本人对话'}}</div>
+                    <template v-if="stats.extraction && stats.goalSource!=='graduation_progress'">
                       <div>传入目标 {{stats.extraction.goalProvided ? stats.goal : '无独立目标字段'}}</div>
                       <div>能力分析 {{stats.extraction.mode}} · 原始分层 {{stats.extraction.before ?? 0}} · 能力提取 {{stats.extraction.call}} · JSON {{stats.extraction.json}} · 结构校验 {{stats.extraction.schema}}</div>
                       <div>阶段 {{stats.extraction.stage}} · {{stats.extraction.error || '无异常'}} · 兼容处理 {{stats.extraction.compat?'是':'否'}}</div>
@@ -443,7 +445,7 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
                 <p class="credit-module-meta">
                   {{m.remaining===null?'请结合培养方案核对':m.remaining?'还需 '+m.remaining+' 学分':'已达数量要求'}}<span v-if="m.in_progress"> · 在修 {{m.in_progress}}</span>
                 </p>
-                <button v-if="(boardProgress?.modules || []).some(sub=>sub.nested && sub.category===m.name)" type="button" class="text-button credit-module-toggle" @click="expandedBoardModule = expandedBoardModule===m.name ? '' : m.name">
+                <button v-if="m.name!=='专业课程' && (boardProgress?.modules || []).some(sub=>sub.nested && sub.category===m.name)" type="button" class="text-button credit-module-toggle" @click="expandedBoardModule = expandedBoardModule===m.name ? '' : m.name">
                   {{expandedBoardModule===m.name ? '收起细分' : '查看细分'}}
                   <Icon :name="expandedBoardModule===m.name ? 'ChevronDown' : 'ChevronRight'" :size="13"/>
                 </button>
@@ -457,6 +459,7 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
                 <strong>{{sub.earned}} / {{sub.required ?? '—'}}</strong>
               </div>
             </div>
+            <MajorCredits v-if="boardProgress" :modules="boardProgress.modules"/>
             <div v-if="!boardProgress">
               <p>个人自查 · 含自报记录</p>
               <strong v-if="diagnosis.record_status==='MISSING'">尚未提供修读记录，暂时无法计算实际学分缺口。</strong>

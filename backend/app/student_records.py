@@ -31,7 +31,7 @@ def set_identity_resolver(resolver):
     _identity_resolver = resolver
 
 
-def progress_report(db, student):
+def progress_report(db, student, *, module_index=None):
     _, key, version = _scope(db, student)
     staged = StagedCurriculumRepository(db).payload(key) or {}
     catalog = record_catalog(key, staged)
@@ -50,16 +50,21 @@ def progress_report(db, student):
     def module(name, category, target, evidence, codes, nested=False):
         passed = round(sum(catalog[c]["credits"] or 0 for c in codes if statuses.get(c) == "PASSED"), 2)
         studying = round(sum(catalog[c]["credits"] or 0 for c in codes if statuses.get(c) == "IN_PROGRESS"), 2)
-        return {"name": name, "category": category, "required": target, "earned": passed,
+        result = {"name": name, "category": category, "required": target, "earned": passed,
             "in_progress": studying, "remaining": max(0, round(target - passed, 2)) if target is not None else None,
             "status": "unknown" if target is None else "met" if passed >= target else "gap" if confirmed else "estimate",
             "nested": nested, "mapped_courses": len(codes), "evidence": evidence,
             "course_codes": [c for c in codes if statuses.get(c) == "PASSED"]}
+        # Only use the parent when this curriculum has no finer rule for the category.
+        if module_index is not None and (nested or not any(r["category"] == category for r in metadata["modules"])):
+            for code in codes:
+                module_index[code] = result
+        return result
     for category in ("通识课程", "通修课程", "专业课程"):
         target, evidence = requirements.get("category:" + category, (None, None))
         modules.append(module(category, category, target, evidence,
                               [c for c,r in catalog.items() if r.get("category") == category]))
-    for rule in program_metadata(key)["modules"]:
+    for rule in metadata["modules"]:
         modules.append(module(rule["name"], rule["category"], rule["required"], rule["evidence"],
                               [c for c,r in catalog.items() if matches_module(r, rule)], True))
     course_required, course_evidence = requirements.get("course", (None, None))
