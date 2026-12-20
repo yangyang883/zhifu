@@ -294,9 +294,10 @@ class NativeFacts:
             return (refs_ok and status_ok and grade_ok
                     and (not values or (len(identity) == 1 and values <= credit_pool)))
 
-        earned = re.search(r"已获(?:得)?|已取得|累计获得", text)
+        earned = re.search(r"已获(?:得)?|已取得|累计获得|已修(?:学分|完)?", text)
         if not identity and values and earned:
-            if refs:
+            verified_rule_refs = {row.get("reference") for row in self.requirements if _verified(row)}
+            if refs and not (refs <= verified_rule_refs):
                 return False
             return self.supports_audit_summary(text, values)
         if statuses and not identity and titles:
@@ -317,7 +318,8 @@ class NativeFacts:
                           and _verified(row)}
             if labels <= supporting.keys() and refs <= set(supporting.values()):
                 return True
-            if not refs and self.supports_audit_summary(text, values, labels=labels):
+            verified_rule_refs = {row.get("reference") for row in self.requirements if _verified(row)}
+            if (not refs or refs <= verified_rule_refs) and self.supports_audit_summary(text, values, labels=labels):
                 return True
             return False
 
@@ -409,9 +411,9 @@ class NativeFacts:
         """Verify credit-audit summary lines (earned / required / gap) against CreditAudit receipts."""
         if not self.audits or not values:
             return False
-        earned_text = re.search(r"(?:已获(?:课程学分|得)?|已取得|累计获得)\s*(\d+(?:\.\d+)?)", text)
-        req_text = re.search(r"要求\s*(\d+(?:\.\d+)?)", text)
-        gap_text = re.search(r"(?:尚差|缺口上限为?|还差|缺少|缺口)\s*(\d+(?:\.\d+)?)", text)
+        earned_text = re.search(r"(?:已获(?:课程学分|得)?|已取得|累计获得|已修(?:学分)?)\s*(\d+(?:\.\d+)?)", text)
+        req_text = re.search(r"(?:要求|最低要求|需修)\s*(\d+(?:\.\d+)?)", text)
+        gap_text = re.search(r"(?:尚差|缺口上限为?|还差|缺少|差额(?:为)?|剩余(?:缺口)?(?:为)?|缺口(?:为)?)\s*(\d+(?:\.\d+)?)", text)
         topic_labels = labels
         if topic_labels is None:
             mentions = _RULE_TOPIC.findall(text)
@@ -430,7 +432,7 @@ class NativeFacts:
                 if "实践" in text and "实践" not in rule:
                     continue
                 if not any(word in text for word in (
-                    "核验记录", "审核", "自查", "已录入", "自报", "要求", "缺口", "尚差", "还差", "课程学分", "总学分"
+                    "核验记录", "审核", "自查", "已录入", "自报", "要求", "缺口", "尚差", "还差", "差额", "剩余", "课程学分", "总学分"
                 )):
                     continue
             rule_earned = re.search(r"已获(?:课程学分)?\s*(\d+(?:\.\d+)?)", rule)

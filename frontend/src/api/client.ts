@@ -40,7 +40,7 @@ async function request(path:string,init:RequestInit={},progress?:Progress) {
     const token=sessionStorage.getItem('pathpilot-dev-token')
     const workspace=sessionStorage.getItem("local-workspace")
     const auth=token ? {Authorization:'Bearer '+token} : undefined
-    const r=await fetch(base+path,{...init,signal:controller.signal,headers:{'Content-Type':'application/json',...(workspace?{'X-Local-Workspace':workspace}:{}),...auth,...init.headers}})
+    const r=await fetch(base+path,{...init,signal:controller.signal,headers:{'Content-Type':'application/json','X-PathPilot-Request':'student-app',...(workspace?{'X-Local-Workspace':workspace}:{}),...auth,...init.headers}})
     if(progress && r.ok && r.headers.get('content-type')?.startsWith('application/x-ndjson')){
       return await readTurnStream(r,progress)
     }
@@ -167,4 +167,69 @@ export function finishCourseIntake(data:CourseIntake, codes:string[]):Promise<{c
   return request('/personal-workspace/intake',{method:'POST',body:JSON.stringify({
     curriculum:data.curriculum,state_version:data.state_version,passed_codes:codes
   })})
+}
+
+export type StudentAccountPayload = {
+  id: string
+  username: string
+  display_name: string
+  curriculum_id: string
+  is_new?: boolean
+}
+
+export function studentSignIn(payload: { username: string; password: string; display_name?: string; curriculum_id?: string }): Promise<StudentAccountPayload> {
+  return request('/student/signin', { method: 'POST', body: JSON.stringify(payload) })
+}
+
+export function studentLogout(): Promise<{ ok: boolean }> {
+  return request('/student/logout', { method: 'POST', body: '{}' })
+}
+
+export function selectStudentCurriculum(curriculum_id: string): Promise<StudentAccountPayload> {
+  return request('/student/curriculum', { method: 'PUT', body: JSON.stringify({ curriculum_id }) })
+}
+
+export type OcrDraftRow = {
+  name: string
+  recognized_code: string
+  code: string
+  status: PersonalStatus | 'UNKNOWN'
+  grade: number | null
+  options: string[]
+  matched: boolean
+  selected: boolean
+  warning: string
+}
+
+export type OcrRecognizeResponse = {
+  curriculum: CurriculumKey
+  state_version: number
+  document_type: 'timetable' | 'transcript' | 'unknown'
+  rows: OcrDraftRow[]
+  notice: string
+}
+
+export async function recognizeTimetable(file: File): Promise<OcrRecognizeResponse> {
+  const token = sessionStorage.getItem('pathpilot-dev-token')
+  const workspace = sessionStorage.getItem('local-workspace')
+  const headers: Record<string, string> = {
+    'X-PathPilot-Request': 'student-app',
+    'Content-Type': file.type || 'application/octet-stream',
+  }
+  if (workspace) headers['X-Local-Workspace'] = workspace
+  if (token) headers['Authorization'] = 'Bearer ' + token
+  const res = await fetch(base + '/student/recognize', {
+    method: 'POST',
+    headers,
+    body: await file.arrayBuffer(),
+  })
+  const body = await res.json().catch(() => null)
+  if (!res.ok) {
+    throw new ApiError(
+      typeof body?.detail === 'string' ? body.detail : typeof body?.message === 'string' ? body.message : '图片识别未成功，请重试或手动录入。',
+      body?.request_id || '',
+      `HTTP_${res.status}`,
+    )
+  }
+  return body
 }

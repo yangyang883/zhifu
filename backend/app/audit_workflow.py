@@ -139,15 +139,23 @@ def audit_workflow(db, context, intent, *, personal_review=False):
     records = CourseRecordRepository(db).review_records(context.student_id, key, personal=personal_review)
     completed = {r.course_code for r in records if r.completion_status == "PASSED"}
     audit_staged = staged
-    if personal_review and common_verified:
-        existing_codes = {c.get("code") for c in staged.get("courses", [])}
-        shared_rows = [
-            row for row in common.get("courses", [])
-            if row.get("code") not in existing_codes
-            and row.get("category") != "来华留学生公共基础课程"
-        ]
-        if shared_rows:
-            audit_staged = staged | {"courses": [*staged.get("courses", []), *shared_rows]}
+    if personal_review:
+        from .personal_workspace import record_catalog
+        from .student_catalog import program_metadata
+        catalog = record_catalog(key, staged)
+        metadata = program_metadata(key)
+        amended_rules = []
+        for rule in staged.get("rules", []):
+            category = _rule_kind(rule).removeprefix("category:")
+            replacement = metadata.get("categories", {}).get(category)
+            if replacement:
+                rule = dict(
+                    rule,
+                    description=f"{category}学分要求：{replacement['required']:g} 学分",
+                    evidence=(rule.get("evidence") or {}) | replacement["evidence"],
+                )
+            amended_rules.append(rule)
+        audit_staged = staged | {"courses": list(catalog.values()), "rules": amended_rules}
     result = audit_credit(audit_staged, sorted(completed), simulated=intent.source == "mock" or
                           intent.intent_type == "SCENARIO_SIMULATION")
     missing = {f"supplement-{rule_id}": "审核补充件与培养方案证据数值不一致。"

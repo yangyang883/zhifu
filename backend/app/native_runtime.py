@@ -330,7 +330,20 @@ def enrich_recommendation(scope, provider, call, message, deadline):
             if objectives and goal == original_goal:
                 restore_layers(objectives,scope.skill_rows)
             if not objectives:
-                if info["stage"] == "empty" and not goal:
+                if info["stage"] in {"empty", "goal_missing"} and not goal:
+                    from .recommendation_task import category_is_excluded, graduation_fallback_matches
+                    excluded = getattr(scope, "excluded_categories", None) or set()
+                    scoped_available = {
+                        c: r for c, r in available.items()
+                        if not category_is_excluded(r.get("category"), excluded)
+                    }
+                    fallback = graduation_fallback_matches(scope, scoped_available, completed)
+                    if fallback:
+                        info.update(mode="graduation_fallback", stage="ready", error=None)
+                        scope.empty_reason = None
+                        scope.match_error = None
+                        scope.goal_source = "graduation_progress"
+                        return replace(call, arguments=call.arguments | {"skill_matches": [m.model_dump() for m in fallback]})
                     info.update(stage="goal_missing", error="no_goal_or_objectives")
                 scope.empty_reason = "objective_" + info["stage"]
                 scope.match_error = ("暂时无法确定目标能力，可以补充想发展的方向或希望掌握的技能。"
@@ -4132,9 +4145,63 @@ class NativeAcademicAgent(AcademicAgent):
                 break
             if not audit_relevant:
                 break
-            # 模型正文已经给出审核结论时不再补一段，避免同一组数字重复两遍；
-            # 具体未知项仍由 cards.credit_audit 的折叠区完整保留。
-            if re.search(r"已通过|已获课程学分|缺口上限|毕业资格|学分自查|自查结果", public_text):
+            # Clean any empty lead-in lines ending with a colon whose bullets were withheld.
+            cleaned_public = re.sub(
+                r"(?m)^[^\n]{0,48}(?:情况如下|模块来看|明细如下|缺口如下|汇总如下|如下)[：:]\s*$(?:\n\s*$)*",
+                "",
+                public_text,
+            ).strip()
+            has_concrete_breakdown = bool(re.search(
+                r"(?:通修课程|通识课程|专业课程|课程学分|已获课程学分).{0,24}\d+(?:\.\d+)?",
+                cleaned_public,
+            ))
+            if has_concrete_breakdown:
+                break
+            if notes and notes[0] == public_text:
+                notes = [cleaned_public] if cleaned_public else []
+            progress = data.get("progress") if isinstance(data.get("progress"), dict) else None
+            if progress and progress.get("modules"):
+                lines = [
+                    f"按已录入记录（含自报），已通过 **{credits['PASSED']:g}** 学分、在修 **{credits['IN_PROGRESS']:g}** 学分。"
+                ]
+                if progress.get("course_required") is not None:
+                    rem = progress.get("remaining")
+                    rem_text = f"差额上限 {rem:g} 学分" if data.get("record_status") == "PARTIAL" else f"尚差 {rem:g} 学分"
+                    lines.append(
+                        f"- **课程总学分**：要求 {progress['course_required']:g} 学分，已修 {progress.get('earned', 0):g} 学分，{rem_text}"
+                    )
+                for mod in progress["modules"]:
+                    if mod.get("nested"):
+                        continue
+                    req_v = mod.get("required")
+                    earned_v = mod.get("earned", 0)
+                    in_prog_v = mod.get("in_progress", 0)
+                    rem_v = mod.get("remaining")
+                    if req_v is None:
+                        lines.append(f"- **{mod['name']}**：已修 {earned_v:g} 学分（学分要求待核实）")
+                    else:
+                        in_prog_txt = f"，在修 {in_prog_v:g} 学分" if in_prog_v else ""
+                        if rem_v == 0:
+                            gap_txt = "已达到学分数量要求"
+                        elif data.get("record_status") == "PARTIAL":
+                            gap_txt = f"缺口上限 {rem_v:g} 学分"
+                        else:
+                            gap_txt = f"尚差 {rem_v:g} 学分"
+                        lines.append(
+                            f"- **{mod['name']}**：要求 {req_v:g} 学分，已修 {earned_v:g} 学分{in_prog_txt}，{gap_txt}"
+                        )
+                unknowns = []
+                if progress.get("practice_required") is not None:
+                    unknowns.append(f"实践教学要求 {progress['practice_required']:g} 学分（当前未录入实践学分，待核实）")
+                if progress.get("graduation_required") is not None:
+                    unknowns.append(f"毕业最低总学分 {progress['graduation_required']:g} 学分（需结合实践学分核对）")
+                if unknowns:
+                    lines.append("- **待核实项**：" + "；".join(unknowns) + "。")
+                if data.get("record_status") == "PARTIAL":
+                    lines.append("以上仅按已录入记录估算，未录入课程不等于未通过，实际缺口与毕业资格需以学校教务核验为准。")
+                else:
+                    lines.append("未录入的课程不等于未通过，毕业资格需以学校教务核验为准。")
+                notes.append("\n".join(lines))
                 break
             parts = [f"按已录入记录（含自报），已通过 {credits['PASSED']:g} 学分、在修 {credits['IN_PROGRESS']:g} 学分。"]
             estimate_prefix = "仅按已录入记录估算，实际缺口可能更小或为零。"
@@ -4145,10 +4212,10 @@ class NativeAcademicAgent(AcademicAgent):
                     if r.get("unknown_reason") == "INCOMPLETE_RECORDS"
                 ]
                 if estimates:
-                    parts.append("；".join(estimates[:2]) + "。")
+                    parts.append("；".join(estimates[:4]) + "。")
             gaps = [rule["message"] for rule in data["rule_issues"] if rule["status"] == "FAIL"]
             if gaps:
-                parts.append("按已录入记录计算：" + "；".join(gaps[:3]) + "。")
+                parts.append("按已录入记录计算：" + "；".join(gaps[:4]) + "。")
             if data.get("record_status") == "PARTIAL":
                 parts.append("以上仅按已录入记录估算，未录入课程不等于未通过，实际缺口与毕业资格需以学校教务核验为准。")
             else:

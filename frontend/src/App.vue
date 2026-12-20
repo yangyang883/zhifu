@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import LoginPage from './components/LoginPage.vue'
 import Workbench from './views/Workbench.vue'
 import { clearAuthUser, loadAuthUser, saveAuthUser, type AuthUser } from './auth'
+import { studentLogout } from './api/client'
 import './style.css'
 
 const user = ref<AuthUser | null>(loadAuthUser())
@@ -13,6 +14,10 @@ function handleLogin(nextUser: AuthUser) {
 }
 
 function handleLogout() {
+  const isMock = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('mode') === 'mock'
+  if (!isMock) {
+    void studentLogout().catch(() => {})
+  }
   clearAuthUser()
   user.value = null
 }

@@ -73,7 +73,7 @@ class DeclaredCourse(CourseFields):
 
 class RecordBatch(Versioned):
     curriculum: CurriculumKey
-    records: list[DeclaredCourse] = Field(min_length=1, max_length=40)
+    records: list[DeclaredCourse] = Field(min_length=1, max_length=200)
 
 
 class ProfileEdit(Versioned):
@@ -217,12 +217,13 @@ def _code(raw):
 
 
 def record_catalog(key, staged):
-    catalog = {course["code"]: course for course in staged.get("courses", [])}
+    from .student_catalog import enrich_catalog, program_metadata
+    catalog = {course["code"]: course for course in (program_metadata(key).get("courses") or staged.get("courses", []))}
     common = general_by_cohort().get(key.cohort) if staged else None
     if common and verified_pdf(common["source"]["file"], common["source"]["sha256"]):
         for code, course in general_courses(common).items():
             catalog.setdefault(code, course)
-    return catalog
+    return enrich_catalog(key, catalog)
 
 
 def _workspace(db, student):

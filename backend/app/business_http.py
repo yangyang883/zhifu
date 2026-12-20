@@ -36,6 +36,8 @@ from .planning_workflow import demo_catalog, planning_workflow
 from .session_board import SessionReference, SessionState, migrate_board, read_board, save_result
 from .personal_workspace import migrate_personal_workspace, personal_router
 from .plan_candidates import PlanIneligible, migrate_candidates
+from .student_auth import COOKIE, account_identity, migrate_accounts, router as account_router
+from .student_records import router as student_records_router, set_identity_resolver
 
 app = FastAPI(title="PathPilot", version="3.0.0")
 if os.getenv("PATHPILOT_LOG_AGENT_TRACE") == "1":
@@ -47,6 +49,8 @@ if os.getenv("PATHPILOT_LOG_AGENT_TRACE") == "1":
 
 
 def development_identity(request):
+    if request.cookies.get(COOKIE) or os.getenv("PATHPILOT_IDENTITY_MODE") == "accounts":
+        return account_identity(request)
     token = os.environ.get("PATHPILOT_DEV_TOKEN", "")
     database = os.environ.get("PATHPILOT_DEV_DB", "")
     if os.environ.get("PATHPILOT_IDENTITY_MODE") != "isolated-dev" or not database or len(token) < 32:
@@ -179,7 +183,23 @@ def catalog_directory_view(request: Request):
         return catalog_directory(db)
 
 
+set_identity_resolver(development_identity)
 app.include_router(personal_router(development_identity, selectable_workspaces))
+app.include_router(account_router)
+app.include_router(student_records_router)
+
+
+@app.middleware("http")
+async def protect_account_requests(request: Request, call_next):
+    if request.method not in {"GET", "HEAD", "OPTIONS"} and (
+            request.cookies.get(COOKIE) or request.url.path.startswith("/student/")):
+        if request.headers.get("x-pathpilot-request") != "student-app" or request.headers.get("sec-fetch-site") == "cross-site":
+            return JSONResponse(status_code=403, content={"detail": "请从本站页面发起操作"})
+    response = await call_next(request)
+    if request.cookies.get(COOKIE) or request.url.path.startswith("/student/"):
+        response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 TARGET_KEY = CurriculumKey(cohort=2024, major_code="080910T", program_track="none",
@@ -198,6 +218,7 @@ def initialize_dev(database, *, phase2=False, cohort=2024):
         migrate_board(db)
         migrate_formal_actions(db)
         migrate_personal_workspace(db)
+        migrate_accounts(db)
         if phase2:
             load_supplement()
             import_bundle(db, DATA / "curriculum_target.json", DATA / "curriculum-source", apply=True)

@@ -286,6 +286,21 @@ test('record edit opens a modal dialog without filling top form and intake adapt
    records=[{...records[0],status:body.status,grade:body.grade}]
    await r.fulfill({json:makeWorkspace()})
  })
+ await page.route('**/api/student/recognize',r=>r.fulfill({json:{
+   curriculum:key,state_version:stateVersion,document_type:'transcript',
+   notice:'识别结果尚未保存，请核对课程和状态后确认导入。',
+   rows:[{name:'程序设计基础',recognized_code:'CMP330',code:'CMP330',status:'PASSED',grade:93,options:['CMP330'],matched:true,selected:true,warning:'请核对截图中的课程及修读状态'}],
+ }}))
+ await page.route('**/api/personal-workspace/records',async r=>{
+   const body=r.request().postDataJSON()
+   stateVersion++
+   for(const item of body.records){
+     if(!records.some(x=>x.code===item.code)){
+       records=[...records,{code:item.code,name:'程序设计基础',status:item.status,grade:item.grade ?? null,credits:4,source_type:'USER_DECLARED'}]
+     }
+   }
+   await r.fulfill({json:makeWorkspace()})
+ })
 
  await openApp(page)
  // Issue 003: intake card and welcome expand with viewport width (not stuck at 620px / 820px)
@@ -298,12 +313,21 @@ test('record edit opens a modal dialog without filling top form and intake adapt
  await expect(page.locator('.workspace-breadcrumb')).toHaveCount(0)
  await expect(page.getByText('本机方案快照')).toHaveCount(0)
 
- // Issue 001 & 003 (Round 3): delete button reads "删除" (no course code) and 修改 opens modal
+ // Issue 001 & 003 (Round 3) & Issue 005 (Team feedback): OCR upload card sits ABOVE manual record entry and imports as USER_DECLARED
  await page.locator('.nav-list button',{hasText:'学业档案'}).click()
- await expect(page.locator('.record-name')).toHaveText('高等数学（二）')
- await expect(page.locator('.record-code')).toHaveText('MAT109')
- await expect(page.locator('.record-actions button.danger-link')).toHaveText('删除')
- await page.getByRole('button',{name:'修改',exact:true}).click()
+ const ocrCardBox=await page.locator('.ocr-card').boundingBox()
+ const manualFormBox=await page.locator('.record-fields').boundingBox()
+ expect(ocrCardBox!.y).toBeLessThan(manualFormBox!.y)
+ await page.locator('.ocr-card input[type="file"]').setInputFiles({
+   name:'transcript.png',mimeType:'image/png',buffer:Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]),
+ })
+ await expect(page.locator('.ocr-draft-row')).toHaveCount(1)
+ await page.getByRole('button',{name:/确认导入为自报记录/}).click()
+ await expect(page.locator('.record-code',{hasText:'CMP330'})).toBeVisible()
+ await expect(page.locator('.record-name').first()).toBeVisible()
+ await expect(page.locator('.record-code',{hasText:'MAT109'})).toBeVisible()
+ await expect(page.locator('.record-actions button.danger-link').first()).toHaveText('删除')
+ await page.locator('.record-row',{hasText:'MAT109'}).getByRole('button',{name:'修改',exact:true}).click()
  const modal=page.getByRole('dialog')
  await expect(modal).toBeVisible()
  await expect(page.locator('.record-fields .course-code-input-wrap input')).toHaveValue('')

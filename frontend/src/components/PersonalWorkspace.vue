@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { getPersonalWorkspace, editPersonalWorkspace, type PersonalWorkspace, type PersonalStatus, type PersonalDraft } from '../api/client'
+import { getPersonalWorkspace, editPersonalWorkspace, recognizeTimetable, saveCourseBatch, type PersonalWorkspace, type PersonalStatus, type PersonalDraft, type OcrDraftRow } from '../api/client'
 import { memoryContentLabel, sameCurriculum, splitAnswer } from '../domain'
 import type { CurriculumKey } from '../types/contracts'
 
@@ -10,6 +10,70 @@ const emit = defineEmits<{ changed:[]; continueDraft:[codes:string[]] }>()
 const data=ref<PersonalWorkspace|null>(null), busy=ref(false), error=ref(''), notice=ref('')
 const grade=ref<number|''>('')
 const code=ref(''), status=ref<PersonalStatus>('PASSED')
+const ocrInputEl=ref<HTMLInputElement|null>(null)
+const ocrBusy=ref(false)
+const ocrError=ref('')
+const ocrNotice=ref('')
+const ocrDocType=ref<'timetable'|'transcript'|'unknown'|''>('')
+const ocrRows=ref<OcrDraftRow[]>([])
+const ocrSelectedCount=computed(()=>ocrRows.value.filter(r=>r.selected && r.code && r.status!=='UNKNOWN').length)
+
+function optionLabel(courseCode:string){
+  const found=(data.value?.course_options || []).find(c=>c.code===courseCode)
+  return found ? `${found.name}（${found.code}）` : courseCode
+}
+async function onOcrFileChange(event:Event){
+  const input=event.target as HTMLInputElement
+  const file=input.files?.[0]
+  input.value=''
+  if(!file || ocrBusy.value)return
+  ocrBusy.value=true;ocrError.value='';ocrNotice.value=''
+  try{
+    const res=await recognizeTimetable(file)
+    ocrDocType.value=res.document_type
+    ocrRows.value=res.rows.map(row=>({
+      ...row,
+      status: row.status==='UNKNOWN' ? 'PASSED' : row.status,
+      selected: Boolean(row.code),
+    }))
+    ocrNotice.value=res.rows.length
+      ? `${res.notice} 共识别出 ${res.rows.length} 门课程，请核对课程代码、修读状态与自报成绩后确认导入。`
+      : '未在图片中识别到课程信息，请尝试更清晰的截图或直接在下方手动录入。'
+  }catch(e){
+    ocrError.value=e instanceof Error ? e.message : '图片识别失败，请重试或手动录入。'
+  }finally{
+    ocrBusy.value=false
+  }
+}
+function clearOcrDraft(){
+  ocrRows.value=[];ocrDocType.value='';ocrNotice.value='';ocrError.value=''
+}
+async function confirmOcrImport(){
+  if(!data.value || busy.value || ocrBusy.value)return
+  const chosen=ocrRows.value.filter(r=>r.selected && r.code && r.status!=='UNKNOWN')
+  if(!chosen.length){
+    ocrError.value='请至少勾选 1 门已匹配课程且已选择修读状态的记录。'
+    return
+  }
+  busy.value=true;ocrError.value='';error.value='';notice.value=''
+  try{
+    const payload=chosen.map(r=>({
+      code:r.code,
+      status:r.status as PersonalStatus,
+      ...(r.status!=='IN_PROGRESS' && r.grade!==null && (r.grade as unknown)!=='' ? {grade:Number(r.grade)} : {}),
+    }))
+    const updated=await saveCourseBatch(data.value.curriculum, data.value.state_version, payload)
+    if (!sameCurriculum(updated.curriculum, props.curriculum)) throw new Error('培养方案已变化，请重新打开。')
+    if (updated.state_version !== data.value.state_version) emit('changed')
+    data.value=updated
+    ocrRows.value=[];ocrDocType.value='';ocrNotice.value=''
+    notice.value=`已将识别确认的 ${payload.length} 门课程导入为个人自报修读记录（未经教务核验）。`
+  }catch(e){
+    ocrError.value=e instanceof Error ? e.message : '导入失败，请核对成绩与修读状态后重试。'
+  }finally{
+    busy.value=false
+  }
+}
 type CourseOption = NonNullable<PersonalWorkspace['course_options']>[number]
 const pickerOpen=ref(false)
 const pickerQuery=ref('')
@@ -276,6 +340,51 @@ onMounted(initialize)
             <span v-if="data.catalog.file" class="meta-pill pill-file">来源：{{data.catalog.file}}</span>
           </div>
           <p class="section-desc">当前为隔离开发身份。个人录入的已修/在修课程与自报成绩将同步用于学业诊断、个性化对话与课程推荐，学分取自培养方案及同届通识通修目录。</p>
+        </section>
+
+        <section class="profile-card ocr-card">
+          <div class="profile-section-head">
+            <div>
+              <h3>图片识别录课（成绩单 / 课表 OCR）</h3>
+              <p class="section-desc">上传成绩单或课表截图（PNG / JPG / WebP，8MB 以内），自动识别课程与成绩；识别后请核对修改再确认导入，导入后仍按个人自报修读记录保存（未经教务核验）。</p>
+            </div>
+            <div class="ocr-upload-actions">
+              <input ref="ocrInputEl" type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" aria-label="上传成绩单或课表截图" @change="onOcrFileChange"/>
+              <button type="button" class="small-button primary" :disabled="ocrBusy || busy" @click="ocrInputEl?.click()">{{ocrBusy?'正在识别…':'上传截图识别'}}</button>
+            </div>
+          </div>
+          <p v-if="ocrError" class="edit-record-error" role="alert">{{ocrError}}</p>
+          <p v-if="ocrNotice" class="ocr-notice" role="status">{{ocrNotice}}</p>
+          <div v-if="ocrRows.length" class="ocr-draft-wrap">
+            <div class="ocr-draft-list">
+              <div v-for="(row,idx) in ocrRows" :key="idx" class="ocr-draft-row" :class="{'ocr-unmatched':!row.code}">
+                <label class="ocr-check"><input type="checkbox" v-model="row.selected" :disabled="!row.code"/><span>导入</span></label>
+                <div class="ocr-course-col">
+                  <strong>{{row.name}}</strong>
+                  <small v-if="row.recognized_code" class="ocr-rec-code">识别代码：{{row.recognized_code}}</small>
+                  <select aria-label="匹配目录课程" v-model="row.code" @change="row.selected = Boolean(row.code)">
+                    <option value="">请选择匹配课程…</option>
+                    <option v-for="opt in row.options" :key="'rec-'+opt" :value="opt">{{optionLabel(opt)}}</option>
+                    <option v-for="c in (data.course_options || []).filter(item=>!row.options.includes(item.code))" :key="c.code" :value="c.code">{{c.name}}（{{c.code}}）</option>
+                  </select>
+                </div>
+                <label class="ocr-field">修读状态
+                  <select aria-label="识别修读状态" v-model="row.status" @change="row.status==='IN_PROGRESS' && (row.grade=null)">
+                    <option value="PASSED">已通过</option>
+                    <option value="IN_PROGRESS">在修</option>
+                    <option value="FAILED">未通过</option>
+                  </select>
+                </label>
+                <label class="ocr-field">自报成绩
+                  <input type="number" min="0" max="100" step="any" v-model.number="row.grade" :disabled="row.status==='IN_PROGRESS'" placeholder="选填"/>
+                </label>
+              </div>
+            </div>
+            <div class="ocr-footer">
+              <button type="button" class="small-button" :disabled="busy" @click="clearOcrDraft">清空识别结果</button>
+              <button type="button" class="small-button primary" :disabled="busy || !ocrSelectedCount" @click="confirmOcrImport">确认导入为自报记录（{{ocrSelectedCount}} 门）</button>
+            </div>
+          </div>
         </section>
 
         <section class="profile-card">
@@ -545,6 +654,21 @@ onMounted(initialize)
 .picker-item-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .picker-item-group{font-size:12px;color:#748a94}
 .picker-more-hint{margin:4px 0 0;font-size:12.5px;color:#68808b;text-align:center}
+.ocr-card{background:#f7fbfc;border-color:#d7e8ee}
+.ocr-upload-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.ocr-notice{margin:0;padding:9px 12px;border-radius:9px;background:#eaf6f9;border:1px solid #cce6ee;color:#146a75;font-size:13px;line-height:1.6}
+.ocr-draft-wrap{display:grid;gap:12px}
+.ocr-draft-list{display:grid;gap:8px;max-height:360px;overflow-y:auto;padding-right:4px}
+.ocr-draft-row{display:grid;grid-template-columns:auto 2fr 1fr 0.9fr;gap:10px;align-items:end;padding:11px 13px;background:#fff;border:1px solid #dfeaee;border-radius:10px}
+.ocr-draft-row.ocr-unmatched{border-color:#ebd6aa;background:#fffdf6}
+.ocr-check{display:flex;align-items:center;gap:5px;font-size:13px;color:#526b77;padding-bottom:8px;white-space:nowrap}
+.ocr-course-col{display:grid;gap:4px;min-width:0}
+.ocr-course-col strong{font-size:14px;color:#1f3844}
+.ocr-rec-code{font-size:12px;color:#68808b}
+.ocr-course-col select,.ocr-field select,.ocr-field input{width:100%;height:34px;font-size:13.5px;border:1px solid #d5e3e7;border-radius:6px;padding:4px 8px;background:#fff}
+.ocr-field{display:grid;gap:4px;font-size:12.5px;color:#667d88;min-width:0}
+.ocr-footer{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+@media(max-width:760px){.ocr-draft-row{grid-template-columns:1fr}}
 .full-span{grid-column:1/-1}
 .form-footer-row{display:flex;justify-content:flex-end}
 .record-list{display:grid;gap:10px}

@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import Icon from './AppIcon.vue'
 import { createDemoAuthUser, type AuthUser } from '../auth'
+import { ApiError, studentLogout, studentSignIn } from '../api/client'
 
 const emit = defineEmits<{ login: [user: AuthUser] }>()
 
@@ -9,9 +10,13 @@ const account = ref('')
 const name = ref('')
 const password = ref('')
 const showPassword = ref(false)
+const busy = ref(false)
 const error = ref('')
 
-function submitLogin() {
+const isMockMode = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('mode') === 'mock'
+
+async function submitLogin() {
+  if (busy.value) return
   const trimmedAccount = account.value.trim()
   if (!trimmedAccount) {
     error.value = '请输入学号或用户名。'
@@ -21,17 +26,54 @@ function submitLogin() {
     error.value = '请输入登录密码。'
     return
   }
+  if (isMockMode) {
+    error.value = ''
+    emit('login', {
+      account: trimmedAccount,
+      name: name.value.trim() || trimmedAccount,
+      mode: 'account',
+      loggedInAt: new Date().toISOString(),
+    })
+    return
+  }
+  if (password.value.length < 4) {
+    error.value = '登录密码至少需要 4 位。'
+    return
+  }
+  busy.value = true
   error.value = ''
-  emit('login', {
-    account: trimmedAccount,
-    name: name.value.trim() || trimmedAccount,
-    mode: 'account',
-    loggedInAt: new Date().toISOString(),
-  })
+  try {
+    const res = await studentSignIn({
+      username: trimmedAccount,
+      password: password.value,
+      display_name: name.value.trim() || undefined,
+    })
+    sessionStorage.removeItem('local-workspace')
+    emit('login', {
+      account: res.username,
+      name: res.display_name || res.username,
+      mode: 'account',
+      loggedInAt: new Date().toISOString(),
+    })
+  } catch (e) {
+    if (e instanceof ApiError && (e.code === 'NETWORK_ERROR' || e.code === 'API_ENTRYPOINT')) {
+      error.value = e.message
+    } else if (e instanceof Error) {
+      error.value = e.message
+    } else {
+      error.value = '登录未完成，请稍后重试。'
+    }
+  } finally {
+    busy.value = false
+  }
 }
 
-function quickDemoLogin() {
+async function quickDemoLogin() {
+  if (busy.value) return
   error.value = ''
+  if (!isMockMode) {
+    await studentLogout().catch(() => {})
+  }
   emit('login', createDemoAuthUser())
 }
 </script>
@@ -87,7 +129,7 @@ function quickDemoLogin() {
 
         <p class="login-footnote">
           <Icon name="CircleAlert" :size="14" />
-          <span>当前为前端演示登录入口，不改动学校教务账号，请勿录入真实教务密码。</span>
+          <span>首次使用学号登录将自动建号并按学号持久化保存个人档案与修读记录，请勿录入真实教务密码。</span>
         </p>
       </section>
 
@@ -140,7 +182,7 @@ function quickDemoLogin() {
                   :type="showPassword ? 'text' : 'password'"
                   maxlength="64"
                   autocomplete="current-password"
-                  placeholder="请输入演示密码"
+                  placeholder="请输入登录密码（至少 4 位）"
                   required
                 />
                 <button
@@ -159,21 +201,21 @@ function quickDemoLogin() {
               <span>{{ error }}</span>
             </p>
 
-            <button type="submit" class="login-submit-btn">
+            <button type="submit" class="login-submit-btn" :disabled="busy">
               <Icon name="LogIn" :size="17" />
-              <span>登录并进入工作台</span>
+              <span>{{ busy ? '正在登录…' : '登录并进入工作台' }}</span>
             </button>
           </form>
 
           <div class="login-divider"><span>或快速体验</span></div>
 
-          <button type="button" class="login-demo-btn" @click="quickDemoLogin">
+          <button type="button" class="login-demo-btn" :disabled="busy" @click="quickDemoLogin">
             <Icon name="Compass" :size="17" />
             <span>体验账号一键登录</span>
           </button>
 
           <p class="login-tip">
-            登录状态仅保存在当前浏览器，随时可在左侧边栏底部退出并返回此页面。
+            同一学号再次登录将自动恢复你的个人档案与修读记录；随时可在左侧边栏底部退出登录。
           </p>
         </div>
       </section>

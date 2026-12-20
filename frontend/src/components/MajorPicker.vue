@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import {computed,onMounted,onUnmounted,ref,watch} from 'vue'
-import {localOptions,verifyWorkspace,type LocalOption} from '../api/client'
+import {localOptions,selectStudentCurriculum,verifyWorkspace,type LocalOption} from '../api/client'
 import type {CurriculumKey} from '../types/contracts'
 import {sameCurriculum} from '../domain'
-const props=defineProps<{current:CurriculumKey;disabled:boolean;dirty:boolean;catalog?:LocalOption[];name?:string}>()
+const props=defineProps<{current:CurriculumKey;disabled:boolean;dirty:boolean;catalog?:LocalOption[];name?:string;accountMode?:boolean}>()
 const emit=defineEmits<{pending:[value:boolean]}>()
 const confirmLoss=ref(false)
 const options=ref<LocalOption[]>([])
@@ -77,10 +77,15 @@ async function open(approved=false){
   switching.value=true
   error.value=''
   try{
-    await verifyWorkspace(option)
-    if(props.disabled || !sameCurriculum(option.key,target.value?.key))throw new Error("当前档案忙，请稍后重试。")
-    if(option.workspace)sessionStorage.setItem('local-workspace',option.workspace)
-    else sessionStorage.removeItem('local-workspace')
+    if(props.accountMode){
+      await selectStudentCurriculum(option.key.curriculum_id)
+      sessionStorage.removeItem('local-workspace')
+    }else{
+      await verifyWorkspace(option)
+      if(props.disabled || !sameCurriculum(option.key,target.value?.key))throw new Error("当前档案忙，请稍后重试。")
+      if(option.workspace)sessionStorage.setItem('local-workspace',option.workspace)
+      else sessionStorage.removeItem('local-workspace')
+    }
     window.location.reload()
   }catch(e){
     error.value=e instanceof Error?e.message:'未切换，仍使用原档案。'

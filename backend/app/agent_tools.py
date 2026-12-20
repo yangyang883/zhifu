@@ -194,8 +194,9 @@ def pdf_backend():
 
 @lru_cache(maxsize=1)
 def general_by_cohort():
+    from .student_catalog import expanded_common
     data = json.loads((DATA / "general_requirements.json").read_bytes())
-    return {row["cohort"]: row for row in data["cohorts"]}
+    return {row["cohort"]: expanded_common(row["cohort"]) or row for row in data["cohorts"]}
 
 
 def _cap_name(value):
@@ -744,7 +745,21 @@ class AcademicTools:
             issues.append(row)
         totals = personal_totals(self.personal_records, self.lookup_courses)
         status = self.record_coverage
-        return data | {"record_status": status, "rule_issues": issues, "personal_credits":None if status == "MISSING" else totals, "basis":"个人自查，含自报，不是正式核验"}
+        progress = None
+        try:
+            from .student_records import progress_report
+            raw_progress = progress_report(self.db, self.context.student_id)
+            if isinstance(raw_progress, dict):
+                progress = {k: v for k, v in raw_progress.items() if k != "curriculum"}
+        except Exception:
+            progress = None
+        return data | {
+            "record_status": status,
+            "rule_issues": issues,
+            "personal_credits": None if status == "MISSING" else totals,
+            "progress": progress,
+            "basis": "个人自查，含自报，不是正式核验",
+        }
 
     def curriculum_options(self, args):
         rows = CurriculumRepository(self.db).catalog(self.context.profile.cohort)
@@ -791,11 +806,16 @@ class AcademicTools:
         required = set(args.required_courses) | set(state.get("constraints.course_selection",{}).get("required_courses",[]))
         if required & state["advice.omit"]:
             return {"available": False, "reason": "指定课程已通过或在修，不能重复安排。"}
-        self.advice_gaps = [i.rule_id for i in getattr(self.personal_audit, "rule_issues", ())
-                            if i.status == "FAIL" and self.record_coverage != "MISSING"]
+        if self.personal_audit is None and self.record_coverage != "MISSING":
+            self.run_audit()
+        self.advice_gaps = [
+            i.rule_id for i in getattr(self.personal_audit, "rule_issues", ())
+            if (i.status == "FAIL" or i.unknown_reason == "INCOMPLETE_RECORDS")
+            and self.record_coverage != "MISSING"
+        ]
         categories = {c.get("category") for c in self.courses.values() if c.get("category")}
         state["advice.gap_groups"] = sorted(g for g in categories if any(
-            rule.startswith("cat-" + g + "-") for rule in self.advice_gaps))
+            rule == "cat-" + g or rule.startswith("cat-" + g + "-") for rule in self.advice_gaps))
         if getattr(self,"goal_courses",None):
             state["advice.goal_courses"] = [c for c in self.goal_courses if c in self.courses and c not in state["advice.omit"]]
         overrides = {

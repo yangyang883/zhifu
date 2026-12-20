@@ -61,6 +61,15 @@ const auditBasis = computed(() => {
   }
   return { estimated, items }
 })
+const creditProgress = computed(() => props.cards?.credit_audit?.progress ?? null)
+const mainCreditModules = computed(() => (creditProgress.value?.modules ?? []).filter(m => !m.nested))
+const nestedCreditModules = computed(() => (creditProgress.value?.modules ?? []).filter(m => m.nested))
+function progressStatusLabel(status: string) {
+  if (status === 'met') return '已达标'
+  if (status === 'estimate') return '估算缺口'
+  if (status === 'gap') return '有缺口'
+  return '待核实'
+}
 function courseLabel(code: string) {
   const row = answer.value.planCourses.find(item => item.title.endsWith('（' + code + '）'))
   return row ? [row.title, row.details].filter(Boolean).join(' · ') : code
@@ -125,6 +134,54 @@ function courseLabel(code: string) {
     <p v-for="r in cards.academic_risk.rules" :key="r.rule_id">{{r.assessment==='PASS'?'已满足':r.assessment==='FAIL'?'有缺口':'待核实'}} · {{r.message}}</p>
     </details><small>{{cards.academic_risk.limitations}}</small>
   </section>
+  <section v-if="creditProgress && mainCreditModules.length" class="credit-audit-card" aria-label="学分审核进度">
+    <div class="credit-audit-head">
+      <strong>培养方案学分进度</strong>
+      <span class="credit-audit-badge">{{creditProgress.completeness==='DECLARED_COMPLETE' || creditProgress.completeness==='VERIFIED_COMPLETE' ? '按已确认记录' : '按已录入记录估算'}}</span>
+    </div>
+    <p class="credit-audit-totals">
+      课程学分已修 <strong>{{creditProgress.earned}}</strong>
+      <template v-if="creditProgress.course_required!=null"> / 要求 {{creditProgress.course_required}} 学分（差额 {{creditProgress.remaining ?? 0}} 学分）</template>
+      <template v-if="creditProgress.in_progress"> · 在修 {{creditProgress.in_progress}} 学分</template>
+    </p>
+    <table class="credit-audit-table">
+      <thead>
+        <tr><th>课程模块</th><th>要求</th><th>已修</th><th>在修</th><th>缺口</th><th>状态</th></tr>
+      </thead>
+      <tbody>
+        <tr v-for="m in mainCreditModules" :key="m.name">
+          <td>{{m.name}}</td>
+          <td>{{m.required ?? '待核实'}}</td>
+          <td>{{m.earned}}</td>
+          <td>{{m.in_progress}}</td>
+          <td>{{m.remaining ?? '待核实'}}</td>
+          <td><span class="audit-status-chip" :class="'st-'+m.status">{{progressStatusLabel(m.status)}}</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <details v-if="nestedCreditModules.length" class="credit-submodules">
+      <summary>查看细分模块进度（{{nestedCreditModules.length}} 项）</summary>
+      <table class="credit-audit-table compact">
+        <thead>
+          <tr><th>细分模块</th><th>所属大类</th><th>要求</th><th>已修</th><th>缺口</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="m in nestedCreditModules" :key="m.category + ':' + m.name">
+            <td>{{m.name}}</td>
+            <td>{{m.category}}</td>
+            <td>{{m.required ?? '待核实'}}</td>
+            <td>{{m.earned}}</td>
+            <td>{{m.remaining ?? '待核实'}}</td>
+          </tr>
+        </tbody>
+      </table>
+    </details>
+    <p v-if="creditProgress.practice_required!=null || creditProgress.graduation_required!=null" class="credit-audit-unknown">
+      <template v-if="creditProgress.practice_required!=null">实践教学要求 {{creditProgress.practice_required}} 学分（未录入，待核实）</template>
+      <template v-if="creditProgress.practice_required!=null && creditProgress.graduation_required!=null">；</template>
+      <template v-if="creditProgress.graduation_required!=null">毕业最低总学分 {{creditProgress.graduation_required}} 学分（需结合实践学分核对）</template>
+    </p>
+  </section>
   <details v-if="auditBasis.items.length"><summary>查看自查依据</summary>
     <p v-if="auditBasis.estimated" class="audit-estimate-note">注：仅按已录入记录估算，实际缺口可能更小或为零。</p>
     <div v-for="item in auditBasis.items" :key="item.key" class="audit-basis-row">
@@ -176,6 +233,23 @@ function courseLabel(code: string) {
 .audit-basis-row { margin: 6px 0; }
 .audit-basis-row p { margin: 0; }
 .audit-basis-courses { display: block; margin-top: 2px; font-size: 12px; color: #5b7480; }
+.credit-audit-card { margin: 12px 0; padding: 14px 16px; border: 1px solid #d9e8ec; border-radius: 12px; background: #f8fcfd; }
+.credit-audit-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.credit-audit-head strong { font-size: 14.5px; color: #1f3844; }
+.credit-audit-badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #e6f4f7; color: #007791; }
+.credit-audit-totals { margin: 0 0 10px; font-size: 13.5px; color: #3b5560; }
+.credit-audit-table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; border-radius: 8px; overflow: hidden; }
+.credit-audit-table th, .credit-audit-table td { padding: 7px 9px; border: 1px solid #e1ecef; text-align: left; }
+.credit-audit-table th { background: #f2f8fa; color: #4d6773; font-weight: 600; }
+.credit-audit-table.compact th, .credit-audit-table.compact td { padding: 5px 8px; font-size: 12.5px; }
+.audit-status-chip { display: inline-block; font-size: 11.5px; padding: 1px 7px; border-radius: 999px; }
+.audit-status-chip.st-met { background: #e6f6ee; color: #197149; }
+.audit-status-chip.st-estimate { background: #fbf4e2; color: #8a681e; }
+.audit-status-chip.st-gap { background: #fcecec; color: #b24a4a; }
+.audit-status-chip.st-unknown { background: #edf3f5; color: #556d78; }
+.credit-submodules { margin-top: 8px; font-size: 12.5px; color: #526b77; }
+.credit-submodules summary { cursor: pointer; color: #007e98; margin-bottom: 6px; }
+.credit-audit-unknown { margin: 8px 0 0; font-size: 12px; color: #7a8f99; line-height: 1.5; }
 .markdown-answer :deep(table) { border-collapse: collapse; max-width: 100%; overflow-x: auto; }
 .markdown-answer :deep(:is(th,td)) { min-width: 5em; padding: .35em .55em; border: 1px solid #d6e1e6; vertical-align: top; }
 </style>

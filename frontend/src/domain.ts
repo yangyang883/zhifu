@@ -38,7 +38,22 @@ export type TurnCards={
     recommendations:{course:CatalogCourse;priority?:number;previous_priority?:number|null;skill?:string|null;
     career_score?:number|null;score?:number|null;match_basis?:{source?:string;term?:string;weight?:string;level?:string;factor?:number;applicability?:string};
     gap?:'build'|'extend'|'explore'|null;foundation?:'ready'|'prepare'|'unknown';reason:string;caution?:string;prerequisite_status:string}[];limitations:string}
-  credit_audit?:{rule_issues:{rule_id:string;status:string;message:string;course_codes?:string[];unknown_reason?:string|null}[]}
+  credit_audit?:{
+    record_status?:string
+    rule_issues:{rule_id:string;status:string;message:string;course_codes?:string[];unknown_reason?:string|null}[]
+    progress?:{
+      completeness?:string
+      course_required:number|null
+      earned:number
+      in_progress:number
+      remaining:number|null
+      practice_required:number|null
+      graduation_required:number|null
+      summary?:string
+      notes?:string[]
+      modules:{name:string;category:string;required:number|null;earned:number;in_progress:number;remaining:number|null;status:string;nested?:boolean;course_codes?:string[]}[]
+    }|null
+  }
   academic_risk?:{record_status?:string;summary?:{checked_rules:number;satisfied:number;shortfall:number;insufficient_evidence:number};rules:{rule_id:string;assessment:string;message:string}[];limitations:string}
 }
 export type Message = {cards?:TurnCards; openSheet?:boolean;sheetStatus?:import("./api/client").PersonalStatus;replaced?:boolean; draft?:import("./api/client").CourseDraftRow[]; id: string; role: 'user' | 'assistant'; text: string; requestId?: string; source?: string; status?: ChatTurnResponse["status"]; plan?: ChatTurnResponse["plan"]; issues?: ChatTurnResponse["issues"]; planning?: ChatTurnResponse["planning"] }

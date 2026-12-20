@@ -390,8 +390,13 @@ def match_skills(scope, catalog, records, objectives, *, retrieval=None):
     unmatched, scored, filtered = [], {}, []
     prefs = {group for p in scope.context.effective_state if p.scope == "long_term"
              and p.key == "preferred_course_groups" for group in p.params.get("value") or []}
-    mandatory = [r.rule_id for r in scope.personal_audit.rule_issues if r.status == "FAIL"] if (
-        scope.personal_audit and getattr(scope,"record_coverage",None)!="MISSING") else []
+    audit = scope.personal_audit
+    if audit is None and getattr(scope, "record_coverage", None) != "MISSING" and hasattr(scope, "run_audit"):
+        audit = scope.run_audit()
+    mandatory = [
+        r.rule_id for r in getattr(audit, "rule_issues", ())
+        if (r.status == "FAIL" or r.unknown_reason == "INCOMPLETE_RECORDS")
+    ] if (audit and getattr(scope, "record_coverage", None) != "MISSING") else []
     scope.contributions, scope.match_basis = {}, {}
     hits, usable = retrieval if retrieval is not None else recall(catalog, objectives)
     if hasattr(scope, "extraction"):
@@ -432,7 +437,7 @@ def match_skills(scope, catalog, records, objectives, *, retrieval=None):
             gap_scale = {"direct":1.0, "synonym":1.0, "capability":0.8, "domain":0.3}[level]
             parts = {"semantic_rank": relevance,
                      "gap":round({"build":25,"extend":18,"explore":8}[obj.gap] * gap_scale, 1),
-                     "requirement":20 if any(r.startswith("cat-"+category+"-") for r in mandatory) else 0,
+                     "requirement":20 if any(r == "cat-"+category or r.startswith("cat-"+category+"-") for r in mandatory) else 0,
                      "foundation":-15 if records.get(code)=="FAILED" else {"ready":15,"prepare":-5,"unknown":0}[obj.foundation],
                      "preference":10 if category and (category in prefs or category == scope.saved_profile.get("category")) else 0}
             if code in scored and scope.contributions[code]["semantic_rank"] >= relevance:
@@ -477,6 +482,114 @@ def match_skills(scope, catalog, records, objectives, *, retrieval=None):
         picked.extend(overflow[:4 - len(picked)])
     return sorted(picked, key=lambda x:(-sum(scope.contributions[x.code].values()),
                                         -scope.contributions[x.code]["semantic_rank"], x.code))[:MAX_RECOMMENDATIONS]
+
+
+def graduation_fallback_matches(scope, catalog, records):
+    """Graduation-oriented recommendation fallback when the student has not stated a career goal.
+
+    Selects uncompleted verified courses from the bound curriculum and shortfall categories
+    (from credit audit + saved records), prioritizing failed retakes, mandatory courses,
+    active credit-gap categories, and earlier suggested semesters.
+    """
+    from .agent_tools import SkillMatch
+
+    audit = scope.personal_audit
+    if audit is None and hasattr(scope, "run_audit"):
+        audit = scope.run_audit()
+    gap_categories = set()
+    for issue in getattr(audit, "rule_issues", ()) or ():
+        if issue.status == "FAIL" or issue.unknown_reason == "INCOMPLETE_RECORDS":
+            for cat in ("专业课程", "通修课程", "通识课程"):
+                if issue.rule_id == f"cat-{cat}" or issue.rule_id.startswith(f"cat-{cat}-"):
+                    gap_categories.add(cat)
+    if not gap_categories:
+        gap_categories = {"专业课程", "通修课程", "通识课程"}
+
+    prefs = {
+        group for p in scope.context.effective_state
+        if p.scope == "long_term" and p.key == "preferred_course_groups"
+        for group in (p.params.get("value") or [])
+    }
+
+    scope.contributions, scope.match_basis = {}, {}
+    candidates = []
+    for code, row in catalog.items():
+        if records.get(code) in {"PASSED", "IN_PROGRESS"}:
+            continue
+        category = row.get("category") or "专业课程"
+        in_program = code in scope.courses
+        is_failed = records.get(code) == "FAILED"
+        is_mandatory = (row.get("attribute") == "必修") or ("必修" in category) or ("必修" in (row.get("group") or ""))
+        in_gap = category in gap_categories
+        term = row.get("suggested_term")
+        term_val = term if isinstance(term, int) and term > 0 else 99
+        score_parts = {
+            "semantic_rank": 22.0 if in_program else 14.0,
+            "gap": 24.0 if in_gap else 6.0,
+            "requirement": 22.0 if is_mandatory else (10.0 if in_program else 4.0),
+            "foundation": 18.0 if is_failed else max(0.0, 10.0 - min(term_val, 10)),
+            "preference": 10.0 if category in prefs or category == scope.saved_profile.get("category") else 0.0,
+        }
+        scope.contributions[code] = score_parts
+        skill_label = (
+            f"重修补齐{category}" if is_failed
+            else f"推进{category}必修要求" if is_mandatory
+            else f"补足{category}学分缺口" if in_gap
+            else f"完善{category}修读进度"
+        )
+        scope.match_basis[code] = {
+            "source": "培养方案与学分自查",
+            "term": category,
+            "weight": "core" if is_mandatory or is_failed else "foundation",
+            "level": "direct",
+            "field": "category",
+            "inference": "advisory",
+            "factor": 1.0,
+            "relation": "direct",
+            "relation_label": "培养方案毕业进度",
+            "applicability": "program" if in_program else "cohort_pending",
+        }
+        candidates.append((
+            -sum(score_parts.values()),
+            0 if is_failed else 1,
+            0 if in_program else 1,
+            0 if is_mandatory else 1,
+            term_val,
+            code,
+            SkillMatch(
+                code=code,
+                skill=skill_label,
+                practice="结合本专业培养方案、先修要求与当期教务课表核对最终选课",
+                gap="build",
+                foundation="prepare" if is_failed else "unknown",
+                relation="direct",
+            ),
+        ))
+
+    candidates.sort(key=lambda item: item[:6])
+    picked, overflow, per_cat = [], [], Counter()
+    for item in candidates:
+        match = item[6]
+        cat = catalog[match.code].get("category") or "专业课程"
+        cap = 3 if cat == "专业课程" else 2
+        if per_cat[cat] < cap:
+            picked.append(match)
+            per_cat[cat] += 1
+        else:
+            overflow.append(match)
+    selected = (picked + overflow)[:MAX_RECOMMENDATIONS]
+    scope.matched_count = len(candidates)
+    scope.filtered_skills = []
+    scope.unmatched = []
+    scope.match_debug = getattr(scope, "match_debug", {})
+    scope.match_debug.update(
+        strategy="graduation_progress_fallback",
+        searched=len(catalog),
+        recalled=len(candidates),
+        scored=len(candidates),
+        outsideShortlist=max(0, len(candidates) - MAX_RECOMMENDATIONS),
+    )
+    return selected
 
 
 def category_is_excluded(category, excluded):
