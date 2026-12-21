@@ -292,3 +292,9 @@ body{color:var(--ink)}
 .history-item.active,.history-item:hover{background:#e7edf5}
 .history-item:disabled{opacity:.6;cursor:wait}
 .history-empty{padding:0 12px}
+
+/* Chat flow: user question as a right-aligned bubble, assistant answer below */
+.chat-scroll>.message.user{justify-content:flex-end;margin-bottom:22px}
+.message.user .message-avatar,.message.user .message-meta{display:none}
+.message.user .message-body{flex:0 1 auto;max-width:78%}
+.message.user .message-body p{background:#f2f4f5;border-radius:18px 18px 4px 18px;padding:10px 17px;color:#1f3340;line-height:1.7}
