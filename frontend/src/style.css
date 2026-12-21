@@ -283,3 +283,12 @@ body{color:var(--ink)}
   .workspace-page-card{padding:18px 16px;border-radius:12px}
   .workspace-page-header h2{font-size:20px}
 }
+/* Persistent conversations stay scrollable above the account controls. */
+.chat-history{min-height:0;overflow:auto;margin:12px 0;flex:1}
+.history-heading{display:flex;align-items:center;justify-content:space-between;padding:0 12px}
+.history-item{display:block;width:100%;border:0;background:transparent;text-align:left;padding:9px 12px;border-radius:8px;color:inherit;cursor:pointer}
+.history-item span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.history-item small,.history-empty{font-size:12px;color:#6b7280}
+.history-item.active,.history-item:hover{background:#e7edf5}
+.history-item:disabled{opacity:.6;cursor:wait}
+.history-empty{padding:0 12px}

@@ -76,7 +76,10 @@ export async function getCurricula():Promise<CurriculumKey[]> {
   return rows
 }
 type Session = { session_id:string; state_version:number }
+export type SessionSummary = {session_id:string;title:string;updated_at:string;message_count:number}
+export function listSessions():Promise<SessionSummary[]> { return request('/sessions') }
 export type SessionState = Session & {
+  messages?: import('../domain').Message[]
   curriculum: CurriculumKey
   revision: number
   result: { turn:number; state_version:number; response:ChatTurnResponse } | null

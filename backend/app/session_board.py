@@ -32,6 +32,7 @@ class SessionState(SessionReference):
     result: BoardResult | None = None
     memories: list[Memory] = Field(default_factory=list)
     memory_authorization: MemoryAuthorization | None = None
+    messages: list[dict] = Field(default_factory=list)
 
 
 def migrate_board(db):
@@ -76,6 +77,7 @@ def read_board(db, student, session, key_id, key, version):
             authorization = MemoryAuthorization(action=pending["operation"], target_id=pending["memory_id"],
                                                 token=pending["token"])
     return SessionState(session_id=session, state_version=version, revision=revision,
+        messages=ConversationRepository(db).transcript(student, session, key_id),
         curriculum=key, memories=items, memory_authorization=authorization, result=BoardResult(turn=result["turn"],
         state_version=result["state_version"], response=ChatTurnResponse.model_validate_json(result["payload"]))
         if result else None)

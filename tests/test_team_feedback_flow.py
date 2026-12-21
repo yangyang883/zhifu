@@ -210,6 +210,21 @@ def test_unstarted_module_and_passed_electives_guide_semester_choices():
     assert [m.code for m in graduation_fallback_matches(scope,catalog,records)] == ["P201"]
 
 
+def test_unstudied_courses_precede_retakes_across_modules():
+    from types import SimpleNamespace
+    from backend.app.recommendation_task import graduation_fallback_matches
+    catalog = {code:dict(name=code,category="专业课程",credits=2,attribute="必修")
+               for code in ["NEW1", "NEW2", "RETAKE", "PASSED", "CURRENT"]}
+    def module(name):
+        return dict(name=name, category="专业课程", earned=0, in_progress=0, required=10, remaining=10)
+    fresh = module("专业必修")
+    scope = SimpleNamespace(context=SimpleNamespace(effective_state=[]), saved_profile={}, courses=catalog,
+        credit_modules={code:(module("重修必修") if code=="RETAKE" else fresh) for code in catalog})
+    matches = graduation_fallback_matches(scope, catalog,
+        {"RETAKE":"FAILED", "PASSED":"PASSED", "CURRENT":"IN_PROGRESS"})
+    assert [m.code for m in matches] == ["NEW1", "NEW2", "RETAKE"]
+
+
 def test_graduation_respects_independent_module_gaps():
     from types import SimpleNamespace
     from backend.app.recommendation_task import graduation_fallback_matches

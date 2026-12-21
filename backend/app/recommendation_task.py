@@ -616,7 +616,7 @@ def graduation_fallback_matches(scope, catalog, records, *, next_term=None, hist
             "relation_label": "培养方案毕业进度",
             "applicability": "program" if in_program else "cohort_pending",
         }
-        priority = (not unstarted, not is_failed, term_val != next_term,
+        priority = (is_failed, not unstarted, term_val != next_term,
                     -score_parts["preference"], not is_mandatory, not in_program, term_val, code)
         candidates.append((priority, SkillMatch(
             code=code,
@@ -633,7 +633,7 @@ def graduation_fallback_matches(scope, catalog, records, *, next_term=None, hist
     for _, match in candidates:
         module = modules[match.code]
         key = (module["category"], module["name"])
-        rounds.append((counts[key], match))
+        rounds.append(((records.get(match.code) == "FAILED", counts[key]), match))
         counts[key] += 1
     selected, allocated = [], Counter()
     for _, match in sorted(rounds, key=lambda item: item[0]):

@@ -459,7 +459,7 @@ class AgentOrchestrator:
                 else:
                     updated.pop("advice.self_report", None)
             self.conversations.save(trusted_student_id, session_id, key_id, revision, updated, history,
-                                    prior_pending if read_only_agent else pending)
+                                    prior_pending if read_only_agent else pending, display_response=response)
         return response
 
     @staticmethod

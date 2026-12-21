@@ -3,7 +3,7 @@ import hashlib
 import json
 import logging
 import os
-from contextlib import ExitStack
+from contextlib import ExitStack, asynccontextmanager
 from functools import partial
 from pathlib import Path
 from secrets import compare_digest
@@ -39,7 +39,18 @@ from .plan_candidates import PlanIneligible, migrate_candidates
 from .student_auth import COOKIE, account_identity, migrate_accounts, router as account_router
 from .student_records import router as student_records_router, set_identity_resolver
 
-app = FastAPI(title="PathPilot", version="3.0.0")
+@asynccontextmanager
+async def lifespan(app):
+    from .student_auth import database_path
+    database = database_path()
+    if database.is_file():
+        with connect(database) as db:
+            if db.execute("SELECT 1 FROM sqlite_master WHERE name='chat_sessions'").fetchone():
+                migrate_conversation(db)
+    yield
+
+
+app = FastAPI(title="PathPilot", version="3.0.0", lifespan=lifespan)
 if os.getenv("PATHPILOT_LOG_AGENT_TRACE") == "1":
     trace_logger = logging.getLogger("backend.app")
     trace_handler = logging.StreamHandler()
@@ -276,6 +287,27 @@ def create_session(request: Request):
         SessionRepository(db).add(student, session_id)
         version = StudentRepository(db).get(student)["state_version"]
     return {"session_id": session_id, "state_version": version}
+
+
+@app.get("/sessions")
+def list_sessions(request: Request, response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    database, student = development_identity(request)
+    with connect(database) as db:
+        rows = db.execute("""SELECT t.session_id, MAX(t.created_at) AS updated_at,
+            COUNT(*) AS message_count, MIN(t.turn_index) AS first_turn
+            FROM chat_transcript t JOIN students s
+                ON s.student_id=t.student_id AND s.curriculum_fk=t.curriculum_fk
+            WHERE t.student_id=? GROUP BY t.session_id
+            ORDER BY updated_at DESC, MAX(t.rowid) DESC""", (student,)).fetchall()
+        items = []
+        for row in rows:
+            first = db.execute("""SELECT payload FROM chat_transcript
+                WHERE student_id=? AND session_id=? AND turn_index=? AND position=0""",
+                (student, row["session_id"], row["first_turn"])).fetchone()
+            title = json.loads(first["payload"])["text"] if first else "学业规划"
+            items.append(dict(row) | {"title": title[:60]})
+        return items
 
 
 @app.get("/sessions/{session_id}", response_model=SessionState)

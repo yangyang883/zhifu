@@ -79,7 +79,24 @@ def migrate(connection, *, demo=False):
 def migrate_conversation(connection):
     """Enable D04 after initializing the D02 database."""
     path = ROOT / "db/demo_migrations/004_chat_turn_state.sql"
-    return apply_migration(connection, 4, "chat_turn_state", path.read_text(encoding="utf-8"))
+    changed = apply_migration(connection, 4, "chat_turn_state", path.read_text(encoding="utf-8"))
+    if apply_migration(connection, 18, "chat_transcript", """
+        CREATE TABLE chat_transcript (
+            student_id TEXT NOT NULL, session_id TEXT NOT NULL, curriculum_fk INTEGER NOT NULL,
+            turn_index INTEGER NOT NULL, position INTEGER NOT NULL, payload TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY(student_id, session_id, turn_index, position),
+            FOREIGN KEY(student_id, session_id, curriculum_fk)
+                REFERENCES chat_sessions(student_id, session_id, curriculum_fk)
+        );
+    """):
+        import json
+        from ..conversation import ConversationRepository
+        with transaction(connection, immediate=True):
+            for row in connection.execute("SELECT * FROM chat_turn_state WHERE curriculum_fk IS NOT NULL"):
+                ConversationRepository(connection).archive(
+                    row["student_id"], row["session_id"], row["curriculum_fk"], json.loads(row["history_json"]))
+    return changed
 
 def migrate_memory_lifecycle(connection):
     """Enable D05 on an initialized D04 database."""

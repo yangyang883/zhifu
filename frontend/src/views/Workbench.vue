@@ -83,6 +83,10 @@ function startNewChat(){
   dialog.value=null
   mobileNav.value=false
 }
+async function resumeChat(id:string){
+  await vm.openSession(id)
+  openView('chat')
+}
 watch(()=>[keyOf(vm.selected),vm.mode],()=>{routeAnswer.value='';suggestedRoute.value=undefined;dialog.value=null;activeView.value='chat'})
 const chatScroll=ref<HTMLElement|null>(null), inputEl=ref<HTMLTextAreaElement|null>(null)
 const sourceRule=ref<RuleIssue|null>(null), filter=ref(''), coverageFilter=ref('all')
@@ -279,7 +283,7 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
         <a class="brand" href="#" @click.prevent="startNewChat()"><span class="brand-symbol"><Icon name="Compass" :size="27"/></span><span><strong>智辅</strong><small>PathPilot</small></span></a>
         <button class="icon-button sidebar-toggle" type="button" aria-label="隐藏侧边栏" title="隐藏侧边栏" @click="toggleSidebar"><Icon name="PanelLeftClose" :size="18"/></button>
       </div>
-      <button class="new-chat" @click="startNewChat()"><Icon name="Plus"/>新建学业规划<span class="shortcut">＋</span></button>
+      <button class="new-chat" :disabled="vm.pending || vm.loading" @click="startNewChat()"><Icon name="Plus"/>新建学业规划<span class="shortcut">＋</span></button>
       <span class="nav-caption">我的工作空间</span>
       <nav class="nav-list">
         <button :class="{active:activeView==='chat' && !dialog}" @click="openView('chat')"><Icon name="MessageSquare"/>规划对话</button>
@@ -287,6 +291,16 @@ onUnmounted(() => window.removeEventListener('focus',syncIdentity))
         <button :class="{active:activeView==='profile' && !dialog}" @click="openView('profile')"><Icon name="BookOpen"/>学业档案<span class="nav-dot"></span></button>
         <button v-if="vm.mode==='api'" :class="{active:activeView==='pathway' && !dialog}" @click="openPathway()"><Icon name="Compass"/>长期发展路线</button>
       </nav>
+      <section v-if="vm.mode==='api'" class="chat-history" aria-label="历史对话">
+        <div class="history-heading"><span class="nav-caption">历史对话</span><button type="button" class="text-button" :disabled="vm.loading || vm.pending" @click="vm.refreshSessions()">刷新</button></div>
+        <p v-if="!vm.sessions.length" class="history-empty">发送消息后自动保存</p>
+        <button v-for="session in vm.sessions" :key="session.session_id" type="button"
+          class="history-item" :class="{active:vm.currentSessionId===session.session_id}"
+          :aria-current="vm.currentSessionId===session.session_id ? 'true' : undefined"
+          :disabled="vm.pending || vm.loading" :title="session.title" @click="resumeChat(session.session_id)">
+          <span>{{session.title}}</span><small>{{session.message_count}} 条消息</small>
+        </button>
+      </section>
       <div class="sidebar-bottom">
         <div class="school"><Icon name="GraduationCap" :size="30"/><span>人工智能与数据科学学院<small>学生课程项目 · 非官方系统</small></span></div>
         <button class="help-link" @click="dialog='help'"><Icon name="CircleHelp"/>使用说明与数据边界</button>

@@ -2,7 +2,7 @@ import { computed, ref, watch } from 'vue'
 import type { ChatTurnResponse, CurriculumKey, Memory } from '../types/contracts'
 import { acceptsResponse, eligibleCandidate, sameCurriculum, type LocalPreference, type Message, type Mode, type Snapshot } from '../domain'
 import { curricula as demoCurricula, makeResponse } from '../mocks/chat'
-import { ApiError, chatTurn, getCurricula, getSession, readSession, type SessionState } from '../api/client'
+import { ApiError, chatTurn, getCurricula, getSession, readSession, listSessions, type SessionSummary, type SessionState } from '../api/client'
 
 export function createWorkbench() {
   const stage=ref(''), streamingText=ref('')
@@ -22,6 +22,35 @@ export function createWorkbench() {
   const getToken = () => sessionStorage.getItem('pathpilot-dev-token')
   let activeToken = getToken()
   const memories = ref<Memory[]>([])
+  const sessions = ref<SessionSummary[]>([])
+  const currentSessionId = ref<string>()
+  async function refreshSessions() {
+    if(mode.value!=='api')return
+    const ticket=generation, token=activeToken
+    try {
+      const rows=await listSessions()
+      if(ticket===generation && token===getToken())sessions.value=rows
+    } catch {
+      if(ticket===generation)notice.value='历史对话列表暂时无法加载，请稍后重试。'
+    }
+  }
+  async function openSession(id:string) {
+    if(pending.value || loading.value || !selected.value || !syncIdentity())return
+    const curriculum=selected.value, ticket=generation, token=activeToken
+    loading.value=true;error.value=''
+    try {
+      const session=await readSession(id,curriculum)
+      if(ticket!==generation || token!==getToken())return
+      clear()
+      sessionId=id
+      applySession(session)
+      messages.value=session.messages || []
+      sessionStorage.setItem(sessionKey,JSON.stringify({id,curriculum}))
+      notice.value='已恢复历史对话，可以继续交流。'
+    } catch(e) {
+      if(ticket===generation)error.value=e instanceof Error?e.message:'无法读取历史对话'
+    } finally {if(ticket===generation)loading.value=false}
+  }
   const board = ref<SessionState['result']>(null)
   const auditBoard = ref<SessionState['result']>(null)
   const revision = ref<number>()
@@ -31,6 +60,7 @@ export function createWorkbench() {
   const authorizationType = ref<"memory" | "formal" | "switch">()
   let proposalVersion: number | undefined
   function applySession(session:SessionState, completed?:ChatTurnResponse) {
+    currentSessionId.value=session.session_id
     memories.value = session.memories.filter(memory => !memory.curriculum || sameCurriculum(memory.curriculum, session.curriculum))
     revision.value = session.revision
     historical.value = !completed || board.value?.response.request_id !== completed.request_id
@@ -90,6 +120,7 @@ export function createWorkbench() {
     return [...new Map(all.map(r=>[r.rule_id,r])).values()]
   })
   function clear() {
+    currentSessionId.value=undefined
     board.value=null;auditBoard.value=null;revision.value=undefined;memories.value=[];currentVersion.value=undefined;historical.value=false;authorization.value=undefined;authorizationType.value=undefined;proposalVersion=undefined
     generation++;sessionId=undefined;pending.value=false;loading.value=false;messages.value=[];response.value=null;scenario.value=null;activeCandidate.value=0;error.value='';viewedSnapshot.value=null}
   function select(c:CurriculumKey|null) {
@@ -98,11 +129,12 @@ export function createWorkbench() {
     sessionStorage.removeItem(savedPlanKey)
     preferences.value=preferences.value.filter(p=>p.scope==='long_term')
     notice.value=mode.value==='mock'?'已选择演示培养方案。':''
+    if(mode.value==='api')void refreshSessions()
   }
   async function setMode(value:Mode) {
     activeToken = getToken()
     sessionStorage.setItem('pathpilot-mode',value)
-    clear();needsDevToken.value=false;mode.value=value;selected.value=null;curricula.value=[];notice.value='';loading.value=true
+    clear();sessions.value=[];needsDevToken.value=false;mode.value=value;selected.value=null;curricula.value=[];notice.value='';loading.value=true
     const ticket=generation, token=activeToken
     try {
       const list=value==='mock'?[...demoCurricula]:await getCurricula()
@@ -113,7 +145,10 @@ export function createWorkbench() {
         response.value=selected.value?makeResponse(selected.value,'',0,true):null
         return
       }
-      const previous = JSON.parse(sessionStorage.getItem(sessionKey) || 'null')
+      await refreshSessions()
+      if(ticket!==generation || token!==getToken())return
+      const previous = JSON.parse(sessionStorage.getItem(sessionKey) || 'null') ||
+        (list.length===1 && sessions.value[0] ? {id:sessions.value[0].session_id,curriculum:list[0]} : null)
       const choice = list.find(c=>sameCurriculum(c,previous?.curriculum))
       selected.value = list.length===1 ? list[0]! : null
       if (!choice || typeof previous.id !== 'string') return
@@ -122,6 +157,7 @@ export function createWorkbench() {
       selected.value = choice
       sessionId = session.session_id
       applySession(session)
+      messages.value=session.messages || []
       notice.value='已恢复服务器会话、可用看板和记忆。'
     }
     catch(e){if(ticket===generation){
@@ -224,6 +260,7 @@ export function createWorkbench() {
         const session = await readSession(sessionId,curriculum)
         if(ticket!==generation || token !== getToken())return
         applySession(session,result)
+        await refreshSessions()
         if (authorization.value && session.state_version !== proposalVersion) authorization.value=undefined
         if(result.status==='error' || result.status==='clarify') historical.value=true
       }
@@ -248,6 +285,7 @@ export function createWorkbench() {
     clear();response.value=JSON.parse(JSON.stringify(s.response));viewedSnapshot.value=s.id;notice.value='正在只读查看历史快照，未修改后端活跃方案。'
   }
   async function newChat() {
+    if(pending.value || loading.value)return
     clear()
     sessionStorage.removeItem(sessionKey)
     sessionStorage.removeItem(savedPlanKey)
@@ -282,5 +320,5 @@ export function createWorkbench() {
     }
   }
   const getSessionId=()=>sessionId
-  return {stage,streamingText,refreshWorkspaceState,getSessionId,needsDevToken,connectWithToken,syncIdentity,board,audit,auditBoard,revision,canConfirm,currentVersion,historical,memories,authorization,authorizationType,mode,curricula,selected,messages,response,scenario,pending,loading,error,notice,preferences,snapshots,activeCandidate,viewedSnapshot,shown,candidates,candidate,rules,select,setMode,send,confirmPreference,removePreference,saveSnapshot,openSnapshot,newChat}
+  return {sessions,currentSessionId,openSession,refreshSessions,stage,streamingText,refreshWorkspaceState,getSessionId,needsDevToken,connectWithToken,syncIdentity,board,audit,auditBoard,revision,canConfirm,currentVersion,historical,memories,authorization,authorizationType,mode,curricula,selected,messages,response,scenario,pending,loading,error,notice,preferences,snapshots,activeCandidate,viewedSnapshot,shown,candidates,candidate,rules,select,setMode,send,confirmPreference,removePreference,saveSnapshot,openSnapshot,newChat}
 }

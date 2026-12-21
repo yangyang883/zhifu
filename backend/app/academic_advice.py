@@ -134,7 +134,7 @@ def recommendations(tools, args, rank):
         # Never backfill a semantic shortlist with weak bigram hits.
         relevant = [row for row in available if row["code"] in semantic]
     else:
-        relevant = rank(available, args.queries, lambda row: row["code"] + " " + _row_text(row), args.limit * 3)
+        relevant = rank(available, args.queries, lambda row: row["code"] + " " + _row_text(row), len(available))
         relevant = [row for row in relevant if any(
             q.casefold() in (row["code"] + " " + _row_text(row)).casefold() for q in args.queries)]
     def matched_codes(field):
@@ -151,8 +151,8 @@ def recommendations(tools, args, rank):
         if replay is not None:
             return (replay.index(code),)
         if credit_order:
-            return (credit_order[code],)
-        return (-sum(getattr(tools, "contributions", {}).get(code, {}).values()),
+            return (code in failed, credit_order[code])
+        return (code in failed, -sum(getattr(tools, "contributions", {}).get(code, {}).values()),
                 list(semantic).index(code) if code in semantic else len(semantic),
                 not any(q.casefold() in row["name"].casefold() for q in args.queries),
                 -len(_interest_hits(row, signals)), code not in focus, code not in strengths,
